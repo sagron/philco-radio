@@ -22,7 +22,7 @@ struct SoundProfile {
 };
 
 // Default light colors per mode, 0xRRGGBBWW: {dial, cabinet}. FM leans amber; phono,
-// Bluetooth and other sources get a dim warm glow; standby lights only the cabinet.
+// Bluetooth and other sources get a dim warm glow; with the radio off the dial is dark by default.
 static constexpr uint32_t LED_COLOR_DEFAULTS[7][2] = {
     {0x281200C8, 0x000000FF}, {0x000000FF, 0x000000FF}, {0x000000FF, 0x000000FF},
     {0x0000003C, 0x000000FF}, {0x0000003C, 0x000000FF}, {0x0000003C, 0x000000FF},
@@ -46,7 +46,7 @@ struct AppState {
   uint8_t drawerBright = 160;
   uint16_t ledSw = LED_SW_COUNT, ledAm = LED_AM_COUNT, ledDrawer = LED_DRAWER_COUNT;  // LED layout
   // Light colors per mode, 0xRRGGBBWW: [mode][0] dial, [mode][1] cabinet (drawer) light.
-  // Modes: FM, AM, SW, Phono, Bluetooth, Other (internet, USB, network), Standby (dial unused).
+  // Modes: FM, AM, SW, Phono, Bluetooth, Other (internet, USB, network), Radio off.
   uint32_t ledColor[7][2];  // set from LED_COLOR_DEFAULTS at start-up
   uint8_t ledRev = 0;  // bit 0 shortwave, 1 broadcast, 2 drawer: zone runs right to left
 
