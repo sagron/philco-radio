@@ -218,7 +218,11 @@ function render() {
     : `<div class="icon">${ICON[S.source] || '♫'}</div><div class="unit">${SRC[S.source] || ''}</div>`;
 
   if (document.activeElement !== $('#vol')) $('#vol').value = S.volume;
-  $('#bPlay').textContent = (radio || S.source === 'INTERNET') ? (S.muted ? '🔇' : '🔊') : '⏯';
+  // Radio and records can't pause, so the button mutes there; a record has no tracks to skip.
+  const live = radio || S.source === 'INTERNET' || S.source === 'PHONO';
+  $('#bPlay').textContent = live ? (S.muted ? '🔇' : '🔊') : '⏯';
+  $('#bPlay').title = live ? 'Mute' : 'Play / pause';
+  $('#bPrev').style.display = $('#bNext').style.display = S.source === 'PHONO' ? 'none' : '';
   $$('[data-src]').forEach(b => b.classList.toggle('on', b.dataset.src === S.source));
   $$('[data-band]').forEach(b => b.classList.toggle('on', b.dataset.band === S.band));
   if (radio) { const [f, u] = fmtFreq(S); $('#tuneFreq').textContent = `${f} ${u.split(' ')[0]}`; }

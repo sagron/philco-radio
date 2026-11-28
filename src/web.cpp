@@ -214,8 +214,9 @@ static void handleCommand(const char* text) {
   else if (!strcmp(c, "pair")) cmd::startPairing();
   else if (!strcmp(c, "cancelPair")) cmd::cancelPairing();
   else if (!strcmp(c, "playPause")) {
-    // Live radio can't pause, so there it mutes; everything else pauses on the WiiM.
-    if (state.source == Source::Radio || state.source == Source::Internet) cmd::setMute(!state.muted);
+    // Live radio and a spinning record can't pause, so there it mutes; everything else pauses on the WiiM.
+    if (state.source == Source::Radio || state.source == Source::Internet || state.source == Source::Phono)
+      cmd::setMute(!state.muted);
     else net::post(net::JobType::PlayPause);
   } else if (!strcmp(c, "musicWanted")) {
     musicWantedAt = millis();  // a display wants visualizer frames for the next 6 s
