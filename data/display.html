@@ -10,7 +10,8 @@
 <!--
   Now-playing display for a tablet, an old phone or a TV browser on the same network.
   Open http://philco.local/display.html (add to the home screen for full screen).
-  Options in the address: ?controls=1 or 0 (default: shown on touch screens),
+  Options in the address: ?controls=1 or 0 (default: shown on touch screens, and on others
+  for a few seconds after the mouse moves; tap the artwork to hide or show them),
   ?viz=bars|vu|dial (default bars; tap the visualizer to change), ?demo for a preview.
 -->
 <style>
@@ -23,7 +24,15 @@
     font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; user-select: none; }
   body { background: radial-gradient(ellipse at 30% 20%, #2b1a0f 0%, var(--bg) 70%); }
   #stage { position: absolute; inset: 0; padding: max(3vmin, env(safe-area-inset-top)) 4vmin max(3vmin, env(safe-area-inset-bottom));
-    display: grid; grid-template-rows: auto 1fr auto auto; gap: 2.5vmin; transition: transform 4s ease; }
+    display: grid; grid-template-rows: auto 1fr auto auto auto; gap: 2.5vmin; transition: transform 4s ease; }
+  #tuneRow { display: none; align-items: center; justify-content: center; gap: 2vmin; }
+  body.ctl.radio #tuneRow { display: flex; }
+  #tuneRow button { appearance: none; border: 1px solid var(--line); background: #2a1a10cc; color: var(--cream); border-radius: 99px;
+    min-width: 9vmin; height: 8vmin; font-size: 3vmin; padding: 0 2.5vmin; cursor: pointer; }
+  #tuneRow button:active, #tuneRow button.on { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
+  #tuneRow .bands { display: flex; gap: 1vmin; margin-left: 3vmin; }
+  #tuneRow .bands button { font-size: 2.4vmin; letter-spacing: .15em; }
+  #tuneFreq { font-family: Georgia, serif; font-size: 4.2vmin; color: var(--glow); min-width: 16vmin; text-align: center; }
   header { display: flex; align-items: center; gap: 2vmin; font-size: 2.4vmin; color: var(--dim); letter-spacing: .12em; text-transform: uppercase; }
   header .brand { font-family: Georgia, "Times New Roman", serif; font-style: italic; text-transform: none; letter-spacing: .02em; font-size: 3.4vmin; color: var(--amber); }
   header .chip { border: 1px solid var(--line); border-radius: 99px; padding: .3em .9em; }
@@ -96,6 +105,10 @@
     </div>
   </main>
   <div id="vizwrap"><canvas id="viz"></canvas><div id="vizNote"></div></div>
+  <div id="tuneRow">
+    <button id="tDn" title="Tune down">‹</button><div id="tuneFreq"></div><button id="tUp" title="Tune up">›</button>
+    <div class="bands"><button data-band="AM">AM</button><button data-band="FM">FM</button><button data-band="SW">SW</button></div>
+  </div>
   <div id="controls">
     <button id="bPower" title="Power">⏻</button>
     <button id="bPrev" title="Previous">⏮</button>
@@ -103,7 +116,7 @@
     <button id="bNext" title="Next">⏭</button>
     <div class="vol"><button id="bVolDn" title="Quieter">−</button><input id="vol" type="range" min="0" max="100"><button id="bVolUp" title="Louder">+</button></div>
     <div class="srcs">
-      <button data-src="RADIO">Radio</button><button data-src="PHONO">Phono</button><button data-src="BT">Bluetooth</button>
+      <button data-src="RADIO">Radio</button><button data-src="INTERNET">Internet</button><button data-src="PHONO">Phono</button><button data-src="BT">Bluetooth</button>
     </div>
   </div>
 </div>
@@ -113,8 +126,25 @@
 const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
 const Q = new URLSearchParams(location.search);
 const DEMO = !!window.PHILCO_DEMO || Q.has('demo');
-const touch = matchMedia('(hover: none), (pointer: coarse)').matches;
-document.body.classList.toggle('ctl', Q.has('controls') ? Q.get('controls') !== '0' : touch);
+// Controls: ?controls=1 always, ?controls=0 never. Otherwise shown on touch screens (tap the
+// artwork to hide or show them) and, elsewhere, for 10 s after the mouse moves or a tap.
+const touch = DEMO || navigator.maxTouchPoints > 0 || matchMedia('(hover: none), (pointer: coarse)').matches;
+const ctlMode = Q.get('controls');
+let ctlHidden = false, ctlTimer = 0;
+try { ctlHidden = localStorage.getItem('philcoCtlHidden') === '1'; } catch (e) {}
+function showCtl(on) { document.body.classList.toggle('ctl', on); }
+function pokeCtl() {  // non-touch: reveal for a while
+  if (ctlMode) return;
+  showCtl(true); clearTimeout(ctlTimer); ctlTimer = setTimeout(() => showCtl(false), 10000);
+}
+if (ctlMode) showCtl(ctlMode !== '0');
+else if (touch) showCtl(!ctlHidden);
+else { addEventListener('mousemove', pokeCtl); addEventListener('click', pokeCtl); }
+document.querySelector('main').addEventListener('click', () => {
+  if (ctlMode || !touch) return;
+  ctlHidden = !ctlHidden; showCtl(!ctlHidden);
+  try { localStorage.setItem('philcoCtlHidden', ctlHidden ? '1' : '0'); } catch (e) {}
+});
 
 let S = null, ws = null, M = { p: false, a: false, l: 0, b: 0, bt: 0, f: [0, 0, 0, 0, 0, 0, 0, 0] };
 const SRC = { RADIO: 'Radio', PHONO: 'Phono', BT: 'Bluetooth', USB: 'USB', NET: 'Network', INTERNET: 'Internet radio' };
@@ -135,6 +165,7 @@ let shownArt = '';
 function render() {
   if (!S) return;
   document.body.classList.toggle('off', !S.power);
+  document.body.classList.toggle('radio', S.source === 'RADIO');
   const radio = S.source === 'RADIO', np = S.np || {};
   $('#srcChip').textContent = SRC[S.source] || S.source;
   const w = S.pairing ? 'Bluetooth pairing…' : !S.netOk ? 'Amp not reachable' : S.noInternet ? 'No internet' : '';
@@ -169,6 +200,8 @@ function render() {
   if (document.activeElement !== $('#vol')) $('#vol').value = S.volume;
   $('#bPlay').textContent = (radio || S.source === 'INTERNET') ? (S.muted ? '🔇' : '🔊') : '⏯';
   $$('[data-src]').forEach(b => b.classList.toggle('on', b.dataset.src === S.source));
+  $$('[data-band]').forEach(b => b.classList.toggle('on', b.dataset.band === S.band));
+  if (radio) { const [f, u] = fmtFreq(S); $('#tuneFreq').textContent = `${f} ${u.split(' ')[0]}`; }
 }
 
 // ---------- controls
@@ -182,6 +215,14 @@ $('#bVolUp').onclick = () => send({ cmd: 'volume', value: Math.min(100, S.volume
 let volT = 0;
 $('#vol').oninput = e => { clearTimeout(volT); volT = setTimeout(() => send({ cmd: 'volume', value: +e.target.value }), 60); };
 $$('[data-src]').forEach(b => b.onclick = () => send({ cmd: 'source', name: b.dataset.src }));
+$$('[data-band]').forEach(b => b.onclick = () => send({ cmd: 'source', name: b.dataset.band }));
+// Tune steps; hold to keep stepping.
+for (const [id, dir] of [['#tDn', -1], ['#tUp', 1]]) {
+  let rep = 0;
+  const stop = () => { clearInterval(rep); rep = 0; };
+  $(id).onpointerdown = e => { e.preventDefault(); send({ cmd: 'step', dir }); stop(); rep = setTimeout(() => { rep = setInterval(() => send({ cmd: 'step', dir }), 120); }, 400); };
+  $(id).onpointerup = $(id).onpointerleave = $(id).onpointercancel = stop;
+}
 
 // ---------- clock, and a slow drift so nothing sits in one place on the screen for hours
 function tick() {
@@ -314,7 +355,9 @@ function startDemo() {
     if (o.cmd === 'power') S.power = o.on;
     else if (o.cmd === 'volume') S.volume = o.value;
     else if (o.cmd === 'playPause') S.muted = !S.muted;
-    else if (o.cmd === 'source') { S.source = o.name; S.np = o.name === 'RADIO' ? { ...tracks[ti], art: '' } : o.name === 'BT' ? { title: 'Blue in Green', artist: 'Miles Davis', album: 'Kind of Blue', art: '' } : {}; }
+    else if (o.cmd === 'source' && ['AM', 'FM', 'SW'].includes(o.name)) { S.source = 'RADIO'; S.band = o.name; S.khz = { AM: 1380, FM: 96900, SW: 9580 }[o.name]; S.station = { AM: 'Example Oldies 1380', FM: 'Example Country 96.9', SW: 'Radio Australia' }[o.name]; S.onStation = true; S.np = { ...tracks[ti], art: '' }; }
+    else if (o.cmd === 'step') { const st = { AM: 10, FM: 200, SW: 5 }[S.band]; S.khz += o.dir * st; S.onStation = false; S.station = ''; S.np = {}; }
+    else if (o.cmd === 'source') { S.source = o.name; S.np = o.name === 'RADIO' ? { ...tracks[ti], art: '' } : o.name === 'BT' ? { title: 'Blue in Green', artist: 'Miles Davis', album: 'Kind of Blue', art: '' } : o.name === 'INTERNET' ? { title: 'Smooth Jazz', artist: 'Internet radio', art: '' } : {}; if (o.name === 'INTERNET') S.station = 'SomaFM Groove Salad'; }
     else if (o.cmd === 'next' || o.cmd === 'track') { ti = (ti + 1) % tracks.length; S.khz = S.khz === 96900 ? 92700 : 96900; S.station = S.khz === 96900 ? 'Example Country 96.9' : 'Example Classic Rock 92.7'; S.np = { ...tracks[ti], art: '' }; }
     render();
   };
