@@ -296,6 +296,20 @@
 
 
   <section>
+    <details id="ctlBox"><summary><h2 style="display:inline;margin:0">Controls</h2> <span class="np">· what each button and knob does</span></summary>
+    <p class="np" style="margin-top:8px">Keys are numbered left to right. Changes apply when you tap Save.</p>
+    <label>Pushbuttons on the panel</label>
+    <select id="ctlKeyCount"></select>
+    <div class="list" id="ctlKeys"></div>
+    <label style="margin-top:12px">Knobs</label>
+    <div class="list" id="ctlKnobs"></div>
+    <div class="list"><div class="item"><div>Opening the drawer switches to Phono</div><button id="ctlDrawer">On</button></div></div>
+    <div class="row" style="margin-top:10px"><button id="ctlReset">Original layout</button><button id="ctlSave" class="on">Save</button></div>
+    <div class="np" id="ctlMsg"></div>
+    </details>
+  </section>
+
+  <section>
     <h2>Hardware test</h2>
     <p class="np">For bringing the radio up on the bench: turn each knob, press each button and watch it register here;
       light the dial zones, click the relays and run the pointer. The radio is switched off while testing.</p>
@@ -345,6 +359,14 @@
     <label>WiiM Amp Pro IP address</label>
     <div class="row"><input id="wiimHost" type="text" inputmode="decimal" style="flex:1"><button id="saveWiim" style="flex:0 0 auto">Save</button></div>
     <div class="row" style="margin-top:10px"><button id="wifiReset">Change WiFi network…</button></div>
+    <h2 style="margin-top:18px">Accessibility</h2>
+    <div class="list">
+      <div class="item"><div>Announce mode changes<small>Says "A.M. Radio", "Phonograph"… before the new mode plays</small></div><button id="anncOn">Off</button></div>
+      <div class="item" id="anncPwrRow"><div>Also when switching on</div><button id="anncPwr">Off</button></div>
+    </div>
+    <div id="anncClips" class="list" style="margin-top:6px"></div>
+    <input id="anncFile" type="file" accept="audio/mpeg,.mp3" hidden>
+    <p class="np" style="margin-top:6px">The built-in voice is a placeholder. Upload your own MP3 (up to 400 kB) for any announcement; ▶ plays it on the radio.</p>
   </section>
   </div>
 </main>
@@ -395,9 +417,9 @@ function startDemo() {
         streams: { auto: true, running: false, progress: 0, total: 0, checked: Math.round(Date.now() / 1000) - 2 * 86400, bad: 1, rev: 1 },
         fw: { version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
         alarm: { on: false, minute: 420, days: 0x3E, band: 'FM', khz: 0, volume: 20, ramp: 60, tz: 'UTC0', tzName: 'UTC' },
-        balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
+        announce: { on: false, onPower: false, custom: [] }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
   health = { 'demo-dead': { s: 2, t: Math.round(Date.now() / 1000) - 2 * 86400 }, 'demo': { s: 1, t: Math.round(Date.now() / 1000) - 2 * 86400 } };
-  const counts = { knobs: [0, 0, 0, 0], presses: Array(9).fill(0), drawerChanges: 0 };
+  const counts = { knobs: [0, 0, 0, 0], presses: Array(12).fill(0), drawerChanges: 0 };
   let testSim;
   const localNow = () => { const d = new Date(); return [d.getHours() * 60 + d.getMinutes(), d.getDay()]; };
   const sync = () => {
@@ -445,13 +467,14 @@ function startDemo() {
     else if (c === 'skedAuto') S.sked.auto = m.on;
     else if (c === 'skedNow') { S.sked.running = true; setTimeout(() => { Object.assign(S.sked, { running: false, checked: Math.round(Date.now() / 1000), status: 'Schedule b26 unchanged' }); sync(); }, 2500); }
     else if (c === 'test') {
-      if (m.action === 'start') { S.power = false; S.test = { active: true, fw: S.fw.version, mcp: true, ina: true, mA: 4, spinning: false, rssi: -58, ip: '192.168.1.60', heap: 182, psram: 7900,
-        uptime: 5400, reset: 'power on', amp: true, internet: true, knobs: counts.knobs, buttons: Array(9).fill(false), presses: counts.presses, drawer: false,
+      if (m.action === 'start') { S.power = false; S.test = { keyCount: (window.demoControls || defaultControls()).keyCount, active: true, fw: S.fw.version, mcp: true, ina: true, mA: 4, spinning: false, rssi: -58, ip: '192.168.1.60', heap: 182, psram: 7900,
+        uptime: 5400, reset: 'power on', amp: true, internet: true, knobs: counts.knobs, buttons: Array(12).fill(false), presses: counts.presses, drawer: false,
         drawerChanges: 0, home: false, homed: true, dialPos: 6000, dialMoving: false, leds: 0, outlet: false, sub: false, event: 'Test started (demo: simulated knob and button events)' };
-        const names = ['Volume', 'Treble', 'Bass', 'Tuning'], bn = ['Power', 'AM', 'SW', 'FM', 'Phono', 'Volume push', 'Treble push', 'Bass push', 'Tuning push'];
-        clearInterval(testSim); testSim = setInterval(() => { const t = S.test; if (!t) return; t.uptime += 2; t.buttons = Array(9).fill(false);
+        const names = KNOB_NAMES;
+        clearInterval(testSim); testSim = setInterval(() => { const t = S.test; if (!t) return; t.uptime += 2; t.buttons = Array(12).fill(false);
           if (Math.random() < .5) { const k = Math.floor(Math.random() * 4), d = Math.random() < .5 ? -1 : 1; t.knobs[k] += d; t.event = `${names[k]} ${d > 0 ? 'clockwise' : 'anticlockwise'} (simulated)`; }
-          else { const b = Math.floor(Math.random() * 9); t.buttons[b] = true; t.presses[b]++; t.event = `${bn[b]} pressed (simulated)`; }
+          else { const r = Math.floor(Math.random() * (t.keyCount + 4)), b = r < t.keyCount ? r : 8 + r - t.keyCount;
+            t.buttons[b] = true; t.presses[b]++; t.event = (b < 8 ? `Key ${b + 1}` : KNOB_NAMES[b - 8] + ' push') + ' pressed (simulated)'; }
           render(); }, 2000); }
       else if (m.action === 'stop') { clearInterval(testSim); S.test = null; }
       else if (S.test && m.action === 'leds') S.test.leds = ['off', 'white', 'red', 'green', 'blue', 'sw', 'am', 'chase'].indexOf(m.mode);
@@ -471,6 +494,9 @@ function startDemo() {
     else if (c === 'roomScan') { S.roomsBusy = true; setTimeout(() => { S.roomsBusy = false;
       S.rooms = [{ name: 'Living Room (demo)', ip: '192.168.1.41', grouped: false }, { name: 'Kitchen (demo)', ip: '192.168.1.42', grouped: false }]; sync(); }, 1500); }
     else if (c === 'roomJoin' || c === 'roomLeave') { const r = S.rooms.find(x => x.ip === m.ip); if (r) r.grouped = c === 'roomJoin'; }
+    else if (c === 'announce') S.announce.on = m.on;
+    else if (c === 'announcePower') S.announce.onPower = m.on;
+    else if (c === 'announceTest') { $('#conn').textContent = '“' + (CLIPS.find(x => x[0] === m.id) || ['', m.id])[1] + '”'; setTimeout(() => $('#conn').textContent = 'demo', 1500); }
     else if (c === 'streamsAuto') S.streams.auto = m.on;
     else if (c === 'streamsNow') { const keys = [...new Set(stations.stations.filter(s => !m.band || s.band === m.band).map(stKey).filter(Boolean))];
       Object.assign(S.streams, { running: true, progress: 0, total: keys.length, band: m.band });
@@ -510,6 +536,7 @@ async function connect() {
         stRev = m.stRev;
         if (m.streams && m.streams.rev !== healthRev) { healthRev = m.streams.rev; loadHealth(); }
       }
+      if (m.type === 'controlsSaved') { $('#ctlMsg').textContent = m.ok ? 'Saved.' : 'The radio rejected the layout.'; if (m.ok) loadControls(); }
       if (m.type === 'restored') { $('#bkMsg').textContent = m.ok ? 'Restored.' : 'Restore finished with errors — check stations and calibration.'; loadStations(); }
       if (m.type === 'stationsSaved') $('#stMsg').textContent = m.ok ? 'Saved.' : 'The radio rejected the list — check the entries.';
     };
@@ -542,6 +569,7 @@ function render() {
   $('#mod').textContent = S.profileModified ? '(modified)' : '';
   renderExtras();
   renderSpeakers();
+  renderAnnounce();
   if (!dragging.treble) $('#treble').value = S.treble; $('#trebv').textContent = S.treble;
   if (!dragging.bass) $('#bass').value = S.bass; $('#bassv').textContent = S.bass;
   $('#sub').classList.toggle('on', S.sub);
@@ -864,9 +892,12 @@ function renderExtras() {
       chip('Amp (WiiM)', t.amp ? 'answering' : 'no answer', t.amp ? 'good' : 'warn'), chip('Internet', t.internet ? 'ok' : 'down', t.internet ? 'good' : 'warn'),
       chip('WiFi', `${t.rssi} dBm`, t.rssi > -70 ? 'good' : 'warn'), chip('IP', esc(t.ip)), chip('Memory free', `${t.heap} kB · ${Math.round(t.psram / 1024)} MB`),
       chip('Up', durText(Math.floor(t.uptime / 60))), chip('Last restart', esc(t.reset), /crash|watchdog|brownout/.test(t.reset) ? 'warn' : '')].join('');
-    $('#testKnobs').innerHTML = ['Volume', 'Treble', 'Bass', 'Tuning'].map((n, i) => chip(n, (t.knobs[i] > 0 ? '+' : '') + t.knobs[i], t.knobs[i] ? 'good' : '')).join('');
-    const bn = ['Power', 'AM', 'SW', 'FM', 'Phono', 'Volume push', 'Treble push', 'Bass push', 'Tuning push'];
-    $('#testBtns').innerHTML = bn.map((n, i) => chip(n, `${t.buttons[i] ? 'down' : 'up'} · ${t.presses[i]}×`, t.buttons[i] ? 'lit' : t.presses[i] ? 'good' : '')).join('') +
+    const kn = KNOB_NAMES.map((n, i) => n + (controls ? ' · ' + TURN_LABELS[controls.knobs[i].turn] : ''));
+    $('#testKnobs').innerHTML = kn.map((n, i) => chip(n, (t.knobs[i] > 0 ? '+' : '') + t.knobs[i], t.knobs[i] ? 'good' : '')).join('');
+    const nk = t.keyCount || 5, bn = [];
+    for (let k = 0; k < nk; k++) bn.push([k, `Key ${k + 1}` + (controls ? ' · ' + actLabel(controls.keys[k].tap) : '')]);
+    KNOB_NAMES.forEach((n, i) => bn.push([8 + i, n + ' push']));
+    $('#testBtns').innerHTML = bn.map(([i, n]) => chip(n, `${t.buttons[i] ? 'down' : 'up'} · ${t.presses[i]}×`, t.buttons[i] ? 'lit' : t.presses[i] ? 'good' : '')).join('') +
       chip('Drawer', `${t.drawer ? 'open' : 'closed'} · ${t.drawerChanges}×`, t.drawer ? 'lit' : t.drawerChanges ? 'good' : '') +
       chip('Pointer home switch', t.home ? 'closed' : 'open', t.home ? 'lit' : '');
     $$('[data-led]').forEach(b => b.classList.toggle('on', ['off', 'white', 'red', 'green', 'blue', 'sw', 'am', 'chase'][t.leds] === b.dataset.led));
@@ -991,6 +1022,101 @@ $('#roomOut').onclick = () => send({ cmd: 'roomOutput', on: !S.roomOutput });
 $('#fixedVol').onclick = () => send({ cmd: 'fixedVolume', on: !S.fixedVolume });
 $('#roomScan').onclick = () => send({ cmd: 'roomScan' });
 
+
+// ---------- Setup: Controls (front-panel map, saved on the radio as /controls.json)
+const KNOB_NAMES = ['Upper-left knob', 'Lower-left knob', 'Upper-right knob', 'Lower-right knob'];
+const ACTIONS = [['none', '—'], ['power', 'Power on/off'], ['am', 'AM'], ['sw', 'Shortwave'], ['fm', 'FM'], ['amfm', 'AM ⇄ FM'],
+  ['bands', 'Next band (AM → SW → FM)'], ['phono', 'Phono'], ['bluetooth', 'Bluetooth'], ['usb', 'USB music'], ['network', 'Network library'],
+  ['music', 'My music'], ['favorite', 'Save / remove favorite'], ['nextFavorite', 'Next favorite'], ['nextStation', 'Next station'],
+  ['prevStation', 'Previous station'], ['mute', 'Mute'], ['pair', 'Pair a phone (3 s hold)'], ['sleep', 'Sleep timer (15/30/60/off)'],
+  ['resetTreble', 'Reset treble'], ['resetBass', 'Reset bass'], ['restart', 'Restart controller (10 s hold)'], ['station', 'A station…']];
+const TURN_LABELS = { none: '—', volume: 'Volume', treble: 'Treble', bass: 'Bass', tune: 'Tuning / track skip' };
+const actLabel = a => { if (a.startsWith('station:')) { const [, b, k] = a.split(':'); return fmtF(b, +k).replace(/<[^>]+>/g, ''); }
+  return (ACTIONS.find(x => x[0] === a) || ['', a])[1]; };
+let controls = null;
+const defaultControls = () => ({ keyCount: 5, drawerPhono: true,
+  keys: [['power', 'restart'], ['am', 'favorite'], ['sw', 'favorite'], ['fm', 'favorite'], ['phono', 'music'], ['none', 'none'], ['none', 'none'], ['none', 'none']].map(([tap, hold]) => ({ tap, hold })),
+  knobs: [{ turn: 'volume', tap: 'mute', hold: 'pair', heldTurn: 'none' }, { turn: 'treble', tap: 'resetTreble', hold: 'none', heldTurn: 'profile' },
+    { turn: 'bass', tap: 'resetBass', hold: 'none', heldTurn: 'none' }, { turn: 'tune', tap: 'nextStation', hold: 'none', heldTurn: 'none' }] });
+async function loadControls() {
+  try { controls = DEMO ? (window.demoControls = window.demoControls || defaultControls()) : await (await fetch('/api/controls')).json(); } catch (e) { controls = defaultControls(); }
+  renderControls();
+}
+// An action picker; "A station…" adds band + frequency fields.
+function actSelect(path, val) {
+  const isSt = val.startsWith('station:'), [, sb = S.band || 'FM', sk = ''] = isSt ? val.split(':') : [];
+  return `<select data-act="${path}" style="flex:1;min-width:0">${ACTIONS.map(([v, l]) => `<option value="${v}" ${(isSt ? 'station' : val) === v ? 'selected' : ''}>${l}</option>`).join('')}</select>` +
+    (isSt ? `<select data-stb="${path}" style="flex:0 0 70px">${['AM', 'SW', 'FM'].map(b => `<option ${b === sb ? 'selected' : ''}>${b}</option>`).join('')}</select>
+      <input data-stk="${path}" type="number" step="any" placeholder="${sb === 'FM' ? 'MHz' : 'kHz'}" value="${sk ? (sb === 'FM' ? +sk / 1000 : sk) : ''}" style="flex:0 0 90px">` : '');
+}
+function renderControls() {
+  const c = controls; if (!c) return;
+  $('#ctlKeyCount').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option ${n === c.keyCount ? 'selected' : ''}>${n}</option>`).join('');
+  $('#ctlKeys').innerHTML = c.keys.slice(0, c.keyCount).map((k, i) => `<div class="item" style="display:block">
+    <div style="margin-bottom:4px">Key ${i + 1}</div>
+    <div class="row" style="flex-wrap:nowrap"><span class="np" style="width:38px">Tap</span>${actSelect(`keys.${i}.tap`, k.tap)}</div>
+    <div class="row" style="flex-wrap:nowrap;margin-top:4px"><span class="np" style="width:38px">Hold</span>${actSelect(`keys.${i}.hold`, k.hold)}</div></div>`).join('');
+  $('#ctlKnobs').innerHTML = c.knobs.map((k, i) => `<div class="item" style="display:block">
+    <div style="margin-bottom:4px">${KNOB_NAMES[i]}</div>
+    <div class="row" style="flex-wrap:nowrap"><span class="np" style="width:38px">Turn</span><select data-turn="${i}" style="flex:1">${Object.entries(TURN_LABELS).map(([v, l]) => `<option value="${v}" ${k.turn === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    <div class="row" style="flex-wrap:nowrap;margin-top:4px"><span class="np" style="width:38px">Push</span>${actSelect(`knobs.${i}.tap`, k.tap)}</div>
+    <div class="row" style="flex-wrap:nowrap;margin-top:4px"><span class="np" style="width:38px">Hold</span>${k.heldTurn === 'profile' ? '<span class="np">— (push and turn picks a sound profile)</span>' : actSelect(`knobs.${i}.hold`, k.hold)}</div>
+    <label style="margin-top:4px"><input type="checkbox" data-held="${i}" ${k.heldTurn === 'profile' ? 'checked' : ''}> Push and turn picks a sound profile</label></div>`).join('');
+  $('#ctlDrawer').textContent = c.drawerPhono ? 'On' : 'Off'; $('#ctlDrawer').classList.toggle('on', c.drawerPhono);
+  const setPath = (path, v) => { const [grp, i, f] = path.split('.'); c[grp][+i][f] = v; };
+  const getPath = path => { const [grp, i, f] = path.split('.'); return c[grp][+i][f]; };
+  const stationVal = path => { const b = $(`[data-stb="${path}"]`).value, raw = parseFloat($(`[data-stk="${path}"]`).value);
+    const khz = isNaN(raw) ? '' : Math.round(b === 'FM' ? raw * 1000 : raw); return `station:${b}:${khz}`; };
+  const dirty = () => $('#ctlMsg').textContent = 'Not saved yet.';
+  $$('[data-act]').forEach(el => el.onchange = () => { const p = el.dataset.act;
+    setPath(p, el.value === 'station' ? `station:${S.band || 'FM'}:${S.band ? S.khz : ''}` : el.value); renderControls(); dirty(); });
+  $$('[data-stb],[data-stk]').forEach(el => el.onchange = () => { const p = el.dataset.stb || el.dataset.stk; setPath(p, stationVal(p)); if (el.dataset.stb) renderControls(); dirty(); });
+  $$('[data-turn]').forEach(el => el.onchange = () => { c.knobs[+el.dataset.turn].turn = el.value; dirty(); });
+  $$('[data-held]').forEach(el => el.onchange = () => { const k = c.knobs[+el.dataset.held]; k.heldTurn = el.checked ? 'profile' : 'none'; if (el.checked) k.hold = 'none'; renderControls(); dirty(); });
+}
+$('#ctlKeyCount').onchange = () => { controls.keyCount = +$('#ctlKeyCount').value; renderControls(); $('#ctlMsg').textContent = 'Not saved yet.'; };
+$('#ctlDrawer').onclick = () => { controls.drawerPhono = !controls.drawerPhono; renderControls(); $('#ctlMsg').textContent = 'Not saved yet.'; };
+$('#ctlReset').onclick = () => { if (!confirm('Go back to the original layout (Power, AM, SW, FM, Phono; volume, treble, bass, tuning)?')) return;
+  if (DEMO) { window.demoControls = defaultControls(); } else send({ cmd: 'controlsReset' });
+  controls = defaultControls(); renderControls(); $('#ctlMsg').textContent = 'Original layout restored.'; };
+$('#ctlSave').onclick = async () => {
+  const bad = [...controls.keys.slice(0, controls.keyCount).flatMap(k => [k.tap, k.hold]), ...controls.knobs.flatMap(k => [k.tap, k.hold])].find(a => /^station:[A-Z]+:$/.test(a));
+  if (bad) { $('#ctlMsg').textContent = 'Enter a frequency for each "A station…" choice.'; return; }
+  if (DEMO) { window.demoControls = JSON.parse(JSON.stringify(controls)); $('#ctlMsg').textContent = 'Saved (demo).'; return; }
+  const r = await fetch('/api/controls', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(controls) });
+  $('#ctlMsg').textContent = r.ok ? 'Saving…' : 'The radio rejected the layout.';
+};
+$('#ctlBox').addEventListener('toggle', () => { if ($('#ctlBox').open && !controls) loadControls(); });
+
+// ---------- Settings → Accessibility: announcements
+const CLIPS = [['am', 'A.M. Radio'], ['sw', 'Short Wave'], ['fm', 'F.M. Radio'], ['phono', 'Phonograph'], ['bluetooth', 'Bluetooth'],
+  ['usb', 'Music from U.S.B.'], ['network', 'Music library'], ['internet', 'Internet radio']];
+let anncUploadId = null;
+function renderAnnounce() {
+  const a = S.announce; if (!a) return;
+  $('#anncOn').textContent = a.on ? 'On' : 'Off'; $('#anncOn').classList.toggle('on', a.on);
+  $('#anncPwr').textContent = a.onPower ? 'On' : 'Off'; $('#anncPwr').classList.toggle('on', a.onPower);
+  $('#anncPwrRow').hidden = !a.on; $('#anncClips').hidden = !a.on;
+  const custom = a.custom || [];
+  const html = CLIPS.map(([id, text]) => `<div class="item"><div>“${text}”<small>${custom.includes(id) ? 'your recording' : 'built-in voice'}</small></div>
+    <button data-play="${id}" ${S.power ? '' : 'disabled'} aria-label="Play">▶</button><button data-up="${id}">Upload</button>${custom.includes(id) ? `<button data-rm="${id}">Reset</button>` : ''}</div>`).join('');
+  if ($('#anncClips').dataset.html !== html) { $('#anncClips').innerHTML = html; $('#anncClips').dataset.html = html;
+    $$('[data-play]').forEach(b => b.onclick = () => send({ cmd: 'announceTest', id: b.dataset.play }));
+    $$('[data-up]').forEach(b => b.onclick = () => { anncUploadId = b.dataset.up; $('#anncFile').click(); });
+    $$('[data-rm]').forEach(b => b.onclick = async () => { if (DEMO) { S.announce.custom = S.announce.custom.filter(x => x !== b.dataset.rm); render(); return; }
+      await fetch('/api/announce?id=' + b.dataset.rm, { method: 'DELETE' }); }); }
+}
+$('#anncOn').onclick = () => send({ cmd: 'announce', on: !S.announce.on });
+$('#anncPwr').onclick = () => send({ cmd: 'announcePower', on: !S.announce.onPower });
+$('#anncFile').onchange = async () => {
+  const f = $('#anncFile').files[0], id = anncUploadId; $('#anncFile').value = ''; if (!f || !id) return;
+  if (f.size > 400 * 1024) { alert('That file is over 400 kB. Trim it to a few seconds.'); return; }
+  if (DEMO) { S.announce.custom = [...new Set([...(S.announce.custom || []), id])]; render(); return; }
+  const fd = new FormData(); fd.append('clip', f, id + '.mp3');
+  const r = await fetch('/api/announce?id=' + id, { method: 'POST', body: fd });
+  if (!r.ok) alert('The radio didn\'t accept that file.');
+};
+
 $('#skedAuto').onclick = () => send({ cmd: 'skedAuto', on: !S.sked.auto });
 $('#skedNow').onclick = () => send({ cmd: 'skedNow' });
 $('#saveWiim').onclick = () => send({ cmd: 'setWiim', host: $('#wiimHost').value.trim() });
@@ -1111,6 +1237,7 @@ $('#eibiAdd').onclick = () => {
 };
 
 loadStations().then(connect);
+loadControls();
 </script>
 </body>
 </html>
