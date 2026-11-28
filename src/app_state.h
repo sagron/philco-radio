@@ -34,6 +34,7 @@ struct AppState {
   uint8_t profile = 0;
   bool profileModified = false;
   uint8_t brightness = 180;  // dial lights 0..255
+  String zip;                // for "find local stations" in the app
 
   // Live (not saved)
   bool onStation = false;
