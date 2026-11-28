@@ -6,6 +6,8 @@
 
 #include "app_state.h"
 #include "config.h"
+#include "light_fx.h"
+#include "music_in.h"
 #include "selftest.h"
 
 using philco::Band;
@@ -56,6 +58,33 @@ static int colorMode() {
     case Source::Bluetooth: return 4;
     default: return 5;
   }
+}
+
+static RgbwColor scale(const RgbwColor& c, float k);
+static void fill(uint16_t first, uint16_t count, const RgbwColor& c);
+
+// One scale of the dial in the mode's color and effect; k is the overall brightness.
+static philco::FxPixel fxPx[LED_MAX];
+static void drawScale(uint16_t first, uint16_t count, int mode, float k, philco::FxState& st, uint32_t now,
+                      const philco::MusicFeatures& m) {
+  if (count > LED_MAX) count = LED_MAX;
+  philco::renderFx((philco::LightFx)state.ledFx[mode], state.ledFxAmt[mode] / 100.0f, now, m, st, count, fxPx);
+  for (uint16_t i = 0; i < count; i++) {
+    RgbwColor c = unpack(state.ledColor[mode][0]);
+    philco::hueRotate(c.R, c.G, c.B, fxPx[i].hueShift);
+    fill(first + i, 1, scale(c, k * fxPx[i].k));
+  }
+}
+
+// The dial for the current mode: AM and shortwave light their own scale, the rest both.
+// Each scale runs the effect on its own, so a VU meter or spectrum spans each scale.
+static philco::FxState fxSw, fxAm;
+static void drawDial(float k, uint32_t now) {
+  philco::MusicFeatures m = music::features();
+  int mode = colorMode();
+  bool radio = state.power && state.source == Source::Radio;
+  if (!radio || state.band != Band::AM) drawScale(0, swN, mode, k, fxSw, now, m);
+  if (!radio || state.band != Band::SW) drawScale(swN, amN, mode, k, fxAm, now, m);
 }
 
 static RgbwColor scale(const RgbwColor& c, float k) {
@@ -138,7 +167,7 @@ void render(uint32_t now) {
 
   if (!state.power) {
     // Radio off: the dial stays lit in the "Radio off" dial color, if one is set (default off).
-    fill(0, (uint16_t)(swN + amN), scale(unpack(state.ledColor[6][0]), bright));
+    drawDial(bright, now);
     drawDrawer(now);
     strip.show();
     return;
@@ -171,14 +200,11 @@ void render(uint32_t now) {
       else if (state.band == Band::SW) fill(0, swN, c);
       else fill(0, (uint16_t)(swN + amN), c);
     } else {
-      RgbwColor c = scale(unpack(state.ledColor[colorMode()][0]), k);
-      if (state.band == Band::AM) fill(swN, amN, c);
-      else if (state.band == Band::SW) fill(0, swN, c);
-      else fill(0, (uint16_t)(swN + amN), c);
+      drawDial(k, now);
     }
   } else {
-    // Phono, Bluetooth, USB, network library, other internet radio: their own color (dim by default).
-    fill(0, (uint16_t)(swN + amN), scale(unpack(state.ledColor[colorMode()][0]), bright * boost));
+    // Phono, Bluetooth, USB, network library, other internet radio: their own color and effect.
+    drawDial(bright * boost, now);
   }
   drawDrawer(now);
   strip.show();

@@ -378,3 +378,20 @@ immediately, are saved and go in backups; Reset all colors restores the defaults
 FM a little amber, other sources a dim glow). Pairing blue and the offline amber stay fixed. Radio off is a mode like the others: its dial
 color is black by default, so the dial goes dark, but any color keeps it glowing in standby.
 
+Each mode also has a **dial effect** with a strength slider (the cabinet light stays steady):
+steady, breathe, old bulb flicker, color drift (needs a color, not just warm white), and four
+music effects — loudness, beat pulse, VU meter and spectrum (low notes left, high right). With
+FM, where both scales light, each scale runs the effect on its own.
+
+Music effects need the ESP32 to hear the audio, which the WiiM doesn't report, so a PCM1808
+ADC board (I2S: MCLK GPIO1, BCK 2, LRCK 21, OUT 38; straps FMT, MD0, MD1 to GND) reads line
+level. Its left input takes the WiiM's sub out, split off the Fosi feed with an RCA Y — bass
+for the beat and loudness. Its right input is optional: full range from a speaker-level to
+line-level converter on the speaker outputs, which makes the spectrum span the whole range
+(without it, the spectrum only shows what's in the sub signal). Automatic gain keeps the
+effects lively at any volume.
+
+The tap only hears what the radio's own amp plays. When sound goes elsewhere (USB output to a
+receiver), the sound is paused, or no board is fitted, music effects breathe gently instead,
+and the app's Light colors section says why next to a live level meter.
+
