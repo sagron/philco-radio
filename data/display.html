@@ -172,7 +172,24 @@
   #set .col input[type=color] { appearance: none; -webkit-appearance: none; width: 3em; height: 2em; border: 1px solid var(--line); border-radius: .5em; padding: 0; background: none; cursor: pointer; }
   #set .col input[type=color]::-webkit-color-swatch-wrapper { padding: 2px; } #set .col input[type=color]::-webkit-color-swatch { border: 0; border-radius: .35em; }
   #set .col code { font-size: .8em; color: var(--dim); min-width: 5.5em; text-align: right; }
+  #set input.txt { background: #00000040; border: 1px solid var(--line); color: var(--cream); border-radius: .6em; height: 2.5em; padding: 0 .8em; font: inherit; font-size: .93em; width: min(16em, 50%); }
   #set .note { color: var(--dim); font-size: .8em; margin-top: .9em; line-height: 1.5; }
+  #bShare { appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); border-radius: 99px; width: 7vmin; height: 7vmin;
+    min-width: 32px; min-height: 32px; font-size: 3.4vmin; display: flex; align-items: center; justify-content: center; padding: 0; margin-right: 1vmin; cursor: pointer; }
+  #bShare:active { background: var(--amber); color: var(--walnut); }
+  body.noguest #bShare, body.guest .ownerOnly { display: none !important; }
+  #share { position: fixed; inset: 0; z-index: 36; display: none; align-items: center; justify-content: center; background: #000c; padding: 3vmin; }
+  #share.open { display: flex; }
+  #share .box { position: relative; font-size: clamp(14px, 2.2vmin, 40px); background: var(--walnut); border: 1px solid var(--line); border-radius: 1.2em; padding: 1.4em 1.6em; text-align: center; max-width: 100%; max-height: 100%; overflow: auto; }
+  #share h3 { margin: 0 2em .9em; font: italic 600 1.5em Georgia, serif; color: var(--amber); }
+  #share .x { position: absolute; top: .8em; right: .8em; appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); border-radius: 99px; width: 2.4em; height: 2.4em; font: inherit; cursor: pointer; }
+  #share .qrs { display: flex; gap: 2em; justify-content: center; flex-wrap: wrap; }
+  #share .q { display: flex; flex-direction: column; align-items: center; gap: .4em; }
+  #share .q[hidden] { display: none; }
+  #share .code { background: #fff; padding: .7em; border-radius: .7em; line-height: 0; }
+  #share .code svg, #share .code img { width: min(30vmin, 15em); height: auto; display: block; }
+  #share b { font-weight: 600; } #share small { color: var(--dim); font-size: .85em; word-break: break-all; max-width: 18em; }
+  #share .hint { color: var(--dim); font-size: .85em; margin: 1.1em 0 0; max-width: 34em; line-height: 1.5; }
   #confirm { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; background: #000a; }
   #confirm.open { display: flex; }
   #confirm .box { background: var(--walnut2, var(--walnut)); border: 1px solid var(--line); border-radius: 3vmin; padding: 5vmin 6vmin; text-align: center; box-shadow: 0 3vmin 8vmin #000c; }
@@ -216,6 +233,7 @@
     <span id="warn"></span>
     <span class="grow"></span>
     <span id="volCtl"><button id="bVolDn" title="Quieter">−</button><button id="bMute" title="Mute"></button><button id="bVolUp" title="Louder">+</button></span>
+    <button id="bShare" title="Guest access: scan to control the radio" aria-label="Guest QR code"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 18.5v2M18.5 14h2" stroke-linecap="round"/></svg></button>
     <button id="bGear" title="Display settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <span id="clock"></span>
     <span class="brk"></span>
@@ -238,7 +256,7 @@
 
 <div id="set" role="dialog" aria-modal="true" aria-label="Display settings"><div class="sheet">
   <div class="hd"><h3>Display settings</h3><button id="setClose" title="Close">✕</button></div>
-  <div class="tabs" role="tablist"><button data-pg="screen" class="on">Screen</button><button data-pg="saver">Screensaver</button><button data-pg="viz">Visualizer</button><button data-pg="theme">Theme</button><button data-pg="fx">Effects</button></div>
+  <div class="tabs" role="tablist"><button data-pg="screen" class="on">Screen</button><button data-pg="saver">Screensaver</button><button data-pg="viz">Visualizer</button><button data-pg="theme">Theme</button><button data-pg="guests">Guests</button><button data-pg="fx">Effects</button></div>
   <section data-pg="screen">
     <div class="it"><span>24-hour clock</span><button class="sw" id="s24"></button></div>
     <div class="it"><span>Gentle drift<small>Moves everything a few pixels now and then so nothing burns in</small></span><button class="sw" id="sDrift"></button></div>
@@ -258,6 +276,21 @@
     <div class="it"><span>Change every</span>
       <select id="sCycleSecs"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select></div>
   </section>
+  <section data-pg="guests" hidden>
+    <div class="ownerOnly">
+      <div class="it"><span>Guest access<small>Guests scan the QR code (top right) to get a remote in their phone's browser — no app, no password</small></span><button class="sw" id="gOn"></button></div>
+      <div class="it"><span>Loudest guests can set</span><select id="gMax"><option>30</option><option>40</option><option>50</option><option>60</option><option>70</option><option>80</option><option>90</option><option>100</option></select></div>
+      <div class="it"><span>Work without the code<small>Anyone on your Wi-Fi can open <b id="gShort">philco.local/guest</b>; off means they need the QR code</small></span><button class="sw" id="gOpen"></button></div>
+      <div class="it"><span>New guest link<small>The old QR code (and any guests using it) stop working</small></span><button id="gNew">Make a new link</button></div>
+      <div class="it"><span>Guests can</span><small style="flex:1;text-align:right;color:var(--dim)">turn it on and off, change the source and station, play/pause and skip, and set the volume — not settings</small></div>
+    </div>
+    <h4>Wi-Fi for the QR code</h4>
+    <div class="note" style="margin-top:0">Optional: adds a second code that joins the phone to your Wi-Fi first. Saved on this screen only.</div>
+    <div class="it"><span>Network name</span><input id="wSsid" class="txt" autocomplete="off" placeholder="e.g. Home-Guest"></div>
+    <div class="it"><span>Password</span><input id="wPass" class="txt" type="password" autocomplete="new-password" placeholder="leave empty for an open network"></div>
+    <div class="it"><span>Security</span><select id="wSec"><option value="WPA">WPA / WPA2 / WPA3</option><option value="WEP">WEP</option><option value="nopass">None (open)</option></select></div>
+    <div class="it"><span>Show the QR button at the top</span><button class="sw" id="gBtn"></button></div>
+  </section>
   <section data-pg="theme" hidden>
     <div class="themes" id="sThemes"></div>
     <h4>Colours <span id="sThemeMod"></span></h4>
@@ -270,12 +303,22 @@
     <div class="note">Add your own effects with a <b>vis-custom.js</b> on the radio (see the README).</div>
   </section>
 </div></div>
+<div id="share" role="dialog" aria-modal="true" aria-label="Guest access"><div class="box">
+  <button class="x" id="shareClose" title="Close">✕</button>
+  <h3>Control the radio from your phone</h3>
+  <div class="qrs">
+    <div class="q" id="qWifi"><div class="code"></div><b>1 · Join the Wi-Fi</b><small></small></div>
+    <div class="q"><div class="code" id="qLink"></div><b><span class="n2">2 · </span>Scan to open the remote</b><small id="qUrl"></small></div>
+  </div>
+  <p class="hint" id="shareHint"></p>
+</div></div>
 <div id="confirm" role="dialog" aria-modal="true" aria-labelledby="cfMsg"><div class="box">
   <div id="cfMsg">Turn the radio off?</div>
   <div class="btns"><button id="cfNo">Cancel</button><button id="cfYes" class="danger">Turn off</button></div>
 </div></div>
 <div id="standby"><div class="t" id="sbTime"></div><div class="d" id="sbDate"></div><button id="sbOn">Turn on</button></div>
 
+<script src="qrcode.js"></script>
 <script src="library.js"></script>
 <script src="vis.js"></script>
 <script src="vis-plugins.js"></script>
@@ -541,7 +584,7 @@ function drawSettings() {
   $('#sSaverFx').innerHTML = '<option value="random">Random</option><option value="last">Last one used</option>' +
     list.filter(p => !vs.off.includes(p.id)).map(p => `<option value="${p.id}">${p.name}</option>`).join('');
   $('#sSaverFx').value = [...$('#sSaverFx').options].some(o => o.value === vs.saverFx) ? vs.saverFx : 'random';
-  drawTheme();
+  drawTheme(); drawGuests();
   sw('#s24', DSET.clock24); sw('#sDrift', DSET.drift); $('#sStandby').value = DSET.standby;
   $$('#sFx [data-fx]').forEach(c => c.onchange = () => {
     const off = [...$$('#sFx [data-fx]')].filter(x => !x.checked).map(x => x.dataset.fx);
@@ -572,6 +615,59 @@ function drawTheme() {
   });
 }
 $('#sThemeReset').onclick = () => { THEME.custom = {}; saveTheme(); drawTheme(); };
+// ---------- guests: settings and the QR overlay
+const GSET_DEF = { ssid: '', pass: '', sec: 'WPA', btn: true };
+let GSET = { ...GSET_DEF };
+try { GSET = { ...GSET_DEF, ...JSON.parse(localStorage.getItem('philcoGuestWifi') || '{}') }; } catch (e) {}
+const saveG = () => { try { localStorage.setItem('philcoGuestWifi', JSON.stringify(GSET)); } catch (e) {} };
+function guestUrl() {
+  const g = (S && S.guest) || {}, host = (S && S.ip && S.ip !== '0.0.0.0') ? S.ip : location.host;
+  return `http://${host}/guest` + (g.open ? '' : `?k=${g.key || guestKey || ''}`);
+}
+const wifiEsc = v => String(v).replace(/([\\;,:"])/g, '\\$1');
+function qrSvg(text) {
+  if (typeof qrcode !== 'function') return '';
+  const q = qrcode(0, 'M'); qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8']; q.addData(text); q.make();
+  return q.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+}
+function openShare(on) {
+  $('#share').classList.toggle('open', on);
+  if (!on) return;
+  const url = guestUrl(), g = (S && S.guest) || {};
+  $('#qLink').innerHTML = qrSvg(url);
+  $('#qUrl').textContent = url.replace(/^http:\/\//, '');
+  const wifi = !!GSET.ssid;
+  $('#qWifi').hidden = !wifi; document.querySelector('#share .n2').hidden = !wifi;
+  if (wifi) {
+    $('#qWifi .code').innerHTML = qrSvg(`WIFI:T:${GSET.sec};S:${wifiEsc(GSET.ssid)};${GSET.sec === 'nopass' ? '' : `P:${wifiEsc(GSET.pass)};`};`);
+    $('#qWifi small').textContent = GSET.ssid;
+  }
+  $('#shareHint').textContent = (g.on === false ? 'Guest access is off — turn it on in ⚙ Settings → Guests. ' : '') +
+    `Point a phone camera at the code; the remote opens in the browser. Guests can add it to their home screen. Volume tops out at ${g.maxVol || 70}.`;
+}
+$('#bShare').onclick = e => { e.stopPropagation(); openShare(true); };
+$('#shareClose').onclick = () => openShare(false);
+$('#share').onclick = e => { e.stopPropagation(); if (e.target.id === 'share') openShare(false); };
+$('#share').onpointerdown = e => e.stopPropagation();
+function applyGuestBtn() { document.body.classList.toggle('noguest', !GSET.btn); }
+applyGuestBtn();
+function drawGuests() {
+  const g = (S && S.guest) || {}, sw = (id, on) => $(id).classList.toggle('on', !!on);
+  sw('#gOn', g.on); sw('#gOpen', g.open); sw('#gBtn', GSET.btn);
+  $('#gMax').value = String(Math.round((g.maxVol || 70) / 10) * 10);
+  $('#gShort').textContent = `${(S && S.host) || 'philco.local'}/guest`;
+  if (document.activeElement !== $('#wSsid')) $('#wSsid').value = GSET.ssid;
+  if (document.activeElement !== $('#wPass')) $('#wPass').value = GSET.pass;
+  $('#wSec').value = GSET.sec;
+}
+$('#gOn').onclick = () => { send({ cmd: 'guest', on: !(S.guest || {}).on }); if (DEMO) { S.guest.on = !S.guest.on; drawGuests(); } };
+$('#gOpen').onclick = () => { send({ cmd: 'guest', open: !(S.guest || {}).open }); if (DEMO) { S.guest.open = !S.guest.open; drawGuests(); } };
+$('#gMax').onchange = e => { send({ cmd: 'guest', maxVol: +e.target.value }); if (DEMO) S.guest.maxVol = +e.target.value; };
+$('#gNew').onclick = () => { send({ cmd: 'guestNewKey' }); if (DEMO) { S.guest.key = Math.random().toString(36).slice(2, 10); } $('#gNew').textContent = 'New link made'; setTimeout(() => { $('#gNew').textContent = 'Make a new link'; }, 2500); };
+$('#gBtn').onclick = () => { GSET.btn = !GSET.btn; saveG(); applyGuestBtn(); drawGuests(); };
+$('#wSsid').oninput = e => { GSET.ssid = e.target.value.trim(); saveG(); };
+$('#wPass').oninput = e => { GSET.pass = e.target.value; saveG(); };
+$('#wSec').onchange = e => { GSET.sec = e.target.value; saveG(); };
 function openSettings(on) { $('#set').classList.toggle('open', on); if (on) drawSettings(); }
 $('#bGear').onclick = e => { e.stopPropagation(); openSettings(true); };
 $('#setClose').onclick = () => openSettings(false);
@@ -590,7 +686,7 @@ $('#sReset').onclick = () => {
   if (window.PhilcoVis) PhilcoVis.setSettings({ saver: 0, saverFx: 'random', cycle: true, cycleSecs: 30, off: [] });
   tick(); drawSettings();
 };
-addEventListener('keydown', e => { if (e.key === 'Escape') openSettings(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape') { openSettings(false); openShare(false); } });
 const cv = $('#viz'), cx = cv.getContext('2d');
 const sm = { f: new Array(8).fill(0), peak: new Array(8).fill(0), l: 0, needle: 0, beat: 0, lastBt: 0 };
 function frame(ts) {
@@ -677,11 +773,26 @@ function drawDial(W, H) {
 requestAnimationFrame(frame);
 
 // ---------- connection
+// Guests come in through /guest?k=<code> (the QR code): the code buys a guest session with the
+// everyday controls only, and no password prompt. The code is remembered so a bookmark works.
+const GUEST = Q.has('guest') || Q.has('k');
+let guestKey = Q.get('k') || '';
+try { if (GUEST) { if (guestKey) localStorage.setItem('philcoGuestKey', guestKey); else guestKey = localStorage.getItem('philcoGuestKey') || ''; } } catch (e) {}
+if (GUEST) document.body.classList.add('guest');
 async function connect() {
   if (DEMO) return startDemo();
   try {
-    const t = (await (await fetch('/api/token')).json()).token;
-    ws = new WebSocket(`ws://${location.host}/ws?t=${t}`);
+    let t, path = '/ws';
+    if (GUEST) {
+      const r = await fetch('/api/guest?k=' + encodeURIComponent(guestKey));
+      if (!r.ok) {
+        const why = (await r.json().catch(() => ({}))).error;
+        $('#warn').textContent = why === 'off' ? 'Guest access is turned off on this radio.' : 'This guest link has expired — scan the radio\'s QR code again.';
+        $('#warn').style.display = ''; setTimeout(connect, 15000); return;
+      }
+      t = (await r.json()).token; path = '/wsg';
+    } else t = (await (await fetch('/api/token')).json()).token;
+    ws = new WebSocket(`ws://${location.host}${path}?t=${t}`);
     ws.onopen = () => { send({ cmd: 'musicWanted' }); };
     ws.onclose = () => { $('#warn').textContent = 'Reconnecting to the radio…'; $('#warn').style.display = ''; setTimeout(connect, 2000); };
     ws.onmessage = e => {
@@ -707,6 +818,7 @@ function startDemo() {
     { title: 'Take Five', artist: 'The Dave Brubeck Quartet', album: 'Time Out', dur: 324000 },
   ];
   S = { power: true, source: 'RADIO', band: 'FM', khz: 96900, onStation: true, station: 'Example Country 96.9', volume: 32, muted: false, volStep: 1,
+        ip: '192.168.1.50', host: 'philco.local', guest: { on: true, open: false, maxVol: 70, key: 'k7m2xq9p', count: 0 },
         netOk: true, noInternet: false, pairing: false, np: { ...tracks[0], art: '' } };
   window.demoCmd = o => {
     if (o.cmd === 'power') S.power = o.on;
