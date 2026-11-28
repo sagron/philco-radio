@@ -538,7 +538,7 @@ static void testLocalFcc() {
   // 3 kW at 66 km out-scores 250 W at 24 km
   CHECK(fm && fm->khz == 97300 && fm->picks.size() == 3);
   CHECK(fm->picks[0].call == "WAAA" && fm->picks[1].call == "WBBB" && fm->picks[2].call == "W247XX");
-  CHECK(am && am->picks.size() == 2 && am->picks[0].call == "WDDD" && am->picks[0].kw == 5.0f && !am->picks[0].daytimeOnly);
+  CHECK(am && am->picks.size() == 2 && am->picks[0].call == "WDDD" && am->picks[0].kw == 50.0f && !am->picks[0].daytimeOnly);
   CHECK(am->picks[1].call == "WEEE" && am->picks[1].daytimeOnly);
   auto near = pickLocal(recs, lat, lon, 20, 150);  // tight FM radius: only the nearby one
   for (const auto& g : near)
@@ -644,7 +644,41 @@ static void testHaptic() {
   CHECK(minTurn(-10, -10, -1, past, 1) == MinTurn::Off);
 }
 
+
+// Real FCC AM/FM Query output (ZIP 35016, Arab AL, Nov 2026): the shapes the parser must handle.
+static void testFccReal() {
+  const char* lines[] = {
+      "|WQOH-FM     |88.7  MHz |FM |204 |DA  |                    |A  |-  |LIC    |SPRINGVILLE              |AL |US |BLED-20120418ABZ    |0.001  kW |0.44   kW |260.9   |260.9   |174604     |N |33 |54 |29.0  |W |86  |17 |8.6   |LA PROMESA FOUNDATION                                                       |  50.27 km |  31.24 mi |158.05 deg |517.5  m|517.5  m|-         |0.      |1029280 |       m|201204182 |5cd930d784c647469520c1b6063ebeb7   |ea339b2c95374bc68b0ac1b6063ebeb7   |",
+      "|WDJC-FM     |93.7  MHz |FM |229 |ND  |H                   |C0 |-  |LIC    |BIRMINGHAM               |AL |US |BLH-19870205KC      |100.   kW |100.   kW |307.0   |307.0   |34819      |N |33 |26 |36.4  |W |86  |52 |50.0  |KIMTRON, INC.                                                               | 104.60 km |  64.99 mi |200.24 deg |488.   m|488.0  m|-         |-       |1036590 |       m|198702050 |d5b766b8b2ec421d9d00c1b6063ebeb7   |0d491da25fbd48ee97cbc1b6063ebeb7   |",
+      "|WDJC-FM     |93.7  MHz |FS |229 |ND  |H                   |C0 |-  |LIC    |BIRMINGHAM               |AL |US |BXLH-20010820AAK    |100.   kW |100.   kW |281.0   |281.0   |34819      |N |33 |26 |36.4  |W |86  |52 |50.0  |KIMTRON, INC.                                                               | 104.60 km |  64.99 mi |200.24 deg |463.   m|463.0  m|-         |-       |1036590 |       m|200108201 |fd2363642802488c8acfc1b6063ebeb7   |ae787253a5094c4f9964c1b6063ebeb7   |",
+      "|WRSA(FM)    |96.9  MHz |FA |245 |ND  |                    |C0 |-  |USE    |HOLLY POND               |AL |US |-                   |-      kW |-      kW |-       |-       |737004     |N |34 |29 |23.3  |W |86  |37 |38.0  |-                                                                           |  21.92 km |  13.62 mi |324.95 deg |-      m|-      m|-         |-       |-       |       m|0         |11030-2019-09-19                   |-                                  |",
+      "|WKNG        |1060  kHz |AM |    |DAY |Daytime             |D  |-  |LIC    |TALLAPOOSA               |GA |US |BL-20200319AAW         |15.0   kW |           |A       |-       |73183      |N |33 |44 |6.4   |W |85  |15 |7.8   |WKNG, LLC                                                                   | 131.72 km |  81.85 mi |119.70 deg |1816472   |4b35b2b026ce49769e11c1b6063ebeb7   |b88b3615ee504ac8aa23c1b6063ebeb7   |",
+      "|WKNG        |1060  kHz |AM |    |CRI |Critical Hours      |D  |-  |LIC    |TALLAPOOSA               |GA |US |BL-20200319AAW         |5.0    kW |           |A       |-       |73183      |N |33 |44 |6.4   |W |85  |15 |7.8   |WKNG, LLC                                                                   | 131.72 km |  81.85 mi |119.70 deg |1816472   |4b35b2b026ce49769e11c1b6063ebeb7   |537931b426c24ca9a909c1b6063ebeb7   |",
+      "|WRAB        |1380  kHz |AM |    |DAY |Daytime             |D  |B  |LIC    |ARAB                     |AL |US |BL-8889                |1.0    kW |           |A       |-       |2552       |N |34 |20 |6.3   |W |86  |28 |7.0   |FUN MEDIA GROUP OF ALABAMA LLC                                              |   2.08 km |   1.29 mi | 68.83 deg |313490    |9247ea50b9c34f479347c1b6063ebeb7   |14b3e87009074e09b70bc1b6063ebeb7   |",
+      "|WRAB        |1380  kHz |AM |    |NIG |Nighttime           |D  |B  |LIC    |ARAB                     |AL |US |BL-8889                |0.049  kW |           |A       |-       |2552       |N |34 |20 |6.3   |W |86  |28 |7.0   |FUN MEDIA GROUP OF ALABAMA LLC                                              |   2.08 km |   1.29 mi | 68.83 deg |313490    |9247ea50b9c34f479347c1b6063ebeb7   |10dee006ff0e4d9fbf8fc1b6063ebeb7   |",
+  };
+  std::vector<FccRecord> recs;
+  int parsed = 0;
+  for (const char* l : lines) {
+    FccRecord r;
+    if (parseFccLine(l, r)) { recs.push_back(r); parsed++; }
+  }
+  CHECK(parsed == 7);  // the allotment line with "WRSA(FM)" isn't a station
+  CHECK(recs[0].call == "WQOH-FM" && recs[0].kw > 0.43f && recs[0].kw < 0.45f);  // vertical-only power
+  CHECK(recs[3].hours == "Daytime" && recs[4].hours == "Critical Hours" && recs[6].hours == "Nighttime");
+  CHECK(recs[5].city == "ARAB" && recs[5].state == "AL" && recs[5].khz == 1380);
+  auto g = pickLocal(recs, 34.3283, -86.4896, 120, 150);
+  int fmDjc = 0;
+  for (const auto& x : g) {
+    if (x.khz == 93700) { fmDjc++; CHECK(x.picks.size() == 1 && x.picks[0].service == "FM"); }  // backup (FS) dropped
+    if (x.khz == 1060) CHECK(x.picks[0].daytimeOnly && x.picks[0].kw == 15.0f);   // critical hours is still daytime
+    if (x.khz == 1380) CHECK(!x.picks[0].daytimeOnly && x.picks[0].kw == 1.0f && x.picks[0].km < 3);
+  }
+  CHECK(fmDjc == 1);
+}
+
 int main() {
+  testFccReal();
   testHaptic();
   testLocalFcc();
   testSubnets();
