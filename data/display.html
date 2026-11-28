@@ -33,8 +33,9 @@
   /* Tune (‹ ›, hold to repeat) and seek (⏮ ⏭, next station) along the bottom of the artwork tile. */
   #tileCtl { position: absolute; left: 0; right: 0; bottom: 0; display: none; justify-content: center; gap: 1.2vmin;
     padding: 4vmin 1.5vmin 1.5vmin; background: linear-gradient(transparent, #120a05e6 55%); }
-  body.ctl.radio #tileCtl { display: flex; }
-  body.ctl.radio #art .ph { padding-bottom: 9vmin; }
+  body.ctl.radio #tileCtl, body.ctl.inet #tileCtl { display: flex; }
+  body.ctl.radio #art .ph, body.ctl.inet #art .ph { padding-bottom: 9vmin; }
+  body.inet #tDn, body.inet #tUp { display: none; }  /* internet radio: previous / next station only */
   #tileCtl button { appearance: none; flex: 1; max-width: 9vmin; height: 6.5vmin; border: 1px solid var(--line); background: #2a1a10cc; color: var(--cream);
     border-radius: 99px; font-size: 2.8vmin; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; touch-action: none; }
   #tileCtl button:active { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
@@ -162,7 +163,7 @@
   </header>
   <main>
     <div id="art"><img id="artImg" alt=""><div class="ph" id="ph"></div>
-      <div id="tileCtl"><button id="sDn" title="Seek down">⏮</button><button id="tDn" title="Tune down">‹</button><button id="tUp" title="Tune up">›</button><button id="sUp" title="Seek up">⏭</button></div></div>
+      <div id="tileCtl"><button id="sDn" title="Previous station">⏮</button><button id="tDn" title="Tune down">‹</button><button id="tUp" title="Tune up">›</button><button id="sUp" title="Next station">⏭</button></div></div>
     <div class="meta">
       <div id="src"></div>
       <h1 id="title">—</h1>
@@ -212,6 +213,7 @@ function render() {
   if (!S) return;
   document.body.classList.toggle('off', !S.power);
   document.body.classList.toggle('radio', S.source === 'RADIO');
+  document.body.classList.toggle('inet', S.source === 'INTERNET');
   const radio = S.source === 'RADIO', np = S.np || {};
   $('#srcChip').textContent = SRC[S.source] || S.source;
   const w = S.pairing ? 'Bluetooth pairing…' : !S.netOk ? 'Amp not reachable' : S.noInternet ? 'No internet' : '';
@@ -247,7 +249,7 @@ function render() {
   const live = radio || S.source === 'INTERNET' || S.source === 'PHONO';
   $('#bPlay').hidden = live;
   $('#bPlay').textContent = S.np && S.np.dur && !S.np.playing ? '▶' : S.np && S.np.dur ? '⏸' : '⏯';
-  $('#bPrev').hidden = $('#bNext').hidden = S.source === 'PHONO' || radio;  // radio seeks from the artwork tile
+  $('#bPrev').hidden = $('#bNext').hidden = !['BT', 'USB', 'NET'].includes(S.source);  // stations step from the artwork tile
   $('#bMute').textContent = Date.now() < volShowUntil ? String(S.volume) : S.muted ? '🔇' : '🔊';
   $('#bMute').classList.toggle('on', !!S.muted);
   $('#bMute').title = S.muted ? 'Unmute' : 'Mute';
