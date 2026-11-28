@@ -16,6 +16,7 @@
 #include "extras.h"
 #include "net_task.h"
 #include "radio.h"
+#include "local_stations.h"
 #include "radio_browser.h"
 
 namespace streams {
@@ -95,6 +96,7 @@ static void save() {
   std::map<std::string, bool> live;
   for (const auto& s : radio::table().stations) live[key(s)] = true;
   for (const auto& s : radio::table().internet) live[key(s)] = true;
+  for (const auto& s : local::table().stations) live[key(s)] = true;
   for (auto it = entries.begin(); it != entries.end();) it = live.count(it->first) ? std::next(it) : entries.erase(it);
   File f = LittleFS.open("/health.json", "w");
   if (!f) return;

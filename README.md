@@ -295,3 +295,23 @@ have their own list.
 The Radio page tunes like the dial: drag the slider (its scale shows the band, with a dot for
 each saved station), tap ‹ › for one step (10 kHz AM, 5 kHz SW, 0.1 MHz FM; hold to keep
 going), or tap the frequency and type one. ◀ ▶ Station jump between stations.
+
+### Local stations (any frequency)
+
+Set your ZIP code under Stations → Local stations and you can tune anywhere on AM or FM: the
+radio plays the local station on that frequency. The ZIP code is turned into coordinates
+(Zippopotam.us), then the FCC's AM and FM Query databases list every licensed station within
+120 km (FM) / 150 km (AM); the list is kept in `/local.json` and refreshed monthly.
+
+Order on each frequency:
+1. A station in your own list always plays.
+2. Otherwise the local station with the best power ÷ distance² score (full-time AM before
+   daytime-only; boosters and unbuilt permits are skipped).
+3. Otherwise static.
+
+Same frequency, different towns: the others are shown on the Radio page as "Also on this
+frequency". Picking one adds it to your stations, so from then on it plays there. Streams are
+found by call sign on Radio Browser; if the wrong one comes up, use Find stream on that
+station. VERIFY on the bench: the FCC query parameters and output layout (the parser finds
+fields by content, so small layout changes are tolerated).
+

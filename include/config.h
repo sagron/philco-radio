@@ -82,6 +82,13 @@ constexpr const char* RADIO_BROWSER_HOST = "de1.api.radio-browser.info";
 constexpr const char* EIBI_BASE_URL = "http://www.eibispace.de/dx/";
 // Firmware updates: latest GitHub release of this repo (assets firmware.bin, littlefs.bin).
 constexpr const char* FW_RELEASES_API = "https://api.github.com/repos/sagron/philco-radio/releases/latest";
+// Local AM/FM stations (US): ZIP -> coordinates, then the FCC's radius queries (text output).
+// VERIFY on the bench: the query parameters and that list=4 gives the pipe-delimited text.
+constexpr const char* ZIP_GEOCODE_URL = "https://api.zippopotam.us/us/";
+constexpr const char* FCC_FM_QUERY = "https://transition.fcc.gov/fcc-bin/fmq?freq=88.1&fre2=107.9&list=4&size=9";
+constexpr const char* FCC_AM_QUERY = "https://transition.fcc.gov/fcc-bin/amq?freq=530&fre2=1700&list=4&size=9";
+constexpr int LOCAL_FM_KM = 120;   // search radius; the ranking keeps what you'd actually hear
+constexpr int LOCAL_AM_KM = 150;
 // Internet check (a tiny "204 No Content" page). WiFi can be up while the internet is down.
 constexpr const char* INTERNET_CHECK_URL = "http://connectivitycheck.gstatic.com/generate_204";
 

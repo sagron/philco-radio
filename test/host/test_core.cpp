@@ -8,6 +8,7 @@
 #include "controls.h"
 #include "power_seq.h"
 #include "station_table.h"
+#include "local_fcc.h"
 #include "subnets.h"
 #include "tap_hold.h"
 #include "url_util.h"
@@ -494,7 +495,52 @@ static void testSubnets() {
   CHECK(o.prefix == 24 && o.net == 0x0A0A0500);
 }
 
+static void testLocalFcc() {
+  // Shaped like the FM / AM Query pipe output (fields located by content, not position).
+  const char* fmA = "|WAAA        |97.3  MHz  |FM  |247 |ND  |H |B   |-  |LIC   |HARTFORD                |CT |US |BLH-20100101AAA |50.0  kW  |50.0  kW  |150.0 |150.0 |12345   |N |41 |45 |36.00 |W  |72 |40 |48.00 |EXAMPLE MEDIA LLC |12.30 km |7.64 mi |123.40 deg |";
+  const char* fmB = "|WBBB        |97.3  MHz  |FM  |247 |ND  |  |A   |-  |LIC   |NEW LONDON              |CT |US |BLH-20100101BBB |3.0   kW  |3.0   kW  |90.0  |90.0  |22222   |N |41 |21 |0.00  |W  |72 |6  |0.00  |OTHER LLC |80.00 km |49.7 mi |140.0 deg |";
+  const char* fx  = "|W247XX      |97.3  MHz  |FX  |247 |ND  |  |D   |-  |LIC   |MIDDLETOWN              |CT |US |BLFT-1 |0.25  kW  |0.25  kW  |30.0  |30.0  |33333   |N |41 |33 |0.00  |W  |72 |39 |0.00  |TRANSLATOR INC |25.00 km |15.5 mi |170.0 deg |";
+  const char* cp  = "|WCCC        |99.1  MHz  |FM  |256 |ND  |  |A   |-  |CP    |ENFIELD                 |CT |US |BPH-1 |6.0   kW  |6.0   kW  |100.0 |100.0 |44444   |N |41 |58 |0.00  |W  |72 |35 |0.00  |NEW LLC |10.00 km |6.2 mi |10.0 deg |";
+  const char* amD = "|WDDD        |1010  kHz  |    |    |DA2 |Daytime   |B  |  |LIC   |HARTFORD                |CT |US |BL-1 |50.0  kW |  |  |  |55555   |N |41 |46 |0.00  |W  |72 |40 |0.00  |AM CO |5.00 km |3.1 mi |0.0 deg |";
+  const char* amN = "|WDDD        |1010  kHz  |    |    |DA2 |Nighttime |B  |  |LIC   |HARTFORD                |CT |US |BL-1 |5.0   kW |  |  |  |55555   |N |41 |46 |0.00  |W  |72 |40 |0.00  |AM CO |5.00 km |3.1 mi |0.0 deg |";
+  const char* amDay = "|WEEE        |1010  kHz  |    |    |ND  |Daytime   |D  |  |LIC   |SPRINGFIELD             |MA |US |BL-2 |1.0   kW |  |  |  |66666   |N |42 |6  |0.00  |W  |72 |35 |0.00  |SMALL AM |40.00 km |25 mi |0.0 deg |";
+  FccRecord r;
+  CHECK(parseFccLine(fmA, r) && r.call == "WAAA" && r.band == Band::FM && r.khz == 97300 && r.service == "FM");
+  CHECK(r.status == "LIC" && r.city == "HARTFORD" && r.state == "CT" && r.kw == 50.0f && r.hasPos);
+  CHECK(r.lat > 41.75 && r.lat < 41.77 && r.lon < -72.67 && r.lon > -72.69);
+  CHECK(parseFccLine(amN, r) && r.band == Band::AM && r.khz == 1010 && r.hours == "Nighttime" && r.kw == 5.0f);
+  CHECK(!parseFccLine("", r) && !parseFccLine("Callsign|Frequency|Service", r) && !parseFccLine("|WXYZ|97.3 MHz|FM|", r));
+  CHECK(!parseFccLine("|WAAA |200.0  MHz |FM |1|2|3|4|5|LIC|X|CT|US|N|41|0|0|W|72|0|0|", r));  // off the band
+  std::vector<FccRecord> recs;
+  for (const char* l : {fmA, fmB, fx, cp, amD, amN, amDay}) {
+    FccRecord x;
+    CHECK(parseFccLine(l, x));
+    recs.push_back(x);
+  }
+  double lat = 41.7637, lon = -72.6851;  // Hartford
+  auto loc = pickLocal(recs, lat, lon, 120, 150);
+  CHECK(loc.size() == 2);  // 97.3 and 1010 (the 99.1 construction permit is dropped)
+  const LocalFrequency* fm = nullptr;
+  const LocalFrequency* am = nullptr;
+  for (const auto& g : loc) (g.band == Band::FM ? fm : am) = &g;
+  // 3 kW at 66 km out-scores 250 W at 24 km
+  CHECK(fm && fm->khz == 97300 && fm->picks.size() == 3);
+  CHECK(fm->picks[0].call == "WAAA" && fm->picks[1].call == "WBBB" && fm->picks[2].call == "W247XX");
+  CHECK(am && am->picks.size() == 2 && am->picks[0].call == "WDDD" && am->picks[0].kw == 5.0f && !am->picks[0].daytimeOnly);
+  CHECK(am->picks[1].call == "WEEE" && am->picks[1].daytimeOnly);
+  auto near = pickLocal(recs, lat, lon, 20, 150);  // tight FM radius: only the nearby one
+  for (const auto& g : near)
+    if (g.band == Band::FM) CHECK(g.picks.size() == 1 && g.picks[0].call == "WAAA");
+  int d, m, s;
+  toDms(41.7637, d, m, s);
+  CHECK(d == 41 && m == 45 && s == 49);
+  toDms(-72.6851, d, m, s);
+  CHECK(d == 72 && m == 41 && s == 6);
+  CHECK(distanceKm(41.7637, -72.6851, 41.3, -72.1) > 65 && distanceKm(41.7637, -72.6851, 41.3, -72.1) < 75);
+}
+
 int main() {
+  testLocalFcc();
   testSubnets();
   testControls();
   testFeatures();

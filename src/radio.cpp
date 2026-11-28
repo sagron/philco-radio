@@ -11,6 +11,7 @@
 #include "config.h"
 #include "dial.h"
 #include "announce.h"
+#include "local_stations.h"
 #include "audio_fx.h"
 #include "extras.h"
 #include "net_task.h"
@@ -52,15 +53,28 @@ int32_t utcDay() {
 
 const StationTable& table() { return stations; }
 
+// Your own stations first; otherwise the local station on that frequency (from your ZIP code).
+static const Station* lookup(uint32_t khz, int m, int32_t day, bool* isLocal = nullptr) {
+  const Station* s = stations.find(state.band, khz, m, day);
+  if (isLocal) *isLocal = false;
+  if (s || !local::enabled() || state.band == Band::SW) return s;
+  s = local::table().find(state.band, khz, m, day);
+  if (isLocal) *isLocal = s != nullptr;
+  return s;
+}
+
 // Distance to the nearest station on air on this band, or -1 if none.
 static long nearestOnAir() {
   long best = -1;
   int m = utcMinute();
   int32_t d = utcDay();
-  for (const auto& s : stations.stations) {
-    if (s.band != state.band || !s.onAirAt(m, d)) continue;
-    long dist = labs((long)s.khz - (long)state.currentKhz());
-    if (best < 0 || dist < best) best = dist;
+  for (const auto* list : {&stations.stations, &local::table().stations}) {
+    if (list != &stations.stations && !local::enabled()) continue;
+    for (const auto& s : *list) {
+      if (s.band != state.band || !s.onAirAt(m, d)) continue;
+      long dist = labs((long)s.khz - (long)state.currentKhz());
+      if (best < 0 || dist < best) best = dist;
+    }
   }
   return best;
 }
@@ -152,6 +166,7 @@ static void markTuned() {
   lastTuneAt = millis();
   settled = false;
   state.onStation = false;
+  state.localStation = false;
   state.stationName = "";
   dial::moveToKhz(state.band, state.currentKhz());
   touchState();
@@ -182,6 +197,16 @@ void tuneTo(uint32_t khz) {
 
 void nextStation(int dir) {
   const Station* s = stations.next(state.band, state.currentKhz(), utcMinute(), dir, utcDay());
+  if (local::enabled() && state.band != Band::SW) {  // the nearer of your next station and the next local one
+    const Station* l = local::table().next(state.band, state.currentKhz(), utcMinute(), dir, utcDay());
+    uint32_t cur = state.currentKhz(), span = philco::bandInfo(state.band).maxKhz - philco::bandInfo(state.band).minKhz + 1;
+    auto ahead = [&](const Station* x) -> uint32_t {
+      if (!x) return UINT32_MAX;
+      uint32_t d = dir > 0 ? (x->khz > cur ? x->khz - cur : x->khz + span - cur) : (x->khz < cur ? cur - x->khz : cur + span - x->khz);
+      return d % span == 0 ? span : d % span;
+    };
+    if (ahead(l) < ahead(s)) s = l;
+  }
   if (!s) return;
   tuneTo(s->khz);
   lastTuneAt = millis() - TUNE_SETTLE_MS;  // jump straight there, no settle wait
@@ -317,9 +342,24 @@ void update(uint32_t now) {
   }
   if (state.source != Source::Radio) return;
 
+  // The local list was refreshed (or switched off): pointers into it are gone, so look again.
+  static uint32_t lastLocalRev = local::revision();
+  static bool lastLocalOn = local::enabled();
+  if (local::revision() != lastLocalRev || local::enabled() != lastLocalOn) {
+    lastLocalRev = local::revision();
+    lastLocalOn = local::enabled();
+    if (state.localStation || !playing) {
+      playing = nullptr;
+      settled = false;
+      lastTuneAt = now - TUNE_SETTLE_MS;
+    }
+  }
+
   if (!settled && now - lastTuneAt >= TUNE_SETTLE_MS) {
     settled = true;
-    const Station* s = stations.find(state.band, state.currentKhz(), utcMinute(), utcDay());
+    bool isLocal = false;
+    const Station* s = lookup(state.currentKhz(), utcMinute(), utcDay(), &isLocal);
+    state.localStation = isLocal;
     if (s) {
       if (state.currentKhz() != s->khz) {  // snap the pointer onto the station
         state.khz[static_cast<int>(state.band)] = s->khz;
@@ -340,7 +380,7 @@ void update(uint32_t now) {
   int m = utcMinute();
   if (settled && m >= 0 && m != lastMinute) {
     lastMinute = m;
-    const Station* s = stations.find(state.band, state.currentKhz(), m, utcDay());
+    const Station* s = lookup(state.currentKhz(), m, utcDay());
     if (s != playing && !(s == nullptr && staticPlaying)) {
       settled = false;
       lastTuneAt = now - TUNE_SETTLE_MS;
