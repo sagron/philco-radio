@@ -30,8 +30,13 @@
 #plib .pl-bar h3 { flex: 1; margin: 0; font: italic 600 20px Georgia, serif; color: var(--amber, #e8a33c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #plib .pl-bar button, #plib .pl-tools button { appearance: none; border: 1px solid var(--line, #4a3322); background: #00000030; color: inherit; border-radius: 99px;
   min-width: 40px; height: 40px; font-size: 18px; cursor: pointer; padding: 0 12px; }
-#plib .pl-tools { display: flex; gap: 8px; padding: 0 14px 10px; }
-#plib .pl-tools input { flex: 1; min-width: 0; background: #00000040; border: 1px solid var(--line, #4a3322); color: inherit; border-radius: 99px; padding: 0 14px; height: 40px; font-size: 15px; }
+#plib .pl-tools { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px 6px; }
+#plib .pl-tools select { appearance: none; background: #00000040 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23a8987a'/%3E%3C/svg%3E") no-repeat right 12px center;
+  border: 1px solid var(--line, #4a3322); color: inherit; border-radius: 99px; height: 40px; padding: 0 30px 0 14px; font: 14px -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 46%; flex: 0 1 auto; }
+#plib .pl-tools select.on { border-color: var(--amber, #e8a33c); color: var(--amber, #e8a33c); }
+#plib .pl-tools select option { background: #2a1a10; color: #f2e6c9; }
+#plib .pl-count { padding: 0 20px 6px; font-size: 12px; color: var(--dim, #a8987a); min-height: 18px; }
+#plib .pl-tools input { flex: 1 1 220px; width: auto; min-width: 0; margin: 0; background: #00000040; border: 1px solid var(--line, #4a3322); color: inherit; border-radius: 99px; padding: 0 14px; height: 40px; font-size: 15px; }
 #plib .pl-tools .pl-play { background: var(--amber, #e8a33c); color: #241509; border-color: var(--amber, #e8a33c); font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
 #plib .pl-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 6px 20px; }
 #plib .pl-row { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 12px; cursor: pointer; }
@@ -45,20 +50,25 @@
 #plib .pl-msg { padding: 30px 20px; text-align: center; color: var(--dim, #a8987a); line-height: 1.5; }
 #plib .pl-more { display: block; margin: 10px auto; appearance: none; border: 1px solid var(--line, #4a3322); background: #00000030; color: inherit; border-radius: 99px; padding: 10px 18px; font-size: 14px; cursor: pointer; }
 #plib .pl-spin { display: inline-block; width: 18px; height: 18px; border: 2px solid #ffffff30; border-top-color: var(--amber, #e8a33c); border-radius: 50%; animation: plibSpin 1s linear infinite; vertical-align: -3px; margin-right: 8px; }
+@media (max-width: 560px) { #plib .pl-tools input { flex: 1 1 100%; } #plib .pl-tools select { max-width: none; flex: 1 1 40%; } }
 @keyframes plibSpin { to { transform: rotate(360deg); } }`;
     document.head.appendChild(css);
     root = document.createElement('div');
     root.id = 'plib';
     root.innerHTML = `<div class="pl-sheet" role="dialog" aria-label="Music library">
   <div class="pl-bar"><button class="pl-back" title="Back">‹</button><h3>Library</h3><button class="pl-close" title="Close">✕</button></div>
-  <div class="pl-tools"><input type="search" placeholder="Filter" aria-label="Filter"><button class="pl-play" hidden>▶ Play all</button></div>
+  <div class="pl-tools"><input type="search" placeholder="Search title, artist, album" aria-label="Search">
+    <select class="pl-sort" aria-label="Sort"></select><select class="pl-filter" aria-label="Filter"></select><button class="pl-play" hidden>▶ Play all</button></div>
+  <div class="pl-count"></div>
   <div class="pl-list"></div></div>`;
     document.body.appendChild(root);
     root.addEventListener('click', e => { e.stopPropagation(); if (e.target === root) close(); });
     root.addEventListener('pointerdown', e => e.stopPropagation());
     $('.pl-close', root).onclick = close;
     $('.pl-back', root).onclick = back;
-    $('input', root).oninput = draw;
+    $('input', root).oninput = () => { if (cur) cur.q = $('input', root).value; wantAll(); draw(); };
+    $('.pl-sort', root).onchange = e => { if (cur) { cur.sort = e.target.value; remember(); } draw(); };
+    $('.pl-filter', root).onchange = e => { if (cur) cur.filter = e.target.value; wantAll(); draw(); };
     addEventListener('keydown', e => { if (e.key === 'Escape' && root.classList.contains('open')) close(); });
   }
 
@@ -84,13 +94,24 @@
     if (!root) build();
     mode = m === 'USB' ? 'USB' : 'NET';
     stack = []; cur = null; error = '';
-    $('input', root).value = '';
     root.classList.add('open');
     if (mode === 'USB') loadUsb(); else loadServers(false);
   }
   function close() { if (root) root.classList.remove('open'); }
-  function back() { if (stack.length) { cur = stack.pop(); $('input', root).value = ''; error = ''; draw(); } else close(); }
-  function go(view) { if (cur) stack.push(cur); cur = view; $('input', root).value = ''; error = ''; draw(); }
+  function back() { if (stack.length) { cur = stack.pop(); error = ''; draw(); } else close(); }
+  function go(view) { if (cur) stack.push(cur); cur = view; error = ''; draw(); }
+  // The chosen sort is remembered per kind of list (folders vs. a track list).
+  let sortPref = {}; try { sortPref = JSON.parse(localStorage.getItem('philcoLibSort') || '{}'); } catch (e) {}
+  function remember() { if (!cur) return; sortPref[sortKey(cur)] = cur.sort; try { localStorage.setItem('philcoLibSort', JSON.stringify(sortPref)); } catch (e) {} }
+  const sortKey = v => v.kind === 'usbTracks' || (v.kind === 'browse' && v.entries.length && v.entries.every(e => !e.c)) ? 'tracks' : 'folders';
+  // Searching or filtering a long list fetches the rest of it first (up to 500), so nothing is missed.
+  function wantAll() {
+    if (!cur || cur.kind !== 'browse' || cur.entries.length >= cur.total || cur.loadingAll) return;
+    if (!(cur.q || (cur.filter && cur.filter !== 'all'))) return;
+    cur.loadingAll = true;
+    const v = cur;
+    (async () => { while (v.entries.length < Math.min(v.total, 500)) { const n = v.entries.length; await loadBrowseNow(v, n); if (v.entries.length === n) break; } v.loadingAll = false; draw(); })();
+  }
 
   async function run(label, fn) {
     loading = label; error = ''; draw();
@@ -116,14 +137,16 @@
     if (replace) { stack.push(cur); cur = v; } else go(v);
     loadBrowse(v, 0);
   }
-  function loadBrowse(v, start) {
-    run('Loading…', async () => {
-      const s = await ask(`/api/lib/browse?server=${v.server}&id=${encodeURIComponent(v.id)}&start=${start}`);
-      if (s.error) throw new Error(s.error);
-      v.entries = start ? v.entries.concat(s.entries || []) : (s.entries || []);
-      v.total = s.total || v.entries.length;
-    });
+  async function loadBrowseNow(v, start) {
+    const s = await ask(`/api/lib/browse?server=${v.server}&id=${encodeURIComponent(v.id)}&start=${start}`);
+    if (s.error) throw new Error(s.error);
+    // keep each entry's place in the server's order (for "Default" sort and track numbers)
+    let ti = v.entries.filter(e => !e.c).length;
+    const add = (s.entries || []).map((e, k) => ({ ...e, ord: start + k, ti: e.c ? -1 : ti++ }));
+    v.entries = start ? v.entries.concat(add) : add;
+    v.total = s.total || v.entries.length;
   }
+  function loadBrowse(v, start) { run('Loading…', () => loadBrowseNow(v, start)); }
   function loadUsb() {
     run('Reading the USB drive…', async () => {
       const s = await ask('/api/lib/usb');
@@ -154,44 +177,104 @@
     `<div class="pl-row" ${data}>${thumb}<div class="pl-txt"><div class="pl-t">${esc(title)}</div>${sub ? `<div class="pl-s">${esc(sub)}</div>` : ''}</div>${right ? `<div class="pl-r">${right}</div>` : ''}</div>`;
   const art = (url, icon) => url ? `<div class="pl-thumb" style="background-image:url('${esc(url)}')"></div>` : `<div class="pl-thumb">${icon}</div>`;
 
+  // Each list is turned into items, then searched, filtered and sorted the same way.
+  // item: { c (folder?), title, artist, album, dur, count, ord, html, act }
+  function itemsFor(v) {
+    if (v.kind === 'servers') return servers.map((x, i) => ({ c: true, title: x.name, artist: '', album: '', ord: i,
+      html: row(art('', '🖥'), x.name, x.kind === 'dlna' ? 'Media server' : x.kind, '›', `data-server="${i}"`) }));
+    if (v.kind === 'browse') return v.entries.map((e, k) => ({ c: !!e.c, title: e.t, artist: e.a || '', album: e.al || '', dur: e.d || 0, count: e.n, ord: e.ord != null ? e.ord : k,
+      html: e.c ? row(art(e.art, '♫'), e.t, [e.a, e.n >= 0 ? `${e.n} items` : ''].filter(Boolean).join(' · '), '›', `data-k="${k}"`)
+                : row(`<div class="pl-num">${(e.ti != null ? e.ti : k) + 1}</div>`, e.t, [e.a, e.al].filter(Boolean).join(' · '), e.d ? fmtD(e.d) : '', `data-track="${e.ti != null ? e.ti : k}"`) }));
+    if (v.kind === 'usbAlbums') {
+      const albums = new Map();
+      usbTracks.forEach(t => { const k = t.al || 'Other'; if (!albums.has(k)) albums.set(k, []); albums.get(k).push(t); });
+      const out = [{ c: true, pin: true, title: 'All songs', artist: '', album: '', ord: -1, count: usbTracks.length, html: row(art('', '☰'), 'All songs', `${usbTracks.length} tracks`, '›', 'data-album="*"') }];
+      let n = 0;
+      for (const [name, ts] of albums) out.push({ c: true, title: name, artist: ts[0].a || '', album: name, count: ts.length, ord: n++, dur: ts.reduce((a, t) => a + (t.d || 0), 0),
+        html: row(art('', '♫'), name, [ts[0].a, `${ts.length} tracks`].filter(Boolean).join(' · '), '›', `data-album="${esc(name)}"`) });
+      // While searching, matching songs show too.
+      usbTracks.forEach(t => out.push({ c: false, searchOnly: true, title: t.t, artist: t.a || '', album: t.al || '', dur: t.d || 0, ord: 10000 + t.i,
+        html: row(`<div class="pl-num">♪</div>`, t.t, [t.a, t.al].filter(Boolean).join(' · '), t.d ? fmtD(t.d) : '', `data-usb="${t.i}"`) }));
+      return out;
+    }
+    if (v.kind === 'usbTracks') return v.tracks.map((t, n) => ({ c: false, title: t.t, artist: t.a || '', album: t.al || '', dur: t.d || 0, ord: n,
+      html: row(`<div class="pl-num">${n + 1}</div>`, t.t, [t.a, t.al].filter(Boolean).join(' · '), t.d ? fmtD(t.d) : '', `data-usb="${t.i}"`) }));
+    return [];
+  }
+  const SORTS = {
+    def: ['Default order', (a, b) => a.ord - b.ord],
+    az: ['Name A–Z', (a, b) => cmp(a.title, b.title)],
+    za: ['Name Z–A', (a, b) => cmp(b.title, a.title)],
+    artist: ['Artist', (a, b) => cmp(a.artist, b.artist) || cmp(a.album, b.album) || a.ord - b.ord],
+    album: ['Album', (a, b) => cmp(a.album, b.album) || a.ord - b.ord],
+    long: ['Longest', (a, b) => (b.dur || 0) - (a.dur || 0)],
+    short: ['Shortest', (a, b) => (a.dur || 0) - (b.dur || 0)],
+    most: ['Most items', (a, b) => (b.count || 0) - (a.count || 0)],
+  };
+  const coll = typeof Intl !== 'undefined' ? new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }) : null;
+  const cmp = (a, b) => (!a && b ? 1 : a && !b ? -1 : coll ? coll.compare(a || '', b || '') : String(a || '').localeCompare(b || ''));
+  // "The Beatles" sorts under B
+  const plain = s => String(s || '').replace(/^(the|a|an)\s+/i, '');
+
   function draw() {
     if (!root) return;
-    const list = $('.pl-list', root), q = $('input', root).value.trim().toLowerCase(), playBtn = $('.pl-play', root);
-    const hit = (...f) => !q || f.some(x => x && String(x).toLowerCase().includes(q));
+    const list = $('.pl-list', root), input = $('input', root), playBtn = $('.pl-play', root), sortSel = $('.pl-sort', root), filtSel = $('.pl-filter', root);
     $('h3', root).textContent = cur ? cur.title : (mode === 'USB' ? 'USB drive' : 'Library');
     $('.pl-back', root).style.display = stack.length ? '' : 'none';
     playBtn.hidden = true;
-    let h = '';
+    let h = '', count = '';
     if (loading) h = `<div class="pl-msg"><span class="pl-spin"></span>${esc(loading)}</div>`;
     else if (error) h = `<div class="pl-msg">${esc(error)}${mode === 'NET' && (!cur || cur.kind === 'servers') ? '<br><br><button class="pl-more" data-act="rescan">Search again</button>' : ''}</div>`;
-    if (!loading && cur) {
-      if (cur.kind === 'servers') {
-        servers.forEach((s, i) => { if (hit(s.name)) h += row(art('', '🖥'), s.name, s.kind === 'dlna' ? 'Media server' : s.kind, '›', `data-server="${i}"`); });
-        if (servers.length) h += '<button class="pl-more" data-act="rescan">Search again</button>';
-      } else if (cur.kind === 'browse') {
-        const tracks = cur.entries.filter(e => !e.c);
-        if (tracks.length) { playBtn.hidden = false; playBtn.onclick = () => playDlna(cur, 0); }
-        let ti = -1;
-        cur.entries.forEach((e, k) => {
-          if (!e.c) ti++;
-          if (!hit(e.t, e.a, e.al)) return;
-          if (e.c) h += row(art(e.art, '♫'), e.t, [e.a, e.n >= 0 ? `${e.n} items` : ''].filter(Boolean).join(' · '), '›', `data-k="${k}"`);
-          else h += row(`<div class="pl-num">${ti + 1}</div>`, e.t, [e.a, e.al].filter(Boolean).join(' · '), e.d ? fmtD(e.d) : '', `data-track="${ti}"`);
-        });
-        if (!cur.entries.length && !error) h += '<div class="pl-msg">Nothing here.</div>';
-        if (cur.entries.length < cur.total) h += `<button class="pl-more" data-act="more">Load more (${cur.entries.length} of ${cur.total})</button>`;
-      } else if (cur.kind === 'usbAlbums') {
-        const albums = new Map();
-        usbTracks.forEach(t => { const k = t.al || 'Other'; if (!albums.has(k)) albums.set(k, []); albums.get(k).push(t); });
-        if (hit('all songs')) h += row(art('', '☰'), 'All songs', `${usbTracks.length} tracks`, '›', 'data-album="*"');
-        for (const [name, ts] of albums) if (hit(name, ts[0].a)) h += row(art('', '♫'), name, [ts[0].a, `${ts.length} tracks`].filter(Boolean).join(' · '), '›', `data-album="${esc(name)}"`);
-        if (q) usbTracks.forEach(t => { if (hit(t.t, t.a)) h += row(`<div class="pl-num">♪</div>`, t.t, [t.a, t.al].filter(Boolean).join(' · '), t.d ? fmtD(t.d) : '', `data-usb="${t.i}"`); });
-        if (!usbTracks.length && !error) h += '<div class="pl-msg">No tracks.</div>';
-      } else if (cur.kind === 'usbTracks') {
-        if (cur.tracks.length) { playBtn.hidden = false; playBtn.onclick = () => playUsb(cur.tracks[0]); }
-        cur.tracks.forEach((t, n) => { if (hit(t.t, t.a)) h += row(`<div class="pl-num">${n + 1}</div>`, t.t, t.a, t.d ? fmtD(t.d) : '', `data-usb="${t.i}"`); });
-      }
+    const all = !loading && cur ? itemsFor(cur) : [];
+    // controls for this list
+    if (cur) {
+      if (input.value !== (cur.q || '')) input.value = cur.q || '';
+      const hasC = all.some(x => x.c && !x.pin), hasT = all.some(x => !x.c && !x.searchOnly), hasDur = all.some(x => x.dur), hasArtist = all.some(x => x.artist), hasAlbum = all.some(x => x.album && x.album !== x.title);
+      const sorts = ['def', 'az', 'za'].concat(hasArtist ? ['artist'] : [], hasAlbum && hasT ? ['album'] : [], hasDur ? ['long', 'short'] : [], hasC && all.some(x => x.count > 0) ? ['most'] : []);
+      if (!cur.sort) cur.sort = sorts.includes(sortPref[sortKey(cur)]) ? sortPref[sortKey(cur)] : 'def';
+      if (!sorts.includes(cur.sort)) cur.sort = 'def';
+      sortSel.innerHTML = sorts.map(k => `<option value="${k}">Sort: ${SORTS[k][0]}</option>`).join('');
+      sortSel.value = cur.sort; sortSel.classList.toggle('on', cur.sort !== 'def');
+      sortSel.hidden = cur.kind === 'servers' || all.length < 2;
+      const artists = [...new Set(all.filter(x => !x.searchOnly).map(x => x.artist).filter(Boolean))].sort(cmp);
+      let fo = '<option value="all">Show: everything</option>';
+      if (hasC && hasT) fo += '<option value="c">Show: folders &amp; albums</option><option value="t">Show: tracks</option>';
+      if (artists.length > 1) fo += '<optgroup label="Artist">' + artists.map(a => `<option value="a:${esc(a)}">${esc(a)}</option>`).join('') + '</optgroup>';
+      filtSel.innerHTML = fo;
+      if (![...filtSel.options].some(o => o.value === cur.filter)) cur.filter = 'all';
+      filtSel.value = cur.filter; filtSel.classList.toggle('on', cur.filter !== 'all');
+      filtSel.hidden = filtSel.options.length < 2;
     }
+    if (!loading && cur) {
+      const q = (cur.q || '').trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean);
+      const f = cur.filter || 'all';
+      let items = all.filter(x => {
+        if (x.searchOnly && !words.length) return false;
+        if (x.pin && (words.length || f !== 'all')) return false;
+        if (f === 'c' && !x.c) return false;
+        if (f === 't' && x.c) return false;
+        if (f.startsWith('a:') && x.artist !== f.slice(2)) return false;
+        // every word must appear in the title, artist or album
+        const hay = `${x.title} ${x.artist} ${x.album}`.toLowerCase();
+        return words.every(w => hay.includes(w));
+      });
+      const sorter = SORTS[cur.sort] ? SORTS[cur.sort][1] : SORTS.def[1];
+      const pinned = items.filter(x => x.pin);
+      items = pinned.concat(items.filter(x => !x.pin).sort((a, b) => (a.searchOnly - b.searchOnly) || (cur.sort === 'az' || cur.sort === 'za' || cur.sort === 'artist'
+        ? sorter({ ...a, title: plain(a.title), artist: plain(a.artist) }, { ...b, title: plain(b.title), artist: plain(b.artist) }) : sorter(a, b))));
+      h += items.map(x => x.html).join('');
+      const shown = items.filter(x => !x.pin).length, of = all.filter(x => !x.pin && !x.searchOnly).length;
+      if (cur.kind !== 'servers') count = words.length || f !== 'all' ? `${shown} match${shown === 1 ? '' : 'es'}` : `${of} item${of === 1 ? '' : 's'}`;
+      if (cur.kind === 'browse' && cur.entries.length < cur.total) count += ` · ${cur.entries.length} of ${cur.total} loaded${cur.loadingAll ? ' (loading the rest…)' : ''}`;
+      if (!all.length && !error) h += `<div class="pl-msg">${cur.kind === 'servers' ? '' : 'Nothing here.'}</div>`;
+      else if (!items.length && !error) h += '<div class="pl-msg">Nothing matches.</div>';
+      if (cur.kind === 'servers' && servers.length) h += '<button class="pl-more" data-act="rescan">Search again</button>';
+      if (cur.kind === 'browse' && cur.entries.length < cur.total && !cur.loadingAll) h += `<button class="pl-more" data-act="more">Load more (${cur.entries.length} of ${cur.total})</button>`;
+      // Play all plays the list as the server or drive orders it.
+      if (cur.kind === 'browse' && cur.entries.some(e => !e.c)) { playBtn.hidden = false; playBtn.onclick = () => playDlna(cur, 0); }
+      if (cur.kind === 'usbTracks' && cur.tracks.length) { playBtn.hidden = false; playBtn.onclick = () => playUsb(cur.tracks[0]); }
+    }
+    $('.pl-count', root).textContent = count;
     list.innerHTML = h;
     list.querySelectorAll('[data-server]').forEach(el => el.onclick = () => openServer(+el.dataset.server));
     list.querySelectorAll('[data-k]').forEach(el => el.onclick = () => {
