@@ -400,6 +400,9 @@
     <div class="list"><div class="item"><div>Weekly stream check<small>While the radio is off; dead streams are flagged in the station list</small></div><button id="strAuto">On</button></div></div>
     <label>Dial light brightness</label>
     <input id="bright" type="range" min="10" max="255">
+    <div class="list" style="margin-top:8px"><div class="item"><div>Phono drawer light<small>Lights the drawer when it's open, like the original's door-switched lamp</small></div><button id="drwLight">On</button></div></div>
+    <label id="drwBrightLbl">Drawer light brightness</label>
+    <input id="drwBright" type="range" min="10" max="255">
     <div class="list" style="margin-top:12px"><div class="item"><div>Amp (WiiM)<small id="ampInfo">—</small></div><button class="wiimApp" hidden>Open WiiM Home</button><button id="ampFind">Find</button></div></div>
     <div class="list" id="ampList" hidden></div>
     <details style="margin-top:8px">
@@ -484,7 +487,7 @@ function startDemo() {
         streams: { auto: true, running: false, progress: 0, total: 0, checked: Math.round(Date.now() / 1000) - 2 * 86400, bad: 1, rev: 1 },
         fw: { version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
         alarm: { on: false, minute: 420, days: 0x3E, band: 'FM', khz: 0, volume: 20, ramp: 60, tz: 'UTC0', tzName: 'UTC' },
-        announce: { on: false, onPower: false, custom: [] }, wiimPresets: [], presetsBusy: false, knobs: [{ h: true, pos: 0, ok: true }, { h: true, pos: 15, ok: true }, { h: true, pos: 2, ok: true }, { h: true, pos: 93, ok: true }], localStation: false, local: { auto: true, zip: '', place: '', updated: 0, count: 0, running: false, status: 'Set your ZIP code to find local stations', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
+        announce: { on: false, onPower: false, custom: [] }, wiimPresets: [], presetsBusy: false, drawerLight: true, drawerBright: 160, knobs: [{ h: true, pos: 0, ok: true }, { h: true, pos: 15, ok: true }, { h: true, pos: 2, ok: true }, { h: true, pos: 93, ok: true }], localStation: false, local: { auto: true, zip: '', place: '', updated: 0, count: 0, running: false, status: 'Set your ZIP code to find local stations', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
   health = { 'demo-dead': { s: 2, t: Math.round(Date.now() / 1000) - 2 * 86400 }, 'demo': { s: 1, t: Math.round(Date.now() / 1000) - 2 * 86400 } };
   const counts = { knobs: [0, 0, 0, 0], presses: Array(12).fill(0), drawerChanges: 0 };
   let testSim;
@@ -535,6 +538,8 @@ function startDemo() {
     else if (c === 'cancelPair') { S.pairing = false; clearTimeout(pairT); }
     else if (c === 'sleep') { sleepAt = m.minutes ? Date.now() + m.minutes * 60000 : 0; S.sleepSet = m.minutes || 0; }
     else if (c === 'brightness') S.brightness = m.value;
+    else if (c === 'drawerLight') S.drawerLight = m.on;
+    else if (c === 'drawerBright') S.drawerBright = m.value;
     else if (c === 'calBand') S.band = m.band;
     else if (c === 'jog') { S.dialPos += m.steps; render(); return; }
     else if (c === 'calAdd') { const p = cal[S.band].filter(x => x[0] !== m.khz); p.push([m.khz, S.dialPos]); p.sort((a, b) => a[0] - b[0]); cal[S.band] = p; }
@@ -678,6 +683,9 @@ function render() {
   $('#pair').classList.toggle('on', S.pairing);
   $('#pair').textContent = S.pairing ? 'Pairing… (tap to cancel)' : 'Pair new phone';
   if (!dragging.bright) $('#bright').value = S.brightness;
+  $('#drwLight').textContent = S.drawerLight ? 'On' : 'Off'; $('#drwLight').classList.toggle('on', !!S.drawerLight);
+  $('#drwBright').hidden = $('#drwBrightLbl').hidden = !S.drawerLight;
+  if (!dragging.drwBright) $('#drwBright').value = S.drawerBright ?? 160;
   if (S.sked) {
     const k = S.sked, ago = k.checked ? Math.round((Date.now() / 1000 - k.checked) / 3600) : -1;
     $('#skedStatus').textContent = k.running ? 'Checking…' : k.status + (ago >= 0 ? ` · checked ${ago < 1 ? 'within the hour' : ago < 48 ? ago + ' h ago' : Math.round(ago / 24) + ' days ago'}` : '');
@@ -722,6 +730,8 @@ slider('#tune', v => send({ cmd: 'tune', khz: v }));
 slider('#treble', v => send({ cmd: 'treble', value: v }));
 slider('#bass', v => send({ cmd: 'bass', value: v }));
 slider('#bright', v => send({ cmd: 'brightness', value: v }));
+slider('#drwBright', v => send({ cmd: 'drawerBright', value: v }));
+$('#drwLight').onclick = () => send({ cmd: 'drawerLight', on: !S.drawerLight });
 $$('[data-src]').forEach(b => b.onclick = () => send({ cmd: 'source', name: b.dataset.src }));
 $$('[data-next]').forEach(b => b.onclick = () => send({ cmd: 'next', dir: +b.dataset.next }));
 $$('[data-track]').forEach(b => b.onclick = () => send({ cmd: 'track', dir: +b.dataset.track }));

@@ -64,6 +64,8 @@ void stateLoad() {
   state.subOn = prefs.getBool("sub", true);
   state.profile = prefs.getUChar("profile", 0);
   state.brightness = prefs.getUChar("bright", 180);
+  state.drawerLight = prefs.getBool("drwLight", true);
+  state.drawerBright = prefs.getUChar("drwBright", 160);
   state.balance = constrain((int)prefs.getChar("bal", 0), -100, 100);
   state.channelMode = prefs.getUChar("chMode", 0) % 4;
   state.subCross = constrain((int)prefs.getUChar("subX", 80), 30, 250);
@@ -108,6 +110,8 @@ static void stateSave() {
   prefs.putBool("sub", state.subOn);
   prefs.putUChar("profile", state.profile);
   prefs.putUChar("bright", state.brightness);
+  prefs.putBool("drwLight", state.drawerLight);
+  prefs.putUChar("drwBright", state.drawerBright);
   prefs.putChar("bal", state.balance);
   prefs.putUChar("chMode", state.channelMode);
   prefs.putUChar("subX", state.subCross);
