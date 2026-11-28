@@ -405,6 +405,14 @@ The tap only hears what the radio's own amp plays. When sound goes elsewhere (US
 receiver), the sound is paused, or no board is fitted, music effects breathe gently instead,
 and the app's Light colors section says why next to a live level meter.
 
+## Picking a station from the display
+
+On **Radio**, tap the artwork tile on the now-playing display (it says *☰ Stations*) for your
+saved AM / FM / SW stations, with AM · FM · SW tabs, favorites first (or by frequency or name),
+and a search box; tap one to tune. On **Internet radio** the same tile (and the source name in
+the app) lists your saved internet stations in their saved order. The lists are the ones the
+app's Stations tab edits.
+
 ## Music library (USB drive and media servers)
 
 On the **USB** or **Library** source, tap the source name in the app (where the frequency
