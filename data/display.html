@@ -77,6 +77,21 @@
     min-width: 9vmin; height: 9vmin; font-size: 3.6vmin; display: flex; align-items: center; justify-content: center; padding: 0 2.5vmin; cursor: pointer; }
   #controls button:active { background: var(--amber); color: var(--walnut); }
   #controls button.on { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
+  #controls .trans { flex-basis: 100%; display: flex; justify-content: center; gap: 2vmin; }
+  #controls .trans:not(:has(button:not([hidden]))) { display: none; }
+  #controls button[hidden] { display: none; }
+  #bPower { display: none; appearance: none; border: 1px solid var(--line); background: #2a1a10cc; color: var(--cream); border-radius: 99px;
+    width: 7vmin; height: 7vmin; font-size: 3.2vmin; align-items: center; justify-content: center; cursor: pointer; padding: 0; margin-right: .5vmin; }
+  body.ctl #bPower { display: flex; }
+  #bPower:active { background: var(--amber); color: var(--walnut); }
+  #confirm { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; background: #000a; }
+  #confirm.open { display: flex; }
+  #confirm .box { background: var(--walnut2, #2a1a10); border: 1px solid var(--line); border-radius: 3vmin; padding: 5vmin 6vmin; text-align: center; box-shadow: 0 3vmin 8vmin #000c; }
+  #cfMsg { font-family: Georgia, serif; font-size: 4.4vmin; color: var(--cream); margin-bottom: 4vmin; }
+  #confirm .btns { display: flex; gap: 3vmin; justify-content: center; }
+  #confirm button { appearance: none; border: 1px solid var(--line); background: #2a1a10; color: var(--cream); border-radius: 99px; font: inherit;
+    font-size: 3vmin; letter-spacing: .12em; text-transform: uppercase; padding: 2vmin 5vmin; cursor: pointer; }
+  #confirm button.danger { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
   #controls .vol { flex-basis: 100%; box-sizing: border-box; padding: 0 max(0px, calc((100% - 90vmin) / 2)); display: flex; align-items: center; gap: 1.5vmin; }
   #controls input[type=range] { flex: 1; accent-color: var(--amber); height: 6vmin; }
 
@@ -104,6 +119,7 @@
 <body>
 <div id="stage">
   <header>
+    <button id="bPower" title="Turn off" aria-label="Power">⏻</button>
     <span class="brand">Philco</span>
     <span class="srcwrap"><button class="chip" id="srcChip" aria-haspopup="true" aria-expanded="false">Radio</button>
       <div id="srcMenu" role="menu">
@@ -133,13 +149,14 @@
     <div class="bands"><button data-band="AM">AM</button><button data-band="FM">FM</button><button data-band="SW">SW</button></div>
   </div>
   <div id="controls">
-    <button id="bPower" title="Power">⏻</button>
-    <button id="bPrev" title="Previous">⏮</button>
-    <button id="bPlay" title="Play / pause">⏯</button>
-    <button id="bNext" title="Next">⏭</button>
-    <div class="vol"><button id="bVolDn" title="Quieter">−</button><input id="vol" type="range" min="0" max="100"><button id="bVolUp" title="Louder">+</button></div>
+    <div class="trans"><button id="bPrev" title="Previous">⏮</button><button id="bPlay" title="Play / pause">⏯</button><button id="bNext" title="Next">⏭</button></div>
+    <div class="vol"><button id="bMute" title="Mute">🔊</button><button id="bVolDn" title="Quieter">−</button><input id="vol" type="range" min="0" max="100"><button id="bVolUp" title="Louder">+</button></div>
   </div>
 </div>
+<div id="confirm" role="dialog" aria-modal="true" aria-labelledby="cfMsg"><div class="box">
+  <div id="cfMsg">Turn the radio off?</div>
+  <div class="btns"><button id="cfNo">Cancel</button><button id="cfYes" class="danger">Turn off</button></div>
+</div></div>
 <div id="standby"><div class="t" id="sbTime"></div><div class="d" id="sbDate"></div><button id="sbOn">Turn on</button></div>
 
 <script>
@@ -218,18 +235,28 @@ function render() {
     : `<div class="icon">${ICON[S.source] || '♫'}</div><div class="unit">${SRC[S.source] || ''}</div>`;
 
   if (document.activeElement !== $('#vol')) $('#vol').value = S.volume;
-  // Radio and records can't pause, so the button mutes there; a record has no tracks to skip.
+  // Radio and records can't pause (mute is on the volume line); a record has no tracks to skip.
   const live = radio || S.source === 'INTERNET' || S.source === 'PHONO';
-  $('#bPlay').textContent = live ? (S.muted ? '🔇' : '🔊') : '⏯';
-  $('#bPlay').title = live ? 'Mute' : 'Play / pause';
-  $('#bPrev').style.display = $('#bNext').style.display = S.source === 'PHONO' ? 'none' : '';
+  $('#bPlay').hidden = live;
+  $('#bPrev').hidden = $('#bNext').hidden = S.source === 'PHONO';
+  $('#bMute').textContent = S.muted ? '🔇' : '🔊';
+  $('#bMute').classList.toggle('on', !!S.muted);
+  $('#bMute').title = S.muted ? 'Unmute' : 'Mute';
   $$('[data-src]').forEach(b => b.classList.toggle('on', b.dataset.src === S.source));
   $$('[data-band]').forEach(b => b.classList.toggle('on', b.dataset.band === S.band));
   if (radio) { const [f, u] = fmtFreq(S); $('#tuneFreq').textContent = `${f} ${u.split(' ')[0]}`; }
 }
 
 // ---------- controls
-$('#bPower').onclick = () => send({ cmd: 'power', on: !S.power });
+// Power: turning off asks first (the display usually sits within reach of small hands and elbows).
+let cfT = 0;
+function confirmOff(on) { $('#confirm').classList.toggle('open', on); clearTimeout(cfT); if (on) { cfT = setTimeout(() => confirmOff(false), 10000); $('#cfNo').focus(); } }
+$('#bPower').onclick = e => { e.stopPropagation(); if (S.power) confirmOff(true); else send({ cmd: 'power', on: true }); };
+$('#cfNo').onclick = e => { e.stopPropagation(); confirmOff(false); };
+$('#cfYes').onclick = e => { e.stopPropagation(); confirmOff(false); send({ cmd: 'power', on: false }); };
+$('#confirm').onclick = e => { if (e.target.id === 'confirm') { e.stopPropagation(); confirmOff(false); } };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') confirmOff(false); });
+$('#bMute').onclick = () => send({ cmd: 'mute', on: !S.muted });
 $('#sbOn').onclick = () => send({ cmd: 'power', on: true });
 $('#bPlay').onclick = () => send({ cmd: 'playPause' });
 $('#bNext').onclick = () => send(S.source === 'RADIO' || S.source === 'INTERNET' ? { cmd: 'next', dir: 1 } : { cmd: 'track', dir: 1 });
@@ -383,7 +410,8 @@ function startDemo() {
   window.demoCmd = o => {
     if (o.cmd === 'power') S.power = o.on;
     else if (o.cmd === 'volume') S.volume = o.value;
-    else if (o.cmd === 'playPause') S.muted = !S.muted;
+    else if (o.cmd === 'playPause') S.paused = !S.paused;
+    else if (o.cmd === 'mute') S.muted = o.on;
     else if (o.cmd === 'source' && ['AM', 'FM', 'SW'].includes(o.name)) { S.source = 'RADIO'; S.band = o.name; S.khz = { AM: 1380, FM: 96900, SW: 9580 }[o.name]; S.station = { AM: 'Example Oldies 1380', FM: 'Example Country 96.9', SW: 'Radio Australia' }[o.name]; S.onStation = true; S.np = { ...tracks[ti], art: '' }; }
     else if (o.cmd === 'step') { const st = { AM: 10, FM: 200, SW: 5 }[S.band]; S.khz += o.dir * st; S.onStation = false; S.station = ''; S.np = {}; }
     else if (o.cmd === 'source') { S.source = o.name; S.np = o.name === 'RADIO' ? { ...tracks[ti], art: '' } : o.name === 'BT' ? { title: 'Blue in Green', artist: 'Miles Davis', album: 'Kind of Blue', art: '' } : o.name === 'INTERNET' ? { title: 'Smooth Jazz', artist: 'Internet radio', art: '' } : {}; if (o.name === 'INTERNET') S.station = 'SomaFM Groove Salad'; }
