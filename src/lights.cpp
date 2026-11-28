@@ -7,6 +7,7 @@
 #include "app_state.h"
 #include "config.h"
 #include "light_fx.h"
+#include "led_power.h"
 #include "music_in.h"
 #include "selftest.h"
 
@@ -102,6 +103,15 @@ static float pulse(uint32_t now, uint32_t periodMs) {
   return 0.5f - 0.5f * cosf(ph * 2 * PI);  // 0..1..0
 }
 
+// Show the frame, dimmed evenly if it would draw more than the strip's share of the supply.
+static void showLimited() {
+  uint8_t* px = strip.getPixels();
+  float k = philco::ledPowerScale(px, strip.numPixels(), LED_BUDGET_MA);
+  if (k < 1.0f)
+    for (uint32_t i = 0; i < strip.numPixels() * 4u; i++) px[i] = uint8_t(px[i] * k);
+  strip.show();
+}
+
 static void fill(uint16_t first, uint16_t count, const RgbwColor& c) {
   uint32_t packed = Adafruit_NeoPixel::Color(c.R, c.G, c.B, c.W);
   for (uint16_t i = first; i < first + count && i < totalN(); i++) strip.setPixelColor(phys(i), packed);
@@ -187,7 +197,7 @@ void render(uint32_t now) {
         break;
       }
     }
-    strip.show();
+    showLimited();
     return;
   }
 
@@ -195,7 +205,7 @@ void render(uint32_t now) {
     // Radio off: the dial stays lit in the "Radio off" dial color, if one is set (default off).
     drawDial(bright, now);
     drawDrawer(now);
-    strip.show();
+    showLimited();
     return;
   }
 
@@ -222,7 +232,7 @@ void render(uint32_t now) {
   }
   drawWarnings(now);
   drawDrawer(now);
-  strip.show();
+  showLimited();
 }
 
 }  // namespace lights
