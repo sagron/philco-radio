@@ -302,10 +302,12 @@ function volStep(d) {
   S.volume = Math.max(0, Math.min(100, S.volume + d)); send({ cmd: 'volume', value: S.volume });
   volShowUntil = Date.now() + 1500; render(); clearTimeout(volHideT); volHideT = setTimeout(render, 1550);
 }
+// Holding speeds up: repeats start after 0.45 s at 4 a second and quicken to 20 a second.
 for (const [id, d] of [['#bVolDn', -1], ['#bVolUp', 1]]) {
   let rep = 0;
-  const stop = () => { clearTimeout(rep); clearInterval(rep); rep = 0; };
-  $(id).onpointerdown = e => { e.preventDefault(); e.stopPropagation(); volStep(d); stop(); rep = setTimeout(() => { rep = setInterval(() => volStep(d), 150); }, 450); };
+  const stop = () => { clearTimeout(rep); rep = 0; };
+  const again = gap => { rep = setTimeout(() => { volStep(d); again(Math.max(50, gap * 0.85)); }, gap); };
+  $(id).onpointerdown = e => { e.preventDefault(); e.stopPropagation(); volStep(d); stop(); rep = setTimeout(() => { volStep(d); again(250); }, 450); };
   $(id).onpointerup = $(id).onpointerleave = $(id).onpointercancel = stop;
   $(id).onclick = e => e.stopPropagation();
 }
