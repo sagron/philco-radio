@@ -57,13 +57,14 @@ constexpr int MAX_KEYS = 8;   // MCP23017 pins 0-7
 constexpr int KNOBS = 4;      // upper left, lower left, upper right, lower right
 
 struct ControlMap {
-  uint8_t keyCount = 5;
+  uint8_t keyCount = 6;
   Binding keyTap[MAX_KEYS], keyHold[MAX_KEYS];
   KnobConfig knob[KNOBS];
   bool drawerOpensPhono = true;
 };
 
-// The original layout: Power, AM, SW, FM, Phono; volume, treble, bass, tuning.
+// Default layout for the 6-key, 4-knob panel: Power, AM, SW, FM, Phono, Bluetooth;
+// volume, treble, bass, tuning.
 ControlMap defaultControls();
 
 // "station:FM:97300" etc. parseBinding returns false for unknown text (and leaves None).

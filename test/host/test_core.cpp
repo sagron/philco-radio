@@ -444,7 +444,8 @@ static void testFeatures() {
 
 static void testControls() {
   ControlMap m = defaultControls();
-  CHECK(m.keyCount == 5 && m.keyTap[0].action == Action::Power && m.keyHold[0].action == Action::Restart);
+  CHECK(m.keyCount == 6 && m.keyTap[0].action == Action::Power && m.keyHold[0].action == Action::Restart);
+  CHECK(m.keyTap[5].action == Action::Bluetooth && m.keyHold[5].action == Action::Pair);
   CHECK(m.keyTap[1].action == Action::BandAM && m.keyHold[4].action == Action::Music);
   CHECK(m.knob[0].turn == KnobTurn::Volume && m.knob[1].heldTurn == HeldTurn::Profile && m.knob[3].tap.action == Action::NextStation);
   CHECK(m.drawerOpensPhono);

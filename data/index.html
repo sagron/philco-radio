@@ -304,7 +304,7 @@
     <label style="margin-top:12px">Knobs</label>
     <div class="list" id="ctlKnobs"></div>
     <div class="list"><div class="item"><div>Opening the drawer switches to Phono</div><button id="ctlDrawer">On</button></div></div>
-    <div class="row" style="margin-top:10px"><button id="ctlReset">Original layout</button><button id="ctlSave" class="on">Save</button></div>
+    <div class="row" style="margin-top:10px"><button id="ctlReset">Default layout</button><button id="ctlSave" class="on">Save</button></div>
     <div class="np" id="ctlMsg"></div>
     </details>
   </section>
@@ -894,7 +894,7 @@ function renderExtras() {
       chip('Up', durText(Math.floor(t.uptime / 60))), chip('Last restart', esc(t.reset), /crash|watchdog|brownout/.test(t.reset) ? 'warn' : '')].join('');
     const kn = KNOB_NAMES.map((n, i) => n + (controls ? ' · ' + TURN_LABELS[controls.knobs[i].turn] : ''));
     $('#testKnobs').innerHTML = kn.map((n, i) => chip(n, (t.knobs[i] > 0 ? '+' : '') + t.knobs[i], t.knobs[i] ? 'good' : '')).join('');
-    const nk = t.keyCount || 5, bn = [];
+    const nk = t.keyCount || 6, bn = [];
     for (let k = 0; k < nk; k++) bn.push([k, `Key ${k + 1}` + (controls ? ' · ' + actLabel(controls.keys[k].tap) : '')]);
     KNOB_NAMES.forEach((n, i) => bn.push([8 + i, n + ' push']));
     $('#testBtns').innerHTML = bn.map(([i, n]) => chip(n, `${t.buttons[i] ? 'down' : 'up'} · ${t.presses[i]}×`, t.buttons[i] ? 'lit' : t.presses[i] ? 'good' : '')).join('') +
@@ -1034,8 +1034,8 @@ const TURN_LABELS = { none: '—', volume: 'Volume', treble: 'Treble', bass: 'Ba
 const actLabel = a => { if (a.startsWith('station:')) { const [, b, k] = a.split(':'); return fmtF(b, +k).replace(/<[^>]+>/g, ''); }
   return (ACTIONS.find(x => x[0] === a) || ['', a])[1]; };
 let controls = null;
-const defaultControls = () => ({ keyCount: 5, drawerPhono: true,
-  keys: [['power', 'restart'], ['am', 'favorite'], ['sw', 'favorite'], ['fm', 'favorite'], ['phono', 'music'], ['none', 'none'], ['none', 'none'], ['none', 'none']].map(([tap, hold]) => ({ tap, hold })),
+const defaultControls = () => ({ keyCount: 6, drawerPhono: true,
+  keys: [['power', 'restart'], ['am', 'favorite'], ['sw', 'favorite'], ['fm', 'favorite'], ['phono', 'music'], ['bluetooth', 'pair'], ['none', 'none'], ['none', 'none']].map(([tap, hold]) => ({ tap, hold })),
   knobs: [{ turn: 'volume', tap: 'mute', hold: 'pair', heldTurn: 'none' }, { turn: 'treble', tap: 'resetTreble', hold: 'none', heldTurn: 'profile' },
     { turn: 'bass', tap: 'resetBass', hold: 'none', heldTurn: 'none' }, { turn: 'tune', tap: 'nextStation', hold: 'none', heldTurn: 'none' }] });
 async function loadControls() {
@@ -1076,9 +1076,9 @@ function renderControls() {
 }
 $('#ctlKeyCount').onchange = () => { controls.keyCount = +$('#ctlKeyCount').value; renderControls(); $('#ctlMsg').textContent = 'Not saved yet.'; };
 $('#ctlDrawer').onclick = () => { controls.drawerPhono = !controls.drawerPhono; renderControls(); $('#ctlMsg').textContent = 'Not saved yet.'; };
-$('#ctlReset').onclick = () => { if (!confirm('Go back to the original layout (Power, AM, SW, FM, Phono; volume, treble, bass, tuning)?')) return;
+$('#ctlReset').onclick = () => { if (!confirm('Go back to the default layout (Power, AM, SW, FM, Phono, Bluetooth; volume, treble, bass, tuning)?')) return;
   if (DEMO) { window.demoControls = defaultControls(); } else send({ cmd: 'controlsReset' });
-  controls = defaultControls(); renderControls(); $('#ctlMsg').textContent = 'Original layout restored.'; };
+  controls = defaultControls(); renderControls(); $('#ctlMsg').textContent = 'Default layout restored.'; };
 $('#ctlSave').onclick = async () => {
   const bad = [...controls.keys.slice(0, controls.keyCount).flatMap(k => [k.tap, k.hold]), ...controls.knobs.flatMap(k => [k.tap, k.hold])].find(a => /^station:[A-Z]+:$/.test(a));
   if (bad) { $('#ctlMsg').textContent = 'Enter a frequency for each "A station…" choice.'; return; }

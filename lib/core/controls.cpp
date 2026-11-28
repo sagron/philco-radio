@@ -17,7 +17,7 @@ static const char* const HELD_NAMES[] = {"none", "profile"};
 
 ControlMap defaultControls() {
   ControlMap m;
-  m.keyCount = 5;
+  m.keyCount = 6;
   m.keyTap[0].action = Action::Power;
   m.keyHold[0].action = Action::Restart;
   m.keyTap[1].action = Action::BandAM;
@@ -28,6 +28,8 @@ ControlMap defaultControls() {
   m.keyHold[3].action = Action::Favorite;
   m.keyTap[4].action = Action::Phono;
   m.keyHold[4].action = Action::Music;
+  m.keyTap[5].action = Action::Bluetooth;
+  m.keyHold[5].action = Action::Pair;
   m.knob[0].turn = KnobTurn::Volume;  // upper left
   m.knob[0].tap.action = Action::Mute;
   m.knob[0].hold.action = Action::Pair;

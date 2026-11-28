@@ -214,7 +214,7 @@ void begin() {
     JsonDocument d;
     ControlMap m;
     if (!deserializeJson(d, f) && parse(d.as<JsonVariantConst>(), m)) cm = m;
-    else log_w("/controls.json unreadable; using the original layout");
+    else log_w("/controls.json unreadable; using the default layout");
     f.close();
   }
   applyHolds();

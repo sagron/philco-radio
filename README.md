@@ -214,9 +214,9 @@ The first install still has to be over USB; after that, updates come from the ap
 
 Setup → **Controls** sets what each pushbutton ("key", up to 8, numbered left to right on MCP
 pins 0–7) does on a tap and on a hold, and what each knob does when turned, pushed and held
-(`lib/core/controls.cpp`, saved as `/controls.json`, included in backups). The default is the
-original layout: Power (hold 10 s = restart), AM, SW, FM (hold = favorite), Phono (hold = My
-music); volume (push = mute, hold 3 s = pairing), treble (push and turn = sound profile), bass,
+(`lib/core/controls.cpp`, saved as `/controls.json`, included in backups). The default suits
+the panel's 6 unlabelled keys and 4 knobs: Power (hold 10 s = restart), AM, SW, FM (hold =
+favorite), Phono (hold = My music), Bluetooth (hold = pair a phone); volume (push = mute, hold 3 s = pairing), treble (push and turn = sound profile), bass,
 tuning (push = next station). Other actions include AM ⇄ FM on one key, cycling the bands, a
 fixed station on a key (like Philco's original preset keys), Bluetooth, sleep-timer cycling and
 previous/next station. The drawer switch → Phono can be turned off.
