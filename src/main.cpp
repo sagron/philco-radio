@@ -7,6 +7,7 @@
 #include <WiFi.h>
 #include <Wire.h>
 
+#include "announce.h"
 #include "app_state.h"
 #include "audio_fx.h"
 #include "commands.h"
@@ -16,6 +17,7 @@
 #include "inputs.h"
 #include "lights.h"
 #include "net_task.h"
+#include "panel.h"
 #include "netconfig.h"
 #include "power.h"
 #include "radio.h"
@@ -25,10 +27,7 @@
 #include "wake.h"
 #include "web.h"
 
-using philco::Band;
-using philco::ButtonEvent;
 
-static bool trebleTurnedWhileHeld = false;
 static bool everConnected = false;
 static uint32_t offlineSince = 0;
 // Open the "Philco-Setup" network after this long without the home network. Shorter if we
@@ -38,74 +37,7 @@ constexpr uint32_t SETUP_AFTER_BOOT_MS = 45UL * 1000;
 constexpr uint32_t SETUP_AFTER_DROPOUT_MS = 10UL * 60 * 1000;
 
 // ---------------------------------------------------------------- front panel
-
-static void handleBandButton(Band b, ButtonEvent e) {
-  if (e == ButtonEvent::Tap) {
-    if (!state.power) cmd::setPower(true);
-    if (state.source == Source::Radio && state.band == b) radio::nextFavorite();
-    else radio::selectBand(b);
-  } else if (e == ButtonEvent::Hold && state.source == Source::Radio && state.band == b) {
-    radio::toggleFavorite();
-  }
-}
-
-static void handleInputs(const InputEvents& ev) {
-  auto btn = [&](Btn b) { return ev.btn[static_cast<int>(b)]; };
-
-  // Power
-  if (btn(Btn::Power) == ButtonEvent::Tap) cmd::setPower(!state.power);
-  if (btn(Btn::Power) == ButtonEvent::Hold) ESP.restart();  // hold 10 s
-
-  // Band buttons
-  handleBandButton(Band::AM, btn(Btn::AM));
-  handleBandButton(Band::SW, btn(Btn::SW));
-  handleBandButton(Band::FM, btn(Btn::FM));
-
-  // Phono: tap = turntable, hold 2 s = My music (USB; network library from the app)
-  if (btn(Btn::Phono) == ButtonEvent::Tap) cmd::selectSource(Source::Phono);
-  if (btn(Btn::Phono) == ButtonEvent::Hold) cmd::selectSource(Source::Usb);
-
-  // Volume knob
-  if (ev.knob[(int)Knob::Volume]) {
-    if (!state.power) cmd::setPower(true);
-    cmd::setVolume(state.volume + ev.knob[(int)Knob::Volume] * 2);
-  }
-  if (btn(Btn::VolPush) == ButtonEvent::Tap) cmd::setMute(!state.muted);
-  if (btn(Btn::VolPush) == ButtonEvent::Hold) cmd::startPairing();  // hold 3 s
-
-  if (!state.power) return;  // tone and tuning only while on
-
-  // Treble knob: turn = treble; hold push + turn = choose profile; tap = reset to profile
-  int tr = ev.knob[(int)Knob::Treble];
-  if (tr) {
-    if (inputs::isDown(Btn::TrebPush)) {
-      trebleTurnedWhileHeld = true;
-      int n = (int)profiles.size();
-      cmd::selectProfile(((int)state.profile + (tr > 0 ? 1 : -1) + n) % n);
-    } else {
-      cmd::setTreble(state.treble + tr);
-    }
-  }
-  if (btn(Btn::TrebPush) == ButtonEvent::Tap) {
-    if (trebleTurnedWhileHeld) trebleTurnedWhileHeld = false;
-    else cmd::setTreble(profiles[state.profile].treble);
-  }
-
-  // Bass knob
-  if (int bs = ev.knob[(int)Knob::Bass]) cmd::setBass(state.bass + bs);
-  if (btn(Btn::BassPush) == ButtonEvent::Tap) cmd::setBass(profiles[state.profile].bass);
-
-  // Tuning knob: radio = tune; Bluetooth/USB/network/internet = track skip
-  int tu = ev.knob[(int)Knob::Tune];
-  if (tu) {
-    if (state.source == Source::Radio) radio::tuneBy(tu);
-    else if (state.source != Source::Phono) cmd::trackSkip(tu);
-  }
-  if (btn(Btn::TunePush) == ButtonEvent::Tap && state.source == Source::Radio) radio::nextStation(+1);
-
-  // Drawer: opening switches to Phono. Closing does nothing (the shelf stays level).
-  if (ev.drawerOpened) cmd::selectSource(Source::Phono);
-}
+// What each button and knob does lives in panel.cpp (configurable from the app).
 
 // ---------------------------------------------------------------- amp status
 
@@ -183,6 +115,7 @@ void setup() {
   stateLoad();
   profilesLoad();
   inputs::begin();
+  panel::begin();
   lights::begin();
   dial::begin();
   net::begin(netcfg::wiimHost().c_str());
@@ -231,7 +164,7 @@ void loop() {
   InputEvents ev;
   inputs::poll(now, ev);
   if (selftest::active()) selftest::loop(now, ev);  // bench test: report, don't act
-  else if (!fwupdate::installing()) handleInputs(ev);
+  else if (!fwupdate::installing()) panel::handle(ev);
 
   if (state.pairing && now - state.pairingSince > PAIRING_TIMEOUT_MS) cmd::cancelPairing();
   if (state.sleepAt && (int32_t)(now - state.sleepAt) >= 0) cmd::setPower(false);
@@ -241,6 +174,7 @@ void loop() {
   streams::loop(now);
   fwupdate::loop(now);
   wake::loop(now);
+  announce::loop();
   fx::loop(now);
   followAmp();
   power::update(now);

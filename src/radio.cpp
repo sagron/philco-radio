@@ -8,6 +8,7 @@
 #include "app_state.h"
 #include "config.h"
 #include "dial.h"
+#include "announce.h"
 #include "audio_fx.h"
 #include "extras.h"
 #include "net_task.h"
@@ -142,6 +143,7 @@ static void markTuned() {
 }
 
 void selectBand(Band band) {
+  if (state.source != Source::Radio || state.band != band) announce::mode(announce::idForBand(static_cast<int>(band)));
   state.source = Source::Radio;
   state.band = band;
   playing = nullptr;

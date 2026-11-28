@@ -14,7 +14,9 @@
 #include "dial.h"
 #include "net_task.h"
 #include "netconfig.h"
+#include "panel.h"
 #include "radio.h"
+#include "announce.h"
 #include "fw_update.h"
 #include "inputs.h"
 #include "selftest.h"
@@ -40,6 +42,7 @@ static QueueHandle_t cmdQueue;
 static SemaphoreHandle_t pendingLock;
 static String pendingStations;
 static String pendingRestore;
+static String pendingControls;
 static volatile bool pendingRestart = false;
 static volatile bool pendingWifiReset = false;
 
@@ -107,6 +110,7 @@ static String stateJson() {
   streams::addStatus(d["streams"].to<JsonObject>());
   fwupdate::addStatus(d["fw"].to<JsonObject>());
   wake::addStatus(d["alarm"].to<JsonObject>());
+  announce::addStatus(d["announce"].to<JsonObject>());
   if (selftest::active()) selftest::addStatus(d["test"].to<JsonObject>());
   JsonArray cal = d["cal"].to<JsonArray>();
   for (const auto& p : dial::map().points(state.band)) {
@@ -183,6 +187,15 @@ static void handleCommand(const char* text) {
   else if (!strcmp(c, "roomOutput")) cmd::setRoomOutput(d["on"] | false);
   else if (!strcmp(c, "fixedVolume")) cmd::setFixedVolume(d["on"] | false);
   else if (!strcmp(c, "roomScan")) net::post(net::JobType::RoomScan);
+  else if (!strcmp(c, "announce")) {
+    state.announce = d["on"] | false;
+    touchState();
+  } else if (!strcmp(c, "announcePower")) {
+    state.announceOnPower = d["on"] | false;
+    touchState();
+  } else if (!strcmp(c, "announceTest")) {
+    if (state.power) announce::preview(d["id"] | "");
+  } else if (!strcmp(c, "controlsReset")) panel::reset();
   else if (!strcmp(c, "roomJoin") || !strcmp(c, "roomLeave")) {
     IPAddress ip;  // only plain LAN IPs go into the command
     if (ip.fromString((const char*)(d["ip"] | "")))
@@ -256,7 +269,7 @@ static String backupJson() {
   d["format"] = 1;
   d["firmware"] = FW_VERSION;
   d["created"] = (uint32_t)time(nullptr);
-  for (const char* f : {"stations", "calibration", "profiles"}) {
+  for (const char* f : {"stations", "calibration", "profiles", "controls"}) {
     JsonDocument part;
     String text = readFile((String("/") + f + ".json").c_str());
     if (!text.isEmpty() && !deserializeJson(part, text)) d[f] = part;
@@ -276,6 +289,8 @@ static String backupJson() {
   sp["bassToMains"] = state.bassToMains;
   sp["roomOutput"] = state.roomOutput;
   sp["fixedVolume"] = state.fixedVolume;
+  st["announce"] = state.announce;
+  st["announceOnPower"] = state.announceOnPower;
   JsonObject favs = st["favorites"].to<JsonObject>();
   for (int b = 0; b < philco::BAND_COUNT; b++) {
     JsonArray a = favs[philco::BANDS[b].name].to<JsonArray>();
@@ -321,6 +336,7 @@ static bool applyRestore(const String& body) {
     profilesLoad();
     if (state.profile >= profiles.size()) state.profile = 0;
   }
+  if (d["controls"].is<JsonObject>()) ok &= panel::fromJson(d["controls"].as<JsonVariantConst>());
   JsonObject st = d["settings"];
   if (!st.isNull()) {
     if (st["zip"].is<const char*>()) state.zip = (const char*)st["zip"];
@@ -347,6 +363,8 @@ static bool applyRestore(const String& body) {
       state.bassToMains = sp["bassToMains"] | false;
       state.roomOutput = sp["roomOutput"] | false;
       state.fixedVolume = sp["fixedVolume"] | false;
+      state.announce = st["announce"] | false;
+      state.announceOnPower = st["announceOnPower"] | false;
       cmd::applySpeakerSetup();
     }
     JsonObject al = st["alarm"];
@@ -468,6 +486,75 @@ void begin(const char* password) {
   restoreHandler->setAuthentication("philco", uiPassword.c_str());
   server.addHandler(restoreHandler);
 
+  // Front-panel control map (too big for a WebSocket command).
+  server.on("/api/controls", HTTP_GET, [](AsyncWebServerRequest* r) {
+    JsonDocument d;
+    panel::toJson(d.to<JsonObject>());
+    String out;
+    serializeJson(d, out);
+    r->send(200, "application/json", out);
+  }).setAuthentication("philco", uiPassword.c_str());
+  auto* controlsHandler = new AsyncCallbackJsonWebHandler(
+      "/api/controls", [](AsyncWebServerRequest* r, JsonVariant& json) {
+        String body;
+        serializeJson(json, body);
+        xSemaphoreTake(pendingLock, portMAX_DELAY);
+        pendingControls = body;
+        xSemaphoreGive(pendingLock);
+        r->send(202, "application/json", "{\"ok\":true}");
+      });
+  controlsHandler->setMethod(HTTP_POST);
+  controlsHandler->setMaxContentLength(8192);
+  controlsHandler->setAuthentication("philco", uiPassword.c_str());
+  server.addHandler(controlsHandler);
+
+  // Announcement clips: the WiiM fetches them (no password); upload/reset from the app.
+  for (const char* id : {"am", "sw", "fm", "phono", "bluetooth", "usb", "network", "internet"}) {
+    String clipId = id;
+    server.on((String("/announce/") + id + ".mp3").c_str(), HTTP_GET, [clipId](AsyncWebServerRequest* r) {
+      r->send(LittleFS, announce::clipPath(clipId.c_str()), "audio/mpeg");
+    });
+  }
+  server.on(
+      "/api/announce", HTTP_POST,
+      [](AsyncWebServerRequest* r) {
+        bool ok = r->_tempObject != nullptr;  // set when the upload was accepted
+        r->send(ok ? 200 : 400, "application/json", ok ? "{\"ok\":true}" : "{\"ok\":false}");
+        touchState(false);
+      },
+      [](AsyncWebServerRequest* r, const String&, size_t index, uint8_t* data, size_t len, bool final) {
+        static File f;
+        static bool tooBig = false;
+        constexpr size_t MAX_CLIP = 400 * 1024;
+        String id = r->hasParam("id") ? r->getParam("id")->value() : "";
+        if (!announce::validId(id.c_str())) return;
+        String path = "/announce/custom/" + id + ".mp3";
+        if (index == 0) {
+          tooBig = false;
+          LittleFS.mkdir("/announce");
+          LittleFS.mkdir("/announce/custom");
+          f = LittleFS.open(path + ".tmp", "w");
+        }
+        if (index + len > MAX_CLIP) tooBig = true;
+        if (f && !tooBig) f.write(data, len);
+        if (final) {
+          if (f) f.close();
+          if (!tooBig && index + len > 0) {
+            LittleFS.remove(path);
+            LittleFS.rename(path + ".tmp", path);
+            if (!r->_tempObject) r->_tempObject = malloc(1);  // marks success; the server frees it
+          } else {
+            LittleFS.remove(path + ".tmp");
+          }
+        }
+      }).setAuthentication("philco", uiPassword.c_str());
+  server.on("/api/announce", HTTP_DELETE, [](AsyncWebServerRequest* r) {
+    String id = r->hasParam("id") ? r->getParam("id")->value() : "";
+    if (announce::validId(id.c_str())) LittleFS.remove("/announce/custom/" + id + ".mp3");
+    r->send(200, "application/json", "{\"ok\":true}");
+    touchState(false);
+  }).setAuthentication("philco", uiPassword.c_str());
+
   server.on("/api/restart", HTTP_POST, [](AsyncWebServerRequest* r) {
     pendingRestart = true;
     r->send(202, "application/json", "{\"ok\":true}");
@@ -494,6 +581,19 @@ void loop(uint32_t now) {
     pendingStations = "";
   }
   xSemaphoreGive(pendingLock);
+  String controlsBody;
+  xSemaphoreTake(pendingLock, portMAX_DELAY);
+  if (!pendingControls.isEmpty()) {
+    controlsBody = pendingControls;
+    pendingControls = "";
+  }
+  xSemaphoreGive(pendingLock);
+  if (!controlsBody.isEmpty()) {
+    JsonDocument d;
+    bool ok = !deserializeJson(d, controlsBody) && panel::fromJson(d.as<JsonVariantConst>());
+    ws.textAll(ok ? "{\"type\":\"controlsSaved\",\"ok\":true}" : "{\"type\":\"controlsSaved\",\"ok\":false}");
+  }
+
   String restoreBody;
   xSemaphoreTake(pendingLock, portMAX_DELAY);
   if (!pendingRestore.isEmpty()) {

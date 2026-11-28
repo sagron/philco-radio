@@ -27,6 +27,7 @@ enum class JobType : uint8_t {
   RoomScan,     // find other WiiM/LinkPlay players on the network
   RoomJoin,     // s = IP of a player to add to the Philco's group
   RoomLeave,    // s = IP of a player to remove
+  Announce,     // s = clip URL; plays it and waits for it to finish before the next job
 };
 
 // Another WiiM/LinkPlay player found on the network.

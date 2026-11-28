@@ -215,6 +215,24 @@ static void runJob(const Job& j) {
     case JobType::PairBluetooth: wiim.startBluetoothPairing(); break;
     case JobType::SetHost: wiim.begin(j.s); break;
     case JobType::Raw: wiim.command(j.s); break;
+    case JobType::Announce: {
+      // Play the clip and hold the queue until it ends, so the station or input that
+      // follows doesn't cut it off. VERIFY the status strings on the bench.
+      if (!wiim.playUrl(j.s)) break;
+      uint32_t start = millis();
+      bool started = false;
+      while (millis() - start < 8000) {
+        for (int i = 0; i < 3; i++) {
+          applyVolume();
+          vTaskDelay(pdMS_TO_TICKS(100));
+        }
+        WiimStatus s;
+        if (!wiim.getStatus(s)) continue;
+        if (s.status == "play") started = true;
+        else if (started || millis() - start > 3000) break;  // finished (or never started)
+      }
+      break;
+    }
     case JobType::Output: setOutput(j.n != 0); break;
     case JobType::RoomScan: scanRooms(); break;
     case JobType::RoomJoin: {
@@ -298,7 +316,7 @@ bool post(JobType type, const char* s, int32_t n) {
   j.type = type;
   j.n = n;
   strlcpy(j.s, s ? s : "", sizeof j.s);
-  if (type == JobType::PlayUrl || type == JobType::Stop || type == JobType::SwitchMode) {
+  if (type == JobType::PlayUrl || type == JobType::Stop || type == JobType::SwitchMode || type == JobType::Announce) {
     playPending = false;
     playGen++;
   }

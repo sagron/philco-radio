@@ -8,6 +8,7 @@
 #include <time.h>
 
 #include <atomic>
+#include <vector>
 
 #include "app_state.h"
 #include "ca_bundle.h"
@@ -94,7 +95,8 @@ static void checkTask(void*) {
 }
 
 // Files on the filesystem that belong to you, not to the app: kept across updates.
-static const char* const USER_FILES[] = {"/stations.json", "/calibration.json", "/profiles.json", "/health.json"};
+static const char* const USER_FILES[] = {"/stations.json", "/calibration.json", "/profiles.json", "/health.json",
+                                         "/controls.json"};
 static constexpr int N_USER = sizeof USER_FILES / sizeof USER_FILES[0];
 
 static void installTask(void*) {
@@ -122,6 +124,16 @@ static void installTask(void*) {
         f.close();
       }
     }
+    // ...and any announcement clips you recorded.
+    std::vector<String> clipNames;
+    std::vector<std::vector<uint8_t>> clips;
+    File dir = LittleFS.open("/announce/custom");
+    for (File c = dir ? dir.openNextFile() : File(); c; c = dir.openNextFile()) {
+      clipNames.push_back(String("/announce/custom/") + c.name());
+      std::vector<uint8_t> bytes(c.size());
+      c.read(bytes.data(), bytes.size());
+      clips.push_back(std::move(bytes));
+    }
     httpUpdate.onProgress([](int cur, int total) { progress = total ? cur * 40 / total : 0; });
     LittleFS.end();
     t_httpUpdate_return r = httpUpdate.updateSpiffs(tls, fs);
@@ -131,6 +143,17 @@ static void installTask(void*) {
       File f = LittleFS.open(USER_FILES[i], "w");
       if (f) {
         f.print(saved[i]);
+        f.close();
+      }
+    }
+    if (!clipNames.empty()) {
+      LittleFS.mkdir("/announce");
+      LittleFS.mkdir("/announce/custom");
+    }
+    for (size_t i = 0; i < clipNames.size(); i++) {
+      File f = LittleFS.open(clipNames[i], "w");
+      if (f) {
+        f.write(clips[i].data(), clips[i].size());
         f.close();
       }
     }

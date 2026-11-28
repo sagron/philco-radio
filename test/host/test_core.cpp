@@ -5,6 +5,7 @@
 #include "dial_map.h"
 #include "eibi.h"
 #include "extras.h"
+#include "controls.h"
 #include "power_seq.h"
 #include "station_table.h"
 #include "tap_hold.h"
@@ -441,7 +442,40 @@ static void testFeatures() {
   CHECK(minutesUntilAlarm(a, 0, 1) == -1);
 }
 
+static void testControls() {
+  ControlMap m = defaultControls();
+  CHECK(m.keyCount == 5 && m.keyTap[0].action == Action::Power && m.keyHold[0].action == Action::Restart);
+  CHECK(m.keyTap[1].action == Action::BandAM && m.keyHold[4].action == Action::Music);
+  CHECK(m.knob[0].turn == KnobTurn::Volume && m.knob[1].heldTurn == HeldTurn::Profile && m.knob[3].tap.action == Action::NextStation);
+  CHECK(m.drawerOpensPhono);
+
+  Binding b;
+  CHECK(parseBinding("amfm", b) && b.action == Action::FlipAMFM && formatBinding(b) == "amfm");
+  CHECK(parseBinding("station:FM:97300", b) && b.action == Action::Station && b.band == Band::FM && b.khz == 97300);
+  CHECK(formatBinding(b) == "station:FM:97300");
+  CHECK(parseBinding("station:SW:9410", b) && b.band == Band::SW);
+  CHECK(!parseBinding("station:FM:5", b) && b.action == Action::None);       // off the band
+  CHECK(!parseBinding("station:XX:97300", b) && !parseBinding("station:FM", b) && !parseBinding("station:FM:97x", b));
+  CHECK(!parseBinding("am:extra", b) && !parseBinding("launch", b) && !parseBinding("", b));
+  bool all = true;  // every action round-trips
+  for (int i = 0; i < (int)Action::COUNT; i++) {
+    Binding x;
+    x.action = (Action)i;
+    if (x.action == Action::Station) { x.band = Band::AM; x.khz = 1010; }
+    Binding y;
+    all &= parseBinding(formatBinding(x), y) && y.action == x.action && (x.action != Action::Station || y.khz == 1010);
+  }
+  CHECK(all);
+  KnobTurn t;
+  CHECK(parseKnobTurn("tune", t) && t == KnobTurn::Tune && std::string(knobTurnName(KnobTurn::Bass)) == "bass" && !parseKnobTurn("x", t));
+  HeldTurn h;
+  CHECK(parseHeldTurn("profile", h) && h == HeldTurn::Profile && !parseHeldTurn("y", h));
+  CHECK(holdMsFor(Action::Restart) == 10000 && holdMsFor(Action::Pair) == 3000 && holdMsFor(Action::Music) == 1500);
+  CHECK(actionWakes(Action::BandAM) && actionWakes(Action::Station) && !actionWakes(Action::Mute) && !actionWakes(Action::NextStation));
+}
+
 int main() {
+  testControls();
   testFeatures();
   testCalendar();
   testDaySpec();

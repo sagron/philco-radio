@@ -1,0 +1,240 @@
+#include "panel.h"
+
+#include <LittleFS.h>
+
+#include "app_state.h"
+#include "commands.h"
+#include "radio.h"
+
+using philco::Action;
+using philco::Band;
+using philco::Binding;
+using philco::ButtonEvent;
+using philco::ControlMap;
+using philco::HeldTurn;
+using philco::KnobTurn;
+
+namespace panel {
+
+static ControlMap cm = philco::defaultControls();
+static bool turnedWhileHeld[KNOB_COUNT] = {false};
+
+const ControlMap& map() { return cm; }
+
+static void applyHolds() {
+  for (int k = 0; k < KEY_COUNT; k++)
+    inputs::setHoldMs(keyBtn(k), cm.keyHold[k].action == Action::None ? 0 : philco::holdMsFor(cm.keyHold[k].action));
+  for (int i = 0; i < KNOB_COUNT; i++) {
+    Action h = cm.knob[i].hold.action;
+    // A knob used for "push and turn" has no hold, so a slow turn never fires one.
+    bool none = h == Action::None || cm.knob[i].heldTurn != HeldTurn::None;
+    inputs::setHoldMs(pushBtn(i), none ? 0 : philco::holdMsFor(h));
+  }
+}
+
+static void selectBandOrNextFavorite(Band b) {
+  if (state.source == Source::Radio && state.band == b && state.power) radio::nextFavorite();
+  else radio::selectBand(b);
+}
+
+void run(const Binding& b) {
+  if (b.action == Action::None) return;
+  if (!state.power && !philco::actionWakes(b.action)) return;  // e.g. mute while off: nothing
+  bool wasOn = state.power;
+  auto wake = [&] {
+    if (!state.power) cmd::setPower(true);
+  };
+  switch (b.action) {
+    case Action::None:
+    case Action::COUNT: break;
+    case Action::Power: cmd::setPower(!state.power); break;
+    case Action::Restart: ESP.restart(); break;
+    case Action::BandAM: wake(); selectBandOrNextFavorite(Band::AM); break;
+    case Action::BandSW: wake(); selectBandOrNextFavorite(Band::SW); break;
+    case Action::BandFM: wake(); selectBandOrNextFavorite(Band::FM); break;
+    case Action::FlipAMFM:
+      wake();
+      radio::selectBand(wasOn && state.source == Source::Radio && state.band == Band::FM ? Band::AM : Band::FM);
+      break;
+    case Action::CycleBands: {
+      wake();
+      Band next = Band::AM;
+      if (wasOn && state.source == Source::Radio)
+        next = state.band == Band::AM ? Band::SW : state.band == Band::SW ? Band::FM : Band::AM;
+      radio::selectBand(next);
+      break;
+    }
+    case Action::Phono: cmd::selectSource(Source::Phono); break;
+    case Action::Bluetooth: cmd::selectSource(Source::Bluetooth); break;
+    case Action::Usb: cmd::selectSource(Source::Usb); break;
+    case Action::Network: cmd::selectSource(Source::Network); break;
+    case Action::Music: cmd::selectSource(Source::Usb); break;  // TODO(bench): network library if no drive
+    case Action::Favorite:
+      if (state.source == Source::Radio) radio::toggleFavorite();
+      break;
+    case Action::NextFavorite:
+      if (state.source == Source::Radio) radio::nextFavorite();
+      break;
+    case Action::NextStation:
+      if (state.source == Source::Radio) radio::nextStation(+1);
+      else if (state.source != Source::Phono) cmd::trackSkip(+1);
+      break;
+    case Action::PrevStation:
+      if (state.source == Source::Radio) radio::nextStation(-1);
+      else if (state.source != Source::Phono) cmd::trackSkip(-1);
+      break;
+    case Action::Mute: cmd::setMute(!state.muted); break;
+    case Action::Pair: wake(); cmd::startPairing(); break;
+    case Action::Sleep: {
+      int next = state.sleepSet == 0 ? 15 : state.sleepSet == 15 ? 30 : state.sleepSet == 30 ? 60 : 0;
+      cmd::setSleep(next);
+      break;
+    }
+    case Action::ResetTreble:
+      if (state.profile < profiles.size()) cmd::setTreble(profiles[state.profile].treble);
+      break;
+    case Action::ResetBass:
+      if (state.profile < profiles.size()) cmd::setBass(profiles[state.profile].bass);
+      break;
+    case Action::Station:
+      wake();
+      if (state.source != Source::Radio || state.band != b.band) radio::selectBand(b.band);
+      radio::tuneTo(b.khz);
+      break;
+  }
+}
+
+static void turn(KnobTurn t, int d) {
+  switch (t) {
+    case KnobTurn::Volume:
+      if (!state.power) cmd::setPower(true);
+      cmd::setVolume(state.volume + d * 2);
+      break;
+    case KnobTurn::Treble:
+      if (state.power) cmd::setTreble(state.treble + d);
+      break;
+    case KnobTurn::Bass:
+      if (state.power) cmd::setBass(state.bass + d);
+      break;
+    case KnobTurn::Tune:
+      if (!state.power) break;
+      if (state.source == Source::Radio) radio::tuneBy(d);
+      else if (state.source != Source::Phono) cmd::trackSkip(d);
+      break;
+    default: break;
+  }
+}
+
+void handle(const InputEvents& ev) {
+  for (int k = 0; k < cm.keyCount && k < KEY_COUNT; k++) {
+    ButtonEvent e = ev.btn[keyBtn(k)];
+    if (e == ButtonEvent::Tap) run(cm.keyTap[k]);
+    else if (e == ButtonEvent::Hold) run(cm.keyHold[k]);
+  }
+  for (int i = 0; i < KNOB_COUNT; i++) {
+    const auto& kc = cm.knob[i];
+    if (int d = ev.knob[i]) {
+      if (kc.heldTurn == HeldTurn::Profile && inputs::isDown(pushBtn(i))) {
+        turnedWhileHeld[i] = true;
+        int n = (int)profiles.size();
+        if (state.power && n) cmd::selectProfile(((int)state.profile + (d > 0 ? 1 : -1) + n) % n);
+      } else {
+        turn(kc.turn, d);
+      }
+    }
+    ButtonEvent e = ev.btn[pushBtn(i)];
+    if (e == ButtonEvent::Tap) {
+      if (turnedWhileHeld[i]) turnedWhileHeld[i] = false;  // that push was for choosing a profile
+      else run(kc.tap);
+    } else if (e == ButtonEvent::Hold) {
+      run(kc.hold);
+    }
+  }
+  if (ev.drawerOpened && cm.drawerOpensPhono) cmd::selectSource(Source::Phono);
+}
+
+// ---------------------------------------------------------------- storage
+
+void toJson(JsonObject o) {
+  o["keyCount"] = cm.keyCount;
+  JsonArray keys = o["keys"].to<JsonArray>();
+  for (int k = 0; k < KEY_COUNT; k++) {
+    JsonObject x = keys.add<JsonObject>();
+    x["tap"] = philco::formatBinding(cm.keyTap[k]);
+    x["hold"] = philco::formatBinding(cm.keyHold[k]);
+  }
+  JsonArray knobs = o["knobs"].to<JsonArray>();
+  for (int i = 0; i < KNOB_COUNT; i++) {
+    JsonObject x = knobs.add<JsonObject>();
+    x["turn"] = philco::knobTurnName(cm.knob[i].turn);
+    x["tap"] = philco::formatBinding(cm.knob[i].tap);
+    x["hold"] = philco::formatBinding(cm.knob[i].hold);
+    x["heldTurn"] = philco::heldTurnName(cm.knob[i].heldTurn);
+  }
+  o["drawerPhono"] = cm.drawerOpensPhono;
+}
+
+static bool parse(JsonVariantConst v, ControlMap& out) {
+  out = philco::defaultControls();
+  int n = v["keyCount"] | -1;
+  if (n < 1 || n > KEY_COUNT) return false;
+  out.keyCount = (uint8_t)n;
+  JsonArrayConst keys = v["keys"];
+  for (int k = 0; k < KEY_COUNT; k++) {
+    out.keyTap[k] = out.keyHold[k] = Binding();
+    if (k >= (int)keys.size()) continue;
+    if (!philco::parseBinding((const char*)(keys[k]["tap"] | "none"), out.keyTap[k])) return false;
+    if (!philco::parseBinding((const char*)(keys[k]["hold"] | "none"), out.keyHold[k])) return false;
+  }
+  JsonArrayConst knobs = v["knobs"];
+  if (knobs.size() != KNOB_COUNT) return false;
+  for (int i = 0; i < KNOB_COUNT; i++) {
+    auto& kc = out.knob[i];
+    if (!philco::parseKnobTurn((const char*)(knobs[i]["turn"] | "none"), kc.turn)) return false;
+    if (!philco::parseBinding((const char*)(knobs[i]["tap"] | "none"), kc.tap)) return false;
+    if (!philco::parseBinding((const char*)(knobs[i]["hold"] | "none"), kc.hold)) return false;
+    if (!philco::parseHeldTurn((const char*)(knobs[i]["heldTurn"] | "none"), kc.heldTurn)) return false;
+  }
+  out.drawerOpensPhono = v["drawerPhono"] | true;
+  return true;
+}
+
+static void save() {
+  JsonDocument d;
+  toJson(d.to<JsonObject>());
+  File f = LittleFS.open("/controls.json", "w");
+  if (!f) return;
+  serializeJson(d, f);
+  f.close();
+}
+
+void begin() {
+  File f = LittleFS.open("/controls.json", "r");
+  if (f) {
+    JsonDocument d;
+    ControlMap m;
+    if (!deserializeJson(d, f) && parse(d.as<JsonVariantConst>(), m)) cm = m;
+    else log_w("/controls.json unreadable; using the original layout");
+    f.close();
+  }
+  applyHolds();
+}
+
+bool fromJson(JsonVariantConst v) {
+  ControlMap m;
+  if (!parse(v, m)) return false;
+  cm = m;
+  applyHolds();
+  save();
+  touchState(false);
+  return true;
+}
+
+void reset() {
+  cm = philco::defaultControls();
+  applyHolds();
+  LittleFS.remove("/controls.json");
+  touchState(false);
+}
+
+}  // namespace panel

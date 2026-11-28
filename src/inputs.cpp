@@ -16,22 +16,19 @@ static QuadEncoder enc[KNOB_COUNT];
 static int32_t lastCount[KNOB_COUNT];
 static volatile uint16_t lastGpio = 0xFFFF;  // all released (pulled up)
 
-static const uint8_t BTN_PINS[BTN_COUNT] = {MCP_BTN_POWER,    MCP_BTN_AM,        MCP_BTN_SW,
-                                            MCP_BTN_FM,       MCP_BTN_PHONO,     MCP_ENC_VOL_PUSH,
-                                            MCP_ENC_TREB_PUSH, MCP_ENC_BASS_PUSH, MCP_ENC_TUNE_PUSH};
+static uint8_t pinOf(int btn) {
+  static const uint8_t PUSH_PINS[KNOB_COUNT] = {MCP_ENC_VOL_PUSH, MCP_ENC_TREB_PUSH, MCP_ENC_BASS_PUSH, MCP_ENC_TUNE_PUSH};
+  return btn < KEY_COUNT ? MCP_KEY_FIRST + btn : PUSH_PINS[btn - KEY_COUNT];
+}
 
-// Hold thresholds per button (see plan: Controls).
+// Hold thresholds are set from the control map (panel.cpp); none until then.
 static TapHold buttons[BTN_COUNT] = {
-    TapHold(10000, 0, BUTTON_DEBOUNCE_MS),  // Power: hold 10 s = restart
-    TapHold(1500, 0, BUTTON_DEBOUNCE_MS),   // AM: hold = save favorite
-    TapHold(1500, 0, BUTTON_DEBOUNCE_MS),   // SW
-    TapHold(1500, 0, BUTTON_DEBOUNCE_MS),   // FM
-    TapHold(2000, 0, BUTTON_DEBOUNCE_MS),   // Phono: hold 2 s = My music
-    TapHold(3000, 0, BUTTON_DEBOUNCE_MS),   // Volume push: hold 3 s = BT pairing
-    TapHold(0, 0, BUTTON_DEBOUNCE_MS),      // Treble push: held state used for profile select
-    TapHold(0, 0, BUTTON_DEBOUNCE_MS),      // Bass push
-    TapHold(0, 0, BUTTON_DEBOUNCE_MS),      // Tune push
+    TapHold(0, 0, BUTTON_DEBOUNCE_MS), TapHold(0, 0, BUTTON_DEBOUNCE_MS), TapHold(0, 0, BUTTON_DEBOUNCE_MS),
+    TapHold(0, 0, BUTTON_DEBOUNCE_MS), TapHold(0, 0, BUTTON_DEBOUNCE_MS), TapHold(0, 0, BUTTON_DEBOUNCE_MS),
+    TapHold(0, 0, BUTTON_DEBOUNCE_MS), TapHold(0, 0, BUTTON_DEBOUNCE_MS), TapHold(0, 0, BUTTON_DEBOUNCE_MS),
+    TapHold(0, 0, BUTTON_DEBOUNCE_MS), TapHold(0, 0, BUTTON_DEBOUNCE_MS), TapHold(0, 0, BUTTON_DEBOUNCE_MS),
 };
+static_assert(BTN_COUNT == 12, "one TapHold per button");
 static TapHold drawer(0, 0, 50);
 static bool drawerWasOpen = false;
 
@@ -69,7 +66,7 @@ void poll(uint32_t now, InputEvents& ev) {
   uint16_t g = mcp.readGPIOAB();
   lastGpio = g;
   for (int i = 0; i < BTN_COUNT; i++) {
-    bool pressed = !(g & (1u << BTN_PINS[i]));  // active low
+    bool pressed = !(g & (1u << pinOf(i)));  // active low
     ev.btn[i] = buttons[i].update(pressed, now);
   }
   // Drawer switch is closed (low) when the drawer is shut.
@@ -84,7 +81,10 @@ void poll(uint32_t now, InputEvents& ev) {
 
 bool ok() { return mcpOk; }
 
-bool isDown(Btn b) { return buttons[static_cast<int>(b)].isDown(); }
+bool isDown(int btn) { return btn >= 0 && btn < BTN_COUNT && buttons[btn].isDown(); }
+void setHoldMs(int btn, uint32_t ms) {
+  if (btn >= 0 && btn < BTN_COUNT) buttons[btn].setHoldMs(ms);
+}
 
 bool homeSwitchClosed() {
   if (!mcpOk) return false;

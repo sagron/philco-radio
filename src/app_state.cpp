@@ -72,6 +72,8 @@ void stateLoad() {
   state.bassToMains = prefs.getBool("bassMain", false);
   state.roomOutput = prefs.getBool("roomOut", false);
   state.fixedVolume = prefs.getBool("fixVol", false);
+  state.announce = prefs.getBool("annc", false);
+  state.announceOnPower = prefs.getBool("anncPwr", false);
   state.zip = prefs.getString("zip", "");
   state.tz = prefs.getString("tz", "UTC0");
   state.tzName = prefs.getString("tzName", "UTC");
@@ -112,6 +114,8 @@ static void stateSave() {
   prefs.putBool("bassMain", state.bassToMains);
   prefs.putBool("roomOut", state.roomOutput);
   prefs.putBool("fixVol", state.fixedVolume);
+  prefs.putBool("annc", state.announce);
+  prefs.putBool("anncPwr", state.announceOnPower);
   prefs.putString("zip", state.zip);
   prefs.putString("tz", state.tz);
   prefs.putString("tzName", state.tzName);
