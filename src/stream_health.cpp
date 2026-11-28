@@ -35,6 +35,8 @@ static Preferences prefs;
 static bool autoOn = true;
 static uint32_t lastRun = 0;  // epoch of the last full check
 static bool requested = false;
+static int requestedBand = -1;
+static int runningBand = -1;  // band being checked, -1 = all
 static constexpr uint32_t WEEK = 7 * 24 * 3600;
 
 static uint32_t epoch() {
@@ -181,10 +183,12 @@ static void task(void*) {
   vTaskDelete(nullptr);
 }
 
-static void start() {
+static void start(int band) {
+  runningBand = band;
   job = new std::vector<Probe>();
   std::map<std::string, bool> seen;
   for (const auto& s : radio::table().stations) {
+    if (band >= 0 && static_cast<int>(s.band) != band) continue;
     std::string k = key(s);
     if (k.empty() || seen[k]) continue;
     seen[k] = true;
@@ -198,8 +202,10 @@ static void start() {
   if (job->empty()) {
     delete job;
     job = nullptr;
-    lastRun = epoch();
-    prefs.putUInt("last", lastRun);
+    if (band < 0) {
+      lastRun = epoch();
+      prefs.putUInt("last", lastRun);
+    }
     return;
   }
   progress = 0;
@@ -225,8 +231,10 @@ static void finish() {
       en.checked = e;
       if (p.result == Ok && en.url.isEmpty()) en.url = p.working;
     }
-    lastRun = e;
-    prefs.putUInt("last", lastRun);
+    if (runningBand < 0) {  // the weekly schedule counts full checks only
+      lastRun = e;
+      prefs.putUInt("last", lastRun);
+    }
     changed();
   }
   delete job;
@@ -241,7 +249,10 @@ void begin() {
   load();
 }
 
-void checkNow() { requested = true; }
+void checkNow(int band) {
+  requested = true;
+  requestedBand = band;
+}
 
 void setAuto(bool on) {
   autoOn = on;
@@ -262,11 +273,11 @@ void loop(uint32_t now) {
   if (!e || WiFi.status() != WL_CONNECTED || !net::internetOk()) return;
   if (requested) {
     requested = false;
-    start();
+    start(requestedBand);
     return;
   }
   // Weekly, while the radio is off (it's several requests per station).
-  if (autoOn && !state.power && e - lastRun >= WEEK) start();
+  if (autoOn && !state.power && e - lastRun >= WEEK) start(-1);
 }
 
 uint32_t revision() { return rev; }
@@ -276,6 +287,7 @@ void addStatus(JsonObject o) {
   o["running"] = running.load();
   o["progress"] = running ? (int)progress : 0;
   o["total"] = running && job ? (int)job->size() : 0;
+  if (running && runningBand >= 0) o["band"] = philco::bandInfo(static_cast<philco::Band>(runningBand)).name;
   o["checked"] = lastRun;
   int bad = 0;
   for (const auto& s : radio::table().stations) {

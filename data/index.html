@@ -396,7 +396,7 @@ function startDemo() {
         fw: { version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
         alarm: { on: false, minute: 420, days: 0x3E, band: 'FM', khz: 0, volume: 20, ramp: 60, tz: 'UTC0', tzName: 'UTC' },
         balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
-  health = { 'demo-dead': { s: 2, t: Math.round(Date.now() / 1000) - 2 * 86400 } };
+  health = { 'demo-dead': { s: 2, t: Math.round(Date.now() / 1000) - 2 * 86400 }, 'demo': { s: 1, t: Math.round(Date.now() / 1000) - 2 * 86400 } };
   const counts = { knobs: [0, 0, 0, 0], presses: Array(9).fill(0), drawerChanges: 0 };
   let testSim;
   const localNow = () => { const d = new Date(); return [d.getHours() * 60 + d.getMinutes(), d.getDay()]; };
@@ -472,8 +472,11 @@ function startDemo() {
       S.rooms = [{ name: 'Living Room (demo)', ip: '192.168.1.41', grouped: false }, { name: 'Kitchen (demo)', ip: '192.168.1.42', grouped: false }]; sync(); }, 1500); }
     else if (c === 'roomJoin' || c === 'roomLeave') { const r = S.rooms.find(x => x.ip === m.ip); if (r) r.grouped = c === 'roomJoin'; }
     else if (c === 'streamsAuto') S.streams.auto = m.on;
-    else if (c === 'streamsNow') { const n = stations.stations.length; Object.assign(S.streams, { running: true, progress: 0, total: n });
-      const tick = setInterval(() => { S.streams.progress++; if (S.streams.progress >= n) { clearInterval(tick); Object.assign(S.streams, { running: false, checked: Math.round(Date.now() / 1000) }); } sync(); }, 250); }
+    else if (c === 'streamsNow') { const keys = [...new Set(stations.stations.filter(s => !m.band || s.band === m.band).map(stKey).filter(Boolean))];
+      Object.assign(S.streams, { running: true, progress: 0, total: keys.length, band: m.band });
+      const tick = setInterval(() => { S.streams.progress++; if (S.streams.progress >= keys.length) { clearInterval(tick);
+        const now = Math.round(Date.now() / 1000); keys.forEach(k => health[k] = { s: k === 'demo-dead' ? 2 : 1, t: now });
+        Object.assign(S.streams, { running: false, band: undefined }); renderStations(); } sync(); }, 250); }
     else if (c === 'fwCheck') { S.fw.message = 'Checking…'; S.fw.phase = 'checking'; setTimeout(() => { S.fw.phase = 'idle'; S.fw.message = S.fw.available ? `Version ${S.fw.latest} is available` : 'Up to date'; sync(); }, 1200); }
     else if (c === 'fwInstall') { Object.assign(S.fw, { phase: 'installing', progress: 0, message: `Installing ${S.fw.latest}…` });
       const tick = setInterval(() => { S.fw.progress += 5; if (S.fw.progress >= 100) { clearInterval(tick);
@@ -739,7 +742,8 @@ const stDirty = () => JSON.stringify(stations) !== stSaved;
 function winText(w) { return (w || []).map(x => `${x.from}-${x.to}${x.days ? ' ' + x.days : ''}${x.dateFrom || x.dateTo ? ` (${x.dateFrom ? fmtDate(x.dateFrom) : ''}–${x.dateTo ? fmtDate(x.dateTo) : ''})` : ''}`).join('; '); }
 function renderStations() {
   $$('#stTabs button').forEach(b => b.classList.toggle('on', b.dataset.b === stBand));
-  $$('.swOnly').forEach(x => x.hidden = stBand !== 'SW');  // schedule tools are for shortwave only
+  $$('.swOnly').forEach(x => x.hidden = stBand !== 'SW');
+  renderStreamStatus();  // schedule tools are for shortwave only
   const list = stations.stations.map((s, i) => ({ s, i })).filter(x => x.s.band === stBand).sort((a, b) => a.s.khz - b.s.khz);
   $('#stList').innerHTML = list.length ? list.map(({ s, i }) => `
     <div class="item"><div>${esc(s.name || '(unnamed)')}<small>${fmtF(s.band, s.khz).replace(/<[^>]+>/g, '')}
@@ -878,14 +882,7 @@ function renderExtras() {
     $('#fwBar').hidden = f.phase !== 'installing'; $('#fwBar i').style.width = f.progress + '%';
     $('#fwCheck').disabled = f.phase !== 'idle';
   }
-  // Stream check
-  const st = S.streams;
-  if (st) {
-    $('#strStatus').textContent = st.running ? `Checking ${st.progress + 1} of ${st.total}…` :
-      (st.checked ? (st.bad ? `${st.bad} stream${st.bad > 1 ? 's' : ''} not working` : 'All streams working') + ' · checked ' + ago(st.checked) : 'Not checked yet');
-    $('#strAuto').textContent = st.auto ? 'On' : 'Off'; $('#strAuto').classList.toggle('on', st.auto);
-    $('#strNow').disabled = st.running; $('#strNow').textContent = st.running ? 'Checking…' : 'Check';
-  }
+  renderStreamStatus();
 }
 
 // Alarm controls
@@ -943,9 +940,20 @@ $('#bkFile').onchange = async () => {
   $('#bkFile').value = '';
 };
 
-// Stream check
+// Stream status for the band shown in the station list (each tab counts its own stations).
+function renderStreamStatus() {
+  const st = S.streams; if (!st) return;
+  $('#strAuto').textContent = st.auto ? 'On' : 'Off'; $('#strAuto').classList.toggle('on', st.auto);
+  const running = st.running && (!st.band || st.band === stBand);
+  const keys = [...new Set(stations.stations.filter(s => s.band === stBand).map(stKey).filter(Boolean))];
+  const bad = keys.filter(k => (health[k] || {}).s === 2).length;
+  const checked = Math.max(0, ...keys.map(k => (health[k] || {}).t || 0));
+  $('#strStatus').textContent = running ? `Checking ${st.progress + 1} of ${st.total}…` : !keys.length ? 'No streams on this band' :
+    !checked ? 'Not checked yet' : (bad ? `${bad} of ${keys.length} not working` : `All ${keys.length} working`) + ' · checked ' + ago(checked);
+  $('#strNow').disabled = st.running || !keys.length; $('#strNow').textContent = running ? 'Checking…' : 'Check';
+}
 $('#strAuto').onclick = () => send({ cmd: 'streamsAuto', on: !S.streams.auto });
-$('#strNow').onclick = () => send({ cmd: 'streamsNow' });
+$('#strNow').onclick = () => send({ cmd: 'streamsNow', band: stBand });
 
 
 // ---------- Sound: speakers, subwoofer setup, room system

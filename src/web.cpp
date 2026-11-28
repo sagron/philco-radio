@@ -188,7 +188,10 @@ static void handleCommand(const char* text) {
     if (ip.fromString((const char*)(d["ip"] | "")))
       net::post(!strcmp(c, "roomJoin") ? net::JobType::RoomJoin : net::JobType::RoomLeave, ip.toString().c_str());
   } else if (!strcmp(c, "test")) selftest::command(d.as<JsonVariantConst>());
-  else if (!strcmp(c, "streamsNow")) streams::checkNow();
+  else if (!strcmp(c, "streamsNow")) {
+    Band b;
+    streams::checkNow(philco::bandFromName(d["band"] | "", b) ? static_cast<int>(b) : -1);
+  }
   else if (!strcmp(c, "streamsAuto")) streams::setAuto(d["on"] | true);
   else if (!strcmp(c, "fwCheck")) fwupdate::checkNow();
   else if (!strcmp(c, "fwInstall")) fwupdate::install();
