@@ -132,7 +132,7 @@
   /* Settings sheet (kept in this browser's local storage) */
   #set { position: fixed; inset: 0; z-index: 35; display: none; align-items: flex-end; justify-content: center; background: #000b; }
   #set.open { display: flex; }
-  #set .sheet { width: min(100%, 760px); max-height: 92%; overflow-y: auto; background: var(--walnut); border: 1px solid var(--line); border-bottom: 0; border-radius: 18px 18px 0 0;
+  #set .sheet { width: min(100%, 760px); height: min(88%, 640px); overflow-y: auto; background: var(--walnut); border: 1px solid var(--line); border-bottom: 0; border-radius: 18px 18px 0 0;
     padding: 4px 18px 24px; font-size: 15px; box-shadow: 0 -10px 40px #000a; }
   #set .hd { display: flex; align-items: center; position: sticky; top: 0; background: var(--walnut); padding: 12px 0 8px; z-index: 1; }
   #set h3 { flex: 1; margin: 0; font: italic 600 20px Georgia, serif; color: var(--amber); }
@@ -150,6 +150,10 @@
   #set .fx label { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
   #set .fx label span { flex: 1; } #set .fx input { accent-color: var(--amber); width: 18px; height: 18px; }
   #set .fx button { height: 30px; padding: 0 10px; font-size: 13px; }
+  #set .tabs { display: flex; gap: 6px; padding: 0 0 8px; position: sticky; top: 58px; background: var(--walnut); z-index: 1; overflow-x: auto; }
+  #set .tabs button { flex: 1 0 auto; height: 36px; font-size: 13px; letter-spacing: .06em; }
+  #set .tabs button.on { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
+  #set section { min-height: 260px; }
   #set .note { color: var(--dim); font-size: 12px; margin-top: 14px; line-height: 1.5; }
   #confirm { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; background: #000a; }
   #confirm.open { display: flex; }
@@ -216,25 +220,31 @@
 
 <div id="set" role="dialog" aria-modal="true" aria-label="Display settings"><div class="sheet">
   <div class="hd"><h3>Display settings</h3><button id="setClose" title="Close">✕</button></div>
-  <h4>Visualizer</h4>
-  <div class="it"><span>Visualizer on this page<small>Tapping it also changes it</small></span>
-    <select id="sViz"><option value="bars">Bars</option><option value="vu">VU meter</option><option value="dial">Radio dial</option></select></div>
-  <div class="it"><span>Change full-screen effect automatically</span><button class="sw" id="sCycle"></button></div>
-  <div class="it"><span>Change every</span>
-    <select id="sCycleSecs"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select></div>
-  <h4>Full-screen effects <span id="sFxCount"></span></h4>
-  <div class="fx" id="sFx"></div>
-  <h4>Screensaver</h4>
-  <div class="it"><span>Start after<small>Without a touch, while something is playing; a tap brings the page back</small></span>
-    <select id="sSaver"><option value="0">Off</option><option value="1">1 minute</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select></div>
-  <div class="it"><span>Screensaver effect</span><select id="sSaverFx"></select></div>
-  <h4>Screen</h4>
-  <div class="it"><span>24-hour clock</span><button class="sw" id="s24"></button></div>
-  <div class="it"><span>Gentle drift<small>Moves everything a few pixels now and then so nothing burns in</small></span><button class="sw" id="sDrift"></button></div>
-  <div class="it"><span>When the radio is off</span><select id="sStandby"><option value="clock">Show a dim clock</option><option value="black">Black screen</option></select></div>
-  <div class="it"><span>Reset these settings</span><button id="sReset">Reset</button></div>
-  <div class="note">These settings are saved in this browser only, so each tablet or screen keeps its own.
-    Add your own full-screen effects with a <b>vis-custom.js</b> on the radio (see the README).</div>
+  <div class="tabs" role="tablist"><button data-pg="screen" class="on">Screen</button><button data-pg="saver">Screensaver</button><button data-pg="viz">Visualizer</button><button data-pg="fx">Effects</button></div>
+  <section data-pg="screen">
+    <div class="it"><span>24-hour clock</span><button class="sw" id="s24"></button></div>
+    <div class="it"><span>Gentle drift<small>Moves everything a few pixels now and then so nothing burns in</small></span><button class="sw" id="sDrift"></button></div>
+    <div class="it"><span>When the radio is off</span><select id="sStandby"><option value="clock">Show a dim clock</option><option value="black">Black screen</option></select></div>
+    <div class="it"><span>Reset all display settings</span><button id="sReset">Reset</button></div>
+    <div class="note">These settings are saved in this browser only, so each tablet or screen keeps its own.</div>
+  </section>
+  <section data-pg="saver" hidden>
+    <div class="it"><span>Start after<small>Without a touch, while something is playing; a tap brings the page back</small></span>
+      <select id="sSaver"><option value="0">Off</option><option value="1">1 minute</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select></div>
+    <div class="it"><span>Effect</span><select id="sSaverFx"></select></div>
+  </section>
+  <section data-pg="viz" hidden>
+    <div class="it"><span>Visualizer on this page<small>Tapping it also changes it</small></span>
+      <select id="sViz"><option value="bars">Bars</option><option value="vu">VU meter</option><option value="dial">Radio dial</option></select></div>
+    <div class="it"><span>Change full-screen effect automatically</span><button class="sw" id="sCycle"></button></div>
+    <div class="it"><span>Change every</span>
+      <select id="sCycleSecs"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select></div>
+  </section>
+  <section data-pg="fx" hidden>
+    <div class="note" style="margin:6px 0 10px">Effects that are on are used full-screen and by the screensaver. ▶ tries one. <span id="sFxCount"></span></div>
+    <div class="fx" id="sFx"></div>
+    <div class="note">Add your own effects with a <b>vis-custom.js</b> on the radio (see the README).</div>
+  </section>
 </div></div>
 <div id="confirm" role="dialog" aria-modal="true" aria-labelledby="cfMsg"><div class="box">
   <div id="cfMsg">Turn the radio off?</div>
@@ -449,7 +459,7 @@ function drawSettings() {
   $('#sSaver').value = String(vs.saver);
   const list = V ? V.list() : [];
   $('#sFx').innerHTML = list.map(p => `<label><input type="checkbox" data-fx="${p.id}" ${vs.off.includes(p.id) ? '' : 'checked'}><span>${p.name}</span><button data-try="${p.id}" title="Try it">▶</button></label>`).join('');
-  $('#sFxCount').textContent = list.length ? `· ${list.length - vs.off.length} of ${list.length} on` : '';
+  $('#sFxCount').textContent = list.length ? `${list.length - vs.off.length} of ${list.length} on.` : '';
   $('#sSaverFx').innerHTML = '<option value="random">Random</option><option value="last">Last one used</option>' +
     list.filter(p => !vs.off.includes(p.id)).map(p => `<option value="${p.id}">${p.name}</option>`).join('');
   $('#sSaverFx').value = [...$('#sSaverFx').options].some(o => o.value === vs.saverFx) ? vs.saverFx : 'random';
@@ -461,6 +471,13 @@ function drawSettings() {
   });
   $$('#sFx [data-try]').forEach(b => b.onclick = e => { e.preventDefault(); openSettings(false); try { localStorage.setItem('philcoVis.last', b.dataset.try); } catch (x) {} V.start('demand'); });
 }
+let setPage = 'screen';
+function showPage(pg) {
+  setPage = pg;
+  $$('#set .tabs button').forEach(b => b.classList.toggle('on', b.dataset.pg === pg));
+  $$('#set section').forEach(x => { x.hidden = x.dataset.pg !== pg; });
+}
+$$('#set .tabs button').forEach(b => b.onclick = () => showPage(b.dataset.pg));
 function openSettings(on) { $('#set').classList.toggle('open', on); if (on) drawSettings(); }
 $('#bGear').onclick = e => { e.stopPropagation(); openSettings(true); };
 $('#setClose').onclick = () => openSettings(false);
