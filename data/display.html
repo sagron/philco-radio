@@ -36,6 +36,18 @@
   header { display: flex; align-items: center; gap: 2vmin; font-size: 2.4vmin; color: var(--dim); letter-spacing: .12em; text-transform: uppercase; }
   header .brand { font-family: Georgia, "Times New Roman", serif; font-style: italic; text-transform: none; letter-spacing: .02em; font-size: 3.4vmin; color: var(--amber); }
   header .chip { border: 1px solid var(--line); border-radius: 99px; padding: .3em .9em; }
+  #srcChip { appearance: none; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: .5em; }
+  #srcChip::after { content: '▾'; font-size: .8em; opacity: .7; }
+  #srcChip[aria-expanded="true"] { border-color: var(--amber); color: var(--amber); }
+  .srcwrap { position: relative; }
+  #srcMenu { position: absolute; top: calc(100% + 1vmin); left: 0; z-index: 5; min-width: 44vmin; display: none; flex-direction: column;
+    background: #22150cf2; border: 1px solid var(--line); border-radius: 2vmin; padding: 1vmin; box-shadow: 0 2vmin 5vmin #000a; }
+  #srcMenu.open { display: flex; }
+  #srcMenu button { appearance: none; background: none; border: 0; color: var(--cream); text-align: left; font: inherit; font-size: 2.6vmin;
+    letter-spacing: .1em; text-transform: uppercase; padding: 1.6vmin 2.4vmin; border-radius: 1.4vmin; cursor: pointer; display: flex; justify-content: space-between; align-items: baseline; gap: 3vmin; white-space: nowrap; }
+  #srcMenu button small { color: var(--dim); text-transform: none; letter-spacing: 0; font-size: .85em; }
+  #srcMenu button:hover, #srcMenu button:active { background: #3b2617; }
+  #srcMenu button.on { color: var(--amber); }
   header .grow { flex: 1; }
   #clock { font-variant-numeric: tabular-nums; font-size: 3vmin; color: var(--cream); letter-spacing: .05em; }
   #warn { color: #ff7b6b; display: none; }
@@ -67,8 +79,6 @@
   #controls button.on { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
   #controls .vol { flex: 1; display: flex; align-items: center; gap: 1.5vmin; }
   #controls input[type=range] { flex: 1; accent-color: var(--amber); height: 6vmin; }
-  #controls .srcs { display: flex; gap: 1vmin; }
-  #controls .srcs button { font-size: 2.2vmin; letter-spacing: .12em; }
 
   /* Radio off: a quiet clock, dimmed, nudged around slowly against screen burn-in. */
   #standby { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 2vmin; background: #000; }
@@ -90,7 +100,15 @@
 <div id="stage">
   <header>
     <span class="brand">Philco</span>
-    <span class="chip" id="srcChip">Radio</span>
+    <span class="srcwrap"><button class="chip" id="srcChip" aria-haspopup="true" aria-expanded="false">Radio</button>
+      <div id="srcMenu" role="menu">
+        <button data-src="RADIO">Radio <small>AM · FM · SW</small></button>
+        <button data-src="INTERNET">Internet radio</button>
+        <button data-src="PHONO">Phono</button>
+        <button data-src="BT">Bluetooth</button>
+        <button data-src="USB">USB drive</button>
+        <button data-src="NET">Network library</button>
+      </div></span>
     <span id="warn"></span>
     <span class="grow"></span>
     <span id="clock"></span>
@@ -115,9 +133,6 @@
     <button id="bPlay" title="Play / pause">⏯</button>
     <button id="bNext" title="Next">⏭</button>
     <div class="vol"><button id="bVolDn" title="Quieter">−</button><input id="vol" type="range" min="0" max="100"><button id="bVolUp" title="Louder">+</button></div>
-    <div class="srcs">
-      <button data-src="RADIO">Radio</button><button data-src="INTERNET">Internet</button><button data-src="PHONO">Phono</button><button data-src="BT">Bluetooth</button>
-    </div>
   </div>
 </div>
 <div id="standby"><div class="t" id="sbTime"></div><div class="d" id="sbDate"></div><button id="sbOn">Turn on</button></div>
@@ -214,7 +229,12 @@ $('#bVolDn').onclick = () => send({ cmd: 'volume', value: Math.max(0, S.volume -
 $('#bVolUp').onclick = () => send({ cmd: 'volume', value: Math.min(100, S.volume + 3) });
 let volT = 0;
 $('#vol').oninput = e => { clearTimeout(volT); volT = setTimeout(() => send({ cmd: 'volume', value: +e.target.value }), 60); };
-$$('[data-src]').forEach(b => b.onclick = () => send({ cmd: 'source', name: b.dataset.src }));
+// Source menu, dropping down from the source chip in the header.
+const menu = $('#srcMenu'), chip = $('#srcChip');
+function openMenu(on) { menu.classList.toggle('open', on); chip.setAttribute('aria-expanded', on); }
+chip.onclick = e => { e.stopPropagation(); openMenu(!menu.classList.contains('open')); };
+document.addEventListener('click', e => { if (!menu.contains(e.target)) openMenu(false); });
+$$('[data-src]').forEach(b => b.onclick = e => { e.stopPropagation(); send({ cmd: 'source', name: b.dataset.src }); openMenu(false); });
 $$('[data-band]').forEach(b => b.onclick = () => send({ cmd: 'source', name: b.dataset.band }));
 // Tune steps; hold to keep stepping.
 for (const [id, dir] of [['#tDn', -1], ['#tUp', 1]]) {
