@@ -405,6 +405,25 @@ The tap only hears what the radio's own amp plays. When sound goes elsewhere (US
 receiver), the sound is paused, or no board is fitted, music effects breathe gently instead,
 and the app's Light colors section says why next to a live level meter.
 
+## Music library (USB drive and media servers)
+
+On the **USB** or **Library** source, tap the source name in the app (where the frequency
+shows) or the artwork tile on the now-playing display to pick an album or song.
+
+- **Library** finds media servers on the network over UPnP/DLNA: Plex (turn on Settings → DLNA →
+  *Enable the DLNA server*), Jellyfin (DLNA plugin), Emby, MiniDLNA/ReadyMedia, and most NAS boxes
+  (Synology, QNAP, Asustor…). Browse the server's own folders (Music → Albums, Artists…), filter
+  the list, then tap a track to play from there to the end of the album, or *Play all*. The
+  controller serves the album as an .m3u (`/api/lib/queue.m3u`) and tells the WiiM to play it
+  (`setPlayerCmd:m3u:play` — VERIFY on the bench).
+- **USB** lists the drive plugged into the WiiM (`getLocalPlayList`, titles from
+  `getFileInfo`, up to the WiiM's limit of about 124 files), grouped by album, with *All songs*.
+  Tapping a track plays it with `setPlayerCmd:playLocalList` (VERIFY).
+- The last server used is remembered; *Search again* looks for new ones. Requests run on their own
+  task so the radio keeps responding (`/api/lib/discover`, `/browse`, `/usb`, `/play`, `/usbplay`,
+  then poll `/api/lib`).
+- Other kinds of library (Plex's own API, Subsonic/Navidrome) can be added behind the same requests.
+
 ## Now-playing display (optional)
 
 Any tablet, old phone or smart-TV browser on the same network can be a wireless display:

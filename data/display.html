@@ -40,6 +40,11 @@
     border-radius: 99px; font-size: 2.8vmin; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; touch-action: none; }
   #tileCtl button:active { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
   #tileCtl #tDn, #tileCtl #tUp { font-size: 3.6vmin; }
+  /* USB and library: tap the tile to pick an album or song. */
+  #tileBrowse { position: absolute; left: 50%; bottom: 2vmin; transform: translateX(-50%); display: none; padding: 1vmin 2.6vmin; border-radius: 99px;
+    background: #120a05cc; border: 1px solid var(--line); color: var(--cream); font-size: 2.2vmin; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; pointer-events: none; }
+  body.ctl.lib #tileBrowse { display: block; }
+  body.ctl.lib #art { cursor: pointer; }
   header { display: flex; align-items: center; gap: 2vmin; font-size: 2.4vmin; color: var(--dim); letter-spacing: .12em; text-transform: uppercase; }
   header .brand { font-family: Georgia, "Times New Roman", serif; font-style: italic; text-transform: none; letter-spacing: .02em; font-size: 3.4vmin; color: var(--amber); }
   header .chip { border: 1px solid var(--line); border-radius: 99px; padding: .3em .9em; }
@@ -163,6 +168,7 @@
   </header>
   <main>
     <div id="art"><img id="artImg" alt=""><div class="ph" id="ph"></div>
+      <div id="tileBrowse">☰ Browse</div>
       <div id="tileCtl"><button id="sDn" title="Previous station">⏮</button><button id="tDn" title="Tune down">‹</button><button id="tUp" title="Tune up">›</button><button id="sUp" title="Next station">⏭</button></div></div>
     <div class="meta">
       <div id="src"></div>
@@ -182,6 +188,7 @@
 </div></div>
 <div id="standby"><div class="t" id="sbTime"></div><div class="d" id="sbDate"></div><button id="sbOn">Turn on</button></div>
 
+<script src="library.js"></script>
 <script>
 const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
 const Q = new URLSearchParams(location.search);
@@ -214,6 +221,7 @@ function render() {
   document.body.classList.toggle('off', !S.power);
   document.body.classList.toggle('radio', S.source === 'RADIO');
   document.body.classList.toggle('inet', S.source === 'INTERNET');
+  document.body.classList.toggle('lib', S.source === 'USB' || S.source === 'NET');
   const radio = S.source === 'RADIO', np = S.np || {};
   $('#srcChip').textContent = SRC[S.source] || S.source;
   const w = S.pairing ? 'Bluetooth pairing…' : !S.netOk ? 'Amp not reachable' : S.noInternet ? 'No internet' : '';
@@ -321,6 +329,15 @@ document.addEventListener('click', e => { if (!menu.contains(e.target)) openMenu
 $$('[data-src]').forEach(b => b.onclick = e => { e.stopPropagation(); send({ cmd: 'source', name: b.dataset.src }); openMenu(false); });
 $$('[data-band]').forEach(b => b.onclick = e => { e.stopPropagation(); send({ cmd: 'source', name: b.dataset.band }); });
 $('#tileCtl').onclick = e => e.stopPropagation();
+// USB / network library: the artwork tile opens the library browser.
+$('#art').onclick = e => {
+  if (!S || ctlMode === '0' || !(S.source === 'USB' || S.source === 'NET') || !window.PhilcoLibrary) return;
+  e.stopPropagation(); PhilcoLibrary.open(S.source);
+};
+if (window.PhilcoLibrary) PhilcoLibrary.init({ demo: DEMO, onPlay: (src, t) => {
+  if (!DEMO || !t) return;  // the radio's status brings the real now-playing
+  S.source = src; S.np = { title: t.t, artist: t.a || '', album: t.al || '', art: '', dur: t.d || 0, pos: 0, playing: true }; npAt = performance.now(); render();
+} });
 $('#trans').onclick = e => e.stopPropagation();  // playback buttons aren't a tap on the track info  // don't count as a tap on the artwork (show/hide controls)
 $('#sDn').onclick = e => { e.stopPropagation(); send({ cmd: 'next', dir: -1 }); };
 $('#sUp').onclick = e => { e.stopPropagation(); send({ cmd: 'next', dir: 1 }); };
