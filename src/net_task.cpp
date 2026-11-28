@@ -420,6 +420,7 @@ static void runJob(const Job& j) {
     case JobType::Next: wiim.next(); break;
     case JobType::PlayPause: wiim.playPause(); break;
     case JobType::Prev: wiim.prev(); break;
+    case JobType::Seek: wiim.seek((uint32_t)j.n); break;
     case JobType::Mute: wiim.setMute(j.n != 0); break;
     case JobType::Treble: wiim.setTreble((int8_t)j.n); break;
     case JobType::Bass: wiim.setBass((int8_t)j.n); break;

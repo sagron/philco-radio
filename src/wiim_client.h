@@ -15,6 +15,8 @@ struct WiimStatus {
   String status;        // "play", "stop", "pause", "load"
   String title, artist;
   String album, art;    // from getMetaInfo, fetched when the title changes
+  uint32_t posMs = 0;   // curpos: position in the track, ms   VERIFY per source (Bluetooth may report 0)
+  uint32_t durMs = 0;   // totlen: track length, ms (0 = unknown or live)
 };
 
 class WiimClient {
@@ -35,6 +37,7 @@ class WiimClient {
   bool getStatus(WiimStatus& out);        // getPlayerStatus
   bool getMeta(WiimStatus& out);          // getMetaInfo -> album, albumArtURI   VERIFY
   bool playPause();                       // setPlayerCmd:onepause (toggles)    VERIFY
+  bool seek(uint32_t sec);                // setPlayerCmd:seek:<seconds>        VERIFY
 
   // Undocumented commands, reverse-engineered by the community (pywiim, wiim-extended-http-api)
   // and confirmed on other WiiM models. VERIFY on the Amp Pro.
