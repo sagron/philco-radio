@@ -221,7 +221,7 @@ static void testEibi() {
   CHECK(!parseEibiLine("", r));
   CHECK(parseEibiLine("6090;0000-0100;;LUX;R. T\xe9l\xe9;F;Eu", r) && r.station == "R. T\xc3\xa9l\xc3\xa9");
 
-  EibiCollector col({{"BBC World Service", "E"}, {"RNZ Pacific", ""}, {"Gone", "E"}}, 2300, 26100);
+  EibiCollector col({{"BBC World Service", "E"}, {"RNZ Pacific", ""}, {"Gone", "E"}}, 2300, 26100, "b26");
   col.feed("kHz:75;Time(UTC):93;Days:59;ITU:49;Station:201;Lng:49;Target:62");
   col.feed("9410;1800-1900;;G;BBC World Service;E;EAf");
   col.feed("9410;1800-1900;;G;BBC World Service;E;WAf");   // same slot, other target: once
@@ -236,58 +236,176 @@ static void testEibi() {
   CHECK(formatHHMM(0) == "00:00" && formatHHMM(1440) == "24:00" && formatHHMM(605) == "10:05");
 }
 
-static void testDays() {
-  // bit 0 = Sunday
-  CHECK(parseDays("") == ALL_DAYS);
-  CHECK(parseDays("Mo-Fr") == 0x3E);
-  CHECK(parseDays("Sa") == 0x40 && parseDays("Su") == 0x01);
-  CHECK(parseDays("Sa,Su") == 0x41 && parseDays("Sa/Su") == 0x41 && parseDays("Sa-Su") == 0x41);
-  CHECK(parseDays("Fr-Su") == 0x61);
-  CHECK(parseDays("Fr-Mo") == 0x63);       // wraps through the weekend
-  CHECK(parseDays("Mo,We,Fr") == 0x2A);
-  CHECK(parseDays("Mo,We-Fr") == 0x3A);
-  CHECK(parseDays("1245") == 0x36);        // Mo Tu Th Fr
-  CHECK(parseDays("67") == 0x41);          // Sa Su
-  CHECK(parseDays("7") == 0x01);
-  CHECK(parseDays("1-5") == 0x3E);
-  CHECK(parseDays("mon-fri") == 0x3E && parseDays("Saturday") == 0x40);
-  CHECK(parseDays("irr") == ALL_DAYS && parseDays("Ram") == ALL_DAYS && parseDays("alt") == ALL_DAYS);
-  CHECK(parseDays("Mox") == ALL_DAYS);
-  CHECK(formatDays(ALL_DAYS) == "" && formatDays(0x3E) == "Mo-Fr" && formatDays(0x41) == "Sa,Su");
-  CHECK(formatDays(0x61) == "Fr-Su" && formatDays(0x3A) == "Mo,We-Fr" && formatDays(0x2A) == "Mo,We,Fr");
-  for (int m = 1; m < 128; m++) CHECK(parseDays(formatDays((uint8_t)m)) == m);  // round trip
+static int32_t D(int y, int m, int d) { return daysFromCivil(y, m, d); }
 
-  // Days are the UTC day the slot starts on.
-  TimeWindow sat{1380, 60, parseDays("Sa")};   // Sa 23:00-01:00
-  CHECK(sat.contains(1400, 6));    // Sat 23:20
-  CHECK(sat.contains(30, 0));      // Sun 00:30: continuation of Saturday's slot
-  CHECK(!sat.contains(30, 6));     // Sat 00:30: that would be Friday's slot
-  CHECK(!sat.contains(1400, 0));   // Sun 23:20
-  CHECK(sat.contains(30, -1));     // weekday unknown: ignore days
-  TimeWindow wk{1080, 1140, parseDays("Mo-Fr")};
-  CHECK(wk.contains(1100, 5) && !wk.contains(1100, 6) && !wk.contains(1100, 0));
-  TimeWindow allSun{0, 0, parseDays("Su")};    // 0000-2400 Sundays
-  CHECK(allSun.contains(700, 0) && !allSun.contains(700, 1));
-  TimeWindow sunMid{1380, 60, parseDays("Su")};  // Sun 23:00 -> Mon 01:00 (wraps Sat->Sun at index 0)
-  CHECK(sunMid.contains(30, 1) && !sunMid.contains(30, 0));
+static void testCalendar() {
+  CHECK(D(1970, 1, 1) == 0 && D(2026, 11, 27) == 20784);
+  CHECK(weekdayOf(D(2026, 11, 27)) == 5 && weekdayOf(D(1970, 1, 1)) == 4 && weekdayOf(D(1969, 12, 28)) == 0);
+  bool rt = true;
+  for (int32_t z = D(1999, 1, 1); z < D(2032, 1, 1); z++) {
+    int y, m, d;
+    civilFromDays(z, y, m, d);
+    rt &= D(y, m, d) == z && weekdayOf(z) == dayOfWeek(y, m, d);
+  }
+  CHECK(rt);
+  CHECK(parseIsoDate("2027-02-28") == D(2027, 2, 28) && parseIsoDate("2027-02-29") == NO_DAY && parseIsoDate("x") == NO_DAY);
+  CHECK(formatIsoDate(D(2026, 11, 1)) == "2026-11-01");
+
+  // Tabular Islamic calendar. Announced starts of Ramadan: 1447 = 18/19 Feb 2026,
+  // 1448 = about 8 Feb 2027. Tabular dates may be a day off; check within one day.
+  auto ramadanStart = [](int32_t from) {
+    for (int32_t z = from; z < from + 400; z++) {
+      int y, m, d;
+      islamicFromDays(z, y, m, d);
+      if (m == 9 && d == 1) return z;
+    }
+    return NO_DAY;
+  };
+  int32_t r1447 = ramadanStart(D(2026, 1, 1)), r1448 = ramadanStart(D(2027, 1, 1));
+  CHECK(r1447 >= D(2026, 2, 17) && r1447 <= D(2026, 2, 20));
+  CHECK(r1448 >= D(2027, 2, 6) && r1448 <= D(2027, 2, 9));
+  int y, m, d;
+  islamicFromDays(D(2026, 11, 27), y, m, d);
+  CHECK(y == 1448 && m == 6);  // Jumada al-Akhirah 1448
+  bool cont = true;            // day-by-day continuity: d increments or month rolls over
+  int py, pm, pd;
+  islamicFromDays(D(2020, 1, 1), py, pm, pd);
+  for (int32_t z = D(2020, 1, 2); z < D(2040, 1, 1); z++) {
+    islamicFromDays(z, y, m, d);
+    bool ok = (y == py && m == pm && d == pd + 1) || (d == 1 && ((m == pm + 1 && y == py) || (m == 1 && pm == 12 && y == py + 1)));
+    ok &= pd >= 29 || !(d == 1);
+    cont &= ok;
+    py = y, pm = m, pd = d;
+  }
+  CHECK(cont);
+}
+
+static void testDaySpec() {
+  auto on = [](const char* spec, int y, int m, int d) { return parseDaySpec(spec).matches(D(y, m, d)); };
+  // Fri 27 Nov 2026; Sat 28; Sun 29; Mon 30
+  CHECK(parseDaySpec("").kind == DaySpec::Daily && on("", 2026, 11, 27));
+  CHECK(on("Mo-Fr", 2026, 11, 27) && !on("Mo-Fr", 2026, 11, 28));
+  CHECK(on("Sa,Su", 2026, 11, 29) && on("SaSu", 2026, 11, 28) && on("Sa/Su", 2026, 11, 28) && !on("SaSu", 2026, 11, 27));
+  CHECK(on("MoWeFr", 2026, 11, 27) && !on("MoWeFr", 2026, 11, 28));
+  CHECK(on("Fr-Mo", 2026, 11, 30) && on("We-Mo", 2026, 11, 29) && !on("Fr-Mo", 2026, 12, 1));
+  CHECK(on("Tu,Th", 2026, 12, 1) && !on("Tu,Th", 2026, 12, 2));
+  CHECK(on("1245", 2026, 11, 27) && !on("1245", 2026, 12, 2));  // Fr yes, We no
+  CHECK(on("67", 2026, 11, 29) && on("7", 2026, 11, 29) && !on("7", 2026, 11, 28));
+  CHECK(on("1-5", 2026, 11, 30) && !on("1-5", 2026, 11, 28));
+  CHECK(on("mon-fri", 2026, 11, 30) && on("Saturday", 2026, 11, 28));
+  // n-th / last weekday of the month
+  CHECK(on("1.Sa", 2026, 11, 7) && !on("1.Sa", 2026, 11, 14) && !on("1.Sa", 2026, 11, 6));
+  CHECK(on("3.Mo", 2026, 11, 16) && !on("3.Mo", 2026, 11, 23));
+  CHECK(on("5.Mo", 2026, 11, 30) && on("Last1", 2026, 11, 30) && !on("Last1", 2026, 11, 23));
+  CHECK(on("Last7", 2026, 11, 29) && on("LastSu", 2026, 11, 29) && !on("Last7", 2026, 11, 22));
+  // a single date
+  CHECK(on("15Sep", 2027, 9, 15) && !on("15Sep", 2027, 9, 16) && on("24dec", 2026, 12, 24));
+  // Ramadan 1448 (tabular) and Haj 1447: 8-13 Dhu al-Hijjah ~ 25-30 May 2026
+  CHECK(on("Ram", 2027, 2, 20) && !on("Ram", 2026, 11, 27) && !on("Ram", 2027, 4, 1));
+  CHECK(on("Haj", 2026, 5, 27) && !on("Haj", 2026, 6, 10));
+  // never / irregular
+  CHECK(parseDaySpec("alt").kind == DaySpec::Never && parseDaySpec("altFr").kind == DaySpec::Never);
+  CHECK(parseDaySpec("harm").kind == DaySpec::Never && parseDaySpec("spur").kind == DaySpec::Never && parseDaySpec("RSHD").kind == DaySpec::Never);
+  CHECK(parseDaySpec("irr").kind == DaySpec::Irregular && on("irr", 2026, 11, 27) && on("test", 2026, 11, 27));
+  CHECK(parseDaySpec("Mox").kind == DaySpec::Irregular);
+
+  // Windows: days and dates apply to the UTC day the slot starts.
+  TimeWindow sat{1380, 60, parseDaySpec("Sa")};  // Sa 23:00-01:00
+  CHECK(sat.contains(1400, D(2026, 11, 28)));    // Sat 23:20
+  CHECK(sat.contains(30, D(2026, 11, 29)));      // Sun 00:30: continuation
+  CHECK(!sat.contains(30, D(2026, 11, 28)));     // Sat 00:30 = Friday's slot
+  CHECK(!sat.contains(1400, D(2026, 11, 29)));
+  CHECK(sat.contains(30));                       // date unknown: time only
+  TimeWindow allSun{0, 0, parseDaySpec("Su")};   // 0000-2400 Sundays
+  CHECK(allSun.contains(700, D(2026, 11, 29)) && !allSun.contains(700, D(2026, 11, 30)));
+  TimeWindow nye{2300, 100, parseDaySpec("31Dec")};
+  nye.startMin = 1380;
+  nye.endMin = 60;
+  CHECK(nye.contains(30, D(2027, 1, 1)) && !nye.contains(30, D(2026, 12, 31)) && nye.contains(1390, D(2026, 12, 31)));
+  TimeWindow dated{600, 700};
+  dated.dateFrom = D(2026, 11, 1);
+  dated.dateTo = D(2027, 2, 28);
+  CHECK(dated.contains(650, D(2026, 11, 1)) && dated.contains(650, D(2027, 2, 28)));
+  CHECK(!dated.contains(650, D(2026, 10, 31)) && !dated.contains(650, D(2027, 3, 1)));
+  TimeWindow never{600, 700, parseDaySpec("alt")};
+  CHECK(!never.contains(650) && !never.contains(650, D(2026, 11, 27)));
 
   StationTable t;
-  Station a; a.band = Band::SW; a.khz = 9410; a.name = "Weekday"; a.windows.push_back({1080, 1140, 0x3E});
-  Station b; b.band = Band::SW; b.khz = 9410; b.name = "Weekend"; b.windows.push_back({1080, 1140, 0x41});
+  Station a; a.band = Band::SW; a.khz = 9410; a.name = "Weekday"; a.windows.push_back({1080, 1140, parseDaySpec("Mo-Fr")});
+  Station b; b.band = Band::SW; b.khz = 9410; b.name = "Weekend"; b.windows.push_back({1080, 1140, parseDaySpec("SaSu")});
   t.stations = {a, b};
-  CHECK(t.find(Band::SW, 9410, 1100, 3)->name == "Weekday");
-  CHECK(t.find(Band::SW, 9410, 1100, 0)->name == "Weekend");
-  CHECK(t.next(Band::SW, 9000, 1100, +1, 6)->name == "Weekend");
+  CHECK(t.find(Band::SW, 9410, 1100, D(2026, 11, 25))->name == "Weekday");
+  CHECK(t.find(Band::SW, 9410, 1100, D(2026, 11, 29))->name == "Weekend");
+  CHECK(t.next(Band::SW, 9000, 1100, +1, D(2026, 11, 28))->name == "Weekend");
+}
 
-  // Collector keeps same-time slots that differ only by days
-  EibiCollector col({{"X", ""}}, 2300, 26100);
-  col.feed("9410;1800-1900;Mo-Fr;G;X;E;Af");
-  col.feed("9410;1800-1900;Sa,Su;G;X;E;Af");
-  CHECK(col.rows(0).size() == 2);
+static void testEibiDates() {
+  // B26: 25 Oct 2026 .. 27 Mar 2027; A27 from 28 Mar 2027; A26 29 Mar .. 24 Oct 2026
+  CHECK(seasonFirstDay("b26") == D(2026, 10, 25) && seasonLastDay("b26") == D(2027, 3, 27));
+  CHECK(seasonFirstDay("a26") == D(2026, 3, 29) && seasonLastDay("a26") == D(2026, 10, 24));
+  CHECK(seasonFirstDay("a27") == D(2027, 3, 28));
+
+  EibiRow r;
+  auto res = [&](const char* start, const char* stop, int p, const char* season) {
+    r.startDate = start;
+    r.stopDate = stop;
+    r.persistence = p;
+    resolveEibiDates(r, season);
+  };
+  res("", "", 1, "b26");
+  CHECK(r.dateFrom == NO_DAY && r.dateTo == NO_DAY);
+  res("0111", "2802", 1, "b26");  // Nov-Feb window
+  CHECK(r.dateFrom == D(2026, 11, 1) && r.dateTo == D(2027, 2, 28));
+  res("0111", "2802", 1, "b27");  // 2028 is a leap year: Feb ends on the 29th
+  CHECK(r.dateFrom == D(2027, 11, 1) && r.dateTo == D(2028, 2, 29));
+  res("0103", "3103", 1, "b26");  // March window, "3103" is a month end, not the season end
+  CHECK(r.dateFrom == D(2027, 3, 1) && r.dateTo == D(2027, 3, 31));
+  res("0101", "2803", 1, "b26");  // stop = season end: the start is only when it began
+  CHECK(r.dateFrom == NO_DAY && r.dateTo == D(2027, 3, 28));
+  res("0101", "", 1, "b26");      // start alone on a lasting entry: began then, ignore
+  CHECK(r.dateFrom == NO_DAY && r.dateTo == NO_DAY);
+  res("1512", "", 6, "b26");      // P=6: from 15 Dec
+  CHECK(r.dateFrom == D(2026, 12, 15) && r.dateTo == NO_DAY);
+  res("", "1501", 1, "b26");      // ends 15 Jan 2027
+  CHECK(r.dateTo == D(2027, 1, 15));
+  res("", "2010[1121]", 1, "b26");  // with a last-heard note
+  CHECK(r.dateTo == D(2026, 10, 20));
+  res("2412", "2612", 6, "b26");  // Christmas specials
+  CHECK(r.dateFrom == D(2026, 12, 24) && r.dateTo == D(2026, 12, 26));
+  res("0107", "3110", 1, "a26");
+  CHECK(r.dateFrom == D(2026, 7, 1) && r.dateTo == D(2026, 10, 31));
+  res("1512", "1501", 1, "a26");  // wraps New Year in a summer season: before it, never on
+  CHECK(r.dateFrom < r.dateTo && r.dateTo < seasonFirstDay("a26"));
+  res("xx", "99", 1, "b26");
+  CHECK(r.dateFrom == NO_DAY && r.dateTo == NO_DAY);
+
+  // persistence
+  EibiRow p;
+  CHECK(parseEibiLine("9410;1800-1900;;G;X;E;Af;;8;;", p) && !eibiRowActive(p, "b26"));
+  CHECK(parseEibiLine("9410;1800-1900;;G;X;E;Af;;4;;", p) && eibiRowActive(p, "b26") && !eibiRowActive(p, "a27"));
+  CHECK(parseEibiLine("9410;1800-1900;;G;X;E;Af;;5;;", p) && !eibiRowActive(p, "b26") && eibiRowActive(p, "a27"));
+  CHECK(parseEibiLine("9410;1800-1900;;G;X;E;Af;;98;;", p) && !eibiRowActive(p, "b26"));
+  CHECK(parseEibiLine("9410;1800-1900;alt;G;X;E;Af;;1;;", p) && !eibiRowActive(p, "b26"));
+  CHECK(parseEibiLine("9410;1800-1900;Ram;G;X;E;Af;;1;;", p) && eibiRowActive(p, "b26"));
+  CHECK(parseEibiLine("9410;1800-1900;;G;X;E;Af;;6;2412;2612", p) && p.persistence == 6 && p.startDate == "2412" && p.stopDate == "2612");
+
+  // Collector: filters and resolves; same time, different days or dates are separate slots
+  EibiCollector col({{"X", ""}}, 2300, 26100, "b26");
+  col.feed("9410;1800-1900;Mo-Fr;G;X;E;Af;;1;;");
+  col.feed("9410;1800-1900;Mo-Fr;G;X;E;WAf;;1;;");    // same slot, other target: once
+  col.feed("9410;1800-1900;Sa,Su;G;X;E;Af;;1;;");
+  col.feed("9410;1800-1900;;G;X;E;Af;;6;2412;2612");
+  col.feed("9410;1800-1900;;G;X;E;Af;;8;;");          // inactive
+  col.feed("9415;1800-1900;alt;G;X;E;Af;;1;;");       // alternative frequency
+  col.feed("9420;1800-1900;;G;X;E;Af;;5;;");          // summer only
+  CHECK(col.rows(0).size() == 3);
+  CHECK(col.rows(0)[2].dateFrom == D(2026, 12, 24) && col.rows(0)[2].dateTo == D(2026, 12, 26));
 }
 
 int main() {
-  testDays();
+  testCalendar();
+  testDaySpec();
+  testEibiDates();
   testEibi();
   testParse();
   testWindows();

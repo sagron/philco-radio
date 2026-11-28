@@ -11,6 +11,11 @@ jobs:
       - uses: actions/checkout@v6
       - name: Core logic tests
         run: make -C test/host
+      - uses: actions/setup-node@v6
+        with:
+          node-version: latest
+      - name: App vs firmware schedule rules
+        run: sh test/xcheck/run.sh
 
   firmware:
     runs-on: ubuntu-latest

@@ -165,7 +165,7 @@ static void start(uint32_t nowEpoch) {
   // Only ask "changed since?" for the same season's file; a new season always downloads.
   if (job->season == season) job->ifModifiedSince = lastMod;
   const auto& sw = philco::bandInfo(philco::Band::SW);
-  job->col.reset(new EibiCollector(std::move(keys), sw.minKhz, sw.maxKhz));
+  job->col.reset(new EibiCollector(std::move(keys), sw.minKhz, sw.maxKhz, job->season.c_str()));
   finished = false;
   running = true;
   status = "Checking " + job->season + "…";
@@ -224,8 +224,9 @@ static int apply(const EibiCollector& col, int& stale) {
       JsonObject w = n["windows"].to<JsonArray>().add<JsonObject>();
       w["from"] = philco::formatHHMM(r.startMin);
       w["to"] = philco::formatHHMM(r.endMin);
-      std::string days = philco::formatDays(philco::parseDays(r.days));
-      if (!days.empty()) w["days"] = days;
+      if (!r.days.empty()) w["days"] = r.days;
+      if (r.dateFrom != philco::NO_DAY) w["dateFrom"] = philco::formatIsoDate(r.dateFrom);
+      if (r.dateTo != philco::NO_DAY) w["dateTo"] = philco::formatIsoDate(r.dateTo);
     }
   }
   stale = 0;
@@ -239,9 +240,9 @@ static int apply(const EibiCollector& col, int& stale) {
   for (size_t k = 0; k < col.keys().size(); k++) {
     String x, y;
     for (JsonObject o : doc["stations"].as<JsonArray>())
-      if (keyOf(o) == (int)k) x += String((uint32_t)(o["khz"] | 0)) + (const char*)(o["windows"][0]["from"] | "") + (const char*)(o["windows"][0]["to"] | "") + (const char*)(o["windows"][0]["days"] | "") + ";";
+      if (keyOf(o) == (int)k) x += String((uint32_t)(o["khz"] | 0)) + (const char*)(o["windows"][0]["from"] | "") + (const char*)(o["windows"][0]["to"] | "") + (const char*)(o["windows"][0]["days"] | "") + (const char*)(o["windows"][0]["dateFrom"] | "") + (const char*)(o["windows"][0]["dateTo"] | "") + ";";
     for (JsonObject o : a["stations"].as<JsonArray>())
-      if (keyOf(o) == (int)k) y += String((uint32_t)(o["khz"] | 0)) + (const char*)(o["windows"][0]["from"] | "") + (const char*)(o["windows"][0]["to"] | "") + (const char*)(o["windows"][0]["days"] | "") + ";";
+      if (keyOf(o) == (int)k) y += String((uint32_t)(o["khz"] | 0)) + (const char*)(o["windows"][0]["from"] | "") + (const char*)(o["windows"][0]["to"] | "") + (const char*)(o["windows"][0]["days"] | "") + (const char*)(o["windows"][0]["dateFrom"] | "") + (const char*)(o["windows"][0]["dateTo"] | "") + ";";
     if (x != y) changedKeys++;
   }
   if (!radio::saveStations(after)) return -1;

@@ -106,10 +106,26 @@ them as a WiiM preset in the WiiM Home app and enter the preset number instead.
 
 **Shortwave from EiBi:** download the season's CSV from [EiBi](http://www.eibispace.de/)
 (e.g. `sked-b26.csv`), then in the app use **Import shortwave schedule**, tick broadcasters and
-**Add**. Each time slot becomes a station with its UTC window and days (e.g. `Mo-Fr`). Days are
-UTC days and apply to the day a slot starts, as in EiBi: a Saturday 23:00–01:00 slot still plays
-at 00:30 UTC Sunday. Notes the radio can't interpret (`irr`, `alt`, `Ram`) count as every day. Their streams are found by name
+**Add**. Each time slot becomes a station with its UTC window. Their streams are found by name
 search at play time; use **Find stream** on each to pin the exact stream, then save.
+
+The radio follows every EiBi scheduling rule (`lib/core/calendar.cpp`, mirrored in the app):
+
+| EiBi says | Plays |
+|---|---|
+| blank | every day |
+| `Mo-Fr`, `Sa,Su`, `SaSu`, `We-Mo`, `1245` (1 = Mon) | those weekdays |
+| `1.Sa`, `3.Mo` / `Last7` | the n-th / last such weekday of the month |
+| `15Sep` | that date only |
+| Start/Stop dates (e.g. `2412`–`2612`, Nov–Feb windows) | only between them |
+| persistence 4 / 5 / 8 | winter only / summer only / inactive (dropped) |
+| `Ram` / `Haj` | during Ramadan / the Hajj days (8–13 Dhu al-Hijjah) |
+| `alt`, `harm`, `imod`, `spur`, `RSHD` | never (not a regular broadcast) |
+| `irr`, `test` | as listed; EiBi can't say when they're actually on |
+
+Days and dates are UTC and belong to the day a slot starts: a Saturday 23:00–01:00 slot still
+plays at 00:30 UTC Sunday. Ramadan and Hajj use the tabular Islamic calendar, which can differ
+by a day from the moon-sighting dates a country announces.
 
 You only import once. The radio keeps those broadcasters current by itself (`src/sked_update.cpp`):
 once a day, while it's switched off (or after 48 h regardless), it asks eibispace.de whether the
