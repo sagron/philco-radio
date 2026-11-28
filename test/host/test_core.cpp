@@ -4,6 +4,7 @@
 
 #include "dial_map.h"
 #include "eibi.h"
+#include "extras.h"
 #include "power_seq.h"
 #include "station_table.h"
 #include "tap_hold.h"
@@ -402,7 +403,46 @@ static void testEibiDates() {
   CHECK(col.rows(0)[2].dateFrom == D(2026, 12, 24) && col.rows(0)[2].dateTo == D(2026, 12, 26));
 }
 
+static void testFeatures() {
+  CHECK(versionNewer("v0.2.0", "v0.1.9") && versionNewer("v0.1.10", "v0.1.9") && versionNewer("v1.0.0", "v0.9.9"));
+  CHECK(!versionNewer("v0.1.0", "v0.1.0") && !versionNewer("v0.1.0", "v0.2.0") && !versionNewer("v0.2", "v0.2.0"));
+  CHECK(versionNewer("v0.1.0", "dev") && versionNewer("v0.1.0", "dev-1a2b3c4") && !versionNewer("dev", "v0.1.0"));
+  CHECK(!versionNewer("nightly", "v0.1.0") && versionNewer("v0.3.0", "v0.2.0-rc1"));
+
+  CHECK(isStreamContentType("audio/mpeg") && isStreamContentType("audio/aacp") && isStreamContentType("Audio/MPEG; charset=x"));
+  CHECK(isStreamContentType("application/vnd.apple.mpegurl") && isStreamContentType("application/ogg") && isStreamContentType("audio/x-scpls"));
+  CHECK(!isStreamContentType("text/html") && !isStreamContentType("") && !isStreamContentType("application/json"));
+
+  CHECK(staticGain(-1, 50) == STATIC_GAIN_FAR);
+  CHECK(staticGain(30, 50) == STATIC_GAIN_NEAR && staticGain(50, 50) == STATIC_GAIN_NEAR);
+  CHECK(staticGain(200, 50) == STATIC_GAIN_FAR && staticGain(500, 50) == STATIC_GAIN_FAR);
+  float mid = staticGain(125, 50);
+  CHECK(mid > STATIC_GAIN_NEAR && mid < STATIC_GAIN_FAR);
+  CHECK(staticGain(100, 50) < staticGain(150, 50));  // gets louder moving away
+
+  CHECK(easeRamp(0, 1000) == 0.0f && easeRamp(1000, 1000) == 1.0f && easeRamp(5000, 1000) == 1.0f && easeRamp(10, 0) == 1.0f);
+  CHECK(easeRamp(500, 1000) > 0.49f && easeRamp(500, 1000) < 0.51f && easeRamp(250, 1000) < 0.25f);
+
+  Alarm a;
+  a.enabled = true;
+  a.minute = 7 * 60 + 30;  // 07:30 Mon-Fri
+  CHECK(alarmDue(a, 450, 1, 100, 99) && alarmDue(a, 452, 1, 100, 99) && !alarmDue(a, 453, 1, 100, 99));
+  CHECK(!alarmDue(a, 449, 1, 100, 99) && !alarmDue(a, 450, 1, 100, 100));  // early / already fired today
+  CHECK(!alarmDue(a, 450, 6, 100, 99) && !alarmDue(a, 450, 0, 100, 99));   // weekend
+  a.enabled = false;
+  CHECK(!alarmDue(a, 450, 1, 100, 99) && minutesUntilAlarm(a, 0, 1) == -1);
+  a.enabled = true;
+  CHECK(minutesUntilAlarm(a, 7 * 60, 1) == 30);                 // Mon 07:00 -> 30 min
+  CHECK(minutesUntilAlarm(a, 8 * 60, 1) == 1440 - 30);          // Mon 08:00 -> Tue 07:30
+  CHECK(minutesUntilAlarm(a, 8 * 60, 5) == 2 * 1440 + 1440 - 30);  // Fri 08:00 -> Mon 07:30
+  a.days = 1 << 3;                                              // Wednesdays only
+  CHECK(minutesUntilAlarm(a, 450, 3) == 7 * 1440);              // exactly now -> next week
+  a.days = 0;
+  CHECK(minutesUntilAlarm(a, 0, 1) == -1);
+}
+
 int main() {
+  testFeatures();
   testCalendar();
   testDaySpec();
   testEibiDates();

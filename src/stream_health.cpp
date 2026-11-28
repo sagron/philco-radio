@@ -1,0 +1,289 @@
+#include "stream_health.h"
+
+#include <HTTPClient.h>
+#include <LittleFS.h>
+#include <Preferences.h>
+#include <WiFi.h>
+#include <WiFiClientSecure.h>
+#include <time.h>
+
+#include <atomic>
+#include <map>
+#include <vector>
+
+#include "app_state.h"
+#include "config.h"
+#include "extras.h"
+#include "net_task.h"
+#include "radio.h"
+#include "radio_browser.h"
+
+namespace streams {
+
+struct Entry {
+  Health health = Unknown;
+  uint32_t checked = 0;  // epoch seconds
+  String url;            // stream that last worked
+};
+
+static std::map<std::string, Entry> entries;
+static uint32_t rev = 0;
+static bool dirty = false;
+static uint32_t dirtyAt = 0;
+
+static Preferences prefs;
+static bool autoOn = true;
+static uint32_t lastRun = 0;  // epoch of the last full check
+static bool requested = false;
+static constexpr uint32_t WEEK = 7 * 24 * 3600;
+
+static uint32_t epoch() {
+  time_t t = time(nullptr);
+  return t < 1700000000 ? 0 : (uint32_t)t;
+}
+
+std::string key(const philco::Station& s) {
+  if (s.preset > 0) return "";
+  if (!s.rbUuid.empty()) return s.rbUuid;
+  if (!s.rbName.empty()) return "name:" + s.rbName;
+  return s.url;
+}
+
+// ---------------------------------------------------------------- storage
+
+static void load() {
+  File f = LittleFS.open("/health.json", "r");
+  if (!f) return;
+  JsonDocument doc;
+  if (!deserializeJson(doc, f)) {
+    for (JsonPair p : doc.as<JsonObject>()) {
+      Entry e;
+      e.health = (Health)(p.value()["s"] | 0);
+      e.checked = p.value()["t"] | 0;
+      e.url = (const char*)(p.value()["url"] | "");
+      entries[p.key().c_str()] = e;
+    }
+  }
+  f.close();
+}
+
+String json() {
+  JsonDocument doc;
+  JsonObject o = doc.to<JsonObject>();
+  for (const auto& kv : entries) {
+    JsonObject e = o[kv.first].to<JsonObject>();
+    e["s"] = (int)kv.second.health;
+    e["t"] = kv.second.checked;
+    if (!kv.second.url.isEmpty()) e["url"] = kv.second.url;
+  }
+  String out;
+  serializeJson(doc, out);
+  return out;
+}
+
+static void changed() {
+  rev++;
+  dirty = true;
+  dirtyAt = millis();
+  touchState(false);
+}
+
+static void save() {
+  // Forget stations that are no longer in the list.
+  std::map<std::string, bool> live;
+  for (const auto& s : radio::table().stations) live[key(s)] = true;
+  for (auto it = entries.begin(); it != entries.end();) it = live.count(it->first) ? std::next(it) : entries.erase(it);
+  File f = LittleFS.open("/health.json", "w");
+  if (!f) return;
+  f.print(json());
+  f.close();
+}
+
+String lastGood(const std::string& k) {
+  auto it = entries.find(k);
+  return it == entries.end() || it->second.health != Ok ? String() : it->second.url;
+}
+
+void markResult(const std::string& k, bool ok, const String& url) {
+  if (k.empty()) return;
+  Entry& e = entries[k];
+  Health h = ok ? Ok : Bad;
+  bool diff = e.health != h || (ok && e.url != url);
+  e.health = h;
+  e.checked = epoch();
+  if (ok) e.url = url;
+  if (diff) changed();
+}
+
+// ---------------------------------------------------------------- weekly check
+
+struct Probe {
+  std::string key;
+  String url, uuid, search;  // what to resolve
+  Health result = Unknown;
+  String working;
+};
+static std::vector<Probe>* job = nullptr;
+static std::atomic<bool> running{false}, finished{false};
+static size_t progress = 0;
+
+// Fetch the start of a stream from the radio itself. Bad = server gone, HTTP error or a
+// web page instead of audio. Unknown = couldn't tell (e.g. old SHOUTcast "ICY 200").
+static Health probe(const String& url) {
+  HTTPClient http;
+  WiFiClientSecure tls;
+  tls.setInsecure();  // only looking at headers, nothing is trusted from this
+  WiFiClient plain;
+  http.setTimeout(6000);
+  http.setConnectTimeout(6000);
+  http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+  http.setUserAgent("PhilcoRadio/" FW_VERSION);
+  const char* hdrs[] = {"Content-Type"};
+  http.collectHeaders(hdrs, 1);
+  bool ok = url.startsWith("https:") ? http.begin(tls, url) : http.begin(plain, url);
+  if (!ok) return Bad;
+  int code = http.GET();
+  Health h;
+  if (code == HTTPC_ERROR_CONNECTION_REFUSED || code == HTTPC_ERROR_NOT_CONNECTED) h = Bad;
+  else if (code >= 400) h = Bad;
+  else if (code >= 200 && code < 300) h = philco::isStreamContentType(http.header("Content-Type").c_str()) ? Ok : Bad;
+  else h = Unknown;
+  http.end();
+  return h;
+}
+
+static void task(void*) {
+  for (size_t i = 0; i < job->size(); i++) {
+    Probe& p = (*job)[i];
+    progress = i;
+    String cands[5];
+    int n = 0;
+    if (!p.url.isEmpty()) cands[n++] = p.url;
+    if (!p.uuid.isEmpty()) {
+      String u, name;
+      bool healthy;
+      if (radiobrowser::resolve(p.uuid, u, name, healthy)) cands[n++] = u;
+    }
+    if (n == 0 && !p.search.isEmpty()) n += radiobrowser::search(p.search, cands + n, 2);
+    p.result = n ? Bad : Unknown;  // nothing to try: unknown (offline directory?)
+    for (int c = 0; c < n; c++) {
+      Health h = probe(cands[c]);
+      if (h == Ok) {
+        p.result = Ok;
+        p.working = cands[c];
+        break;
+      }
+      if (h == Unknown) p.result = Unknown;
+    }
+    vTaskDelay(pdMS_TO_TICKS(200));
+  }
+  finished = true;
+  vTaskDelete(nullptr);
+}
+
+static void start() {
+  job = new std::vector<Probe>();
+  std::map<std::string, bool> seen;
+  for (const auto& s : radio::table().stations) {
+    std::string k = key(s);
+    if (k.empty() || seen[k]) continue;
+    seen[k] = true;
+    Probe p;
+    p.key = k;
+    p.url = s.url.c_str();
+    p.uuid = s.rbUuid.c_str();
+    p.search = (s.rbName.empty() ? s.name : s.rbName).c_str();
+    job->push_back(p);
+  }
+  if (job->empty()) {
+    delete job;
+    job = nullptr;
+    lastRun = epoch();
+    prefs.putUInt("last", lastRun);
+    return;
+  }
+  progress = 0;
+  finished = false;
+  running = true;
+  if (xTaskCreatePinnedToCore(task, "streams", 8192, nullptr, 1, nullptr, 0) != pdPASS) {
+    delete job;
+    job = nullptr;
+    running = false;
+  }
+  touchState(false);
+}
+
+static void finish() {
+  running = false;
+  // Results only count if the internet was up: otherwise everything would look dead.
+  if (net::internetOk()) {
+    uint32_t e = epoch();
+    for (auto& p : *job) {
+      if (p.result == Unknown) continue;
+      Entry& en = entries[p.key];
+      en.health = p.result;
+      en.checked = e;
+      if (p.result == Ok && en.url.isEmpty()) en.url = p.working;
+    }
+    lastRun = e;
+    prefs.putUInt("last", lastRun);
+    changed();
+  }
+  delete job;
+  job = nullptr;
+  touchState(false);
+}
+
+void begin() {
+  prefs.begin("streams", false);
+  autoOn = prefs.getBool("auto", true);
+  lastRun = prefs.getUInt("last", 0);
+  load();
+}
+
+void checkNow() { requested = true; }
+
+void setAuto(bool on) {
+  autoOn = on;
+  prefs.putBool("auto", on);
+  touchState(false);
+}
+
+void loop(uint32_t now) {
+  if (finished.exchange(false)) finish();
+  if (dirty && now - dirtyAt > 5000) {  // batch writes
+    dirty = false;
+    save();
+  }
+  static uint32_t lastEval = 0;
+  if (running || (!requested && now - lastEval < 60000)) return;
+  lastEval = now;
+  uint32_t e = epoch();
+  if (!e || WiFi.status() != WL_CONNECTED || !net::internetOk()) return;
+  if (requested) {
+    requested = false;
+    start();
+    return;
+  }
+  // Weekly, while the radio is off (it's several requests per station).
+  if (autoOn && !state.power && e - lastRun >= WEEK) start();
+}
+
+uint32_t revision() { return rev; }
+
+void addStatus(JsonObject o) {
+  o["auto"] = autoOn;
+  o["running"] = running.load();
+  o["progress"] = running ? (int)progress : 0;
+  o["total"] = running && job ? (int)job->size() : 0;
+  o["checked"] = lastRun;
+  int bad = 0;
+  for (const auto& s : radio::table().stations) {
+    auto it = entries.find(key(s));
+    if (it != entries.end() && it->second.health == Bad) bad++;
+  }
+  o["bad"] = bad;
+  o["rev"] = rev;
+}
+
+}  // namespace streams

@@ -9,34 +9,20 @@
 
 namespace radiobrowser {
 
-static bool fetchFirst(const String& path, String& urlOut, String& nameOut, bool& lastCheckOk);
-
-bool resolve(const String& uuid, String& urlOut, String& nameOut, bool& lastCheckOk) {
-  if (uuid.isEmpty()) return false;
-  return fetchFirst("/json/stations/byuuid/" + uuid, urlOut, nameOut, lastCheckOk);
-}
-
-bool searchByName(const String& name, String& urlOut, String& nameOut, bool& lastCheckOk) {
-  if (name.isEmpty()) return false;
-  std::string enc = philco::urlEncode(name.c_str());
-  return fetchFirst(String("/json/stations/byname/") + enc.c_str() +
-                        "?hidebroken=true&order=clickcount&reverse=true&limit=1",
-                    urlOut, nameOut, lastCheckOk);
-}
-
-static bool fetchFirst(const String& path, String& urlOut, String& nameOut, bool& lastCheckOk) {
+// Fetch a JSON array of stations; fills up to `max` URLs. Returns the count.
+static int fetch(const String& path, String* urls, int max, String* firstName, bool* firstCheckOk) {
   WiFiClientSecure tls;
-  tls.setInsecure();  // TODO: pin the Radio Browser CA; low risk (public, read-only data)
+  tls.setInsecure();  // public, read-only directory data; streams are checked when played
   HTTPClient http;
   http.setTimeout(5000);
-  http.setUserAgent("PhilcoRadio/0.1");
+  http.setUserAgent("PhilcoRadio/" FW_VERSION);
   String url = String("https://") + RADIO_BROWSER_HOST + path;
-  if (!http.begin(tls, url)) return false;
+  if (!http.begin(tls, url)) return 0;
   int code = http.GET();
   if (code != 200) {
     log_w("Radio Browser %s -> HTTP %d", path.c_str(), code);
     http.end();
-    return false;
+    return 0;
   }
   // Only keep the fields we need; station records can be large.
   JsonDocument filter;
@@ -44,18 +30,41 @@ static bool fetchFirst(const String& path, String& urlOut, String& nameOut, bool
   filter[0]["url"] = true;
   filter[0]["name"] = true;
   filter[0]["lastcheckok"] = true;
-  // getString() handles chunked responses; the record is only a few kB.
-  String body = http.getString();
+  String body = http.getString();  // handles chunked responses; a few kB
   http.end();
   JsonDocument doc;
-  DeserializationError err = deserializeJson(doc, body, DeserializationOption::Filter(filter));
-  if (err || doc.as<JsonArray>().size() == 0) return false;
-  JsonObject s = doc[0];
-  const char* resolved = s["url_resolved"] | "";
-  urlOut = strlen(resolved) ? resolved : (const char*)(s["url"] | "");
-  nameOut = (const char*)(s["name"] | "");
-  lastCheckOk = (s["lastcheckok"] | 0) == 1;
-  return !urlOut.isEmpty();
+  if (deserializeJson(doc, body, DeserializationOption::Filter(filter))) return 0;
+  int n = 0;
+  for (JsonObject s : doc.as<JsonArray>()) {
+    if (n >= max) break;
+    const char* resolved = s["url_resolved"] | "";
+    String u = strlen(resolved) ? resolved : (const char*)(s["url"] | "");
+    if (u.isEmpty()) continue;
+    if (n == 0) {
+      if (firstName) *firstName = (const char*)(s["name"] | "");
+      if (firstCheckOk) *firstCheckOk = (s["lastcheckok"] | 0) == 1;
+    }
+    urls[n++] = u;
+  }
+  return n;
+}
+
+bool resolve(const String& uuid, String& urlOut, String& nameOut, bool& lastCheckOk) {
+  if (uuid.isEmpty()) return false;
+  return fetch("/json/stations/byuuid/" + uuid, &urlOut, 1, &nameOut, &lastCheckOk) == 1;
+}
+
+int search(const String& name, String* urlsOut, int max, String* firstNameOut) {
+  if (name.isEmpty() || max <= 0) return 0;
+  std::string enc = philco::urlEncode(name.c_str());
+  return fetch(String("/json/stations/byname/") + enc.c_str() + "?hidebroken=true&order=clickcount&reverse=true&limit=" +
+                   String(max),
+               urlsOut, max, firstNameOut, nullptr);
+}
+
+bool searchByName(const String& name, String& urlOut, String& nameOut, bool& lastCheckOk) {
+  lastCheckOk = true;
+  return search(name, &urlOut, 1, &nameOut) == 1;
 }
 
 }  // namespace radiobrowser

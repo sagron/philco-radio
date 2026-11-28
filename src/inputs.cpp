@@ -82,6 +82,8 @@ void poll(uint32_t now, InputEvents& ev) {
   }
 }
 
+bool ok() { return mcpOk; }
+
 bool isDown(Btn b) { return buttons[static_cast<int>(b)].isDown(); }
 
 bool homeSwitchClosed() {

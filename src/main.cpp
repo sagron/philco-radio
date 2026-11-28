@@ -8,16 +8,21 @@
 #include <Wire.h>
 
 #include "app_state.h"
+#include "audio_fx.h"
 #include "commands.h"
 #include "config.h"
 #include "dial.h"
+#include "fw_update.h"
 #include "inputs.h"
 #include "lights.h"
 #include "net_task.h"
 #include "netconfig.h"
 #include "power.h"
 #include "radio.h"
+#include "selftest.h"
 #include "sked_update.h"
+#include "stream_health.h"
+#include "wake.h"
 #include "web.h"
 
 using philco::Band;
@@ -115,15 +120,16 @@ static void followAmp() {
 
   // Volume changed from a phone's buttons or the WiiM app: follow it, but give our own
   // changes 2.5 s to land first (polls can be up to a second stale).
-  static int lastLocalVol = -1;
+  // While an effect shapes the volume (static level, fades, alarm ramp) the amp's volume
+  // differs from ours on purpose, so only follow it when nothing is shaping it.
+  static int lastSent = -1;
   static uint32_t localVolAt = 0;
-  if (state.volume != lastLocalVol) {
-    lastLocalVol = state.volume;
+  if (fx::sentVolume() != lastSent) {
+    lastSent = fx::sentVolume();
     localVolAt = millis();
   }
-  if (s.volume != state.volume && millis() - localVolAt > 2500) {
+  if (!fx::shaping() && fx::sentVolume() >= 0 && s.volume != fx::sentVolume() && millis() - localVolAt > 2500) {
     state.volume = s.volume;
-    lastLocalVol = s.volume;
     touchState();
   }
 
@@ -161,6 +167,8 @@ static void onWifiUp() {
   ArduinoOTA.setHostname(MDNS_NAME);
   ArduinoOTA.setPassword(netcfg::uiPassword().c_str());
   ArduinoOTA.onStart([] { dial::park(); });
+  // configTime() resets TZ to UTC; the alarm needs local time.
+  wake::applyTimeZone();
   ArduinoOTA.begin();
   log_i("Online at http://%s.local (%s)", MDNS_NAME, WiFi.localIP().toString().c_str());
 }
@@ -180,6 +188,9 @@ void setup() {
   net::begin(netcfg::wiimHost().c_str());
   radio::begin();
   sked::begin();
+  streams::begin();
+  fwupdate::begin();
+  wake::begin();
   startNetwork();
   if (!netcfg::hasWifi()) netcfg::startSetupPortal();
   web::begin(netcfg::uiPassword().c_str());
@@ -219,13 +230,18 @@ void loop() {
 
   InputEvents ev;
   inputs::poll(now, ev);
-  handleInputs(ev);
+  if (selftest::active()) selftest::loop(now, ev);  // bench test: report, don't act
+  else if (!fwupdate::installing()) handleInputs(ev);
 
   if (state.pairing && now - state.pairingSince > PAIRING_TIMEOUT_MS) cmd::cancelPairing();
   if (state.sleepAt && (int32_t)(now - state.sleepAt) >= 0) cmd::setPower(false);
 
   radio::update(now);
   sked::loop(now);
+  streams::loop(now);
+  fwupdate::loop(now);
+  wake::loop(now);
+  fx::loop(now);
   followAmp();
   power::update(now);
   lights::render(now);

@@ -65,6 +65,15 @@ void stateLoad() {
   state.profile = prefs.getUChar("profile", 0);
   state.brightness = prefs.getUChar("bright", 180);
   state.zip = prefs.getString("zip", "");
+  state.tz = prefs.getString("tz", "UTC0");
+  state.tzName = prefs.getString("tzName", "UTC");
+  state.alarmOn = prefs.getBool("alOn", false);
+  state.alarmMinute = prefs.getUShort("alMin", 7 * 60) % 1440;
+  state.alarmDays = prefs.getUChar("alDays", 0x3E) & 0x7F;
+  state.alarmBand = prefs.getUChar("alBand", 2) % BAND_COUNT;
+  state.alarmKhz = prefs.getUInt("alKhz", 0);
+  state.alarmVolume = prefs.getUChar("alVol", 20);
+  state.alarmRampSec = prefs.getUShort("alRamp", 60);
   prefs.end();
 }
 
@@ -88,6 +97,15 @@ static void stateSave() {
   prefs.putUChar("profile", state.profile);
   prefs.putUChar("bright", state.brightness);
   prefs.putString("zip", state.zip);
+  prefs.putString("tz", state.tz);
+  prefs.putString("tzName", state.tzName);
+  prefs.putBool("alOn", state.alarmOn);
+  prefs.putUShort("alMin", state.alarmMinute);
+  prefs.putUChar("alDays", state.alarmDays);
+  prefs.putUChar("alBand", state.alarmBand);
+  prefs.putUInt("alKhz", state.alarmKhz);
+  prefs.putUChar("alVol", state.alarmVolume);
+  prefs.putUShort("alRamp", state.alarmRampSec);
   prefs.end();
 }
 

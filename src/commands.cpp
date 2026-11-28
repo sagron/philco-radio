@@ -1,5 +1,6 @@
 #include "commands.h"
 
+#include "audio_fx.h"
 #include "dial.h"
 #include "net_task.h"
 #include "power.h"
@@ -24,7 +25,7 @@ void setPower(bool on) {
   if (on) {
     power::on();
     net::setPolling(true);
-    net::setVolume(state.volume);
+    fx::applyNow();
     dial::home();
     applySourceToAmp();
   } else {
@@ -43,7 +44,7 @@ void setVolume(int v) {
   int cap = state.profile < profiles.size() ? profiles[state.profile].volCap : 100;
   state.volume = constrain(v, 0, cap);
   if (state.muted && v > 0) setMute(false);
-  net::setVolume(state.volume);
+  fx::applyNow();
   touchState();
 }
 
@@ -87,7 +88,7 @@ void selectProfile(int index) {
   net::post(net::JobType::Treble, "", state.treble);
   net::post(net::JobType::Bass, "", state.bass);
   net::post(net::JobType::Sub, "", state.subOn ? 1 : 0);
-  net::setVolume(state.volume);
+  fx::applyNow();
 }
 
 void saveProfile() {

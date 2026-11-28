@@ -35,11 +35,32 @@ void on() { seq.requestOn(millis()); }
 void off() { seq.requestOff(millis()); }
 bool turntableRunning() { return spinning; }
 bool audioReady() { return applied.audioOn; }
+bool inaPresent() { return inaOk; }
+static float lastMa = 0;
+float currentMa() { return lastMa; }
+
+static bool testing = false;
+static bool testOutlet = false, testSub = false;
+void testRelays(bool outlet, bool sub) {
+  testing = true;
+  testOutlet = outlet;
+  testSub = sub;
+}
+void releaseTest() {
+  testing = false;
+  firstApply = true;  // re-apply the sequencer's outputs
+}
 
 void update(uint32_t now) {
   if (inaOk && now - lastIna > 250) {
     lastIna = now;
-    spinning = ina.getCurrent_mA() > TURNTABLE_RUNNING_MA;
+    lastMa = ina.getCurrent_mA();
+    spinning = lastMa > TURNTABLE_RUNNING_MA;
+  }
+  if (testing) {
+    writeSubRelay(testSub);
+    digitalWrite(PIN_IOT_RELAY, testOutlet ? HIGH : LOW);
+    return;
   }
   philco::PowerOutputs o = seq.update(now, spinning, state.subOn);
 

@@ -35,12 +35,25 @@ struct AppState {
   bool profileModified = false;
   uint8_t brightness = 180;  // dial lights 0..255
   String zip;                // for "find local stations" in the app
+  String tz = "UTC0";        // POSIX time zone (for the alarm), e.g. "CST6CDT,M3.2.0,M11.1.0"
+  String tzName = "UTC";     // what the app shows, e.g. "America/Chicago"
+
+  // Wake to radio
+  bool alarmOn = false;
+  uint16_t alarmMinute = 7 * 60;  // local minutes since midnight
+  uint8_t alarmDays = 0x3E;       // bit per weekday, bit 0 = Sunday
+  uint8_t alarmBand = 2;          // FM
+  uint32_t alarmKhz = 0;          // 0 = the band's last frequency
+  uint8_t alarmVolume = 20;
+  uint16_t alarmRampSec = 60;
 
   // Live (not saved)
   bool onStation = false;
   String stationName;
   String nowPlaying;
   bool streamError = false;
+  bool streamFallback = false;  // playing a backup stream (the usual one failed)
+  bool noInternet = false;      // WiFi up, internet down
   bool netOk = false;
   bool pairing = false;
   uint32_t pairingSince = 0;
