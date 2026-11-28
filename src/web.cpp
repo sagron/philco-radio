@@ -15,6 +15,7 @@
 #include "net_task.h"
 #include "netconfig.h"
 #include "panel.h"
+#include "knobs.h"
 #include "radio.h"
 #include "local_stations.h"
 #include "subnets.h"
@@ -105,6 +106,7 @@ static String stateJson() {
   local::addStatus(d["local"].to<JsonObject>());
   d["internetIdx"] = state.internetIdx;
   d["ctlRev"] = panel::revision();
+  knobs::addStatus(d["knobs"].to<JsonArray>());
   d["nowPlaying"] = state.nowPlaying;
   d["streamError"] = state.streamError;
   d["streamFallback"] = state.streamFallback;
@@ -236,6 +238,7 @@ static void handleCommand(const char* text) {
   } else if (!strcmp(c, "announceTest")) {
     if (state.power) announce::preview(d["id"] | "");
   } else if (!strcmp(c, "controlsReset")) panel::reset();
+  else if (!strcmp(c, "knobZero")) knobs::zero(d["i"] | -1);
   else if (!strcmp(c, "roomJoin") || !strcmp(c, "roomLeave")) {
     IPAddress ip;  // only plain LAN IPs go into the command
     if (ip.fromString((const char*)(d["ip"] | "")))
