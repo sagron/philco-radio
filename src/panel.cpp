@@ -160,7 +160,10 @@ static bool offAtMinTurn(int i, KnobTurn t, int d) {
 static void turn(KnobTurn t, int d) {
   switch (t) {
     case KnobTurn::Volume:
-      if (!state.power) cmd::setPower(true);
+      if (!state.power) {  // turning up wakes the radio (at its last volume); turning down does nothing
+        if (d > 0) cmd::setPower(true);
+        break;
+      }
       cmd::setVolume(state.volume + d * 2);
       break;
     case KnobTurn::Treble:
