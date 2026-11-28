@@ -54,6 +54,15 @@
   .tabbar svg { width: 24px; height: 24px; }
   .tabbar button.on { color: var(--amber); background: none; }
   .tabs { display: flex; gap: 6px; margin-bottom: 8px; } .tabs button { flex: 1; min-height: 36px; padding: 4px; }
+  .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; font: 13px system-ui, sans-serif; }
+  .chip { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: #1e130b; }
+  .chip b { display: block; font-weight: normal; color: var(--muted); font-size: 11px; }
+  .chip.lit { background: var(--amber); color: var(--walnut); border-color: var(--amber); } .chip.lit b { color: var(--walnut); }
+  .chip.good { border-color: var(--ok); } .chip.warn { border-color: var(--bad); color: var(--bad); }
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; } .days button { min-height: 38px; padding: 0; }
+  .bar { height: 8px; border-radius: 4px; background: #1e130b; overflow: hidden; } .bar i { display: block; height: 100%; background: var(--amber); width: 0; }
+  input[type=time] { color-scheme: dark; font: 22px system-ui, sans-serif; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: #1e130b; color: var(--cream); }
+  .warnbox { font: 13px system-ui, sans-serif; color: var(--bad); margin: 6px 0; }
 </style>
 </head>
 <body>
@@ -192,6 +201,14 @@
     <div class="list"><div class="item"><div>Automatic updates<small id="skedStatus">Not checked yet</small></div><button id="skedAuto">On</button></div></div>
     <div class="row" style="margin-top:8px"><button id="skedNow">Check now</button></div>
   </section>
+
+  <section>
+    <h2>Stream check</h2>
+    <p class="np">Once a week, while the radio is off, it checks every station's stream so dead ones show up here before you
+      tune to silence. When a stream fails while you listen, the radio tries other streams for that station and remembers the one that works.</p>
+    <div class="list"><div class="item"><div>Weekly check<small id="strStatus">Not checked yet</small></div><button id="strAuto">On</button></div></div>
+    <div class="row" style="margin-top:8px"><button id="strNow">Check all streams now</button></div>
+  </section>
   </div>
   <div class="tab" data-tab="setup" hidden>
   <section>
@@ -201,6 +218,25 @@
       <button data-sleep="30">30 min</button><button data-sleep="60">60 min</button>
     </div>
     <div class="np" id="sleepMsg"></div>
+  </section>
+
+  <section>
+    <h2>Wake to radio</h2>
+    <div class="list"><div class="item"><div>Alarm<small id="alMsg">Off</small></div><button id="alOn">Off</button></div></div>
+    <div class="row" style="margin-top:10px"><input id="alTime" type="time" value="07:00"></div>
+    <label>Days</label>
+    <div class="days" id="alDays"></div>
+    <label>Station</label>
+    <div class="row"><select id="alBand" style="flex:0 0 80px"><option>AM</option><option>SW</option><option>FM</option></select>
+      <input id="alFreq" type="number" step="any" placeholder="last tuned" style="flex:1">
+      <button id="alUseCur" style="flex:0 0 auto">Current</button></div>
+    <label>Volume <span id="alVolV"></span></label>
+    <input id="alVol" type="range" min="1" max="100">
+    <label>Volume rises over</label>
+    <select id="alRamp"><option value="0">no ramp</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select>
+    <p class="np" style="margin-top:8px">It sets a one-hour sleep timer when it goes off (cancel it in Sleep timer to keep listening). If the radio is already on, the alarm leaves it alone.</p>
+    <label>Time zone</label>
+    <select id="tzSel"></select>
   </section>
 
 
@@ -222,6 +258,48 @@
     </div>
   </section>
 
+
+  <section>
+    <h2>Hardware test</h2>
+    <p class="np">For bringing the radio up on the bench: turn each knob, press each button and watch it register here;
+      light the dial zones, click the relays and run the pointer. The radio is switched off while testing.</p>
+    <div class="row"><button id="testBtn">Start hardware test</button></div>
+    <div id="testPanel" hidden>
+      <div class="np" id="testEvent" style="margin:10px 0 6px;font-size:15px;color:var(--cream)"></div>
+      <label>Controller</label><div class="chips" id="testDiag"></div>
+      <label>Knobs (detents turned; + is clockwise)</label><div class="chips" id="testKnobs"></div>
+      <label>Buttons and switches (lit while pressed or closed)</label><div class="chips" id="testBtns"></div>
+      <label>Dial lights</label>
+      <div class="row" id="testLeds">
+        <button data-led="off">Off</button><button data-led="white">White</button><button data-led="red">R</button><button data-led="green">G</button><button data-led="blue">B</button>
+      </div>
+      <div class="row" style="margin-top:6px"><button data-led="sw">SW zone</button><button data-led="am">AM zone</button><button data-led="chase">One by one</button></div>
+      <label>Relays</label>
+      <div class="row"><button data-relay="outlet">Amp &amp; turntable outlet</button><button data-relay="sub">Sub speaker relay</button></div>
+      <div class="warnbox">Close the sub relay only after the outlet has been on for a few seconds, or the sub may thump.</div>
+      <label>Dial pointer <span id="testDialPos"></span></label>
+      <div class="row"><button data-dial="home">Find home</button><button data-dial="start">Left end</button><button data-dial="middle">Middle</button><button data-dial="end">Right end</button></div>
+      <div class="row" style="margin-top:10px"><button id="testReset">Clear counts</button><button id="testStop" class="on">End test</button></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Firmware</h2>
+    <div class="list"><div class="item"><div>Version <span id="fwVer"></span><small id="fwMsg"></small></div><button id="fwCheck">Check</button></div></div>
+    <div id="fwNotes" class="np" style="white-space:pre-wrap;margin-top:6px"></div>
+    <div class="bar" id="fwBar" hidden style="margin:8px 0"><i></i></div>
+    <div class="row" style="margin-top:8px"><button id="fwInstall" class="on" hidden>Update</button></div>
+    <p class="np" style="margin-top:6px">Updates come from this project's GitHub releases. Stations, calibration, sound profiles and settings are kept.</p>
+  </section>
+
+  <section>
+    <h2>Backup</h2>
+    <p class="np">Everything you've set up — stations, dial calibration, sound profiles, favourites, alarm and settings — in one file.
+      Restore it after replacing the controller or to undo a mistake.</p>
+    <div class="row"><button id="bkDown">Download backup</button><button id="bkUp">Restore from file…</button></div>
+    <input id="bkFile" type="file" accept=".json,application/json" hidden>
+    <div class="np" id="bkMsg"></div>
+  </section>
 
   <section>
     <h2>Settings</h2>
@@ -256,7 +334,7 @@ const demoStations = { stations: [
   { band: 'AM', khz: 1010, name: 'Example Talk 1010', rb: 'demo' },
   { band: 'FM', khz: 89900, name: 'Example Public Radio 89.9', rb: 'demo' },
   { band: 'FM', khz: 97300, name: 'Example Classic Rock 97.3', rb: 'demo' },
-  { band: 'FM', khz: 101100, name: 'Example Jazz 101.1', rb: 'demo' },
+  { band: 'FM', khz: 101100, name: 'Example Jazz 101.1', rb: 'demo-dead' },
   { band: 'FM', khz: 104500, name: 'Example Hits 104.5', rb: 'demo' },
   { band: 'SW', khz: 9410, name: 'Example World Service (evening)', rbName: 'demo', eibi: 'Example World Service', lang: 'E', windows: [{ from: '18:00', to: '23:00' }] },
   { band: 'SW', khz: 9410, name: 'Example Asia Service (weekend mornings)', rbName: 'demo', windows: [{ from: '06:00', to: '10:00', days: 'Sa,Su' }] },
@@ -276,8 +354,19 @@ function startDemo() {
   S = { type: 'state', power: true, source: 'RADIO', band: 'FM', khz: 97300, volume: 30, muted: false, treble: -2, bass: 2, sub: true,
         profile: 0, profileModified: false, profiles: profiles.map(p => p[0]), brightness: 180, onStation: false, station: '', nowPlaying: '',
         streamError: false, netOk: true, pairing: false, dialHomed: true, sleepMin: 0, sleepSet: 0, dialPos: 6000, wiimHost: '192.168.1.50', favorites: [], stRev: 0,
-        sked: { auto: true, season: 'b26', checked: Math.round(Date.now() / 1000) - 3 * 3600, status: 'Schedule b26: 1 broadcaster updated, 1 no longer listed', running: false } };
-  const sync = () => { S.khz = khz[S.band]; S.favorites = favs[S.band]; S.cal = cal[S.band];
+        sked: { auto: true, season: 'b26', checked: Math.round(Date.now() / 1000) - 3 * 3600, status: 'Schedule b26: 1 broadcaster updated, 1 no longer listed', running: false },
+        streams: { auto: true, running: false, progress: 0, total: 0, checked: Math.round(Date.now() / 1000) - 2 * 86400, bad: 1, rev: 1 },
+        fw: { version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
+        alarm: { on: false, minute: 420, days: 0x3E, band: 'FM', khz: 0, volume: 20, ramp: 60, tz: 'UTC0', tzName: 'UTC' } };
+  health = { 'demo-dead': { s: 2, t: Math.round(Date.now() / 1000) - 2 * 86400 } };
+  const counts = { knobs: [0, 0, 0, 0], presses: Array(9).fill(0), drawerChanges: 0 };
+  let testSim;
+  const localNow = () => { const d = new Date(); return [d.getHours() * 60 + d.getMinutes(), d.getDay()]; };
+  const sync = () => {
+    if (S.alarm) { const [lm, wd] = localNow(); S.alarm.localMinute = lm; let next = -1;
+      if (S.alarm.on) for (let d = 0; d <= 7 && next < 0; d++) { if (S.alarm.days >> ((wd + d) % 7) & 1) { const m = d * 1440 + S.alarm.minute - lm; if (m > 0) next = m; } }
+      S.alarm.next = next; }
+    S.khz = khz[S.band]; S.favorites = favs[S.band]; S.cal = cal[S.band];
     S.sleepMin = sleepAt ? Math.max(1, Math.ceil((sleepAt - Date.now()) / 60000)) : 0;
     if (!sleepAt) S.sleepSet = 0;
     const p = cal[S.band], k = S.khz; S.dialPos = Math.round(p[0][1] + (p[p.length - 1][1] - p[0][1]) * (k - p[0][0]) / (p[p.length - 1][0] - p[0][0])); render(); };
@@ -317,6 +406,31 @@ function startDemo() {
     else if (c === 'setZip') S.zip = m.zip;
     else if (c === 'skedAuto') S.sked.auto = m.on;
     else if (c === 'skedNow') { S.sked.running = true; setTimeout(() => { Object.assign(S.sked, { running: false, checked: Math.round(Date.now() / 1000), status: 'Schedule b26 unchanged' }); sync(); }, 2500); }
+    else if (c === 'test') {
+      if (m.action === 'start') { S.power = false; S.test = { active: true, fw: S.fw.version, mcp: true, ina: true, mA: 4, spinning: false, rssi: -58, ip: '192.168.1.60', heap: 182, psram: 7900,
+        uptime: 5400, reset: 'power on', amp: true, internet: true, knobs: counts.knobs, buttons: Array(9).fill(false), presses: counts.presses, drawer: false,
+        drawerChanges: 0, home: false, homed: true, dialPos: 6000, dialMoving: false, leds: 0, outlet: false, sub: false, event: 'Test started (demo: simulated knob and button events)' };
+        const names = ['Volume', 'Treble', 'Bass', 'Tuning'], bn = ['Power', 'AM', 'SW', 'FM', 'Phono', 'Volume push', 'Treble push', 'Bass push', 'Tuning push'];
+        clearInterval(testSim); testSim = setInterval(() => { const t = S.test; if (!t) return; t.uptime += 2; t.buttons = Array(9).fill(false);
+          if (Math.random() < .5) { const k = Math.floor(Math.random() * 4), d = Math.random() < .5 ? -1 : 1; t.knobs[k] += d; t.event = `${names[k]} ${d > 0 ? 'clockwise' : 'anticlockwise'} (simulated)`; }
+          else { const b = Math.floor(Math.random() * 9); t.buttons[b] = true; t.presses[b]++; t.event = `${bn[b]} pressed (simulated)`; }
+          render(); }, 2000); }
+      else if (m.action === 'stop') { clearInterval(testSim); S.test = null; }
+      else if (S.test && m.action === 'leds') S.test.leds = ['off', 'white', 'red', 'green', 'blue', 'sw', 'am', 'chase'].indexOf(m.mode);
+      else if (S.test && m.action === 'relay') S.test[m.which] = m.on;
+      else if (S.test && m.action === 'reset') { S.test.knobs.fill(0); S.test.presses.fill(0); }
+      else if (S.test && m.action === 'dial') { const to = { home: 0, start: 0, middle: 6000, end: 12000 }[m.to]; S.test.dialMoving = true; S.test.event = `Pointer moving to ${m.to}`;
+        setTimeout(() => { S.test.dialPos = to; S.test.dialMoving = false; if (m.to === 'home') S.test.home = true; setTimeout(() => { if (S.test) { S.test.home = false; render(); } }, 1500); render(); }, 1500); }
+    }
+    else if (c === 'streamsAuto') S.streams.auto = m.on;
+    else if (c === 'streamsNow') { const n = stations.stations.length; Object.assign(S.streams, { running: true, progress: 0, total: n });
+      const tick = setInterval(() => { S.streams.progress++; if (S.streams.progress >= n) { clearInterval(tick); Object.assign(S.streams, { running: false, checked: Math.round(Date.now() / 1000) }); } sync(); }, 250); }
+    else if (c === 'fwCheck') { S.fw.message = 'Checking…'; S.fw.phase = 'checking'; setTimeout(() => { S.fw.phase = 'idle'; S.fw.message = S.fw.available ? `Version ${S.fw.latest} is available` : 'Up to date'; sync(); }, 1200); }
+    else if (c === 'fwInstall') { Object.assign(S.fw, { phase: 'installing', progress: 0, message: `Installing ${S.fw.latest}…` });
+      const tick = setInterval(() => { S.fw.progress += 5; if (S.fw.progress >= 100) { clearInterval(tick);
+        Object.assign(S.fw, { phase: 'idle', version: S.fw.latest, available: false, message: 'Up to date (demo: the radio would restart here)' }); } sync(); }, 200); }
+    else if (c === 'setTz') { S.alarm.tz = m.tz; S.alarm.tzName = m.name; }
+    else if (c === 'setAlarm') { for (const k of ['on', 'minute', 'days', 'band', 'khz', 'volume', 'ramp']) if (m[k] !== undefined) S.alarm[k] = m[k]; }
     else if (c === 'wifiReset') alert('On the real radio this restarts into the "Philco-Setup" WiFi network.');
     sync(); } };
   setInterval(() => { if (sleepAt && Date.now() >= sleepAt) { S.power = false; sleepAt = 0; } if (sleepAt) sync(); }, 15000);
@@ -342,7 +456,9 @@ async function connect() {
           else $('#stMsg').textContent = 'The radio\'s station list changed. Saving now would undo that — reload the page first.';
         }
         stRev = m.stRev;
+        if (m.streams && m.streams.rev !== healthRev) { healthRev = m.streams.rev; loadHealth(); }
       }
+      if (m.type === 'restored') { $('#bkMsg').textContent = m.ok ? 'Restored.' : 'Restore finished with errors — check stations and calibration.'; loadStations(); }
       if (m.type === 'stationsSaved') $('#stMsg').textContent = m.ok ? 'Saved.' : 'The radio rejected the list — check the entries.';
     };
   } catch (e) { setTimeout(connect, 3000); }
@@ -364,12 +480,15 @@ function render() {
   $('#freq').innerHTML = radio ? fmtF(S.band, S.khz) : ({ PHONO: 'Phono', BT: 'Bluetooth', USB: 'USB', NET: 'Library', INTERNET: 'Internet' }[S.source] || '');
   $('#station').textContent = radio ? (S.onStation ? S.station : '· · · static · · ·') : '';
   $('#np').textContent = S.nowPlaying || '';
-  $('#err').textContent = !S.netOk && S.power ? 'Amp or internet not reachable' : (S.streamError ? 'Stream unavailable' : '');
+  $('#err').textContent = !S.power ? '' : !S.netOk ? 'Amp not reachable' : S.noInternet ? 'No internet — static until it\'s back' :
+    S.streamError ? 'No working stream for this station' : '';
+  if (radio && S.onStation && S.streamFallback && !S.streamError && !S.noInternet) $('#np').textContent = (S.nowPlaying ? S.nowPlaying + ' · ' : '') + 'backup stream (the usual one failed)';
   $('#fav').textContent = (S.favorites || []).includes(S.khz) ? '★ Favorite' : '☆ Favorite';
   const sel = $('#profile');
   if (sel.options.length !== (S.profiles || []).length) sel.innerHTML = S.profiles.map((p, i) => `<option value="${i}">${p}</option>`).join('');
   sel.value = S.profile;
   $('#mod').textContent = S.profileModified ? '(modified)' : '';
+  renderExtras();
   if (!dragging.treble) $('#treble').value = S.treble; $('#trebv').textContent = S.treble;
   if (!dragging.bass) $('#bass').value = S.bass; $('#bassv').textContent = S.bass;
   $('#sub').classList.toggle('on', S.sub);
@@ -558,7 +677,14 @@ function resolveEibiDates(start, stop, p, season) {
   return [from, to];
 }
 const fmtDate = s => { const z = parseIso(s); if (z === NO_DAY) return ''; const [, m, d] = civil(z); return d + ' ' + MONTHS[m - 1][0].toUpperCase() + MONTHS[m - 1].slice(1); };
-let stSaved = '', stRev = null;
+let stSaved = '', stRev = null, health = {}, healthRev = null;
+async function loadHealth() {
+  if (DEMO) { renderStations(); return; }
+  try { health = await (await fetch('/api/health')).json(); } catch (e) {}
+  renderStations();
+}
+// Same key as stream_health.cpp
+const stKey = s => s.preset ? '' : s.rb ? s.rb : s.rbName ? 'name:' + s.rbName : (s.url || '');
 const stDirty = () => JSON.stringify(stations) !== stSaved;
 function winText(w) { return (w || []).map(x => `${x.from}-${x.to}${x.days ? ' ' + x.days : ''}${x.dateFrom || x.dateTo ? ` (${x.dateFrom ? fmtDate(x.dateFrom) : ''}–${x.dateTo ? fmtDate(x.dateTo) : ''})` : ''}`).join('; '); }
 function renderStations() {
@@ -566,8 +692,8 @@ function renderStations() {
   const list = stations.stations.map((s, i) => ({ s, i })).filter(x => x.s.band === stBand).sort((a, b) => a.s.khz - b.s.khz);
   $('#stList').innerHTML = list.length ? list.map(({ s, i }) => `
     <div class="item"><div>${esc(s.name || '(unnamed)')}<small>${fmtF(s.band, s.khz).replace(/<[^>]+>/g, '')}
-      ${s.windows && s.windows.length ? ' · ' + winText(s.windows) + ' UTC' : ''}${s.preset ? ' · preset ' + s.preset : ''}${!s.rb && s.rbName ? ' · stream: search "' + esc(s.rbName) + '"' : ''}${s.stale ? ' · <b>no longer in the EiBi schedule</b>' : ''}</small></div>
-      ${s.rb ? '' : `<button data-find="${i}">Find stream</button>`}<button data-tune="${s.khz}">Tune</button><button data-del="${i}">✕</button></div>`).join('')
+      ${s.windows && s.windows.length ? ' · ' + winText(s.windows) + ' UTC' : ''}${s.preset ? ' · preset ' + s.preset : ''}${!s.rb && s.rbName ? ' · stream: search "' + esc(s.rbName) + '"' : ''}${s.stale ? ' · <b>no longer in the EiBi schedule</b>' : ''}${(health[stKey(s)] || {}).s === 2 ? ' · <b style="color:var(--bad)">stream not working</b>' : ''}</small></div>
+      ${s.rb && (health[stKey(s)] || {}).s !== 2 ? '' : `<button data-find="${i}">Find stream</button>`}<button data-tune="${s.khz}">Tune</button><button data-del="${i}">✕</button></div>`).join('')
     : '<div class="np">No stations on this band yet.</div>';
   $$('[data-del]').forEach(b => b.onclick = () => { stations.stations.splice(+b.dataset.del, 1); renderStations(); $('#stMsg').textContent = 'Not saved yet.'; });
   $$('[data-find]').forEach(b => b.onclick = () => {
@@ -637,6 +763,138 @@ $('#calAdd').onclick = () => { const f = parseFloat($('#calKhz').value); if (!f)
 $('#calHome').onclick = () => send({ cmd: 'home' });
 $('#calClear').onclick = () => confirm(`Reset ${S.band} calibration to defaults?`) && send({ cmd: 'calClear' });
 $('#calSave').onclick = () => send({ cmd: 'calSave' });
+
+// ---------- Setup: alarm, hardware test, firmware, backup; Stations: stream check
+const ago = t => { if (!t) return ''; const h = Math.round((Date.now() / 1000 - t) / 3600);
+  return h < 1 ? 'within the hour' : h < 48 ? h + ' h ago' : Math.round(h / 24) + ' days ago'; };
+const hmText = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const durText = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '');
+// Time zones: name shown -> POSIX rule the radio uses.
+const TZS = [['America/New_York', 'Eastern', 'EST5EDT,M3.2.0,M11.1.0'], ['America/Chicago', 'Central', 'CST6CDT,M3.2.0,M11.1.0'],
+  ['America/Denver', 'Mountain', 'MST7MDT,M3.2.0,M11.1.0'], ['America/Phoenix', 'Arizona', 'MST7'], ['America/Los_Angeles', 'Pacific', 'PST8PDT,M3.2.0,M11.1.0'],
+  ['America/Anchorage', 'Alaska', 'AKST9AKDT,M3.2.0,M11.1.0'], ['Pacific/Honolulu', 'Hawaii', 'HST10'], ['Europe/London', 'UK', 'GMT0BST,M3.5.0/1,M10.5.0'],
+  ['Europe/Berlin', 'Central Europe', 'CET-1CEST,M3.5.0,M10.5.0/3'], ['Australia/Sydney', 'Sydney', 'AEST-10AEDT,M10.1.0,M4.1.0/3'], ['UTC', 'UTC', 'UTC0']];
+$('#tzSel').innerHTML = TZS.map(([id, label]) => `<option value="${id}">${label} (${id})</option>`).join('');
+$('#alDays').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(d => `<button data-ald="${d}">${'SMTWTFS'[d]}</button>`).join('');
+let tzOffered = false, editingAlarm = false;
+
+function renderExtras() {
+  // Alarm
+  const a = S.alarm;
+  if (a) {
+    $('#alOn').textContent = a.on ? 'On' : 'Off'; $('#alOn').classList.toggle('on', a.on);
+    $('#alMsg').textContent = !a.on ? 'Off' : a.next >= 0 ? `Next in ${durText(a.next)}` + (a.localMinute !== undefined ? ` · radio's clock ${hmText(a.localMinute)}` : '') : 'Pick at least one day';
+    if (!editingAlarm) {
+      $('#alTime').value = hmText(a.minute);
+      $('#alBand').value = a.band;
+      $('#alFreq').value = a.khz ? (a.band === 'FM' ? a.khz / 1000 : a.khz) : '';
+      if (!dragging.alVol) $('#alVol').value = a.volume;
+      $('#alRamp').value = String(a.ramp);
+    }
+    $('#alVolV').textContent = $('#alVol').value;
+    $$('[data-ald]').forEach(b => b.classList.toggle('on', !!(a.days >> +b.dataset.ald & 1)));
+    $('#tzSel').value = a.tzName;
+    // First visit: the radio is on UTC but this phone knows its zone — offer it.
+    const mine = Intl.DateTimeFormat().resolvedOptions().timeZone, known = TZS.find(t => t[0] === mine);
+    if (!tzOffered && a.tzName === 'UTC' && known && mine !== 'UTC') { tzOffered = true; send({ cmd: 'setTz', tz: known[2], name: known[0] }); }
+  }
+  // Hardware test
+  const t = S.test, on = !!(t && t.active);
+  $('#testPanel').hidden = !on; $('#testBtn').hidden = on;
+  if (on) {
+    $('#testEvent').textContent = t.event || '';
+    const chip = (label, val, cls = '') => `<div class="chip ${cls}"><b>${label}</b>${val}</div>`;
+    $('#testDiag').innerHTML = [chip('Firmware', esc(t.fw)), chip('Front panel chip', t.mcp ? 'found' : 'not found', t.mcp ? 'good' : 'warn'),
+      chip('Turntable sensor', t.ina ? `${t.mA} mA${t.spinning ? ' · spinning' : ''}` : 'not found', t.ina ? 'good' : 'warn'),
+      chip('Amp (WiiM)', t.amp ? 'answering' : 'no answer', t.amp ? 'good' : 'warn'), chip('Internet', t.internet ? 'ok' : 'down', t.internet ? 'good' : 'warn'),
+      chip('WiFi', `${t.rssi} dBm`, t.rssi > -70 ? 'good' : 'warn'), chip('IP', esc(t.ip)), chip('Memory free', `${t.heap} kB · ${Math.round(t.psram / 1024)} MB`),
+      chip('Up', durText(Math.floor(t.uptime / 60))), chip('Last restart', esc(t.reset), /crash|watchdog|brownout/.test(t.reset) ? 'warn' : '')].join('');
+    $('#testKnobs').innerHTML = ['Volume', 'Treble', 'Bass', 'Tuning'].map((n, i) => chip(n, (t.knobs[i] > 0 ? '+' : '') + t.knobs[i], t.knobs[i] ? 'good' : '')).join('');
+    const bn = ['Power', 'AM', 'SW', 'FM', 'Phono', 'Volume push', 'Treble push', 'Bass push', 'Tuning push'];
+    $('#testBtns').innerHTML = bn.map((n, i) => chip(n, `${t.buttons[i] ? 'down' : 'up'} · ${t.presses[i]}×`, t.buttons[i] ? 'lit' : t.presses[i] ? 'good' : '')).join('') +
+      chip('Drawer', `${t.drawer ? 'open' : 'closed'} · ${t.drawerChanges}×`, t.drawer ? 'lit' : t.drawerChanges ? 'good' : '') +
+      chip('Pointer home switch', t.home ? 'closed' : 'open', t.home ? 'lit' : '');
+    $$('[data-led]').forEach(b => b.classList.toggle('on', ['off', 'white', 'red', 'green', 'blue', 'sw', 'am', 'chase'][t.leds] === b.dataset.led));
+    $('[data-relay="outlet"]').classList.toggle('on', t.outlet); $('[data-relay="sub"]').classList.toggle('on', t.sub);
+    $('#testDialPos').textContent = `· step ${t.dialPos}${t.dialMoving ? ' · moving' : ''}${t.homed ? '' : ' · not homed'}`;
+  }
+  // Firmware
+  const f = S.fw;
+  if (f) {
+    $('#fwVer').textContent = f.version; $('#fwMsg').textContent = f.message || '';
+    $('#fwNotes').textContent = f.available ? f.notes || '' : '';
+    $('#fwInstall').hidden = !f.available || f.phase === 'installing'; $('#fwInstall').textContent = `Update to ${f.latest}`;
+    $('#fwBar').hidden = f.phase !== 'installing'; $('#fwBar i').style.width = f.progress + '%';
+    $('#fwCheck').disabled = f.phase !== 'idle';
+  }
+  // Stream check
+  const st = S.streams;
+  if (st) {
+    $('#strStatus').textContent = st.running ? `Checking ${st.progress + 1} of ${st.total}…` :
+      (st.checked ? (st.bad ? `${st.bad} stream${st.bad > 1 ? 's' : ''} not working` : 'All streams working') + ' · checked ' + ago(st.checked) : 'Not checked yet');
+    $('#strAuto').textContent = st.auto ? 'On' : 'Off'; $('#strAuto').classList.toggle('on', st.auto);
+    $('#strNow').disabled = st.running;
+  }
+}
+
+// Alarm controls
+const alarmSend = o => { send(Object.assign({ cmd: 'setAlarm' }, o)); };
+$('#alOn').onclick = () => alarmSend({ on: !S.alarm.on });
+$('#alTime').onfocus = () => editingAlarm = true;
+$('#alTime').onchange = () => { const [h, m] = $('#alTime').value.split(':').map(Number); editingAlarm = false; if (!isNaN(h)) alarmSend({ minute: h * 60 + m, on: true }); };
+$('#alTime').onblur = () => editingAlarm = false;
+$$('[data-ald]').forEach(b => b.onclick = () => alarmSend({ days: S.alarm.days ^ (1 << +b.dataset.ald) }));
+$('#alBand').onchange = () => alarmSend({ band: $('#alBand').value, khz: 0 });
+$('#alFreq').onfocus = () => editingAlarm = true;
+$('#alFreq').onchange = () => { editingAlarm = false; const v = parseFloat($('#alFreq').value); const b = $('#alBand').value;
+  alarmSend({ khz: isNaN(v) ? 0 : Math.round(b === 'FM' ? v * 1000 : v) }); };
+$('#alUseCur').onclick = () => alarmSend({ band: S.band, khz: S.khz });
+$('#alVol').oninput = () => { dragging.alVol = true; $('#alVolV').textContent = $('#alVol').value; };
+$('#alVol').onchange = () => { dragging.alVol = false; alarmSend({ volume: +$('#alVol').value }); };
+$('#alRamp').onchange = () => alarmSend({ ramp: +$('#alRamp').value });
+$('#tzSel').onchange = () => { const z = TZS.find(t => t[0] === $('#tzSel').value); if (z) send({ cmd: 'setTz', tz: z[2], name: z[0] }); };
+
+// Hardware test controls
+const test = o => send(Object.assign({ cmd: 'test' }, o));
+$('#testBtn').onclick = () => test({ action: 'start' });
+$('#testStop').onclick = () => test({ action: 'stop' });
+$('#testReset').onclick = () => test({ action: 'reset' });
+$$('[data-led]').forEach(b => b.onclick = () => test({ action: 'leds', mode: b.dataset.led }));
+$$('[data-relay]').forEach(b => b.onclick = () => test({ action: 'relay', which: b.dataset.relay, on: !S.test[b.dataset.relay] }));
+$$('[data-dial]').forEach(b => b.onclick = () => test({ action: 'dial', to: b.dataset.dial }));
+// Keep the radio's test running while this screen is open; end it when leaving.
+setInterval(() => { if (S.test && S.test.active && !document.hidden) test({ action: 'ping' }); }, 60000);
+addEventListener('pagehide', () => { if (S.test && S.test.active) test({ action: 'stop' }); });
+
+// Firmware
+$('#fwCheck').onclick = () => send({ cmd: 'fwCheck' });
+$('#fwInstall').onclick = () => { if (confirm(`Install ${S.fw.latest}? The radio restarts when it's done (about a minute). Don't unplug it meanwhile.`)) send({ cmd: 'fwInstall' }); };
+
+// Backup
+$('#bkDown').onclick = async () => {
+  const body = DEMO ? JSON.stringify({ app: 'philco-radio', format: 1, firmware: S.fw.version, created: Math.round(Date.now() / 1000), stations,
+    settings: { zip: S.zip || '', brightness: S.brightness, tz: S.alarm.tz, tzName: S.alarm.tzName } }, null, 1) : await (await fetch('/api/backup')).text();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
+  a.download = `philco-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(a.href);
+  $('#bkMsg').textContent = 'Backup downloaded.';
+};
+$('#bkUp').onclick = () => $('#bkFile').click();
+$('#bkFile').onchange = async () => {
+  const f = $('#bkFile').files[0]; if (!f) return;
+  let j; try { j = JSON.parse(await f.text()); } catch (e) { $('#bkMsg').textContent = 'That file isn\'t a backup.'; return; }
+  if (j.app !== 'philco-radio') { $('#bkMsg').textContent = 'That file isn\'t a Philco backup.'; return; }
+  const when = j.created ? new Date(j.created * 1000).toLocaleString() : 'an unknown date';
+  if (!confirm(`Restore the backup from ${when}? It replaces the stations, calibration, sound profiles and settings on the radio.`)) return;
+  if (DEMO) { if (j.stations) { demoStations.stations = j.stations.stations || []; loadStations(); } $('#bkMsg').textContent = 'Restored (demo).'; return; }
+  const r = await fetch('/api/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(j) });
+  $('#bkMsg').textContent = r.ok ? 'Restoring…' : 'The radio rejected the file.';
+  $('#bkFile').value = '';
+};
+
+// Stream check
+$('#strAuto').onclick = () => send({ cmd: 'streamsAuto', on: !S.streams.auto });
+$('#strNow').onclick = () => send({ cmd: 'streamsNow' });
+
 $('#skedAuto').onclick = () => send({ cmd: 'skedAuto', on: !S.sked.auto });
 $('#skedNow').onclick = () => send({ cmd: 'skedNow' });
 $('#saveWiim').onclick = () => send({ cmd: 'setWiim', host: $('#wiimHost').value.trim() });
