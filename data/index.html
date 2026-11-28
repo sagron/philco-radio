@@ -117,6 +117,16 @@
       <button data-b="AM">AM</button><button data-b="SW">SW</button><button data-b="FM">FM</button>
     </div>
     <div class="list" id="stList"></div>
+    <details style="margin-top:10px" id="localBox">
+      <summary>Find local stations by ZIP code</summary>
+      <div class="row" style="margin-top:8px">
+        <input id="zip" type="text" inputmode="numeric" maxlength="5" placeholder="ZIP code" style="flex:1">
+        <button id="findLocal" style="flex:0 0 auto">Find</button>
+      </div>
+      <div class="np" id="localMsg"></div>
+      <div class="list" id="localList"></div>
+      <div class="row" style="margin-top:8px"><button id="localAdd" disabled>Add ticked stations</button></div>
+    </details>
     <details style="margin-top:10px" id="addBox">
       <summary>Add a station</summary>
       <label>Search Radio Browser (name or call sign)</label>
@@ -194,6 +204,7 @@ const RANGE = { AM: [550, 1700, 10], SW: [9300, 15500, 5], FM: [88000, 108000, 1
 const fmtF = (b, k) => b === 'FM' ? (k / 1000).toFixed(1) + '<small> MHz</small>'
                      : b === 'SW' ? (k / 1000).toFixed(2) + '<small> MHz</small>' : k + '<small> kHz</small>';
 const send = o => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- demo mode: no radio needed (?demo, or a page built with PHILCO_DEMO)
 const DEMO = !!window.PHILCO_DEMO || new URLSearchParams(location.search).has('demo');
@@ -257,6 +268,7 @@ function startDemo() {
     else if (c === 'calAdd') { const p = cal[S.band].filter(x => x[0] !== m.khz); p.push([m.khz, S.dialPos]); p.sort((a, b) => a[0] - b[0]); cal[S.band] = p; }
     else if (c === 'calClear') cal[S.band] = [[R[S.band][0], 600], [R[S.band][1], 11400]];
     else if (c === 'setWiim') S.wiimHost = m.host;
+    else if (c === 'setZip') S.zip = m.zip;
     else if (c === 'wifiReset') alert('On the real radio this restarts into the "Philco-Setup" WiFi network.');
     sync(); } };
   setInterval(() => { if (sleepAt && Date.now() >= sleepAt) { S.power = false; sleepAt = 0; } if (sleepAt) sync(); }, 15000);
@@ -313,6 +325,7 @@ function render() {
   $('#calPos').textContent = `Pointer at step ${S.dialPos}${S.dialHomed ? '' : ' (not homed)'}`;
   $('#calList').innerHTML = (S.cal || []).map(([k, st]) => `<div class="item"><div>${fmtF(S.band, k).replace(/<[^>]+>/g, '')}<small>step ${st}</small></div></div>`).join('');
   if (document.activeElement !== $('#wiimHost')) $('#wiimHost').value = S.wiimHost || '';
+  if (document.activeElement !== $('#zip') && !$('#zip').value) $('#zip').value = S.zip || '';
 }
 
 function slider(id, fn) {
@@ -350,8 +363,8 @@ function renderStations() {
   $$('#stTabs button').forEach(b => b.classList.toggle('on', b.dataset.b === stBand));
   const list = stations.stations.map((s, i) => ({ s, i })).filter(x => x.s.band === stBand).sort((a, b) => a.s.khz - b.s.khz);
   $('#stList').innerHTML = list.length ? list.map(({ s, i }) => `
-    <div class="item"><div>${s.name || '(unnamed)'}<small>${fmtF(s.band, s.khz).replace(/<[^>]+>/g, '')}
-      ${s.windows && s.windows.length ? ' · ' + winText(s.windows) + ' UTC' : ''}${s.preset ? ' · preset ' + s.preset : ''}${!s.rb && s.rbName ? ' · stream: search "' + s.rbName + '"' : ''}</small></div>
+    <div class="item"><div>${esc(s.name || '(unnamed)')}<small>${fmtF(s.band, s.khz).replace(/<[^>]+>/g, '')}
+      ${s.windows && s.windows.length ? ' · ' + winText(s.windows) + ' UTC' : ''}${s.preset ? ' · preset ' + s.preset : ''}${!s.rb && s.rbName ? ' · stream: search "' + esc(s.rbName) + '"' : ''}</small></div>
       ${s.rb ? '' : `<button data-find="${i}">Find stream</button>`}<button data-tune="${s.khz}">Tune</button><button data-del="${i}">✕</button></div>`).join('')
     : '<div class="np">No stations on this band yet.</div>';
   $$('[data-del]').forEach(b => b.onclick = () => { stations.stations.splice(+b.dataset.del, 1); renderStations(); $('#stMsg').textContent = 'Not saved yet.'; });
@@ -371,7 +384,7 @@ $('#search').onclick = async () => {
     const r = await fetch(`https://de1.api.radio-browser.info/json/stations/search?name=${encodeURIComponent(q)}&hidebroken=true&order=clickcount&reverse=true&limit=15`);
     const items = await r.json();
     $('#results').innerHTML = items.length ? items.map((it, n) => `
-      <div class="item"><div>${it.name}<small>${[it.state, it.country, it.codec && it.codec + ' ' + it.bitrate + 'k'].filter(Boolean).join(' · ')}</small></div>
+      <div class="item"><div>${esc(it.name)}<small>${esc([it.state, it.country, it.codec && it.codec + ' ' + it.bitrate + 'k'].filter(Boolean).join(' · '))}</small></div>
         <button data-prev="${n}">▶</button><button data-pick="${n}">Use</button></div>`).join('') : '<div class="np">Nothing found.</div>';
     $$('[data-prev]').forEach(b => b.onclick = () => { const a = $('#preview'); const u = items[+b.dataset.prev].url_resolved;
       if (a.src === u && !a.paused) a.pause(); else { a.src = u; a.play(); } });
@@ -420,6 +433,72 @@ $('#calSave').onclick = () => send({ cmd: 'calSave' });
 $('#saveWiim').onclick = () => send({ cmd: 'setWiim', host: $('#wiimHost').value.trim() });
 $('#wifiReset').onclick = () => confirm('The radio will restart into its "Philco-Setup" WiFi network so you can pick a new network. Continue?') && send({ cmd: 'wifiReset' });
 
+// ---------- local stations by ZIP code
+// ZIP -> coordinates and state (Zippopotam.us), then Radio Browser stations in that state,
+// sorted by distance. Frequencies come from the station name or tags when they're listed;
+// anything without one gets an empty box to fill in.
+let localFound = [];
+function parseFreq(text) {
+  const t = ' ' + text + ' ';
+  const fm = t.match(/(?:^|[^\d.])(8[89]|9\d|10[0-7])\.(\d)(?!\d)/);
+  if (fm) return { band: 'FM', khz: +fm[1] * 1000 + +fm[2] * 100 };
+  const am = t.match(/(?:\bam\s*|[^\d.])(5[4-9]0|[6-9]\d0|1[0-6]\d0|1700)(?!\d)\s*(?:am|khz)?/i);
+  if (am && /\bam\b|khz/i.test(t)) return { band: 'AM', khz: +am[1] };
+  return null;
+}
+function km(a, b, c, d) {
+  const r = x => x * Math.PI / 180, R = 6371;
+  const h = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+$('#findLocal').onclick = async () => {
+  const zip = $('#zip').value.trim();
+  if (!/^\d{5}$/.test(zip)) { $('#localMsg').textContent = 'Enter a 5-digit ZIP code.'; return; }
+  send({ cmd: 'setZip', zip });
+  $('#localMsg').textContent = 'Looking up ' + zip + '…'; $('#localList').innerHTML = '';
+  try {
+    const z = await (await fetch('https://api.zippopotam.us/us/' + zip)).json();
+    const p = z.places && z.places[0]; if (!p) throw new Error('zip');
+    const lat = +p.latitude, lon = +p.longitude;
+    $('#localMsg').textContent = `Finding stations near ${p['place name']}, ${p['state abbreviation']}…`;
+    const url = `https://de1.api.radio-browser.info/json/stations/search?countrycode=US&state=${encodeURIComponent(p.state)}` +
+                `&hidebroken=true&order=clickcount&reverse=true&limit=400`;
+    const list = await (await fetch(url)).json();
+    const have = new Set(stations.stations.map(s => s.rb).filter(Boolean));
+    const seen = new Set();
+    localFound = list.filter(s => !have.has(s.stationuuid)).map(s => {
+      const f = parseFreq(`${s.name} ${s.tags || ''}`);
+      const d = s.geo_lat != null && s.geo_long != null ? km(lat, lon, +s.geo_lat, +s.geo_long) : null;
+      return { uuid: s.stationuuid, name: s.name.trim(), f, d, city: s.state };
+    }).filter(s => { const k = s.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return s.d === null || s.d < 150; })
+      .sort((a, b) => (a.d ?? 9999) - (b.d ?? 9999) || (b.f ? 1 : 0) - (a.f ? 1 : 0)).slice(0, 80);
+    $('#localMsg').textContent = localFound.length
+      ? `${localFound.length} stations. Ticked ones are within 80 km with a frequency in their listing — check them, fill in any blanks, then add.`
+      : 'No stations found for that area.';
+    $('#localList').innerHTML = localFound.map((s, i) => `
+      <div class="item"><input type="checkbox" data-li="${i}" ${s.f && s.d !== null && s.d < 80 ? 'checked' : ''} style="width:22px;height:22px">
+        <div>${esc(s.name)}<small>${s.d === null ? 'distance unknown' : Math.round(s.d) + ' km'}</small></div>
+        <input type="text" data-lf="${i}" value="${s.f ? (s.f.band === 'FM' ? (s.f.khz / 1000).toFixed(1) : s.f.khz) : ''}"
+          placeholder="freq" inputmode="decimal" style="width:76px;flex:0 0 auto"></div>`).join('');
+    $('#localAdd').disabled = !localFound.length;
+  } catch (e) {
+    $('#localMsg').textContent = DEMO ? 'The demo page can\'t reach the internet — this works in the app on the radio.'
+                                      : 'Lookup failed — check the ZIP code and that this phone is online.';
+  }
+};
+$('#localAdd').onclick = () => {
+  let n = 0, skipped = 0;
+  $$('[data-li]:checked').forEach(cb => {
+    const s = localFound[+cb.dataset.li], v = parseFloat($(`[data-lf="${cb.dataset.li}"]`).value);
+    if (!v) { skipped++; return; }
+    const band = v < 200 ? 'FM' : 'AM', khz = Math.round(band === 'FM' ? v * 1000 : v), [lo, hi] = RANGE[band];
+    if (khz < lo || khz > hi) { skipped++; return; }
+    stations.stations.push({ band, khz, name: s.name, rb: s.uuid }); n++;
+  });
+  renderStations();
+  $('#localMsg').textContent = `Added ${n} station${n === 1 ? '' : 's'}${skipped ? `, skipped ${skipped} without a valid frequency` : ''}. Tap "Save stations to radio".`;
+};
+
 // ---------- EiBi import
 // CSV columns: kHz;Time(UTC);Days;ITU;Station;Lng;Target;Remarks;P;Start;Stop
 let eibiGroups = [];
@@ -438,7 +517,7 @@ $('#eibiFile').onchange = $('#eibiLang').onchange = () => {
     eibiGroups = Object.keys(by).sort().map(name => ({ name, rows: by[name] }));
     $('#eibiList').innerHTML = eibiGroups.length ? eibiGroups.map((g, i) => `
       <div class="item"><input type="checkbox" data-eg="${i}" style="width:22px;height:22px">
-        <div>${g.name}<small>${g.rows.length} slot${g.rows.length > 1 ? 's' : ''}: ${g.rows.slice(0, 3).map(r => `${r.khz} ${r.from}-${r.to}`).join(', ')}${g.rows.length > 3 ? '…' : ''}</small></div></div>`).join('')
+        <div>${esc(g.name)}<small>${g.rows.length} slot${g.rows.length > 1 ? 's' : ''}: ${g.rows.slice(0, 3).map(r => `${r.khz} ${r.from}-${r.to}`).join(', ')}${g.rows.length > 3 ? '…' : ''}</small></div></div>`).join('')
       : '<div class="np">No matching broadcasts in the shortwave range.</div>';
     $('#eibiAdd').disabled = !eibiGroups.length;
     $('#eibiMsg').textContent = eibiGroups.length ? 'Tick the broadcasters you want. Streams are found by searching each station name.' : '';

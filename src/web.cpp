@@ -73,6 +73,7 @@ static String stateJson() {
   d["sleepMin"] = state.sleepAt ? (int)(((int32_t)(state.sleepAt - millis()) + 59999) / 60000) : 0;
   d["dialPos"] = dial::position();
   d["wiimHost"] = netcfg::wiimHost();
+  d["zip"] = state.zip;
   JsonArray cal = d["cal"].to<JsonArray>();
   for (const auto& p : dial::map().points(state.band)) {
     JsonArray pt = cal.add<JsonArray>();
@@ -131,6 +132,13 @@ static void handleCommand(const char* text) {
     if (!host.isEmpty()) {
       netcfg::setWiimHost(host);
       net::setHost(host.c_str());
+    }
+  } else if (!strcmp(c, "setZip")) {
+    String z = d["zip"] | "";
+    z.trim();
+    if (z.length() <= 10) {
+      state.zip = z;
+      touchState();
     }
   } else if (!strcmp(c, "wifiReset")) pendingWifiReset = true;
   else if (!strcmp(c, "brightness")) {

@@ -64,6 +64,7 @@ void stateLoad() {
   state.subOn = prefs.getBool("sub", true);
   state.profile = prefs.getUChar("profile", 0);
   state.brightness = prefs.getUChar("bright", 180);
+  state.zip = prefs.getString("zip", "");
   prefs.end();
 }
 
@@ -86,6 +87,7 @@ static void stateSave() {
   prefs.putBool("sub", state.subOn);
   prefs.putUChar("profile", state.profile);
   prefs.putUChar("bright", state.brightness);
+  prefs.putString("zip", state.zip);
   prefs.end();
 }
 
