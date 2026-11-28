@@ -1,0 +1,122 @@
+#include "controls.h"
+
+#include <stdlib.h>
+
+namespace philco {
+
+static const char* const ACTION_NAMES[] = {
+    "none",     "power",        "restart",     "am",          "sw",   "fm",    "amfm",
+    "bands",    "phono",        "bluetooth",   "usb",         "network", "music", "favorite",
+    "nextFavorite", "nextStation", "prevStation", "mute",     "pair", "sleep", "resetTreble",
+    "resetBass", "station"};
+static_assert(sizeof ACTION_NAMES / sizeof ACTION_NAMES[0] == (size_t)Action::COUNT, "action names");
+
+static const char* const TURN_NAMES[] = {"none", "volume", "treble", "bass", "tune"};
+static_assert(sizeof TURN_NAMES / sizeof TURN_NAMES[0] == (size_t)KnobTurn::COUNT, "turn names");
+static const char* const HELD_NAMES[] = {"none", "profile"};
+
+ControlMap defaultControls() {
+  ControlMap m;
+  m.keyCount = 5;
+  m.keyTap[0].action = Action::Power;
+  m.keyHold[0].action = Action::Restart;
+  m.keyTap[1].action = Action::BandAM;
+  m.keyHold[1].action = Action::Favorite;
+  m.keyTap[2].action = Action::BandSW;
+  m.keyHold[2].action = Action::Favorite;
+  m.keyTap[3].action = Action::BandFM;
+  m.keyHold[3].action = Action::Favorite;
+  m.keyTap[4].action = Action::Phono;
+  m.keyHold[4].action = Action::Music;
+  m.knob[0].turn = KnobTurn::Volume;  // upper left
+  m.knob[0].tap.action = Action::Mute;
+  m.knob[0].hold.action = Action::Pair;
+  m.knob[1].turn = KnobTurn::Treble;  // lower left
+  m.knob[1].tap.action = Action::ResetTreble;
+  m.knob[1].heldTurn = HeldTurn::Profile;
+  m.knob[2].turn = KnobTurn::Bass;  // upper right
+  m.knob[2].tap.action = Action::ResetBass;
+  m.knob[3].turn = KnobTurn::Tune;  // lower right
+  m.knob[3].tap.action = Action::NextStation;
+  return m;
+}
+
+bool parseBinding(const std::string& s, Binding& out) {
+  out = Binding();
+  std::string name = s.substr(0, s.find(':'));
+  for (int i = 0; i < (int)Action::COUNT; i++) {
+    if (name != ACTION_NAMES[i]) continue;
+    out.action = (Action)i;
+    if (out.action != Action::Station) return name == s;
+    // station:<band>:<khz>
+    size_t a = s.find(':'), b = s.find(':', a + 1);
+    if (a == std::string::npos || b == std::string::npos) break;
+    Band band;
+    if (!bandFromName(s.substr(a + 1, b - a - 1).c_str(), band)) break;
+    char* end = nullptr;
+    long khz = strtol(s.c_str() + b + 1, &end, 10);
+    if (*end || khz < (long)bandInfo(band).minKhz || khz > (long)bandInfo(band).maxKhz) break;
+    out.band = band;
+    out.khz = (uint32_t)khz;
+    return true;
+  }
+  out = Binding();
+  return false;
+}
+
+std::string formatBinding(const Binding& b) {
+  if ((int)b.action >= (int)Action::COUNT) return "none";
+  std::string s = ACTION_NAMES[(int)b.action];
+  if (b.action == Action::Station) s += std::string(":") + bandInfo(b.band).name + ":" + std::to_string(b.khz);
+  return s;
+}
+
+bool parseKnobTurn(const std::string& s, KnobTurn& out) {
+  for (int i = 0; i < (int)KnobTurn::COUNT; i++)
+    if (s == TURN_NAMES[i]) {
+      out = (KnobTurn)i;
+      return true;
+    }
+  return false;
+}
+const char* knobTurnName(KnobTurn t) { return (int)t < (int)KnobTurn::COUNT ? TURN_NAMES[(int)t] : "none"; }
+
+bool parseHeldTurn(const std::string& s, HeldTurn& out) {
+  for (int i = 0; i < (int)HeldTurn::COUNT; i++)
+    if (s == HELD_NAMES[i]) {
+      out = (HeldTurn)i;
+      return true;
+    }
+  return false;
+}
+const char* heldTurnName(HeldTurn t) { return (int)t < (int)HeldTurn::COUNT ? HELD_NAMES[(int)t] : "none"; }
+
+uint32_t holdMsFor(Action a) {
+  if (a == Action::Restart) return 10000;
+  if (a == Action::Pair) return 3000;
+  return 1500;
+}
+
+bool actionWakes(Action a) {
+  switch (a) {
+    case Action::Power:
+    case Action::BandAM:
+    case Action::BandSW:
+    case Action::BandFM:
+    case Action::FlipAMFM:
+    case Action::CycleBands:
+    case Action::Phono:
+    case Action::Bluetooth:
+    case Action::Usb:
+    case Action::Network:
+    case Action::Music:
+    case Action::Station:
+    case Action::Pair:
+    case Action::Restart:
+      return true;
+    default:
+      return false;
+  }
+}
+
+}  // namespace philco

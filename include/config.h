@@ -22,11 +22,9 @@ constexpr int PIN_ENC_BASS_A = 15, PIN_ENC_BASS_B = 16; // upper right
 constexpr int PIN_ENC_TUNE_A = 17, PIN_ENC_TUNE_B = 18; // lower right
 
 // ---------- MCP23017 pins (0-7 = port A, 8-15 = port B). All inputs, pulled up, active low.
-constexpr uint8_t MCP_BTN_POWER = 0;
-constexpr uint8_t MCP_BTN_AM = 1;
-constexpr uint8_t MCP_BTN_SW = 2;
-constexpr uint8_t MCP_BTN_FM = 3;
-constexpr uint8_t MCP_BTN_PHONO = 4;
+// Pushbuttons ("keys") on MCP pins 0-7, left to right; what each does is set in the app.
+// The original layout uses 5: Power, AM, SW, FM, Phono.
+constexpr uint8_t MCP_KEY_FIRST = 0;  // keys 1-8 = pins 0-7
 constexpr uint8_t MCP_ENC_VOL_PUSH = 8;
 constexpr uint8_t MCP_ENC_TREB_PUSH = 9;
 constexpr uint8_t MCP_ENC_BASS_PUSH = 10;

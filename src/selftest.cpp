@@ -8,6 +8,7 @@
 #include "config.h"
 #include "dial.h"
 #include "net_task.h"
+#include "panel.h"
 #include "power.h"
 
 namespace selftest {
@@ -22,9 +23,13 @@ static bool outlet = false, sub = false;
 static String lastEvent;
 static constexpr uint32_t IDLE_END_MS = 10UL * 60 * 1000;
 
-static const char* const KNOB_NAMES[KNOB_COUNT] = {"Volume", "Treble", "Bass", "Tuning"};
-static const char* const BTN_NAMES[BTN_COUNT] = {"Power", "AM", "SW", "FM", "Phono",
-                                                 "Volume push", "Treble push", "Bass push", "Tuning push"};
+static const char* const KNOB_NAMES[KNOB_COUNT] = {"Upper-left knob", "Lower-left knob", "Upper-right knob",
+                                                   "Lower-right knob"};
+static String btnName(int b) {
+  static const char* const PUSH[KNOB_COUNT] = {"Upper-left knob push", "Lower-left knob push", "Upper-right knob push",
+                                               "Lower-right knob push"};
+  return b < KEY_COUNT ? "Key " + String(b + 1) : String(PUSH[b - KEY_COUNT]);
+}
 
 bool active() { return on; }
 Leds leds() { return ledMode; }
@@ -71,7 +76,7 @@ void loop(uint32_t now, const InputEvents& ev) {
   for (int b = 0; b < BTN_COUNT; b++)
     if (ev.btn[b] == philco::ButtonEvent::Tap || ev.btn[b] == philco::ButtonEvent::Hold) {
       presses[b]++;
-      lastEvent = String(BTN_NAMES[b]) + (ev.btn[b] == philco::ButtonEvent::Hold ? " held" : " pressed");
+      lastEvent = btnName(b) + (ev.btn[b] == philco::ButtonEvent::Hold ? " held" : " pressed");
       any = true;
     }
   if (ev.drawerOpened || ev.drawerClosed) {
@@ -133,6 +138,7 @@ static const char* resetReason() {
 
 void addStatus(JsonObject o) {
   o["active"] = on;
+  o["keyCount"] = panel::map().keyCount;
   o["fw"] = FW_VERSION;
   o["mcp"] = inputs::ok();
   o["ina"] = power::inaPresent();
@@ -152,7 +158,7 @@ void addStatus(JsonObject o) {
   JsonArray b = o["buttons"].to<JsonArray>();
   JsonArray p = o["presses"].to<JsonArray>();
   for (int i = 0; i < BTN_COUNT; i++) {
-    b.add(inputs::isDown((Btn)i));
+    b.add(inputs::isDown(i));
     p.add(presses[i]);
   }
   o["drawer"] = inputs::drawerOpen();

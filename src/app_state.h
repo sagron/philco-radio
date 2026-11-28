@@ -45,6 +45,9 @@ struct AppState {
   // Room audio system
   bool roomOutput = false;   // audio out the WiiM's USB audio out (to a receiver) instead of the speakers
   bool fixedVolume = false;  // while on the room system: full level, the receiver sets loudness
+  // Accessibility
+  bool announce = false;         // speak the mode when it changes ("A.M. Radio")
+  bool announceOnPower = false;  // also when switching on
   String zip;                // for "find local stations" in the app
   String tz = "UTC0";        // POSIX time zone (for the alarm), e.g. "CST6CDT,M3.2.0,M11.1.0"
   String tzName = "UTC";     // what the app shows, e.g. "America/Chicago"

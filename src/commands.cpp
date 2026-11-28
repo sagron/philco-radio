@@ -1,5 +1,6 @@
 #include "commands.h"
 
+#include "announce.h"
 #include "audio_fx.h"
 #include "dial.h"
 #include "net_task.h"
@@ -28,6 +29,7 @@ void setPower(bool on) {
     fx::applyNow();
     dial::home();
     applySpeakerSetup();
+    announce::powerOn();
     applySourceToAmp();
   } else {
     net::post(net::JobType::Stop);
@@ -57,6 +59,7 @@ void setMute(bool m) {
 
 void selectSource(Source s) {
   if (!state.power) setPower(true);
+  if (s != state.source) announce::mode(announce::idForSource(static_cast<int>(s)));
   state.source = s;
   state.onStation = false;
   applySourceToAmp();

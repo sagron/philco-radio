@@ -18,6 +18,7 @@ class TapHold {
 
   ButtonEvent update(bool rawPressed, uint32_t nowMs);
   bool isDown() const { return stable_; }
+  void setHoldMs(uint32_t ms) { holdMs_ = ms; }
 
  private:
   uint32_t holdMs_, hold2Ms_, debounceMs_;
