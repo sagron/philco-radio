@@ -84,6 +84,12 @@ static String stateJson() {
   leds["am"] = state.ledAm;
   leds["drawer"] = state.ledDrawer;
   leds["rev"] = state.ledRev;
+  JsonArray lc = leds["colors"].to<JsonArray>();
+  for (auto& m : state.ledColor) {
+    JsonArray pair = lc.add<JsonArray>();
+    pair.add(m[0]);
+    pair.add(m[1]);
+  }
   leds["max"] = LED_MAX;
   d["balance"] = state.balance;
   d["channelMode"] = state.channelMode;
@@ -297,6 +303,17 @@ static void handleCommand(const char* text) {
       lights::setLayout(sw, am, dr, state.ledRev);
       touchState();
     }
+  } else if (!strcmp(c, "ledColor")) {
+    // {mode: 0..6, dial: 0xRRGGBBWW, cabinet: 0xRRGGBBWW}; either color may be left out.
+    int m = d["mode"] | -1;
+    if (m >= 0 && m < 7) {
+      if (d["dial"].is<uint32_t>()) state.ledColor[m][0] = d["dial"].as<uint32_t>();
+      if (d["cabinet"].is<uint32_t>()) state.ledColor[m][1] = d["cabinet"].as<uint32_t>();
+      touchState();
+    }
+  } else if (!strcmp(c, "ledColorsReset")) {
+    memcpy(state.ledColor, LED_COLOR_DEFAULTS, sizeof(state.ledColor));
+    touchState();
   } else if (!strcmp(c, "drawerLight")) {
     state.drawerLight = d["on"] | true;
     touchState();
@@ -354,6 +371,12 @@ static String backupJson() {
   st["ledAm"] = state.ledAm;
   st["ledDrawer"] = state.ledDrawer;
   st["ledRev"] = state.ledRev;
+  JsonArray bc = st["ledColor"].to<JsonArray>();
+  for (auto& m : state.ledColor) {
+    JsonArray pair = bc.add<JsonArray>();
+    pair.add(m[0]);
+    pair.add(m[1]);
+  }
   st["tz"] = state.tz;
   st["tzName"] = state.tzName;
   st["volume"] = state.volume;
@@ -419,6 +442,9 @@ static bool applyRestore(const String& body) {
     if (st["zip"].is<const char*>()) state.zip = (const char*)st["zip"];
     if (st["brightness"].is<int>()) state.brightness = constrain((int)st["brightness"], 10, 255);
     if (st["drawerLight"].is<bool>()) state.drawerLight = st["drawerLight"];
+    if (st["ledColor"].is<JsonArrayConst>() && st["ledColor"].size() == 7)
+      for (int m = 0; m < 7; m++)
+        for (int k = 0; k < 2; k++) state.ledColor[m][k] = st["ledColor"][m][k] | state.ledColor[m][k];
     if (st["drawerBright"].is<int>()) state.drawerBright = constrain((int)st["drawerBright"], 10, 255);
     if (st["ledSw"].is<int>() && st["ledAm"].is<int>() && st["ledDrawer"].is<int>() &&
         (int)st["ledSw"] + (int)st["ledAm"] + (int)st["ledDrawer"] <= LED_MAX) {

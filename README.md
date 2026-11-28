@@ -371,3 +371,9 @@ marked Reversed, for a strip that runs right to left — handy for a serpentine 
 end of one scale back along the next, so no jumper wire is needed. `include/config.h` only
 holds the defaults (20 / 20 / 8, none reversed).
 
+Light colors are set per mode in Setup → Settings → Light colors: FM, broadcast, shortwave,
+phono, Bluetooth, other sources and radio off, each with a dial color and a cabinet (drawer)
+light color. Each color is RGB plus the strip's warm-white channel. They take effect
+immediately, are saved and go in backups; Reset all colors restores the defaults (warm white,
+FM a little amber, other sources a dim glow). Pairing blue and the offline amber stay fixed.
+

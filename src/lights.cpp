@@ -42,9 +42,21 @@ static uint32_t lastFrame = 0;
 // Colors are (R, G, B, W) before global brightness.
 static const RgbwColor WARM(0, 0, 0, 255);           // pure warm-white channel
 static const RgbwColor FM_TINT(40, 18, 0, 200);      // warmer, amber-leaning glow for FM
-static const RgbwColor DIM(0, 0, 0, 30);
 static const RgbwColor BLUE(0, 40, 255, 0);
 static const RgbwColor AMBER(255, 90, 0, 0);
+
+static RgbwColor unpack(uint32_t v) { return RgbwColor(v >> 24, v >> 16, v >> 8, v); }
+
+// Which per-mode color set applies now (see AppState::ledColor).
+static int colorMode() {
+  if (!state.power) return 6;
+  switch (state.source) {
+    case Source::Radio: return state.band == Band::FM ? 0 : state.band == Band::AM ? 1 : 2;
+    case Source::Phono: return 3;
+    case Source::Bluetooth: return 4;
+    default: return 5;
+  }
+}
 
 static RgbwColor scale(const RgbwColor& c, float k) {
   k = constrain(k, 0.0f, 1.0f);
@@ -95,7 +107,7 @@ static void drawDrawer(uint32_t now) {
   last = now;
   level += (want ? 1 : -1) * dt / (want ? 0.4f : 1.2f);  // up in 0.4 s, down in 1.2 s
   level = level < 0 ? 0 : level > 1 ? 1 : level;
-  if (level > 0) fill((uint16_t)(swN + amN), drN, scale(WARM, level * state.drawerBright / 255.0f));
+  if (level > 0) fill((uint16_t)(swN + amN), drN, scale(unpack(state.ledColor[colorMode()][1]), level * state.drawerBright / 255.0f));
 }
 
 void render(uint32_t now) {
@@ -156,16 +168,15 @@ void render(uint32_t now) {
       if (state.band == Band::AM) fill(swN, amN, c);
       else if (state.band == Band::SW) fill(0, swN, c);
       else fill(0, (uint16_t)(swN + amN), c);
-    } else if (state.band == Band::AM) {
-      fill(swN, amN, scale(WARM, k));
-    } else if (state.band == Band::SW) {
-      fill(0, swN, scale(WARM, k));
     } else {
-      fill(0, (uint16_t)(swN + amN), scale(FM_TINT, k));
+      RgbwColor c = scale(unpack(state.ledColor[colorMode()][0]), k);
+      if (state.band == Band::AM) fill(swN, amN, c);
+      else if (state.band == Band::SW) fill(0, swN, c);
+      else fill(0, (uint16_t)(swN + amN), c);
     }
   } else {
-    // Phono, Bluetooth, USB, network library, other internet radio: dimmed glow.
-    fill(0, (uint16_t)(swN + amN), scale(DIM, bright * boost * 2.0f));
+    // Phono, Bluetooth, USB, network library, other internet radio: their own color (dim by default).
+    fill(0, (uint16_t)(swN + amN), scale(unpack(state.ledColor[colorMode()][0]), bright * boost));
   }
   drawDrawer(now);
   strip.show();
