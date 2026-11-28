@@ -187,6 +187,7 @@
     <div class="tabs" id="stTabs">
       <button data-b="AM">AM</button><button data-b="SW">SW</button><button data-b="FM">FM</button>
     </div>
+    <div class="list"><div class="item"><div>Streams<small id="strStatus">Not checked yet</small></div><button id="strNow">Check</button></div></div>
     <div class="list" id="stList"></div>
     <details style="margin-top:10px" id="localBox">
       <summary>Find local stations by ZIP code</summary>
@@ -244,13 +245,6 @@
     <div class="np" id="eibiMsg"></div>
   </section>
 
-  <section>
-    <h2>Stream check</h2>
-    <p class="np">Once a week, while the radio is off, it checks every station's stream so dead ones show up here before you
-      tune to silence. When a stream fails while you listen, the radio tries other streams for that station and remembers the one that works.</p>
-    <div class="list"><div class="item"><div>Weekly check<small id="strStatus">Not checked yet</small></div><button id="strAuto">On</button></div></div>
-    <div class="row" style="margin-top:8px"><button id="strNow">Check all streams now</button></div>
-  </section>
   </div>
   <div class="tab" data-tab="setup" hidden>
   <section>
@@ -345,7 +339,8 @@
 
   <section>
     <h2>Settings</h2>
-    <label style="margin-top:0">Dial light brightness</label>
+    <div class="list"><div class="item"><div>Weekly stream check<small>While the radio is off; dead streams are flagged in the station list</small></div><button id="strAuto">On</button></div></div>
+    <label>Dial light brightness</label>
     <input id="bright" type="range" min="10" max="255">
     <label>WiiM Amp Pro IP address</label>
     <div class="row"><input id="wiimHost" type="text" inputmode="decimal" style="flex:1"><button id="saveWiim" style="flex:0 0 auto">Save</button></div>
@@ -889,7 +884,7 @@ function renderExtras() {
     $('#strStatus').textContent = st.running ? `Checking ${st.progress + 1} of ${st.total}…` :
       (st.checked ? (st.bad ? `${st.bad} stream${st.bad > 1 ? 's' : ''} not working` : 'All streams working') + ' · checked ' + ago(st.checked) : 'Not checked yet');
     $('#strAuto').textContent = st.auto ? 'On' : 'Off'; $('#strAuto').classList.toggle('on', st.auto);
-    $('#strNow').disabled = st.running;
+    $('#strNow').disabled = st.running; $('#strNow').textContent = st.running ? 'Checking…' : 'Check';
   }
 }
 
