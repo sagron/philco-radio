@@ -5,8 +5,14 @@ on:
     branches: ["**"]
     tags: ["v*"]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version to publish (e.g. v0.2.0)"
+        required: true
 
-# Pushing a tag like v0.2.0 builds a release the radio can install from the app.
+# A release the radio can install from the app is published by pushing a tag like v0.2.0,
+# or from GitHub: Actions -> build -> Run workflow, with the version number.
 
 jobs:
   host-tests:
@@ -27,7 +33,7 @@ jobs:
     permissions:
       contents: write   # publish releases on version tags
     env:
-      PHILCO_VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+      PHILCO_VERSION: ${{ inputs.version || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '' }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -54,10 +60,11 @@ jobs:
             .pio/build/philco/firmware.bin
             .pio/build/philco/littlefs.bin
       - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: env.PHILCO_VERSION != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
+          case "$PHILCO_VERSION" in v[0-9]*) ;; *) echo "Version must look like v0.2.0"; exit 1;; esac
+          gh release create "$PHILCO_VERSION" \
             .pio/build/philco/firmware.bin .pio/build/philco/littlefs.bin \
-            --title "$GITHUB_REF_NAME" --generate-notes
+            --target "$GITHUB_SHA" --title "$PHILCO_VERSION" --generate-notes
