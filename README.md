@@ -405,6 +405,25 @@ The tap only hears what the radio's own amp plays. When sound goes elsewhere (US
 receiver), the sound is paused, or no board is fitted, music effects breathe gently instead,
 and the app's Light colors section says why next to a live level meter.
 
+## Guests (no app, no password)
+
+Guests scan a QR code and get a remote in their phone's browser: the **QR button** at the top of
+the now-playing display, the code in the app's **Setup → Guests** (with *Print a card* to leave
+out), or a printed card or NFC sticker inside the lid. The code opens
+`http://<radio IP>/guest?k=<code>`, which loads the display page in guest mode.
+
+- Guests can turn it on and off, change the source and station, play/pause, skip and set the
+  volume, up to a limit you choose (*Loudest guests can set*). Settings, stations and everything
+  else stay with the owner: the radio only takes those commands on the password-protected socket.
+- The code is made on first boot and kept (and backed up), so a printed card keeps working.
+  *New link* changes it; the old code and anyone using it stop working.
+- *Work without the code* lets anyone on your Wi-Fi open `philco.local/guest` instead.
+- Optional Wi-Fi code: in the display's ⚙ Settings → Guests, enter your (guest) network and the QR
+  sheet shows a second code that joins the phone to the Wi-Fi first. It's saved on that screen only.
+- The QR uses the radio's IP address, which works on every phone (some Android browsers don't
+  resolve `.local` names). Give the radio a fixed address in your router (DHCP reservation) so a
+  printed card doesn't go stale.
+
 ## Picking a station from the display
 
 On **Radio**, tap the artwork tile on the now-playing display (it says *☰ Stations*) for your
