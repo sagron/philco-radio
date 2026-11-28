@@ -201,7 +201,8 @@ static void handleCommand(const char* text) {
   } else if (!strcmp(c, "tune")) radio::tuneTo(d["khz"] | state.currentKhz());
   else if (!strcmp(c, "step")) radio::tuneBy(d["dir"] | 1);
   else if (!strcmp(c, "next")) {
-    if (state.source == Source::Internet) radio::stepInternet(d["dir"] | 1, true);
+    if (state.source == Source::Phono) {}  // a record has no stations or tracks to step through
+    else if (state.source == Source::Internet) radio::stepInternet(d["dir"] | 1, true);
     else radio::nextStation(d["dir"] | 1);
   } else if (!strcmp(c, "playInternet")) radio::playInternet(d["i"] | 0);
   else if (!strcmp(c, "favorite")) radio::toggleFavorite();
@@ -221,7 +222,8 @@ static void handleCommand(const char* text) {
   } else if (!strcmp(c, "musicWanted")) {
     musicWantedAt = millis();  // a display wants visualizer frames for the next 6 s
   } else if (!strcmp(c, "track")) {
-    if (state.source == Source::Internet && !radio::table().internet.empty()) radio::stepInternet(d["dir"] | 1, true);
+    if (state.source == Source::Phono) {}  // nothing to skip on a record
+    else if (state.source == Source::Internet && !radio::table().internet.empty()) radio::stepInternet(d["dir"] | 1, true);
     else cmd::trackSkip(d["dir"] | 1);
   }
   else if (!strcmp(c, "sleep")) cmd::setSleep(d["minutes"] | 0);
