@@ -179,7 +179,8 @@
   <section>
     <h2>Import shortwave schedule (EiBi)</h2>
     <p class="np">Download the current season's CSV from eibispace.de (for example <code>sked-b26.csv</code>),
-      then pick it here. Broadcasts on the dial's shortwave range are grouped by station.</p>
+      then pick it here. Broadcasts on the dial's shortwave range are grouped by station. You only need to do this
+      once: the radio keeps the broadcasters you pick up to date (see below).</p>
     <div class="row">
       <input id="eibiFile" type="file" accept=".csv,text/csv" style="flex:1">
       <select id="eibiLang" style="flex:0 0 110px">
@@ -190,6 +191,14 @@
     <div class="list" id="eibiList"></div>
     <div class="row" style="margin-top:8px"><button id="eibiAdd" disabled>Add selected to SW stations</button></div>
     <div class="np" id="eibiMsg"></div>
+  </section>
+
+  <section>
+    <h2>Shortwave schedule updates</h2>
+    <p class="np">Broadcasters added from EiBi stay current on their own: once a day, while the radio is off, it checks
+      eibispace.de for a newer schedule and updates their frequencies and times. The streams you picked are kept.</p>
+    <div class="item"><div>Automatic updates<small id="skedStatus">Not checked yet</small></div><button id="skedAuto">On</button></div>
+    <div class="row" style="margin-top:8px"><button id="skedNow">Check now</button></div>
   </section>
   </div>
   <div class="tab" data-tab="setup" hidden>
@@ -249,9 +258,9 @@ const demoStations = { stations: [
   { band: 'FM', khz: 97300, name: 'Example Classic Rock 97.3', rb: 'demo' },
   { band: 'FM', khz: 101100, name: 'Example Jazz 101.1', rb: 'demo' },
   { band: 'FM', khz: 104500, name: 'Example Hits 104.5', rb: 'demo' },
-  { band: 'SW', khz: 9410, name: 'Example World Service (evening)', rbName: 'demo', windows: [{ from: '18:00', to: '23:00' }] },
+  { band: 'SW', khz: 9410, name: 'Example World Service (evening)', rbName: 'demo', eibi: 'Example World Service', lang: 'E', windows: [{ from: '18:00', to: '23:00' }] },
   { band: 'SW', khz: 9410, name: 'Example Asia Service (morning)', rbName: 'demo', windows: [{ from: '06:00', to: '10:00' }] },
-  { band: 'SW', khz: 11780, name: 'Example Overseas Radio', rb: 'demo' },
+  { band: 'SW', khz: 11780, name: 'Example Overseas Radio', rb: 'demo', eibi: 'Example Overseas Radio', lang: 'E', stale: true, windows: [{ from: '00:00', to: '24:00' }] },
   { band: 'SW', khz: 15140, name: 'Example Pacific Service', rb: 'demo' },
 ] };
 function startDemo() {
@@ -265,7 +274,8 @@ function startDemo() {
   let settle, pairT, sleepAt = 0, prof = 0;
   S = { type: 'state', power: true, source: 'RADIO', band: 'FM', khz: 97300, volume: 30, muted: false, treble: -2, bass: 2, sub: true,
         profile: 0, profileModified: false, profiles: profiles.map(p => p[0]), brightness: 180, onStation: false, station: '', nowPlaying: '',
-        streamError: false, netOk: true, pairing: false, dialHomed: true, sleepMin: 0, dialPos: 6000, wiimHost: '192.168.1.50', favorites: [] };
+        streamError: false, netOk: true, pairing: false, dialHomed: true, sleepMin: 0, dialPos: 6000, wiimHost: '192.168.1.50', favorites: [], stRev: 0,
+        sked: { auto: true, season: 'b26', checked: Math.round(Date.now() / 1000) - 3 * 3600, status: 'Schedule b26: 1 broadcaster updated, 1 no longer listed', running: false } };
   const sync = () => { S.khz = khz[S.band]; S.favorites = favs[S.band]; S.cal = cal[S.band];
     S.sleepMin = sleepAt ? Math.max(1, Math.ceil((sleepAt - Date.now()) / 60000)) : 0;
     const p = cal[S.band], k = S.khz; S.dialPos = Math.round(p[0][1] + (p[p.length - 1][1] - p[0][1]) * (k - p[0][0]) / (p[p.length - 1][0] - p[0][0])); render(); };
@@ -303,6 +313,8 @@ function startDemo() {
     else if (c === 'calClear') cal[S.band] = [[R[S.band][0], 600], [R[S.band][1], 11400]];
     else if (c === 'setWiim') S.wiimHost = m.host;
     else if (c === 'setZip') S.zip = m.zip;
+    else if (c === 'skedAuto') S.sked.auto = m.on;
+    else if (c === 'skedNow') { S.sked.running = true; setTimeout(() => { Object.assign(S.sked, { running: false, checked: Math.round(Date.now() / 1000), status: 'Schedule b26 unchanged' }); sync(); }, 2500); }
     else if (c === 'wifiReset') alert('On the real radio this restarts into the "Philco-Setup" WiFi network.');
     sync(); } };
   setInterval(() => { if (sleepAt && Date.now() >= sleepAt) { S.power = false; sleepAt = 0; } if (sleepAt) sync(); }, 15000);
@@ -320,7 +332,15 @@ async function connect() {
     ws.onclose = () => { $('#conn').textContent = 'offline'; $('#conn').className = 'pill bad'; setTimeout(connect, 2000); };
     ws.onmessage = e => {
       const m = JSON.parse(e.data);
-      if (m.type === 'state') { S = m; render(); }
+      if (m.type === 'state') {
+        S = m; render();
+        // The radio changed its station list (schedule update, or another phone saved): reload ours.
+        if (stRev !== null && m.stRev !== stRev) {
+          if (!stDirty()) loadStations();
+          else $('#stMsg').textContent = 'The radio\'s station list changed. Saving now would undo that — reload the page first.';
+        }
+        stRev = m.stRev;
+      }
       if (m.type === 'stationsSaved') $('#stMsg').textContent = m.ok ? 'Saved.' : 'The radio rejected the list — check the entries.';
     };
   } catch (e) { setTimeout(connect, 3000); }
@@ -354,6 +374,12 @@ function render() {
   $('#pair').classList.toggle('on', S.pairing);
   $('#pair').textContent = S.pairing ? 'Pairing… (tap to cancel)' : 'Pair new phone';
   if (!dragging.bright) $('#bright').value = S.brightness;
+  if (S.sked) {
+    const k = S.sked, ago = k.checked ? Math.round((Date.now() / 1000 - k.checked) / 3600) : -1;
+    $('#skedStatus').textContent = k.running ? 'Checking…' : k.status + (ago >= 0 ? ` · checked ${ago < 1 ? 'within the hour' : ago < 48 ? ago + ' h ago' : Math.round(ago / 24) + ' days ago'}` : '');
+    $('#skedAuto').textContent = k.auto ? 'On' : 'Off'; $('#skedAuto').classList.toggle('on', k.auto);
+    $('#skedNow').disabled = k.running;
+  }
   $('#sleepMsg').textContent = S.sleepMin ? `Turning off in ${S.sleepMin} min` : '';
   $$('[data-cb]').forEach(b => b.classList.toggle('on', b.dataset.cb === S.band));
   $('#calPos').textContent = `Pointer at step ${S.dialPos}${S.dialHomed ? '' : ' (not homed)'}`;
@@ -401,16 +427,19 @@ $('#pair').onclick = () => send({ cmd: S.pairing ? 'cancelPair' : 'pair' });
 // ---------- station editor
 async function loadStations() {
   stations = DEMO ? JSON.parse(JSON.stringify(demoStations)) : await (await fetch('/api/stations')).json();
+  stSaved = JSON.stringify(stations);
   stations.stations = stations.stations || [];
   renderStations();
 }
+let stSaved = '', stRev = null;
+const stDirty = () => JSON.stringify(stations) !== stSaved;
 function winText(w) { return (w || []).map(x => `${x.from}-${x.to}`).join(', '); }
 function renderStations() {
   $$('#stTabs button').forEach(b => b.classList.toggle('on', b.dataset.b === stBand));
   const list = stations.stations.map((s, i) => ({ s, i })).filter(x => x.s.band === stBand).sort((a, b) => a.s.khz - b.s.khz);
   $('#stList').innerHTML = list.length ? list.map(({ s, i }) => `
     <div class="item"><div>${esc(s.name || '(unnamed)')}<small>${fmtF(s.band, s.khz).replace(/<[^>]+>/g, '')}
-      ${s.windows && s.windows.length ? ' · ' + winText(s.windows) + ' UTC' : ''}${s.preset ? ' · preset ' + s.preset : ''}${!s.rb && s.rbName ? ' · stream: search "' + esc(s.rbName) + '"' : ''}</small></div>
+      ${s.windows && s.windows.length ? ' · ' + winText(s.windows) + ' UTC' : ''}${s.preset ? ' · preset ' + s.preset : ''}${!s.rb && s.rbName ? ' · stream: search "' + esc(s.rbName) + '"' : ''}${s.stale ? ' · <b>no longer in the EiBi schedule</b>' : ''}</small></div>
       ${s.rb ? '' : `<button data-find="${i}">Find stream</button>`}<button data-tune="${s.khz}">Tune</button><button data-del="${i}">✕</button></div>`).join('')
     : '<div class="np">No stations on this band yet.</div>';
   $$('[data-del]').forEach(b => b.onclick = () => { stations.stations.splice(+b.dataset.del, 1); renderStations(); $('#stMsg').textContent = 'Not saved yet.'; });
@@ -461,10 +490,11 @@ $('#addSt').onclick = () => {
   $('#results').innerHTML = ''; renderStations(); $('#stMsg').textContent = 'Added — tap "Save stations to radio".';
 };
 $('#saveSt').onclick = async () => {
-  if (DEMO) { $('#stMsg').textContent = 'Saved (demo — kept in this page only).'; return; }
+  if (DEMO) { stSaved = JSON.stringify(stations); $('#stMsg').textContent = 'Saved (demo — kept in this page only).'; return; }
   $('#stMsg').textContent = 'Saving…';
   const r = await fetch('/api/stations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(stations) });
   if (!r.ok) $('#stMsg').textContent = 'Save failed (' + r.status + ').';
+  else stSaved = JSON.stringify(stations);
 };
 
 // ---------- sleep, calibration, settings
@@ -476,6 +506,8 @@ $('#calAdd').onclick = () => { const f = parseFloat($('#calKhz').value); if (!f)
 $('#calHome').onclick = () => send({ cmd: 'home' });
 $('#calClear').onclick = () => confirm(`Reset ${S.band} calibration to defaults?`) && send({ cmd: 'calClear' });
 $('#calSave').onclick = () => send({ cmd: 'calSave' });
+$('#skedAuto').onclick = () => send({ cmd: 'skedAuto', on: !S.sked.auto });
+$('#skedNow').onclick = () => send({ cmd: 'skedNow' });
 $('#saveWiim').onclick = () => send({ cmd: 'setWiim', host: $('#wiimHost').value.trim() });
 $('#wifiReset').onclick = () => confirm('The radio will restart into its "Philco-Setup" WiFi network so you can pick a new network. Continue?') && send({ cmd: 'wifiReset' });
 
@@ -560,7 +592,7 @@ $('#eibiFile').onchange = $('#eibiLang').onchange = () => {
       if (lang && (c[5] || '').trim() !== lang) return;
       (by[station] = by[station] || []).push({ khz, from: time.slice(0, 2) + ':' + time.slice(2, 4), to: time.slice(5, 7) + ':' + time.slice(7, 9), days: (c[2] || '').trim(), target: (c[6] || '').trim() });
     });
-    eibiGroups = Object.keys(by).sort().map(name => ({ name, rows: by[name] }));
+    eibiGroups = Object.keys(by).sort().map(name => ({ name, lang, rows: by[name] }));
     $('#eibiList').innerHTML = eibiGroups.length ? eibiGroups.map((g, i) => `
       <div class="item"><input type="checkbox" data-eg="${i}" style="width:22px;height:22px">
         <div>${esc(g.name)}<small>${g.rows.length} slot${g.rows.length > 1 ? 's' : ''}: ${g.rows.slice(0, 3).map(r => `${r.khz} ${r.from}-${r.to}`).join(', ')}${g.rows.length > 3 ? '…' : ''}</small></div></div>`).join('')
@@ -575,7 +607,7 @@ $('#eibiAdd').onclick = () => {
   $$('[data-eg]:checked').forEach(cb => {
     const g = eibiGroups[+cb.dataset.eg];
     g.rows.forEach(r => {
-      stations.stations.push({ band: 'SW', khz: r.khz, name: g.name, rbName: g.name, windows: [{ from: r.from, to: r.to }] });
+      stations.stations.push({ band: 'SW', khz: r.khz, name: g.name, rbName: g.name, eibi: g.name, lang: g.lang, windows: [{ from: r.from, to: r.to }] });
       n++;
     });
   });

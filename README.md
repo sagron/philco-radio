@@ -107,12 +107,19 @@ them as a WiiM preset in the WiiM Home app and enter the preset number instead.
 **Shortwave from EiBi:** download the season's CSV from [EiBi](http://www.eibispace.de/)
 (e.g. `sked-b26.csv`), then in the app use **Import shortwave schedule**, tick broadcasters and
 **Add**. Each time slot becomes a station with its UTC window. Their streams are found by name
-search at play time; use **Find stream** on each to pin the exact stream, then save. Repeat each
-season (late March and late October).
+search at play time; use **Find stream** on each to pin the exact stream, then save.
+
+You only import once. The radio keeps those broadcasters current by itself (`src/sked_update.cpp`):
+once a day, while it's switched off (or after 48 h regardless), it asks eibispace.de whether the
+season's file (`sked-a26`/`sked-b26`…, picked from the date) changed since last time, downloads it
+only if so (~1.5 MB, parsed line by line), and replaces each picked broadcaster's slots with the
+current ones, keeping its name and stream. A broadcaster that's dropped out keeps its old slots
+and shows "no longer in the EiBi schedule" in the app. **Stations → Shortwave schedule updates**
+has the status, an on/off switch and **Check now**. Failed downloads retry after 3 hours.
 
 ## Status
 
-Done: WiFi setup portal, sleep timer, dial calibration UI, EiBi import, state + persistence, front-panel mapping, streamed radio with snap and static,
+Done: WiFi setup portal, sleep timer, dial calibration UI, EiBi import + daily auto-update, state + persistence, front-panel mapping, streamed radio with snap and static,
 SW time windows, WiiM volume/mute/source/play/presets, status following (external volume,
 Bluetooth auto-switch), power + sub relay sequencing, turntable-aware power-off, dial
 homing/positioning, dial lights, web app with live sync and station editor, OTA.

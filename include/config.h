@@ -81,3 +81,5 @@ constexpr uint32_t TURNTABLE_OFF_TIMEOUT_MS = 30UL * 60 * 1000;
 constexpr const char* MDNS_NAME = "philco";
 constexpr const char* NTP_SERVER = "pool.ntp.org";
 constexpr const char* RADIO_BROWSER_HOST = "de1.api.radio-browser.info";
+// Shortwave schedule files (sked-b26.csv etc.), checked daily by sked_update.
+constexpr const char* EIBI_BASE_URL = "http://www.eibispace.de/dx/";

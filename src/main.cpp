@@ -17,6 +17,7 @@
 #include "netconfig.h"
 #include "power.h"
 #include "radio.h"
+#include "sked_update.h"
 #include "web.h"
 
 using philco::Band;
@@ -178,6 +179,7 @@ void setup() {
   dial::begin();
   net::begin(netcfg::wiimHost().c_str());
   radio::begin();
+  sked::begin();
   startNetwork();
   if (!netcfg::hasWifi()) netcfg::startSetupPortal();
   web::begin(netcfg::uiPassword().c_str());
@@ -223,6 +225,7 @@ void loop() {
   if (state.sleepAt && (int32_t)(now - state.sleepAt) >= 0) cmd::setPower(false);
 
   radio::update(now);
+  sked::loop(now);
   followAmp();
   power::update(now);
   lights::render(now);

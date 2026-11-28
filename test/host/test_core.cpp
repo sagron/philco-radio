@@ -3,6 +3,7 @@
 #include <cstdlib>
 
 #include "dial_map.h"
+#include "eibi.h"
 #include "power_seq.h"
 #include "station_table.h"
 #include "tap_hold.h"
@@ -193,7 +194,50 @@ static void testUrl() {
   CHECK(hexDecode("abc") == "abc");
 }
 
+static void testEibi() {
+  // 2026: last Sunday of March = 29th, of October = 25th
+  CHECK(dayOfWeek(2026, 11, 27) == 5);  // Friday
+  CHECK(lastSunday(2026, 3) == 29);
+  CHECK(lastSunday(2026, 10) == 25);
+  CHECK(lastSunday(2024, 2) == 25);      // leap year
+  CHECK(eibiSeason(2026, 11, 27) == "b26");
+  CHECK(eibiSeason(2026, 10, 24) == "a26");
+  CHECK(eibiSeason(2026, 10, 25) == "b26");
+  CHECK(eibiSeason(2027, 1, 15) == "b26");
+  CHECK(eibiSeason(2027, 3, 27) == "b26");
+  CHECK(eibiSeason(2027, 3, 28) == "a27");  // last Sunday of March 2027
+  CHECK(eibiSeason(2000, 1, 1) == "b99");
+  CHECK(eibiFileName("b26") == "sked-b26.csv");
+
+  EibiRow r;
+  CHECK(!parseEibiLine("kHz:75;Time(UTC):93;Days:59;ITU:49;Station:201;Lng:49;Target:62;Remarks:135;P:35;Start:60;Stop:60", r));
+  CHECK(parseEibiLine("9410;1800-1900;;G;BBC World Service;E;EAf;sm;1;;", r));
+  CHECK(r.khz == 9410 && r.startMin == 1080 && r.endMin == 1140 && r.station == "BBC World Service" && r.lang == "E");
+  CHECK(parseEibiLine("15140.0;0000-2400;Mo-Fr;NZL;RNZ Pacific;E;Pac;;1;;", r));
+  CHECK(r.khz == 15140 && r.startMin == 0 && r.endMin == 1440 && r.days == "Mo-Fr");
+  CHECK(parseEibiLine(" 11780 ; 2300-0100 ;;B;Example ; F ;Am", r) && r.station == "Example" && r.lang == "F");
+  CHECK(!parseEibiLine("9410;1800-19;;G;X;E;EAf", r));     // bad time
+  CHECK(!parseEibiLine("9410;1800-1900;;G;;E;EAf", r));    // no station
+  CHECK(!parseEibiLine("", r));
+  CHECK(parseEibiLine("6090;0000-0100;;LUX;R. T\xe9l\xe9;F;Eu", r) && r.station == "R. T\xc3\xa9l\xc3\xa9");
+
+  EibiCollector col({{"BBC World Service", "E"}, {"RNZ Pacific", ""}, {"Gone", "E"}}, 2300, 26100);
+  col.feed("kHz:75;Time(UTC):93;Days:59;ITU:49;Station:201;Lng:49;Target:62");
+  col.feed("9410;1800-1900;;G;BBC World Service;E;EAf");
+  col.feed("9410;1800-1900;;G;BBC World Service;E;WAf");   // same slot, other target: once
+  col.feed("5875;0300-0400;;G;BBC World Service;E;EAf");
+  col.feed("7445;0300-0400;;G;BBC World Service;Ha;WAf");  // other language
+  col.feed("198;0000-2400;;G;BBC World Service;E;UK");     // LW, below the dial range
+  col.feed("15720;0000-2400;;NZL;RNZ Pacific;Bi;Pac");
+  CHECK(col.validLines() == 6);
+  CHECK(col.rows(0).size() == 2 && col.rows(0)[1].khz == 5875);
+  CHECK(col.rows(1).size() == 1 && col.rows(1)[0].lang == "Bi");
+  CHECK(col.rows(2).empty());
+  CHECK(formatHHMM(0) == "00:00" && formatHHMM(1440) == "24:00" && formatHHMM(605) == "10:05");
+}
+
 int main() {
+  testEibi();
   testParse();
   testWindows();
   testFind();
