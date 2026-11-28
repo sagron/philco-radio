@@ -210,6 +210,26 @@ tag for releases and `dev-<commit>` for other builds (`tools/version.py`).
 The first install still has to be over USB; after that, updates come from the app (or
 `pio run -e philco-ota -t upload` from a laptop).
 
+## Controls (configurable)
+
+Setup → **Controls** sets what each pushbutton ("key", up to 8, numbered left to right on MCP
+pins 0–7) does on a tap and on a hold, and what each knob does when turned, pushed and held
+(`lib/core/controls.cpp`, saved as `/controls.json`, included in backups). The default is the
+original layout: Power (hold 10 s = restart), AM, SW, FM (hold = favorite), Phono (hold = My
+music); volume (push = mute, hold 3 s = pairing), treble (push and turn = sound profile), bass,
+tuning (push = next station). Other actions include AM ⇄ FM on one key, cycling the bands, a
+fixed station on a key (like Philco's original preset keys), Bluetooth, sleep-timer cycling and
+previous/next station. The drawer switch → Phono can be turned off.
+
+## Accessibility: spoken announcements
+
+Setup → Settings → **Accessibility** → "Announce mode changes": the WiiM plays a short clip
+("A.M. Radio", "Phonograph"…) before the new mode starts (about 1–2 s), optionally also when
+switching on. The radio serves the clips (`/announce/<id>.mp3`). The built-in ones are a
+placeholder voice made offline with espeak-ng and the MBROLA us2 voice through a vintage
+broadcast filter (`tools/gen_announcements.sh`). Upload your own MP3 for any of them (up to
+400 kB); uploads are kept across firmware updates.
+
 ## Speakers, subwoofer and room system
 
 Sound tab:
@@ -230,7 +250,7 @@ lists) and are confirmed on other WiiM models: check them on the Amp Pro during 
 
 ## Status
 
-Done: WiFi setup portal, sleep timer, wake-to-radio alarm, hardware test screen, stream fallback + weekly check, firmware updates from GitHub releases, backup/restore, internet-outage handling, tuning fades, dial calibration UI, EiBi import + daily auto-update, state + persistence, front-panel mapping, streamed radio with snap and static,
+Done: configurable controls, spoken mode announcements, WiFi setup portal, sleep timer, wake-to-radio alarm, hardware test screen, stream fallback + weekly check, firmware updates from GitHub releases, backup/restore, internet-outage handling, tuning fades, dial calibration UI, EiBi import + daily auto-update, state + persistence, front-panel mapping, streamed radio with snap and static,
 SW time windows, WiiM volume/mute/source/play/presets, status following (external volume,
 Bluetooth auto-switch), power + sub relay sequencing, turntable-aware power-off, dial
 homing/positioning, dial lights, web app with live sync and station editor, OTA.
