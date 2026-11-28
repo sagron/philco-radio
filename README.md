@@ -91,6 +91,27 @@ https://<wiim-ip>/httpapi.asp?command=setPlayerCmd:play:<percent-encoded stream 
 Record the `mode` value `getPlayerStatus` reports for Bluetooth, line-in, USB and network
 playback. The firmware assumes 41 = Bluetooth.
 
+Also record what `getPlayerStatus` reports as `status` while a stream starts, plays, and when
+you give it a dead URL (`setPlayerCmd:play:http://example.invalid/x.mp3`). The stream fallback
+assumes `play` once a stream is going and `stop` when it fails.
+
+## Hardware test
+
+App → Setup → **Hardware test** switches the radio off and turns the app into a bench tester:
+
+- every knob shows its detent count (+ clockwise) and every button, the drawer switch and the
+  pointer home switch light up while pressed or closed, with press counts;
+- the dial lights show white, red, green, blue, each zone, or one LED at a time (checks the
+  LED count and which end is first);
+- the IoT relay outlet and the sub speaker relay can be switched directly (outlet first, wait a
+  few seconds, then the sub);
+- the pointer can be sent home, to either end or the middle;
+- controller diagnostics: firmware version, MCP23017 and INA219 found, turntable current, WiiM
+  and internet reachable, WiFi signal, free memory, and why it last restarted (a brownout
+  there means the power supply is dipping).
+
+The test ends from the app, when the page closes, or after 10 minutes without app activity.
+
 ## Dial calibration
 
 App → **Dial calibration**: pick a band, nudge the pointer onto a printed mark with the arrow
@@ -135,13 +156,65 @@ current ones, keeping its name and stream. A broadcaster that's dropped out keep
 and shows "no longer in the EiBi schedule" in the app. **Stations → Shortwave schedule updates**
 has the status, an on/off switch and **Check now**. Failed downloads retry after 3 hours.
 
+## Streams that stop working
+
+When a station plays, the radio tries, in order: the stream you pinned, the stream that last
+worked, the Radio Browser station by ID, then up to four Radio Browser search results, until the
+WiiM reports it's playing (`src/net_task.cpp`). The stream that works is remembered, so a
+fallback found once is used first next time; the app notes when a backup stream is playing.
+A station whose streams all fail is flagged in the station list, with **Find stream** to fix it.
+
+Once a week, while the radio is off, every station's stream is checked from the radio itself
+(server answers with audio rather than an error or a web page). Results only count when the
+internet is up. Stations → **Stream check** shows the result and has **Check all streams now**.
+
+## Tuning feel
+
+The WiiM plays one source at a time, so static can't be mixed under a station. Instead:
+between stations the static plays at about half the listening volume and gets quieter as the
+pointer nears a station; tuning off a station dips it out quickly; a new station starts quiet
+and fades up over 1.5 s once it's actually playing. All volume changes go through
+`src/audio_fx.cpp`, which keeps the listening volume itself untouched.
+
+## When the internet is down
+
+The radio checks a tiny Google "204" page every minute (every 15 s while it's down). With WiFi
+up but no internet, the radio plays the static clip it serves itself, the dial glows dim and
+wavering, and the app says so. When the internet returns it retunes on its own.
+
+## Wake to radio
+
+Setup → **Wake to radio**: time, days, station (band and frequency, or the band's last
+frequency), volume and how slowly it rises. It sets a one-hour sleep timer when it goes off,
+and does nothing if the radio is already on. The time zone is picked from the phone the first
+time the app opens (or chosen in the list); the clock itself stays UTC for the SW schedules.
+
+## Backup and restore
+
+Setup → **Backup** downloads one JSON file with stations, dial calibration, sound profiles,
+favourites, alarm and settings (`GET /api/backup`); **Restore from file** puts it back
+(`POST /api/restore`). WiFi and the app password aren't included.
+
+## Firmware updates
+
+Pushing a tag like `v0.2.0` makes CI build and publish a GitHub release with `firmware.bin`
+and `littlefs.bin`. The radio checks for a newer release a minute after starting and then daily
+(Setup → **Firmware** shows it); nothing installs until you tap **Update**. The download is
+HTTPS with the certificate checked against Mozilla's root list (`include/ca_bundle.h`, built by
+`tools/gen_ca_bundle.py`). Installing writes the web files, puts your stations, calibration,
+profiles and stream results back, writes the firmware and restarts. The version shown is the
+tag for releases and `dev-<commit>` for other builds (`tools/version.py`).
+
+The first install still has to be over USB; after that, updates come from the app (or
+`pio run -e philco-ota -t upload` from a laptop).
+
 ## Status
 
-Done: WiFi setup portal, sleep timer, dial calibration UI, EiBi import + daily auto-update, state + persistence, front-panel mapping, streamed radio with snap and static,
+Done: WiFi setup portal, sleep timer, wake-to-radio alarm, hardware test screen, stream fallback + weekly check, firmware updates from GitHub releases, backup/restore, internet-outage handling, tuning fades, dial calibration UI, EiBi import + daily auto-update, state + persistence, front-panel mapping, streamed radio with snap and static,
 SW time windows, WiiM volume/mute/source/play/presets, status following (external volume,
 Bluetooth auto-switch), power + sub relay sequencing, turntable-aware power-off, dial
 homing/positioning, dial lights, web app with live sync and station editor, OTA.
 
 Waiting on the bench check: WiiM treble/bass/sub commands (stubs log for now), Bluetooth
-pairing command, `mode` numbers, USB-present detection for Phono-hold. Also needed on the
+pairing command, `mode` numbers, `status` strings used by the stream fallback, USB-present detection for Phono-hold. Also needed on the
 bench: INA219 threshold and LED zone counts.
