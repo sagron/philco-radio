@@ -119,6 +119,8 @@
     width: max(6.5vmin, 34px); height: max(6.5vmin, 34px); font-size: max(2.4vmin, 12px); display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
   #trans button:active { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
   #trans button[hidden] { display: none; }
+  #trans #bPlay { background: var(--amber); color: var(--walnut); border-color: var(--amber); font-size: max(3vmin, 15px); }
+  #trans #bPlay:active { background: var(--glow); }
   #prog.show + #trans { margin-top: 1.5vmin; }
   @media (orientation: portrait) { #trans { margin-left: auto; margin-right: auto; width: 80vw; } }
   #bPower { display: none; appearance: none; border: 1px solid var(--line); background: #2a1a10cc; color: var(--cream); border-radius: 99px;
@@ -258,6 +260,14 @@
 <script src="vis-custom.js" onerror="this.remove()"></script>
 <script>
 const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
+const svg = d => `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true">${d}</svg>`;
+const ICONS = {
+  play: svg('<path d="M8 5v14l11-7z"/>'),
+  pause: svg('<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>'),
+  pp: svg('<path d="M4 5v14l9-7z"/><rect x="14" y="5" width="2.5" height="14" rx=".8"/><rect x="18.5" y="5" width="2.5" height="14" rx=".8"/>'),
+  prev: svg('<rect x="5" y="5" width="2.5" height="14" rx=".8"/><path d="M19 5v14L8.5 12z"/>'),
+  next: svg('<rect x="16.5" y="5" width="2.5" height="14" rx=".8"/><path d="M5 5v14l10.5-7z"/>'),
+};
 const Q = new URLSearchParams(location.search);
 const DEMO = !!window.PHILCO_DEMO || Q.has('demo');
 // Controls are always shown; ?controls=0 hides them all (a display that's only for looking at).
@@ -332,7 +342,9 @@ function render() {
   // Radio and records can't pause (mute is on the volume line); a record has no tracks to skip.
   const live = radio || S.source === 'INTERNET' || S.source === 'PHONO';
   $('#bPlay').hidden = live;
-  $('#bPlay').textContent = S.np && S.np.dur && !S.np.playing ? '▶' : S.np && S.np.dur ? '⏸' : '⏯';
+  // Drawn icons, not emoji (⏸ shows as a square tile on some tablets); the button is a filled circle.
+  const pi = S.np && S.np.dur && !S.np.playing ? 'play' : S.np && S.np.dur ? 'pause' : 'pp';
+  if ($('#bPlay').dataset.icon !== pi) { $('#bPlay').dataset.icon = pi; $('#bPlay').innerHTML = ICONS[pi]; }
   $('#bPrev').hidden = $('#bNext').hidden = !['BT', 'USB', 'NET'].includes(S.source);  // stations step from the artwork tile
   $('#bMute').textContent = Date.now() < volShowUntil ? String(S.volume) : S.muted ? '🔇' : '🔊';
   $('#bMute').classList.toggle('on', !!S.muted);
@@ -379,6 +391,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') confirmOff(f
 $('#bMute').onclick = () => send({ cmd: 'mute', on: !S.muted });
 $('#sbOn').onclick = () => send({ cmd: 'power', on: true });
 $('#bPlay').onclick = () => send({ cmd: 'playPause' });
+$('#bPrev').innerHTML = ICONS.prev; $('#bNext').innerHTML = ICONS.next; $('#sDn').innerHTML = ICONS.prev; $('#sUp').innerHTML = ICONS.next;
 $('#bNext').onclick = () => send(S.source === 'RADIO' || S.source === 'INTERNET' ? { cmd: 'next', dir: 1 } : { cmd: 'track', dir: 1 });
 $('#bPrev').onclick = () => send(S.source === 'RADIO' || S.source === 'INTERNET' ? { cmd: 'next', dir: -1 } : { cmd: 'track', dir: -1 });
 // − / + step by the radio's volume step setting (hold to keep going); the mute button shows the level for a moment.
