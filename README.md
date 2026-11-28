@@ -124,6 +124,10 @@ In the app's **Stations** section: pick a band, search Radio Browser by name or 
 preview with ▶, tap **Use**, enter the frequency (and UTC on-air windows for shortwave),
 **Add**, then **Save stations to radio**. Stations that only play in their own app: save
 them as a WiiM preset in the WiiM Home app and enter the preset number instead.
+**Pick from WiiM presets** in the add-station form reads the presets saved on the WiiM
+(name and service) and fills in the number for you. This is also how signed-in services
+(SiriusXM, Pandora, Amazon Music…) get onto the dial: sign in and save the preset once in
+WiiM Home, then everything else happens in this app.
 
 **Shortwave from EiBi:** download the season's CSV from [EiBi](http://www.eibispace.de/)
 (e.g. `sked-b26.csv`), then in the app use **Import shortwave schedule**, tick broadcasters and
