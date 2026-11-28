@@ -77,8 +77,12 @@ static void followAmp() {
 
   String np = s.title;
   if (!s.artist.isEmpty()) np = s.artist + " — " + s.title;
-  if (np != state.nowPlaying) {
+  if (np != state.nowPlaying || s.album != state.npAlbum || s.art != state.npArt) {
     state.nowPlaying = np;
+    state.npTitle = s.title;
+    state.npArtist = s.artist;
+    state.npAlbum = s.album;
+    state.npArt = s.art;
     touchState(false);
   }
 }

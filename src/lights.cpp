@@ -44,8 +44,6 @@ static uint32_t lastFrame = 0;
 // Colors are (R, G, B, W) before global brightness.
 static const RgbwColor WARM(0, 0, 0, 255);           // pure warm-white channel
 static const RgbwColor FM_TINT(40, 18, 0, 200);      // warmer, amber-leaning glow for FM
-static const RgbwColor BLUE(0, 40, 255, 0);
-static const RgbwColor AMBER(255, 90, 0, 0);
 
 static RgbwColor unpack(uint32_t v) { return RgbwColor(v >> 24, v >> 16, v >> 8, v); }
 
@@ -146,6 +144,27 @@ static void drawDrawer(uint32_t now) {
   if (level > 0) fill((uint16_t)(swN + amN), drN, scale(unpack(state.ledColor[colorMode()][1]), level * state.drawerBright / 255.0f));
 }
 
+// Warnings blink just the two ends of each scale, over whatever the dial is showing:
+// blue while Bluetooth is pairing, red while the network (Wi-Fi or the WiiM) can't be reached.
+static void drawWarnings(uint32_t now) {
+  RgbwColor c(0, 0, 0, 0);
+  if (state.pairing) {
+    if (now % 1000 >= 500) return;   // 0.5 s on, 0.5 s off
+    c = RgbwColor(0, 40, 255, 0);
+  } else if (!state.netOk) {
+    if (now % 2000 >= 1000) return;  // slower: 1 s on, 1 s off
+    c = RgbwColor(255, 0, 0, 0);
+  } else {
+    return;
+  }
+  const uint16_t first[2] = {0, swN}, count[2] = {swN, amN};
+  for (int z = 0; z < 2; z++) {
+    if (!count[z]) continue;
+    fill(first[z], 1, c);
+    fill(first[z] + count[z] - 1, 1, c);
+  }
+}
+
 void render(uint32_t now) {
   if (now - lastFrame < 20) return;
   lastFrame = now;
@@ -180,12 +199,6 @@ void render(uint32_t now) {
     return;
   }
 
-  if (state.pairing) {
-    fill(0, (uint16_t)(swN + amN), scale(BLUE, bright * (0.15f + 0.85f * pulse(now, 1500))));
-    drawDrawer(now);
-    strip.show();
-    return;
-  }
 
   // Short flash when a sound profile is applied.
   float boost = 1.0f;
@@ -200,12 +213,6 @@ void render(uint32_t now) {
       if (state.band == Band::AM) fill(swN, amN, c);
       else if (state.band == Band::SW) fill(0, swN, c);
       else fill(0, (uint16_t)(swN + amN), c);
-    } else if (!state.netOk) {
-      k = bright * (0.1f + 0.5f * pulse(now, 3000));
-      RgbwColor c = scale(AMBER, k);
-      if (state.band == Band::AM) fill(swN, amN, c);
-      else if (state.band == Band::SW) fill(0, swN, c);
-      else fill(0, (uint16_t)(swN + amN), c);
     } else {
       drawDial(k, now);
     }
@@ -213,6 +220,7 @@ void render(uint32_t now) {
     // Phono, Bluetooth, USB, network library, other internet radio: their own color and effect.
     drawDial(bright * boost, now);
   }
+  drawWarnings(now);
   drawDrawer(now);
   strip.show();
 }

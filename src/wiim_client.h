@@ -14,6 +14,7 @@ struct WiimStatus {
   int mode = 0;         // LinkPlay "mode" (e.g. 10 network, 40 line-in, 41 Bluetooth) VERIFY
   String status;        // "play", "stop", "pause", "load"
   String title, artist;
+  String album, art;    // from getMetaInfo, fetched when the title changes
 };
 
 class WiimClient {
@@ -32,6 +33,8 @@ class WiimClient {
   bool prev();                            // setPlayerCmd:prev
   bool switchMode(const char* mode);      // setPlayerCmd:switchmode:<line-in|bluetooth|udisk|wifi> VERIFY
   bool getStatus(WiimStatus& out);        // getPlayerStatus
+  bool getMeta(WiimStatus& out);          // getMetaInfo -> album, albumArtURI   VERIFY
+  bool playPause();                       // setPlayerCmd:onepause (toggles)    VERIFY
 
   // Undocumented commands, reverse-engineered by the community (pywiim, wiim-extended-http-api)
   // and confirmed on other WiiM models. VERIFY on the Amp Pro.

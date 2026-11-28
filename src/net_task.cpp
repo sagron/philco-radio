@@ -418,6 +418,7 @@ static void runJob(const Job& j) {
     case JobType::SwitchMode: wiim.switchMode(j.s); break;
     case JobType::Stop: wiim.stop(); break;
     case JobType::Next: wiim.next(); break;
+    case JobType::PlayPause: wiim.playPause(); break;
     case JobType::Prev: wiim.prev(); break;
     case JobType::Mute: wiim.setMute(j.n != 0); break;
     case JobType::Treble: wiim.setTreble((int8_t)j.n); break;
@@ -540,6 +541,16 @@ static void task(void*) {
       wiim.getStatus(s);
       if (s.valid) ampBadSince = 0;
       else if (!ampBadSince) ampBadSince = millis();
+      // Album and artwork come from a second call, so only ask when the track changes.
+      static String metaFor;
+      static WiimStatus meta;
+      if (s.valid && (s.title + s.artist) != metaFor) {
+        metaFor = s.title + s.artist;
+        meta.album = meta.art = "";
+        wiim.getMeta(meta);
+      }
+      s.album = meta.album;
+      s.art = meta.art;
       Guard g;
       status = s;
     }

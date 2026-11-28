@@ -64,6 +64,21 @@ bool WiimClient::getStatus(WiimStatus& out) {
   return true;
 }
 
+bool WiimClient::getMeta(WiimStatus& out) {
+  String body;
+  if (!command("getMetaInfo", &body)) return false;
+  JsonDocument doc;
+  if (deserializeJson(doc, body)) return false;
+  JsonVariantConst m = doc["metaData"];
+  auto clean = [](const char* v) { return (!v || !strcmp(v, "unknow") || !strcmp(v, "un_known")) ? "" : v; };
+  out.album = clean(m["album"] | "");
+  out.art = clean(m["albumArtURI"] | "");
+  if (!out.art.startsWith("http")) out.art = "";
+  return true;
+}
+
+bool WiimClient::playPause() { return command("setPlayerCmd:onepause"); }
+
 bool WiimClient::setTreble(int8_t v) {
   // No treble command is known for WiiM amps (they offer graphic/parametric EQ instead).
   log_i("TODO(bench): WiiM treble %d — no command yet; map to EQ bands if needed", v);

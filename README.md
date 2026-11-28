@@ -375,7 +375,8 @@ Light colors are set per mode in Setup → Settings → Light colors: FM, broadc
 phono, Bluetooth, other sources and radio off, each with a dial color and a cabinet (drawer)
 light color. Each color is RGB plus the strip's warm-white channel. They take effect
 immediately, are saved and go in backups; Reset all colors restores the defaults (warm white,
-FM a little amber, other sources a dim glow). Pairing blue and the offline amber stay fixed. Radio off is a mode like the others: its dial
+FM a little amber, other sources a dim glow). Warnings blink only the two ends of each scale, over your colors: blue while Bluetooth
+is pairing, red (slower) while the network or the WiiM can't be reached. Radio off is a mode like the others: its dial
 color is black by default, so the dial goes dark, but any color keeps it glowing in standby.
 
 Each mode also has a **dial effect** with strength and speed sliders (the cabinet light stays steady):
@@ -399,3 +400,23 @@ The tap only hears what the radio's own amp plays. When sound goes elsewhere (US
 receiver), the sound is paused, or no board is fitted, music effects breathe gently instead,
 and the app's Light colors section says why next to a live level meter.
 
+## Now-playing display (optional)
+
+Any tablet, old phone or smart-TV browser on the same network can be a wireless display:
+open `http://philco.local/display.html` (or the radio's IP), sign in once with the app
+password, and add it to the home screen for full screen. Setup → Settings has an Open
+button for it.
+
+- Shows the source, station and frequency, track, artist, album and artwork (from the WiiM's
+  `getMetaInfo`, fetched when the track changes — VERIFY on the bench). With no artwork it
+  shows the frequency or a source icon.
+- A visualizer below: spectrum bars, an analog VU meter or the radio's dial with its pointer.
+  Tap it to switch. It is fed ~20 times a second from the music input (PCM1808); without it,
+  or when nothing is playing through the radio's amp, the bars breathe softly.
+- On touch screens: power, previous/next (stations on the radio, tracks elsewhere),
+  play/pause (mute for live radio), volume and Radio / Phono / Bluetooth. Add `?controls=0`
+  to hide them, `?controls=1` to force them on, `?viz=vu` to pick the starting visualizer.
+- With the radio off it dims to a slowly drifting clock to spare the screen.
+- Browsers only keep the screen awake on secure pages, so use the tablet's own setting
+  (never sleep while charging) or a kiosk app such as Fully Kiosk Browser on Android, or
+  Guided Access on an iPad.
