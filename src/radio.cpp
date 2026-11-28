@@ -68,7 +68,8 @@ static long nearestOnAir() {
   long best = -1;
   int m = utcMinute();
   int32_t d = utcDay();
-  for (const auto* list : {&stations.stations, &local::table().stations}) {
+  const std::vector<Station>* lists[] = {&stations.stations, &local::table().stations};
+  for (const auto* list : lists) {
     if (list != &stations.stations && !local::enabled()) continue;
     for (const auto& s : *list) {
       if (s.band != state.band || !s.onAirAt(m, d)) continue;
