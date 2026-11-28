@@ -531,6 +531,9 @@ static void testLocalFcc() {
   auto near = pickLocal(recs, lat, lon, 20, 150);  // tight FM radius: only the nearby one
   for (const auto& g : near)
     if (g.band == Band::FM) CHECK(g.picks.size() == 1 && g.picks[0].call == "WAAA");
+  std::string base;
+  CHECK(usCallSign("WXQB", &base) && base == "WXQB" && usCallSign("KAB") && usCallSign("WXQB-FM", &base) && base == "WXQB");
+  CHECK(!usCallSign("CBC") && !usCallSign("W256XX") && !usCallSign("Jazz") && !usCallSign("WX") && !usCallSign("WXQB-ZZ"));
   int d, m, s;
   toDms(41.7637, d, m, s);
   CHECK(d == 41 && m == 45 && s == 49);

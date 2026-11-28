@@ -6,6 +6,7 @@
 
 #include "config.h"
 #include "url_util.h"
+#include "local_fcc.h"
 
 namespace radiobrowser {
 
@@ -56,6 +57,21 @@ bool resolve(const String& uuid, String& urlOut, String& nameOut, bool& lastChec
 
 int search(const String& name, String* urlsOut, int max, String* firstNameOut) {
   if (name.isEmpty() || max <= 0) return 0;
+  // A US call sign (local stations from the FCC list): search US stations by name, then by
+  // tag (many listings carry the call sign only as a tag).
+  std::string base;
+  if (philco::usCallSign(name.c_str(), &base)) {
+    std::string enc = philco::urlEncode(base.c_str());
+    String q = String("&countrycode=US&hidebroken=true&order=clickcount&reverse=true&limit=") + String(max);
+    int n = fetch(String("/json/stations/search?name=") + enc.c_str() + q, urlsOut, max, firstNameOut, nullptr);
+    if (n == 0) {
+      String low = base.c_str();
+      low.toLowerCase();
+      n = fetch(String("/json/stations/search?tag=") + philco::urlEncode(low.c_str()).c_str() + q, urlsOut, max,
+                firstNameOut, nullptr);
+    }
+    if (n > 0) return n;
+  }
   std::string enc = philco::urlEncode(name.c_str());
   return fetch(String("/json/stations/byname/") + enc.c_str() + "?hidebroken=true&order=clickcount&reverse=true&limit=" +
                    String(max),
