@@ -20,4 +20,15 @@ void cancelPairing();
 void trackSkip(int dir);
 void setSleep(int minutes);  // 0 cancels
 
+// Speaker setup and room system (each sends its setting to the WiiM)
+void setBalance(int b);          // -100..100
+void setChannelMode(int m);      // 0 stereo, 1 left, 2 right, 3 mono
+void setSubCrossover(int hz);
+void setSubPhase(bool inverted);
+void setSubDelay(int ms);
+void setBassToMains(bool on);
+void setRoomOutput(bool on);
+void setFixedVolume(bool on);
+void applySpeakerSetup();        // send everything (at power-on and after a restore)
+
 }  // namespace cmd
