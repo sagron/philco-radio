@@ -5,7 +5,7 @@
 namespace lights {
 
 void begin();
-void setLayout(uint16_t sw, uint16_t am, uint16_t drawer);  // LEDs per zone (app setting)
+void setLayout(uint16_t sw, uint16_t am, uint16_t drawer, uint8_t reversed);  // LEDs per zone (app setting)
 void render(uint32_t now);  // call every loop; redraws at ~50 fps
 
 }  // namespace lights

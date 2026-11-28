@@ -83,6 +83,7 @@ static String stateJson() {
   leds["sw"] = state.ledSw;
   leds["am"] = state.ledAm;
   leds["drawer"] = state.ledDrawer;
+  leds["rev"] = state.ledRev;
   leds["max"] = LED_MAX;
   d["balance"] = state.balance;
   d["channelMode"] = state.channelMode;
@@ -292,7 +293,8 @@ static void handleCommand(const char* text) {
       state.ledSw = sw;
       state.ledAm = am;
       state.ledDrawer = dr;
-      lights::setLayout(sw, am, dr);
+      state.ledRev = (d["rev"] | (int)state.ledRev) & 7;
+      lights::setLayout(sw, am, dr, state.ledRev);
       touchState();
     }
   } else if (!strcmp(c, "drawerLight")) {
@@ -351,6 +353,7 @@ static String backupJson() {
   st["ledSw"] = state.ledSw;
   st["ledAm"] = state.ledAm;
   st["ledDrawer"] = state.ledDrawer;
+  st["ledRev"] = state.ledRev;
   st["tz"] = state.tz;
   st["tzName"] = state.tzName;
   st["volume"] = state.volume;
@@ -422,7 +425,8 @@ static bool applyRestore(const String& body) {
       state.ledSw = st["ledSw"];
       state.ledAm = st["ledAm"];
       state.ledDrawer = st["ledDrawer"];
-      lights::setLayout(state.ledSw, state.ledAm, state.ledDrawer);
+      state.ledRev = (st["ledRev"] | 0) & 7;
+      lights::setLayout(state.ledSw, state.ledAm, state.ledDrawer, state.ledRev);
     }
     if (st["tz"].is<const char*>()) {
       state.tz = (const char*)st["tz"];

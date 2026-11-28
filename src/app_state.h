@@ -38,6 +38,7 @@ struct AppState {
   bool drawerLight = true;   // phono drawer light when the drawer is open
   uint8_t drawerBright = 160;
   uint16_t ledSw = LED_SW_COUNT, ledAm = LED_AM_COUNT, ledDrawer = LED_DRAWER_COUNT;  // LED layout
+  uint8_t ledRev = 0;  // bit 0 shortwave, 1 broadcast, 2 drawer: zone runs right to left
 
   // Speaker setup (sent to the WiiM)
   int8_t balance = 0;        // -100 (left) .. +100 (right)

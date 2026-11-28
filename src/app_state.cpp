@@ -69,6 +69,7 @@ void stateLoad() {
   state.ledSw = prefs.getUShort("ledSw", LED_SW_COUNT);
   state.ledAm = prefs.getUShort("ledAm", LED_AM_COUNT);
   state.ledDrawer = prefs.getUShort("ledDrw", LED_DRAWER_COUNT);
+  state.ledRev = prefs.getUChar("ledRev", 0) & 7;
   if (state.ledSw + state.ledAm + state.ledDrawer > LED_MAX) {
     state.ledSw = LED_SW_COUNT;
     state.ledAm = LED_AM_COUNT;
@@ -123,6 +124,7 @@ static void stateSave() {
   prefs.putUShort("ledSw", state.ledSw);
   prefs.putUShort("ledAm", state.ledAm);
   prefs.putUShort("ledDrw", state.ledDrawer);
+  prefs.putUChar("ledRev", state.ledRev);
   prefs.putChar("bal", state.balance);
   prefs.putUChar("chMode", state.channelMode);
   prefs.putUChar("subX", state.subCross);

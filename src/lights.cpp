@@ -17,7 +17,21 @@ static Adafruit_NeoPixel strip(LED_COUNT, PIN_LED_DATA, NEO_GRBW + NEO_KHZ800);
 // Zone sizes, set from the app (Setup -> Settings -> LED layout); config.h gives the defaults.
 // Order along the strip: shortwave scale, broadcast (AM) scale, then the phono drawer.
 static uint16_t swN = LED_SW_COUNT, amN = LED_AM_COUNT, drN = LED_DRAWER_COUNT;
+static uint8_t revMask = 0;  // bit 0 shortwave, bit 1 broadcast, bit 2 drawer: zone wired right to left
 static uint16_t totalN() { return swN + amN + drN; }
+
+// Logical LED index (0 = left end of the shortwave scale, counting left to right through
+// each zone in strip order) to its physical place on the strip. A reversed zone is one whose
+// strip runs right to left, e.g. a serpentine run from the end of one scale to the next.
+static uint16_t phys(uint16_t i) {
+  uint16_t start = 0;
+  const uint16_t n[3] = {swN, amN, drN};
+  for (int z = 0; z < 3; z++) {
+    if (i < start + n[z]) return (revMask >> z & 1) ? start + n[z] - 1 - (i - start) : i;
+    start += n[z];
+  }
+  return i;
+}
 
 struct RgbwColor {
   uint8_t R, G, B, W;
@@ -44,10 +58,11 @@ static float pulse(uint32_t now, uint32_t periodMs) {
 
 static void fill(uint16_t first, uint16_t count, const RgbwColor& c) {
   uint32_t packed = Adafruit_NeoPixel::Color(c.R, c.G, c.B, c.W);
-  for (uint16_t i = first; i < first + count && i < totalN(); i++) strip.setPixelColor(i, packed);
+  for (uint16_t i = first; i < first + count && i < totalN(); i++) strip.setPixelColor(phys(i), packed);
 }
 
-void setLayout(uint16_t sw, uint16_t am, uint16_t drawer) {
+void setLayout(uint16_t sw, uint16_t am, uint16_t drawer, uint8_t reversed) {
+  revMask = reversed & 7;
   swN = sw;
   amN = am;
   drN = drawer;
@@ -60,7 +75,7 @@ void setLayout(uint16_t sw, uint16_t am, uint16_t drawer) {
 
 void begin() {
   strip.begin();
-  setLayout(state.ledSw, state.ledAm, state.ledDrawer);
+  setLayout(state.ledSw, state.ledAm, state.ledDrawer, state.ledRev);
   strip.clear();
   strip.show();
 }
@@ -99,7 +114,7 @@ void render(uint32_t now) {
       case Leds::Blue: fill(0, totalN(), RgbwColor(0, 0, 255, 0)); break;
       case Leds::SwZone: fill(0, swN, WARM); break;
       case Leds::AmZone: fill(swN, amN, WARM); break;
-      case Leds::Chase: {  // one LED at a time, first to last: checks count and order
+      case Leds::Chase: {  // one LED at a time, left to right through each zone: checks count and direction
         uint16_t i = totalN() ? (now / 150) % totalN() : 0;
         fill(i, 1, RgbwColor(255, 60, 0, 120));
         break;
