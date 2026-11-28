@@ -14,6 +14,7 @@
 #include "knob_proto.h"
 #include "local_fcc.h"
 #include "light_fx.h"
+#include "led_power.h"
 #include "music_vis.h"
 #include "subnets.h"
 #include "tap_hold.h"
@@ -779,7 +780,21 @@ static void testLightFx() {
   CHECK(lightFxFromName("rainbow", f) && f == LightFx::Rainbow && lightFxFromName("musicSpectrum", f) && f == LightFx::MusicSpectrum && !lightFxFromName("x", f));
 }
 
+static void testLedPower() {
+  uint8_t px[48 * 4] = {};
+  CHECK(ledCurrentMa(px, 48) == 48 && ledPowerScale(px, 48, 2000) == 1.0f);  // all off: idle only
+  for (int i = 0; i < 48; i++) px[i * 4 + 3] = 255;                         // warm white only, full
+  CHECK(ledCurrentMa(px, 48) == 48 * 21 && ledPowerScale(px, 48, 2000) == 1.0f);
+  for (auto& b : px) b = 255;                                                // everything full on
+  uint32_t ma = ledCurrentMa(px, 48);
+  CHECK(ma == 48 * 81);
+  float k = ledPowerScale(px, 48, 2000);
+  CHECK(k > 0.49f && k < 0.51f);                                             // (2000-48)/(3888-48)
+  CHECK(ledPowerScale(px, 48, 10) == 0.0f);
+}
+
 int main() {
+  testLedPower();
   testMusic();
   testLightFx();
   testFccReal();
