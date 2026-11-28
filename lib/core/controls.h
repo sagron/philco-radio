@@ -25,6 +25,8 @@ enum class Action : uint8_t {
   Usb,
   Network,       // network music library (DLNA)
   Internet,      // Internet tab stations (last one played)
+  RadioPhono,    // the original 46-1209 key: Phono, or back to the radio band if on Phono
+  StoreStation,  // hold on a key: that key now tunes the current station (like setting a car radio)
   Music,         // USB if a drive is in, otherwise the network library
   Favorite,      // save / remove the current station as a favorite
   NextFavorite,
@@ -39,7 +41,8 @@ enum class Action : uint8_t {
   COUNT
 };
 
-enum class KnobTurn : uint8_t { None, Volume, Treble, Bass, Tune, COUNT };
+// Band: a band selector like the original 3-position switch (one band per click, AM → SW → FM).
+enum class KnobTurn : uint8_t { None, Volume, Treble, Bass, Tune, Band, COUNT };
 enum class HeldTurn : uint8_t { None, Profile, COUNT };  // turning while the knob is pushed in
 
 struct Binding {

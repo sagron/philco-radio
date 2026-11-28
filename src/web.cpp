@@ -104,6 +104,7 @@ static String stateJson() {
   d["localStation"] = state.localStation;
   local::addStatus(d["local"].to<JsonObject>());
   d["internetIdx"] = state.internetIdx;
+  d["ctlRev"] = panel::revision();
   d["nowPlaying"] = state.nowPlaying;
   d["streamError"] = state.streamError;
   d["streamFallback"] = state.streamFallback;

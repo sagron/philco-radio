@@ -37,7 +37,27 @@ static void selectBandOrNextFavorite(Band b) {
   else radio::selectBand(b);
 }
 
-void run(const Binding& b) {
+static uint32_t rev = 0;
+static void save();
+
+// Hold-to-store: key k now tunes the station on the dial (the original preset keys were set
+// by hand behind the panel; this is the modern equivalent).
+static void storeStation(int k) {
+  if (k < 0 || k >= KEY_COUNT || !state.power || state.source != Source::Radio) return;
+  Binding b;
+  b.action = Action::Station;
+  b.band = state.band;
+  b.khz = state.currentKhz();
+  cm.keyTap[k] = b;
+  save();
+  rev++;
+  state.profilePulseAt = millis();  // dial flash to confirm
+  touchState(false);
+}
+
+void run(const Binding& b) { run(b, -1); }
+
+void run(const Binding& b, int key) {
   if (b.action == Action::None) return;
   if (!state.power && !philco::actionWakes(b.action)) return;  // e.g. mute while off: nothing
   bool wasOn = state.power;
@@ -68,6 +88,12 @@ void run(const Binding& b) {
     case Action::Bluetooth: cmd::selectSource(Source::Bluetooth); break;
     case Action::Usb: cmd::selectSource(Source::Usb); break;
     case Action::Network: cmd::selectSource(Source::Network); break;
+    case Action::RadioPhono:
+      wake();
+      if (wasOn && state.source == Source::Phono) radio::selectBand(state.band);
+      else cmd::selectSource(Source::Phono);
+      break;
+    case Action::StoreStation: storeStation(key); break;
     case Action::Internet: wake(); radio::playInternet(state.internetIdx); break;
     case Action::Music: cmd::selectSource(Source::Usb); break;  // TODO(bench): network library if no drive
     case Action::Favorite:
@@ -119,6 +145,16 @@ static void turn(KnobTurn t, int d) {
     case KnobTurn::Bass:
       if (state.power) cmd::setBass(state.bass + d);
       break;
+    case KnobTurn::Band: {
+      // One band per click, however fast it's turned (a detent or two of overshoot is common).
+      static uint32_t lastAt = 0;
+      if (!state.power || millis() - lastAt < 250) break;
+      lastAt = millis();
+      int b = static_cast<int>(state.band);
+      if (state.source == Source::Radio) b = (b + (d > 0 ? 1 : 2)) % 3;  // AM -> SW -> FM -> AM
+      radio::selectBand(static_cast<Band>(b));
+      break;
+    }
     case KnobTurn::Tune:
       if (!state.power) break;
       if (state.source == Source::Radio) radio::tuneBy(d);
@@ -132,8 +168,8 @@ static void turn(KnobTurn t, int d) {
 void handle(const InputEvents& ev) {
   for (int k = 0; k < cm.keyCount && k < KEY_COUNT; k++) {
     ButtonEvent e = ev.btn[keyBtn(k)];
-    if (e == ButtonEvent::Tap) run(cm.keyTap[k]);
-    else if (e == ButtonEvent::Hold) run(cm.keyHold[k]);
+    if (e == ButtonEvent::Tap) run(cm.keyTap[k], k);
+    else if (e == ButtonEvent::Hold) run(cm.keyHold[k], k);
   }
   for (int i = 0; i < KNOB_COUNT; i++) {
     const auto& kc = cm.knob[i];
@@ -224,10 +260,13 @@ void begin() {
   applyHolds();
 }
 
+uint32_t revision() { return rev; }
+
 bool fromJson(JsonVariantConst v) {
   ControlMap m;
   if (!parse(v, m)) return false;
   cm = m;
+  rev++;
   applyHolds();
   save();
   touchState(false);
@@ -236,6 +275,7 @@ bool fromJson(JsonVariantConst v) {
 
 void reset() {
   cm = philco::defaultControls();
+  rev++;
   applyHolds();
   LittleFS.remove("/controls.json");
   touchState(false);
