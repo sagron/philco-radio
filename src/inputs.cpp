@@ -3,6 +3,7 @@
 #include <Adafruit_MCP23X17.h>
 
 #include "config.h"
+#include "knobs.h"
 #include "quad_encoder.h"
 
 using philco::ButtonEvent;
@@ -52,8 +53,15 @@ bool begin() {
 }
 
 void poll(uint32_t now, InputEvents& ev) {
+  // Haptic knobs report their own clicks and push; the rest are EC11 encoders.
+  int hDelta[KNOB_COUNT];
+  bool hPressed[KNOB_COUNT];
+  knobs::poll(now, hDelta, hPressed);
+  for (int i = 0; i < KNOB_COUNT; i++)
+    if (knobs::present(i)) ev.knob[i] = hDelta[i];
   // EC11 encoders give 4 counts per detent.
   for (int i = 0; i < KNOB_COUNT; i++) {
+    if (knobs::present(i)) continue;
     int32_t c = enc[i].count();
     int32_t d = (c - lastCount[i]) / 4;
     if (d != 0) {
@@ -62,10 +70,14 @@ void poll(uint32_t now, InputEvents& ev) {
     }
   }
 
+  // Haptic knob pushes work even without the MCP23017.
+  for (int i = 0; i < KNOB_COUNT; i++)
+    if (knobs::present(i)) ev.btn[pushBtn(i)] = buttons[pushBtn(i)].update(hPressed[i], now);
   if (!mcpOk) return;
   uint16_t g = mcp.readGPIOAB();
   lastGpio = g;
   for (int i = 0; i < BTN_COUNT; i++) {
+    if (i >= KEY_COUNT && knobs::present(i - KEY_COUNT)) continue;
     bool pressed = !(g & (1u << pinOf(i)));  // active low
     ev.btn[i] = buttons[i].update(pressed, now);
   }

@@ -16,9 +16,7 @@
 #include <Preferences.h>
 #include <SPI.h>
 #include <SimpleFOC.h>
-#include <SimpleFOCDrivers.h>
 #include <Wire.h>
-#include <encoders/mt6701/MagneticSensorMT6701SSI.h>
 
 #include "haptic.h"
 #include "knob_proto.h"
@@ -32,6 +30,34 @@ constexpr int PIN_SDA = 8, PIN_SCL = 9;
 constexpr int PIN_PUSH = 4;
 constexpr int PIN_ADDR0 = 20, PIN_ADDR1 = 21;
 
+// ---- MT6701 over SSI: 24 clocks per read, the first 14 bits are the angle (MSB first).
+// VERIFY on the bench: SPI mode 2 at 1 MHz, and the bit alignment.
+class MT6701Sensor : public Sensor {
+ public:
+  explicit MT6701Sensor(int cs) : cs_(cs) {}
+  void begin(SPIClass* spi) {
+    spi_ = spi;
+    pinMode(cs_, OUTPUT);
+    digitalWrite(cs_, HIGH);
+    Sensor::init();
+  }
+  float getSensorAngle() override {
+    spi_->beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE2));
+    digitalWrite(cs_, LOW);
+    uint32_t v = (uint32_t)spi_->transfer(0) << 16;
+    v |= (uint32_t)spi_->transfer(0) << 8;
+    v |= spi_->transfer(0);
+    digitalWrite(cs_, HIGH);
+    spi_->endTransaction();
+    uint32_t raw = (v >> 10) & 0x3FFF;  // 14-bit angle
+    return raw * (_2PI / 16384.0f);
+  }
+
+ private:
+  int cs_;
+  SPIClass* spi_ = nullptr;
+};
+
 // ---- motor
 constexpr int POLE_PAIRS = 7;          // 2204/2804 gimbal motors: 12N14P
 constexpr float SUPPLY_V = 12.0f;
@@ -39,7 +65,7 @@ constexpr float TORQUE_V = 4.0f;       // volts at full haptic torque (raise for
 
 static BLDCMotor motor(POLE_PAIRS);
 static BLDCDriver3PWM driver(PIN_PWM_A, PIN_PWM_B, PIN_PWM_C, PIN_EN);
-static MagneticSensorMT6701SSI sensor(PIN_SSI_CS);
+static MT6701Sensor sensor(PIN_SSI_CS);
 static Haptic haptic;
 static Preferences prefs;
 
@@ -98,7 +124,7 @@ void setup() {
   uint8_t addr = KNOB_ADDR_BASE + (digitalRead(PIN_ADDR0) ? 0 : 1) + (digitalRead(PIN_ADDR1) ? 0 : 2);
 
   SPI.begin(PIN_SSI_CLK, PIN_SSI_DO, -1, PIN_SSI_CS);
-  sensor.init(&SPI);
+  sensor.begin(&SPI);
   motor.linkSensor(&sensor);
 
   driver.voltage_power_supply = SUPPLY_V;

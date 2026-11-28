@@ -15,6 +15,7 @@
 #include "dial.h"
 #include "fw_update.h"
 #include "inputs.h"
+#include "knobs.h"
 #include "lights.h"
 #include "net_task.h"
 #include "panel.h"
@@ -116,6 +117,7 @@ void setup() {
   stateLoad();
   profilesLoad();
   inputs::begin();
+  knobs::begin();
   panel::begin();
   lights::begin();
   dial::begin();
@@ -179,6 +181,7 @@ void loop() {
   wake::loop(now);
   announce::loop();
   fx::loop(now);
+  knobs::loop(now);
   followAmp();
   power::update(now);
   lights::render(now);

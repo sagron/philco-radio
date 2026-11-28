@@ -484,7 +484,7 @@ function startDemo() {
         streams: { auto: true, running: false, progress: 0, total: 0, checked: Math.round(Date.now() / 1000) - 2 * 86400, bad: 1, rev: 1 },
         fw: { version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
         alarm: { on: false, minute: 420, days: 0x3E, band: 'FM', khz: 0, volume: 20, ramp: 60, tz: 'UTC0', tzName: 'UTC' },
-        announce: { on: false, onPower: false, custom: [] }, wiimPresets: [], presetsBusy: false, localStation: false, local: { auto: true, zip: '', place: '', updated: 0, count: 0, running: false, status: 'Set your ZIP code to find local stations', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
+        announce: { on: false, onPower: false, custom: [] }, wiimPresets: [], presetsBusy: false, knobs: [{ h: true, pos: 0, ok: true }, { h: true, pos: 15, ok: true }, { h: true, pos: 2, ok: true }, { h: true, pos: 93, ok: true }], localStation: false, local: { auto: true, zip: '', place: '', updated: 0, count: 0, running: false, status: 'Set your ZIP code to find local stations', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
   health = { 'demo-dead': { s: 2, t: Math.round(Date.now() / 1000) - 2 * 86400 }, 'demo': { s: 1, t: Math.round(Date.now() / 1000) - 2 * 86400 } };
   const counts = { knobs: [0, 0, 0, 0], presses: Array(12).fill(0), drawerChanges: 0 };
   let testSim;
@@ -1198,7 +1198,7 @@ const defaultControls = () => ({ keyCount: 6, drawerPhono: true,
 // The 46-1209 as Philco built it: key 1 Radio/Phono, keys 2-6 station presets (hold a key to
 // store the station on the dial). Knobs as labelled on the set: upper left OFF-ON-TONE, lower
 // left VOLUME, upper right PB / BC / SW (band selector), lower right DIAL TUNING.
-// Which end of the key row Phono sat at isn't documented; key 1 is the usual guess.
+// Phono is the leftmost key (key 1), as on the set.
 const originalControls = () => ({ keyCount: 6, drawerPhono: true,
   keys: [['radioPhono', 'bluetooth'], ...Array(5).fill(['none', 'storeStation']), ['none', 'none'], ['none', 'none']].map(([tap, hold]) => ({ tap, hold })),
   knobs: [{ turn: 'treble', tap: 'power', hold: 'none', heldTurn: 'none', offAtMin: true }, { turn: 'volume', tap: 'mute', hold: 'pair', heldTurn: 'none' },
@@ -1228,6 +1228,8 @@ function renderControls() {
     <div class="row" style="flex-wrap:nowrap;margin-top:4px"><span class="np" style="width:38px">Push</span>${actSelect(`knobs.${i}.tap`, k.tap)}</div>
     <div class="row" style="flex-wrap:nowrap;margin-top:4px"><span class="np" style="width:38px">Hold</span>${k.heldTurn === 'profile' ? '<span class="np">— (push and turn picks a sound profile)</span>' : actSelect(`knobs.${i}.hold`, k.hold)}</div>
     <label style="margin-top:4px"><input type="checkbox" data-held="${i}" ${k.heldTurn === 'profile' ? 'checked' : ''}> Push and turn picks a sound profile</label>
+    <div class="row" style="flex-wrap:nowrap;margin-top:4px"><span class="np" style="width:38px">Feel</span><select data-feel="${i}" style="flex:1">${['Free (no clicks or stops)', 'Light', 'Medium', 'Firm'].map((l, f) => `<option value="${f}" ${(k.feel ?? 2) === f ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    ${(S.knobs || [])[i] && S.knobs[i].h ? `<div class="row" style="margin-top:4px"><button data-kzero="${i}">Set arrow: turn it to its lowest mark, then tap</button></div>${S.knobs[i].ok ? '' : '<div class="err">This knob\'s angle sensor isn\'t answering — check the magnet and wiring.</div>'}` : ''}
     ${['volume', 'treble', 'bass'].includes(k.turn) ? `<label style="margin-top:4px"><input type="checkbox" data-offmin="${i}" ${k.offAtMin ? 'checked' : ''}> Turning past the minimum switches off, turning up switches on (like the original off-on-tone knob)</label>` : ''}</div>`).join('');
   $('#ctlDrawer').textContent = c.drawerPhono ? 'On' : 'Off'; $('#ctlDrawer').classList.toggle('on', c.drawerPhono);
   const setPath = (path, v) => { const [grp, i, f] = path.split('.'); c[grp][+i][f] = v; };
@@ -1239,6 +1241,8 @@ function renderControls() {
     setPath(p, el.value === 'station' ? `station:${S.band || 'FM'}:${S.band ? S.khz : ''}` : el.value); renderControls(); dirty(); });
   $$('[data-stb],[data-stk]').forEach(el => el.onchange = () => { const p = el.dataset.stb || el.dataset.stk; setPath(p, stationVal(p)); if (el.dataset.stb) renderControls(); dirty(); });
   $$('[data-turn]').forEach(el => el.onchange = () => { const k = c.knobs[+el.dataset.turn]; k.turn = el.value; if (!['volume', 'treble', 'bass'].includes(k.turn)) delete k.offAtMin; renderControls(); dirty(); });
+  $$('[data-feel]').forEach(el => el.onchange = () => { c.knobs[+el.dataset.feel].feel = +el.value; dirty(); });
+  $$('[data-kzero]').forEach(el => el.onclick = () => { send({ cmd: 'knobZero', i: +el.dataset.kzero }); $('#ctlMsg').textContent = 'Arrow set — the knob now turns to the current value.'; });
   $$('[data-offmin]').forEach(el => el.onchange = () => { const k = c.knobs[+el.dataset.offmin]; if (el.checked) k.offAtMin = true; else delete k.offAtMin; dirty(); });
   $$('[data-held]').forEach(el => el.onchange = () => { const k = c.knobs[+el.dataset.held]; k.heldTurn = el.checked ? 'profile' : 'none'; if (el.checked) k.hold = 'none'; renderControls(); dirty(); });
 }

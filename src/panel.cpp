@@ -4,6 +4,7 @@
 
 #include "app_state.h"
 #include "commands.h"
+#include "knobs.h"
 #include "radio.h"
 
 using philco::Action;
@@ -149,7 +150,8 @@ static bool offAtMinTurn(int i, KnobTurn t, int d) {
     clicksPast[i] = 0;
     return true;
   }
-  switch (philco::minTurn(value, minimum, d, clicksPast[i])) {
+  // A haptic knob's off notch is one firm click of its own; an encoder needs two past the end.
+  switch (philco::minTurn(value, minimum, d, clicksPast[i], knobs::present(i) ? 1 : 2)) {
     case philco::MinTurn::Adjust: return false;
     case philco::MinTurn::Wait: return true;
     case philco::MinTurn::Off: cmd::setPower(false); return true;
@@ -157,7 +159,7 @@ static bool offAtMinTurn(int i, KnobTurn t, int d) {
   return false;
 }
 
-static void turn(KnobTurn t, int d) {
+static void turn(int knob, KnobTurn t, int d) {
   switch (t) {
     case KnobTurn::Volume:
       if (!state.power) {  // turning up wakes the radio (at its last volume); turning down does nothing
@@ -173,6 +175,12 @@ static void turn(KnobTurn t, int d) {
       if (state.power) cmd::setBass(state.bass + d);
       break;
     case KnobTurn::Band: {
+      if (knobs::present(knob)) {  // a haptic band knob has real detents: its position is the band
+        if (!state.power) break;
+        int p = constrain((int)knobs::position(knob), 0, 2);
+        if (state.source != Source::Radio || static_cast<int>(state.band) != p) radio::selectBand(static_cast<Band>(p));
+        break;
+      }
       // One band per click, however fast it's turned (a detent or two of overshoot is common).
       static uint32_t lastAt = 0;
       if (!state.power || millis() - lastAt < 250) break;
@@ -206,7 +214,7 @@ void handle(const InputEvents& ev) {
         int n = (int)profiles.size();
         if (state.power && n) cmd::selectProfile(((int)state.profile + (d > 0 ? 1 : -1) + n) % n);
       } else {
-        if (!(kc.offAtMin && offAtMinTurn(i, kc.turn, d))) turn(kc.turn, d);
+        if (!(kc.offAtMin && offAtMinTurn(i, kc.turn, d))) turn(i, kc.turn, d);
       }
     }
     ButtonEvent e = ev.btn[pushBtn(i)];
@@ -238,6 +246,7 @@ void toJson(JsonObject o) {
     x["hold"] = philco::formatBinding(cm.knob[i].hold);
     x["heldTurn"] = philco::heldTurnName(cm.knob[i].heldTurn);
     if (cm.knob[i].offAtMin) x["offAtMin"] = true;
+    x["feel"] = cm.knob[i].feel;
   }
   o["drawerPhono"] = cm.drawerOpensPhono;
 }
@@ -263,6 +272,7 @@ static bool parse(JsonVariantConst v, ControlMap& out) {
     if (!philco::parseBinding((const char*)(knobs[i]["hold"] | "none"), kc.hold)) return false;
     if (!philco::parseHeldTurn((const char*)(knobs[i]["heldTurn"] | "none"), kc.heldTurn)) return false;
     kc.offAtMin = knobs[i]["offAtMin"] | false;
+    kc.feel = (uint8_t)constrain((int)(knobs[i]["feel"] | 2), 0, 3);
   }
   out.drawerOpensPhono = v["drawerPhono"] | true;
   return true;
