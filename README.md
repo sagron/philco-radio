@@ -371,10 +371,10 @@ marked Reversed, for a strip that runs right to left — handy for a serpentine 
 end of one scale back along the next, so no jumper wire is needed. `include/config.h` only
 holds the defaults (20 / 20 / 8, none reversed).
 
-The strip is kept within a power budget (`LED_BUDGET_MA` in `include/config.h`, 2000 mA by
-default): a frame that would draw more — rainbows or white with every channel at full, say —
-is dimmed evenly instead of overloading the 5 V supply. Raise it to about 3500 with a 5 V 6 A
-adapter.
+The strip is kept within a power budget (`LED_BUDGET_MA` in `include/config.h`, 3500 mA by
+default, sized for the 10 A 5 V rail): a frame that would draw more — rainbows or white with
+every channel at full, say — is dimmed evenly instead of overloading the supply or the strip's
+thin copper.
 
 Light colors are set per mode in Setup → Settings → Light colors: FM, broadcast, shortwave,
 phono, Bluetooth, other sources and radio off, each with a dial color and a cabinet (drawer)
