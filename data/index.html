@@ -127,14 +127,6 @@
     </div>
   </section>
 
-  <section>
-    <h2>Sleep timer</h2>
-    <div class="row" id="sleepRow">
-      <button data-sleep="15">15 min</button><button data-sleep="30">30</button>
-      <button data-sleep="60">60</button><button data-sleep="0">Off</button>
-    </div>
-    <div class="np" id="sleepMsg"></div>
-  </section>
   </div>
   <div class="tab" data-tab="stations" hidden>
 
@@ -202,6 +194,14 @@
   </section>
   </div>
   <div class="tab" data-tab="setup" hidden>
+  <section>
+    <h2>Sleep timer</h2>
+    <div class="row" id="sleepRow">
+      <button data-sleep="0">Off</button><button data-sleep="15">15 min</button>
+      <button data-sleep="30">30 min</button><button data-sleep="60">60 min</button>
+    </div>
+    <div class="np" id="sleepMsg"></div>
+  </section>
 
 
   <section>
@@ -275,10 +275,11 @@ function startDemo() {
   let settle, pairT, sleepAt = 0, prof = 0;
   S = { type: 'state', power: true, source: 'RADIO', band: 'FM', khz: 97300, volume: 30, muted: false, treble: -2, bass: 2, sub: true,
         profile: 0, profileModified: false, profiles: profiles.map(p => p[0]), brightness: 180, onStation: false, station: '', nowPlaying: '',
-        streamError: false, netOk: true, pairing: false, dialHomed: true, sleepMin: 0, dialPos: 6000, wiimHost: '192.168.1.50', favorites: [], stRev: 0,
+        streamError: false, netOk: true, pairing: false, dialHomed: true, sleepMin: 0, sleepSet: 0, dialPos: 6000, wiimHost: '192.168.1.50', favorites: [], stRev: 0,
         sked: { auto: true, season: 'b26', checked: Math.round(Date.now() / 1000) - 3 * 3600, status: 'Schedule b26: 1 broadcaster updated, 1 no longer listed', running: false } };
   const sync = () => { S.khz = khz[S.band]; S.favorites = favs[S.band]; S.cal = cal[S.band];
     S.sleepMin = sleepAt ? Math.max(1, Math.ceil((sleepAt - Date.now()) / 60000)) : 0;
+    if (!sleepAt) S.sleepSet = 0;
     const p = cal[S.band], k = S.khz; S.dialPos = Math.round(p[0][1] + (p[p.length - 1][1] - p[0][1]) * (k - p[0][0]) / (p[p.length - 1][0] - p[0][0])); render(); };
   const lookup = () => {
     const near = stations.stations.filter(s => s.band === S.band && onAir(s) && Math.abs(s.khz - khz[S.band]) <= RANGE_SNAP[S.band])
@@ -306,7 +307,7 @@ function startDemo() {
     else if (c === 'saveProfile') { profiles[prof] = [profiles[prof][0], S.treble, S.bass, S.sub]; S.profileModified = false; }
     else if (c === 'pair') { S.pairing = true; clearTimeout(pairT); pairT = setTimeout(() => { S.pairing = false; S.source = 'BT'; S.nowPlaying = 'New phone connected (demo)'; sync(); }, 6000); }
     else if (c === 'cancelPair') { S.pairing = false; clearTimeout(pairT); }
-    else if (c === 'sleep') sleepAt = m.minutes ? Date.now() + m.minutes * 60000 : 0;
+    else if (c === 'sleep') { sleepAt = m.minutes ? Date.now() + m.minutes * 60000 : 0; S.sleepSet = m.minutes || 0; }
     else if (c === 'brightness') S.brightness = m.value;
     else if (c === 'calBand') S.band = m.band;
     else if (c === 'jog') { S.dialPos += m.steps; render(); return; }
@@ -381,6 +382,7 @@ function render() {
     $('#skedAuto').textContent = k.auto ? 'On' : 'Off'; $('#skedAuto').classList.toggle('on', k.auto);
     $('#skedNow').disabled = k.running;
   }
+  $$('[data-sleep]').forEach(b => b.classList.toggle('on', +b.dataset.sleep === (S.sleepSet || 0)));
   $('#sleepMsg').textContent = S.sleepMin ? `Turning off in ${S.sleepMin} min` : '';
   $$('[data-cb]').forEach(b => b.classList.toggle('on', b.dataset.cb === S.band));
   $('#calPos').textContent = `Pointer at step ${S.dialPos}${S.dialHomed ? '' : ' (not homed)'}`;

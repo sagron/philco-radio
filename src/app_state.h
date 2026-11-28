@@ -46,6 +46,7 @@ struct AppState {
   uint32_t pairingSince = 0;
   uint32_t profilePulseAt = 0;
   uint32_t sleepAt = 0;  // millis() when the sleep timer turns the radio off (0 = off)
+  uint16_t sleepSet = 0; // minutes picked in the app (0 = off), for highlighting the choice
 
   uint32_t currentKhz() const { return khz[static_cast<int>(band)]; }
 };
