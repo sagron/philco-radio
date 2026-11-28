@@ -166,7 +166,8 @@ A station whose streams all fail is flagged in the station list, with **Find str
 
 Once a week, while the radio is off, every station's stream is checked from the radio itself
 (server answers with audio rather than an error or a web page). Results only count when the
-internet is up. Stations → **Stream check** shows the result and has **Check all streams now**.
+internet is up. The result is the **Streams** line at the top of the station list (with **Check**);
+the weekly check is switched on or off in Setup → Settings.
 
 ## Tuning feel
 
