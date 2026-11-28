@@ -76,10 +76,11 @@ constexpr uint16_t LED_MAX = 300;       // all zones together
 // the last dial LED -> a 3-wire lead with slack at the drawer hinge -> the drawer segment).
 constexpr uint16_t LED_DRAWER_COUNT = 8;
 constexpr uint16_t LED_COUNT = LED_SW_COUNT + LED_AM_COUNT + LED_DRAWER_COUNT;  // start-up length
-// Most the LED strip may draw from the 5 V adapter, in mA. Frames that would draw more are
-// dimmed evenly. 2000 leaves room on a 5 V 4 A adapter for the ESP32, stepper and knob
-// controllers; with a 5 V 6 A adapter it can go to ~3500.
-constexpr uint32_t LED_BUDGET_MA = 2000;
+// Most the LED strip may draw from the 5 V rail, in mA. Frames that would draw more are
+// dimmed evenly. The 5 V rail is a Mean Well SD-50A-5 (10 A) fed from the 12 V adapter;
+// 3500 leaves plenty for the ESP32, stepper and knob controllers and suits the strip's own
+// wiring. Raise it only if the strip is fed from both ends with heavier wire.
+constexpr uint32_t LED_BUDGET_MA = 3500;
 
 // ---------- Timing
 constexpr uint32_t TUNE_SETTLE_MS = 500;      // dial must rest this long before switching stream
