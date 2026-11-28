@@ -422,14 +422,14 @@ button for it.
 - A visualizer below: spectrum bars, an analog VU meter or the radio's dial with its pointer.
   Tap it to switch. It is fed ~20 times a second from the music input (PCM1808); without it,
   or when nothing is playing through the radio's amp, the bars breathe softly.
-- Controls: on touch screens they're shown (tap the artwork to hide or show them); elsewhere
-  they appear for 10 s when the mouse moves. In Radio mode the artwork tile gets tune (‹ ›,
-  hold to repeat) and seek (⏮ ⏭, next station) buttons along its bottom, and AM / FM / SW sit
-  beside the source name in the header. Below that: previous/next (stations on Internet radio, tracks
-  elsewhere, none on Phono), play/pause where the source can pause (Bluetooth, USB, library), and a
-  line with mute and volume. Power sits at the top left and asks before turning the radio off. Tap the source name in the header (e.g. "Radio ▾")
-  to pick Radio, Internet radio, Phono, Bluetooth, USB or Network library. Add `?controls=0`
-  to hide them, `?controls=1` to force them on, `?viz=vu` to pick the starting visualizer.
+- Controls: power sits at the top left and asks before turning the radio off; the source name in
+  the header (e.g. "Radio ▾") opens the source menu, with AM / FM / SW beside it on Radio. In Radio
+  mode the artwork tile has tune (‹ ›, hold to repeat) and seek (⏮ ⏭) buttons along its bottom.
+  Previous / play-pause / next sit under the track progress (stations on Internet radio, tracks on
+  Bluetooth, USB and the library, none on Phono). Mute and volume are in a drawer that slides up from
+  the bottom on a tap on the track info, a swipe up, the grip or a mouse move, and hides again after
+  8 s without use. Add `?controls=0` to hide all controls, `?controls=1` to keep the drawer open,
+  `?viz=vu` to pick the starting visualizer.
 - With the radio off it dims to a slowly drifting clock to spare the screen.
 - Browsers only keep the screen awake on secure pages, so use the tablet's own setting
   (never sleep while charging) or a kiosk app such as Fully Kiosk Browser on Android, or
