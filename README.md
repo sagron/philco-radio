@@ -372,7 +372,7 @@ end of one scale back along the next, so no jumper wire is needed. `include/conf
 holds the defaults (20 / 20 / 8, none reversed).
 
 The strip is kept within a power budget (`LED_BUDGET_MA` in `include/config.h`, 3500 mA by
-default, sized for the 10 A 5 V rail): a frame that would draw more — rainbows or white with
+default, sized for the 12 A 5 V rail): a frame that would draw more — rainbows or white with
 every channel at full, say — is dimmed evenly instead of overloading the supply or the strip's
 thin copper.
 

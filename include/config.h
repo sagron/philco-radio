@@ -77,7 +77,7 @@ constexpr uint16_t LED_MAX = 300;       // all zones together
 constexpr uint16_t LED_DRAWER_COUNT = 8;
 constexpr uint16_t LED_COUNT = LED_SW_COUNT + LED_AM_COUNT + LED_DRAWER_COUNT;  // start-up length
 // Most the LED strip may draw from the 5 V rail, in mA. Frames that would draw more are
-// dimmed evenly. The 5 V rail is a Mean Well SD-50A-5 (10 A) fed from the 12 V adapter;
+// dimmed evenly. The 5 V rail is a Mean Well RSD-60G-5 (12 A) fed from the 12 V adapter;
 // 3500 leaves plenty for the ESP32, stepper and knob controllers and suits the strip's own
 // wiring. Raise it only if the strip is fed from both ends with heavier wire.
 constexpr uint32_t LED_BUDGET_MA = 3500;
