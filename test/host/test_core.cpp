@@ -13,6 +13,8 @@
 #include "knob_map.h"
 #include "knob_proto.h"
 #include "local_fcc.h"
+#include "light_fx.h"
+#include "music_vis.h"
 #include "subnets.h"
 #include "tap_hold.h"
 #include "url_util.h"
@@ -677,7 +679,88 @@ static void testFccReal() {
   CHECK(fmMain == 1);
 }
 
+// Feed `secs` of audio: left/right generators give a sample in -1..1 at time t.
+template <class FL, class FR>
+static void feed(MusicAnalyzer& a, float secs, FL fl, FR fr, float& t) {
+  const float fs = 16000;
+  int32_t buf[512];
+  for (int blk = 0; blk < (int)(secs * fs / 256); blk++) {
+    for (int i = 0; i < 256; i++, t += 1 / fs) {
+      buf[2 * i] = (int32_t)(fl(t) * 2.0e9f);
+      buf[2 * i + 1] = (int32_t)(fr(t) * 2.0e9f);
+    }
+    a.process(buf, 256);
+  }
+}
+
+static void testMusic() {
+  const float PI2 = 2 * 3.14159265f;
+  float t = 0;
+  {  // nothing fitted: the input line reads all zeros
+    MusicAnalyzer a(16000);
+    feed(a, 3, [](float) { return 0.0f; }, [](float) { return 0.0f; }, t);
+    CHECK(!a.features().present && !a.features().active && a.features().level == 0);
+  }
+  {  // bass only on the sub channel: the low bands lead
+    MusicAnalyzer a(16000);
+    feed(a, 2, [&](float x) { return 0.3f * std::sin(PI2 * 100 * x); }, [](float) { return 0.0f; }, t);
+    const auto& f = a.features();
+    CHECK(f.present && f.active && f.level > 0.8f && f.bass > 0.8f);
+    CHECK(f.bands[1] > 0.8f && f.bands[6] < 0.3f);
+  }
+  {  // full range on the right takes over the bands: 1.6 kHz lights band 5
+    MusicAnalyzer a(16000);
+    auto quiet = [](float x) { return 0.05f * std::sin(2 * 3.14159265f * 60 * x); };
+    feed(a, 4, quiet, [&](float x) { return 0.3f * std::sin(PI2 * 1600 * x); }, t);
+    const auto& f = a.features();
+    CHECK(f.bands[5] > 0.8f && f.bands[1] < 0.3f);
+  }
+  {  // bass thumps twice a second: about two beats a second
+    MusicAnalyzer a(16000);
+    auto thump = [&](float x) { float ph = std::fmod(x, 0.5f); return ph < 0.08f ? 0.5f * std::sin(PI2 * 60 * x) : 0.01f * std::sin(PI2 * 60 * x); };
+    feed(a, 2, thump, [](float) { return 0.0f; }, t);
+    uint32_t b0 = a.features().beats;
+    feed(a, 4, thump, [](float) { return 0.0f; }, t);
+    uint32_t got = a.features().beats - b0;
+    CHECK(got >= 7 && got <= 9);
+  }
+}
+
+static void testLightFx() {
+  MusicFeatures m;
+  FxState st;
+  FxPixel px[16];
+  renderFx(LightFx::Steady, 1, 1000, m, st, 10, px);
+  CHECK(px[0].k == 1 && px[9].hueShift == 0);
+  renderFx(LightFx::Breathe, 1, 2000, m, st, 10, px);  // mid-breath: fully dipped
+  CHECK(px[3].k < 0.05f);
+  renderFx(LightFx::MusicVu, 1, 3000, m, st, 10, px);  // no sound: gentle breathe, never dark
+  CHECK(px[0].k >= 0.5f && px[9].k == px[0].k);
+  m.present = m.active = true;
+  m.level = 0.45f;
+  renderFx(LightFx::MusicVu, 1, 3020, m, st, 10, px);  // fills 4.5 of 10 from the left
+  CHECK(px[0].k == 1 && px[3].k == 1 && px[4].k > 0.4f && px[4].k < 0.6f && px[5].k == 0);
+  for (int b = 0; b < MUSIC_BANDS; b++) m.bands[b] = b == 0 ? 1.0f : 0.0f;
+  renderFx(LightFx::MusicSpectrum, 1, 3040, m, st, 16, px);
+  CHECK(px[0].k == 1 && px[1].k == 1 && px[2].k == 0 && px[15].k == 0);
+  m.beats = 1;
+  renderFx(LightFx::MusicBeat, 1, 3060, m, st, 4, px);
+  CHECK(px[0].k > 0.95f);
+  renderFx(LightFx::MusicBeat, 1, 3660, m, st, 4, px);  // decays after the beat
+  CHECK(px[0].k < 0.1f);
+  uint8_t r = 255, g = 0, b = 0;
+  hueRotate(r, g, b, 120);
+  CHECK(r == 0 && g == 255 && b == 0);
+  r = g = b = 0;
+  hueRotate(r, g, b, 90);  // warm white only: nothing to turn
+  CHECK(r == 0 && g == 0 && b == 0);
+  LightFx f;
+  CHECK(lightFxFromName("musicSpectrum", f) && f == LightFx::MusicSpectrum && !lightFxFromName("x", f));
+}
+
 int main() {
+  testMusic();
+  testLightFx();
   testFccReal();
   testHaptic();
   testLocalFcc();

@@ -41,6 +41,15 @@ constexpr int PIN_STEPPER_EN = 41;  // TMC2209 EN is active low
 // ---------- Dial lights: SK6812 RGBW via 74AHCT125
 constexpr int PIN_LED_DATA = 42;
 
+// ---------- Music input for light effects: PCM1808 ADC over I2S (ESP32 is the clock master).
+// PCM1808 straps: FMT = GND (I2S), MD0 = MD1 = GND (slave). Left in = WiiM sub out (split off
+// the Fosi feed with an RCA Y); right in = optional full range from a speaker-to-line converter.
+constexpr int PIN_I2S_MCLK = 1;   // PCM1808 SCK (256 x fs)
+constexpr int PIN_I2S_BCK = 2;
+constexpr int PIN_I2S_LRCK = 21;
+constexpr int PIN_I2S_DIN = 38;   // PCM1808 OUT
+constexpr int MUSIC_SAMPLE_RATE = 16000;
+
 // ---------- Relays
 constexpr int PIN_IOT_RELAY = 11;   // Digital Loggers IoT Relay trigger: Fosi + turntable outlets
 constexpr int PIN_SUB_RELAY = 12;   // speaker relay between Fosi and sub

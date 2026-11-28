@@ -17,6 +17,8 @@
 #include "panel.h"
 #include "knobs.h"
 #include "lights.h"
+#include "light_fx.h"
+#include "music_in.h"
 #include "radio.h"
 #include "local_stations.h"
 #include "subnets.h"
@@ -84,6 +86,12 @@ static String stateJson() {
   leds["am"] = state.ledAm;
   leds["drawer"] = state.ledDrawer;
   leds["rev"] = state.ledRev;
+  JsonArray fxa = leds["fx"].to<JsonArray>(), amt = leds["fxAmt"].to<JsonArray>();
+  for (int m = 0; m < 7; m++) {
+    fxa.add(philco::lightFxName((philco::LightFx)state.ledFx[m]));
+    amt.add(state.ledFxAmt[m]);
+  }
+  leds["music"] = music::features().present;  // the line-in ADC is fitted
   JsonArray lc = leds["colors"].to<JsonArray>();
   for (auto& m : state.ledColor) {
     JsonArray pair = lc.add<JsonArray>();
@@ -311,8 +319,19 @@ static void handleCommand(const char* text) {
       if (d["cabinet"].is<uint32_t>()) state.ledColor[m][1] = d["cabinet"].as<uint32_t>();
       touchState();
     }
+  } else if (!strcmp(c, "ledFx")) {
+    // {mode: 0..6, fx: "breathe" etc., amount: 0..100}; either may be left out.
+    int m = d["mode"] | -1;
+    philco::LightFx f;
+    if (m >= 0 && m < 7) {
+      if (philco::lightFxFromName(d["fx"] | "", f)) state.ledFx[m] = (uint8_t)f;
+      if (d["amount"].is<int>()) state.ledFxAmt[m] = constrain((int)d["amount"], 0, 100);
+      touchState();
+    }
   } else if (!strcmp(c, "ledColorsReset")) {
     memcpy(state.ledColor, LED_COLOR_DEFAULTS, sizeof(state.ledColor));
+    memset(state.ledFx, 0, sizeof(state.ledFx));
+    memset(state.ledFxAmt, 60, sizeof(state.ledFxAmt));
     touchState();
   } else if (!strcmp(c, "drawerLight")) {
     state.drawerLight = d["on"] | true;
@@ -371,6 +390,11 @@ static String backupJson() {
   st["ledAm"] = state.ledAm;
   st["ledDrawer"] = state.ledDrawer;
   st["ledRev"] = state.ledRev;
+  JsonArray bfx = st["ledFx"].to<JsonArray>(), bamt = st["ledFxAmt"].to<JsonArray>();
+  for (int m = 0; m < 7; m++) {
+    bfx.add(philco::lightFxName((philco::LightFx)state.ledFx[m]));
+    bamt.add(state.ledFxAmt[m]);
+  }
   JsonArray bc = st["ledColor"].to<JsonArray>();
   for (auto& m : state.ledColor) {
     JsonArray pair = bc.add<JsonArray>();
@@ -442,6 +466,11 @@ static bool applyRestore(const String& body) {
     if (st["zip"].is<const char*>()) state.zip = (const char*)st["zip"];
     if (st["brightness"].is<int>()) state.brightness = constrain((int)st["brightness"], 10, 255);
     if (st["drawerLight"].is<bool>()) state.drawerLight = st["drawerLight"];
+    for (int m = 0; m < 7; m++) {
+      philco::LightFx f;
+      if (philco::lightFxFromName(st["ledFx"][m] | "", f)) state.ledFx[m] = (uint8_t)f;
+      if (st["ledFxAmt"][m].is<int>()) state.ledFxAmt[m] = constrain((int)st["ledFxAmt"][m], 0, 100);
+    }
     if (st["ledColor"].is<JsonArrayConst>() && st["ledColor"].size() == 7)
       for (int m = 0; m < 7; m++)
         for (int k = 0; k < 2; k++) state.ledColor[m][k] = st["ledColor"][m][k] | state.ledColor[m][k];
@@ -545,6 +574,22 @@ void begin(const char* password) {
 
   server.on("/api/token", HTTP_GET, [](AsyncWebServerRequest* r) {
     r->send(200, "application/json", "{\"token\":\"" + sessionToken + "\"}");
+  }).setAuthentication("philco", uiPassword.c_str());
+
+  // Live music levels for the app's meter (polled only while Light colors is open).
+  server.on("/api/music", HTTP_GET, [](AsyncWebServerRequest* r) {
+    philco::MusicFeatures f = music::features();
+    JsonDocument d;
+    d["present"] = f.present;
+    d["active"] = f.active;
+    d["level"] = f.level;
+    d["bass"] = f.bass;
+    d["beats"] = f.beats;
+    JsonArray b = d["bands"].to<JsonArray>();
+    for (float v : f.bands) b.add(v);
+    String out;
+    serializeJson(d, out);
+    r->send(200, "application/json", out);
   }).setAuthentication("philco", uiPassword.c_str());
 
   server.on("/api/state", HTTP_GET, [](AsyncWebServerRequest* r) {
