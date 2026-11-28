@@ -30,9 +30,17 @@
   #tuneRow button { appearance: none; border: 1px solid var(--line); background: #2a1a10cc; color: var(--cream); border-radius: 99px;
     min-width: 9vmin; height: 8vmin; font-size: 3vmin; padding: 0 2.5vmin; cursor: pointer; }
   #tuneRow button:active, #tuneRow button.on { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
-  #tuneRow .bands { flex-basis: 100%; display: flex; justify-content: center; gap: 1vmin; }
+  #tuneRow .bands { display: flex; justify-content: center; gap: 1vmin; }
   #tuneRow .bands button { font-size: 2.4vmin; letter-spacing: .15em; }
-  #tuneFreq { font-family: Georgia, serif; font-size: 4.2vmin; color: var(--glow); min-width: 16vmin; text-align: center; }
+  /* Tune (‹ ›, hold to repeat) and seek (⏮ ⏭, next station) along the bottom of the artwork tile. */
+  #tileCtl { position: absolute; left: 0; right: 0; bottom: 0; display: none; justify-content: center; gap: 1.2vmin;
+    padding: 4vmin 1.5vmin 1.5vmin; background: linear-gradient(transparent, #120a05e6 55%); }
+  body.ctl.radio #tileCtl { display: flex; }
+  body.ctl.radio #art .ph { padding-bottom: 9vmin; }
+  #tileCtl button { appearance: none; flex: 1; max-width: 9vmin; height: 6.5vmin; border: 1px solid var(--line); background: #2a1a10cc; color: var(--cream);
+    border-radius: 99px; font-size: 2.8vmin; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; touch-action: none; }
+  #tileCtl button:active { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
+  #tileCtl #tDn, #tileCtl #tUp { font-size: 3.6vmin; }
   header { display: flex; align-items: center; gap: 2vmin; font-size: 2.4vmin; color: var(--dim); letter-spacing: .12em; text-transform: uppercase; }
   header .brand { font-family: Georgia, "Times New Roman", serif; font-style: italic; text-transform: none; letter-spacing: .02em; font-size: 3.4vmin; color: var(--amber); }
   header .chip { border: 1px solid var(--line); border-radius: 99px; padding: .3em .9em; }
@@ -105,9 +113,9 @@
 
   /* Controls stack on up to four lines, so the artwork and visualizer give up room for them. */
   body.ctl #art { width: min(30vh, 40vw); }
-  body.ctl.radio #art { width: min(24vh, 40vw); }
+  body.ctl.radio #art { width: min(32vh, 40vw); }
   body.ctl #vizwrap { height: 13vh; }
-  body.ctl.radio #vizwrap { height: 11vh; }
+  body.ctl.radio #vizwrap { height: 13vh; }
 
   @media (orientation: portrait) {
     main { grid-template-columns: 1fr; justify-items: center; text-align: center; align-content: center; }
@@ -135,7 +143,8 @@
     <span id="clock"></span>
   </header>
   <main>
-    <div id="art"><img id="artImg" alt=""><div class="ph" id="ph"></div></div>
+    <div id="art"><img id="artImg" alt=""><div class="ph" id="ph"></div>
+      <div id="tileCtl"><button id="sDn" title="Seek down">⏮</button><button id="tDn" title="Tune down">‹</button><button id="tUp" title="Tune up">›</button><button id="sUp" title="Seek up">⏭</button></div></div>
     <div class="meta">
       <div id="src"></div>
       <h1 id="title">—</h1>
@@ -145,7 +154,6 @@
   </main>
   <div id="vizwrap"><canvas id="viz"></canvas><div id="vizNote"></div></div>
   <div id="tuneRow">
-    <button id="tDn" title="Tune down">‹</button><div id="tuneFreq"></div><button id="tUp" title="Tune up">›</button>
     <div class="bands"><button data-band="AM">AM</button><button data-band="FM">FM</button><button data-band="SW">SW</button></div>
   </div>
   <div id="controls">
@@ -238,13 +246,12 @@ function render() {
   // Radio and records can't pause (mute is on the volume line); a record has no tracks to skip.
   const live = radio || S.source === 'INTERNET' || S.source === 'PHONO';
   $('#bPlay').hidden = live;
-  $('#bPrev').hidden = $('#bNext').hidden = S.source === 'PHONO';
+  $('#bPrev').hidden = $('#bNext').hidden = S.source === 'PHONO' || radio;  // radio seeks from the artwork tile
   $('#bMute').textContent = S.muted ? '🔇' : '🔊';
   $('#bMute').classList.toggle('on', !!S.muted);
   $('#bMute').title = S.muted ? 'Unmute' : 'Mute';
   $$('[data-src]').forEach(b => b.classList.toggle('on', b.dataset.src === S.source));
   $$('[data-band]').forEach(b => b.classList.toggle('on', b.dataset.band === S.band));
-  if (radio) { const [f, u] = fmtFreq(S); $('#tuneFreq').textContent = `${f} ${u.split(' ')[0]}`; }
 }
 
 // ---------- controls
@@ -272,6 +279,9 @@ chip.onclick = e => { e.stopPropagation(); openMenu(!menu.classList.contains('op
 document.addEventListener('click', e => { if (!menu.contains(e.target)) openMenu(false); });
 $$('[data-src]').forEach(b => b.onclick = e => { e.stopPropagation(); send({ cmd: 'source', name: b.dataset.src }); openMenu(false); });
 $$('[data-band]').forEach(b => b.onclick = () => send({ cmd: 'source', name: b.dataset.band }));
+$('#tileCtl').onclick = e => e.stopPropagation();  // don't count as a tap on the artwork (show/hide controls)
+$('#sDn').onclick = e => { e.stopPropagation(); send({ cmd: 'next', dir: -1 }); };
+$('#sUp').onclick = e => { e.stopPropagation(); send({ cmd: 'next', dir: 1 }); };
 // Tune steps; hold to keep stepping.
 for (const [id, dir] of [['#tDn', -1], ['#tUp', 1]]) {
   let rep = 0;

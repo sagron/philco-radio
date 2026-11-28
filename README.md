@@ -419,8 +419,9 @@ button for it.
   Tap it to switch. It is fed ~20 times a second from the music input (PCM1808); without it,
   or when nothing is playing through the radio's amp, the bars breathe softly.
 - Controls: on touch screens they're shown (tap the artwork to hide or show them); elsewhere
-  they appear for 10 s when the mouse moves. In Radio mode there's a tuning row (‹ › steps,
-  hold to repeat, plus AM / FM / SW). Below that: previous/next (stations on the radio, tracks
+  they appear for 10 s when the mouse moves. In Radio mode the artwork tile gets tune (‹ ›,
+  hold to repeat) and seek (⏮ ⏭, next station) buttons along its bottom, with AM / FM / SW below
+  the visualizer. Below that: previous/next (stations on Internet radio, tracks
   elsewhere, none on Phono), play/pause where the source can pause (Bluetooth, USB, library), and a
   line with mute and volume. Power sits at the top left and asks before turning the radio off. Tap the source name in the header (e.g. "Radio ▾")
   to pick Radio, Internet radio, Phono, Bluetooth, USB or Network library. Add `?controls=0`
