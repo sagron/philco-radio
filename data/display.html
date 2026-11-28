@@ -24,14 +24,13 @@
     font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; user-select: none; }
   body { background: radial-gradient(ellipse at 30% 20%, #2b1a0f 0%, var(--bg) 70%); }
   #stage { position: absolute; inset: 0; padding: max(3vmin, env(safe-area-inset-top)) 4vmin max(3vmin, env(safe-area-inset-bottom));
-    display: grid; grid-template-rows: auto 1fr auto auto auto; gap: 2vmin; transition: transform 4s ease; }
-  #tuneRow { display: none; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1.5vmin 2vmin; }
-  body.ctl.radio #tuneRow { display: flex; }
-  #tuneRow button { appearance: none; border: 1px solid var(--line); background: #2a1a10cc; color: var(--cream); border-radius: 99px;
-    min-width: 9vmin; height: 8vmin; font-size: 3vmin; padding: 0 2.5vmin; cursor: pointer; }
-  #tuneRow button:active, #tuneRow button.on { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
-  #tuneRow .bands { display: flex; justify-content: center; gap: 1vmin; }
-  #tuneRow .bands button { font-size: 2.4vmin; letter-spacing: .15em; }
+    display: grid; grid-template-rows: auto 1fr auto auto; gap: 2vmin; transition: transform 4s ease; }
+  /* AM / FM / SW, beside the source chip in the header while on Radio. */
+  #bands { display: none; gap: .8vmin; }
+  body.radio #bands { display: inline-flex; }
+  #bands button { appearance: none; border: 1px solid var(--line); background: none; color: var(--dim); font: inherit; letter-spacing: .15em;
+    border-radius: 99px; padding: .3em .8em; cursor: pointer; }
+  #bands button.on { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
   /* Tune (‹ ›, hold to repeat) and seek (⏮ ⏭, next station) along the bottom of the artwork tile. */
   #tileCtl { position: absolute; left: 0; right: 0; bottom: 0; display: none; justify-content: center; gap: 1.2vmin;
     padding: 4vmin 1.5vmin 1.5vmin; background: linear-gradient(transparent, #120a05e6 55%); }
@@ -113,9 +112,9 @@
 
   /* Controls stack on up to four lines, so the artwork and visualizer give up room for them. */
   body.ctl #art { width: min(30vh, 40vw); }
-  body.ctl.radio #art { width: min(32vh, 40vw); }
+  body.ctl.radio #art { width: min(38vh, 40vw); }
   body.ctl #vizwrap { height: 13vh; }
-  body.ctl.radio #vizwrap { height: 13vh; }
+  body.ctl.radio #vizwrap { height: 15vh; }
 
   @media (orientation: portrait) {
     main { grid-template-columns: 1fr; justify-items: center; text-align: center; align-content: center; }
@@ -138,6 +137,7 @@
         <button data-src="USB">USB drive</button>
         <button data-src="NET">Network library</button>
       </div></span>
+    <span id="bands"><button data-band="AM">AM</button><button data-band="FM">FM</button><button data-band="SW">SW</button></span>
     <span id="warn"></span>
     <span class="grow"></span>
     <span id="clock"></span>
@@ -153,9 +153,6 @@
     </div>
   </main>
   <div id="vizwrap"><canvas id="viz"></canvas><div id="vizNote"></div></div>
-  <div id="tuneRow">
-    <div class="bands"><button data-band="AM">AM</button><button data-band="FM">FM</button><button data-band="SW">SW</button></div>
-  </div>
   <div id="controls">
     <div class="trans"><button id="bPrev" title="Previous">⏮</button><button id="bPlay" title="Play / pause">⏯</button><button id="bNext" title="Next">⏭</button></div>
     <div class="vol"><button id="bMute" title="Mute">🔊</button><button id="bVolDn" title="Quieter">−</button><input id="vol" type="range" min="0" max="100"><button id="bVolUp" title="Louder">+</button></div>
@@ -278,7 +275,7 @@ function openMenu(on) { menu.classList.toggle('open', on); chip.setAttribute('ar
 chip.onclick = e => { e.stopPropagation(); openMenu(!menu.classList.contains('open')); };
 document.addEventListener('click', e => { if (!menu.contains(e.target)) openMenu(false); });
 $$('[data-src]').forEach(b => b.onclick = e => { e.stopPropagation(); send({ cmd: 'source', name: b.dataset.src }); openMenu(false); });
-$$('[data-band]').forEach(b => b.onclick = () => send({ cmd: 'source', name: b.dataset.band }));
+$$('[data-band]').forEach(b => b.onclick = e => { e.stopPropagation(); send({ cmd: 'source', name: b.dataset.band }); });
 $('#tileCtl').onclick = e => e.stopPropagation();  // don't count as a tap on the artwork (show/hide controls)
 $('#sDn').onclick = e => { e.stopPropagation(); send({ cmd: 'next', dir: -1 }); };
 $('#sUp').onclick = e => { e.stopPropagation(); send({ cmd: 'next', dir: 1 }); };
