@@ -1,12 +1,13 @@
 // Music library browser, shared by the phone app (index.html) and the now-playing display.
-// Open it with PhilcoLibrary.open('NET') or PhilcoLibrary.open('USB').
+// Open it with PhilcoLibrary.open('NET' | 'USB' | 'RADIO' | 'INTERNET').
+//   RADIO: your saved AM / FM / SW stations (favorites first); INTERNET: your saved internet stations.
 //   NET: media servers on the network (Plex with DLNA on, Jellyfin, Emby, MiniDLNA, NAS).
 //   USB: the drive plugged into the WiiM, grouped by album.
 // It talks to /api/lib on the radio: each request returns a number, then /api/lib is polled
 // until it answers that number. With PhilcoLibrary.init({ demo: true, onPlay }) it uses made-up data.
 (function () {
   'use strict';
-  let opts = { demo: false, onPlay: null };
+  let opts = { demo: false, onPlay: null, send: null, state: () => ({}) };
   const $ = (s, el = document) => el.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const fmtD = ms => { const t = Math.round(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
@@ -36,6 +37,11 @@
   border: 1px solid var(--line, #4a3322); color: inherit; border-radius: 99px; height: 40px; padding: 0 30px 0 14px; font: 14px -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 46%; flex: 0 1 auto; }
 #plib .pl-tools select.on { border-color: var(--amber, #e8a33c); color: var(--amber, #e8a33c); }
 #plib .pl-tools select option { background: #2a1a10; color: #f2e6c9; }
+#plib .pl-bands { display: flex; gap: 8px; padding: 2px 8px 10px; }
+#plib .pl-bands button { appearance: none; flex: 1; border: 1px solid var(--line, #4a3322); background: #00000030; color: inherit; border-radius: 99px; height: 38px; font-size: 14px; letter-spacing: .15em; cursor: pointer; }
+#plib .pl-bands button.on { background: var(--amber, #e8a33c); color: #241509; border-color: var(--amber, #e8a33c); }
+#plib .pl-freq { font: 600 12px Georgia, serif; letter-spacing: -.02em; color: var(--glow, #ffcf7a); }
+#plib .pl-freq.on { background: var(--amber, #e8a33c); color: #241509; }
 #plib .pl-count { padding: 0 20px 6px; font-size: 12px; color: var(--dim, #a8987a); min-height: 18px; }
 #plib .pl-tools input { flex: 1 1 220px; width: auto; min-width: 0; margin: 0; background: #00000040; border: 1px solid var(--line, #4a3322); color: inherit; border-radius: 99px; padding: 0 14px; height: 40px; font-size: 15px; }
 #plib .pl-tools .pl-play { background: var(--amber, #e8a33c); color: #241509; border-color: var(--amber, #e8a33c); font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
@@ -93,10 +99,10 @@
 
   function open(m) {
     if (!root) build();
-    mode = m === 'USB' ? 'USB' : 'NET';
+    mode = ['USB', 'RADIO', 'INTERNET'].includes(m) ? m : 'NET';
     stack = []; cur = null; error = '';
     root.classList.add('open');
-    if (mode === 'USB') loadUsb(); else loadServers(false);
+    if (mode === 'USB') loadUsb(); else if (mode === 'RADIO' || mode === 'INTERNET') loadStations(); else loadServers(false);
   }
   function close() { if (root) root.classList.remove('open'); }
   function back() { if (stack.length) { cur = stack.pop(); error = ''; draw(); } else close(); }
@@ -104,7 +110,7 @@
   // The chosen sort is remembered per kind of list (folders vs. a track list).
   let sortPref = {}; try { sortPref = JSON.parse(localStorage.getItem('philcoLibSort') || '{}'); } catch (e) {}
   function remember() { if (!cur) return; sortPref[sortKey(cur)] = cur.sort; try { localStorage.setItem('philcoLibSort', JSON.stringify(sortPref)); } catch (e) {} }
-  const sortKey = v => v.kind === 'usbTracks' || (v.kind === 'browse' && v.entries.length && v.entries.every(e => !e.c)) ? 'tracks' : 'folders';
+  const sortKey = v => v.kind === 'stations' || v.kind === 'inet' ? v.kind : v.kind === 'usbTracks' || (v.kind === 'browse' && v.entries.length && v.entries.every(e => !e.c)) ? 'tracks' : 'folders';
   // Searching or filtering a long list fetches the rest of it first (up to 500), so nothing is missed.
   function wantAll() {
     if (!cur || cur.kind !== 'browse' || cur.entries.length >= cur.total || cur.loadingAll) return;
@@ -156,6 +162,28 @@
       cur = { kind: 'usbAlbums', title: 'USB drive' };
     });
   }
+  // Saved stations (the same list the app's Stations tab edits).
+  let saved = { stations: [], internet: [] };
+  function loadStations() {
+    run('Loading your stations…', async () => {
+      const have = opts.getStations && opts.getStations();
+      saved = have ? JSON.parse(JSON.stringify(have)) : opts.demo ? DEMO_STATIONS : await (await fetch('/api/stations')).json();
+      saved.stations = saved.stations || []; saved.internet = saved.internet || [];
+      const st = opts.state() || {};
+      cur = mode === 'INTERNET' ? { kind: 'inet', title: 'Internet stations' } : { kind: 'stations', title: 'Stations', band: st.band || 'FM' };
+    });
+  }
+  const fmtF = (band, khz) => band === 'FM' ? `${(khz / 1000).toFixed(1)} MHz` : `${khz} kHz`;
+  function tuneTo(band, khz, name) {
+    if (opts.send) { opts.send({ cmd: 'source', name: band }); opts.send({ cmd: 'tune', khz }); }
+    if (opts.onPlay) opts.onPlay('RADIO', { band, khz, name });
+    close();
+  }
+  function playInternet(i) {
+    if (opts.send) opts.send({ cmd: 'playInternet', i });
+    if (opts.onPlay) opts.onPlay('INTERNET', { i, name: (saved.internet[i] || {}).name });
+    close();
+  }
   function playDlna(v, trackIndex) {
     run('Starting…', async () => {
       const s = await ask(`/api/lib/play?server=${v.server}&id=${encodeURIComponent(v.id)}&i=${trackIndex}`);
@@ -198,12 +226,32 @@
         html: row(`<div class="pl-num">♪</div>`, t.t, [t.a, t.al].filter(Boolean).join(' · '), t.d ? fmtD(t.d) : '', `data-usb="${t.i}"`) }));
       return out;
     }
+    if (v.kind === 'stations') {
+      const st = opts.state() || {}, favs = v.band === st.band ? (st.favorites || []) : [];
+      const list = saved.stations.filter(x => x.band === v.band).map(x => ({ ...x }));
+      favs.forEach(khz => { if (!list.some(x => x.khz === khz)) list.push({ band: v.band, khz, name: '' }); });  // a favorite with no saved name
+      return list.map(x => {
+        const fav = favs.includes(x.khz), on = st.source === 'RADIO' && st.band === v.band && st.khz === x.khz;
+        const win = (x.windows || []).map(w => `${w.days ? w.days + ' ' : ''}${w.from}–${w.to}`).join(', ');
+        return { c: false, fav, title: x.name || fmtF(v.band, x.khz), artist: fmtF(v.band, x.khz), album: win, ord: x.khz, dur: 0,
+          html: row(`<div class="pl-thumb pl-freq${on ? ' on' : ''}">${v.band === 'FM' ? (x.khz / 1000).toFixed(1) : x.khz}</div>`, x.name || fmtF(v.band, x.khz),
+            [fmtF(v.band, x.khz), win].filter(Boolean).join(' · '), (fav ? '★ ' : '') + (on ? 'Playing' : ''), `data-tune="${x.khz}"`) };
+      });
+    }
+    if (v.kind === 'inet') {
+      const st = opts.state() || {};
+      return saved.internet.map((x, i) => ({ c: false, title: x.name || '(unnamed)', artist: x.preset ? 'WiiM preset ' + x.preset : '', album: x.src || '', ord: i,
+        html: row(art(x.favicon || x.art || '', '◎'), x.name || '(unnamed)', x.preset ? `WiiM preset ${x.preset}${x.src ? ' · ' + x.src : ''}` : 'Internet stream',
+          st.source === 'INTERNET' && st.internetIdx === i ? 'Playing' : '', `data-inet="${i}"`) }));
+    }
     if (v.kind === 'usbTracks') return v.tracks.map((t, n) => ({ c: false, title: t.t, artist: t.a || '', album: t.al || '', dur: t.d || 0, ord: n,
       html: row(`<div class="pl-num">${n + 1}</div>`, t.t, [t.a, t.al].filter(Boolean).join(' · '), t.d ? fmtD(t.d) : '', `data-usb="${t.i}"`) }));
     return [];
   }
   const SORTS = {
     def: ['Default order', (a, b) => a.ord - b.ord],
+    freq: ['Frequency', (a, b) => a.ord - b.ord],
+    fav: ['Favorites first', (a, b) => (b.fav - a.fav) || a.ord - b.ord],
     az: ['Name A–Z', (a, b) => cmp(a.title, b.title)],
     za: ['Name Z–A', (a, b) => cmp(b.title, a.title)],
     artist: ['Artist', (a, b) => cmp(a.artist, b.artist) || cmp(a.album, b.album) || a.ord - b.ord],
@@ -230,12 +278,13 @@
     // controls for this list
     if (cur) {
       if (input.value !== (cur.q || '')) input.value = cur.q || '';
+      input.placeholder = cur.kind === 'stations' || cur.kind === 'inet' ? 'Search stations' : cur.kind === 'servers' ? 'Search servers' : 'Search title, artist, album';
       const hasC = all.some(x => x.c && !x.pin), hasT = all.some(x => !x.c && !x.searchOnly), hasDur = all.some(x => x.dur), hasArtist = all.some(x => x.artist), hasAlbum = all.some(x => x.album && x.album !== x.title);
-      const sorts = ['def', 'az', 'za'].concat(hasArtist ? ['artist'] : [], hasAlbum && hasT ? ['album'] : [], hasDur ? ['long', 'short'] : [], hasC && all.some(x => x.count > 0) ? ['most'] : []);
-      if (!cur.sort) cur.sort = sorts.includes(sortPref[sortKey(cur)]) ? sortPref[sortKey(cur)] : 'def';
-      if (!sorts.includes(cur.sort)) cur.sort = 'def';
-      sortSel.innerHTML = sorts.map(k => `<option value="${k}">Sort: ${SORTS[k][0]}</option>`).join('');
-      sortSel.value = cur.sort; sortSel.classList.toggle('on', cur.sort !== 'def');
+      const sorts = cur.kind === 'stations' ? ['fav', 'freq', 'az', 'za'] : cur.kind === 'inet' ? ['def', 'az', 'za'] : ['def', 'az', 'za'].concat(hasArtist ? ['artist'] : [], hasAlbum && hasT ? ['album'] : [], hasDur ? ['long', 'short'] : [], hasC && all.some(x => x.count > 0) ? ['most'] : []);
+      if (!cur.sort) cur.sort = sorts.includes(sortPref[sortKey(cur)]) ? sortPref[sortKey(cur)] : sorts[0];
+      if (!sorts.includes(cur.sort)) cur.sort = sorts[0];
+      sortSel.innerHTML = sorts.map(k => `<option value="${k}">Sort: ${cur.kind === 'inet' && k === 'def' ? 'Saved order' : SORTS[k][0]}</option>`).join('');
+      sortSel.value = cur.sort; sortSel.classList.toggle('on', cur.sort !== sorts[0]);
       sortSel.hidden = cur.kind === 'servers' || all.length < 2;
       const artists = [...new Set(all.filter(x => !x.searchOnly).map(x => x.artist).filter(Boolean))].sort(cmp);
       let fo = '<option value="all">Show: everything</option>';
@@ -244,7 +293,7 @@
       filtSel.innerHTML = fo;
       if (![...filtSel.options].some(o => o.value === cur.filter)) cur.filter = 'all';
       filtSel.value = cur.filter; filtSel.classList.toggle('on', cur.filter !== 'all');
-      filtSel.hidden = filtSel.options.length < 2;
+      filtSel.hidden = filtSel.options.length < 2 || cur.kind === 'stations' || cur.kind === 'inet';
     }
     if (!loading && cur) {
       const q = (cur.q || '').trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean);
@@ -263,11 +312,14 @@
       const pinned = items.filter(x => x.pin);
       items = pinned.concat(items.filter(x => !x.pin).sort((a, b) => (a.searchOnly - b.searchOnly) || (cur.sort === 'az' || cur.sort === 'za' || cur.sort === 'artist'
         ? sorter({ ...a, title: plain(a.title), artist: plain(a.artist) }, { ...b, title: plain(b.title), artist: plain(b.artist) }) : sorter(a, b))));
+      if (cur.kind === 'stations') h = `<div class="pl-bands">${['AM', 'FM', 'SW'].map(b => `<button data-band="${b}" class="${b === cur.band ? 'on' : ''}">${b}</button>`).join('')}</div>` + h;
       h += items.map(x => x.html).join('');
       const shown = items.filter(x => !x.pin).length, of = all.filter(x => !x.pin && !x.searchOnly).length;
-      if (cur.kind !== 'servers') count = words.length || f !== 'all' ? `${shown} match${shown === 1 ? '' : 'es'}` : `${of} item${of === 1 ? '' : 's'}`;
+      if (cur.kind === 'stations') count = (words.length || f !== 'all' ? `${shown} match${shown === 1 ? '' : 'es'}` : `${of} ${cur.band} station${of === 1 ? '' : 's'}`) + ' · tap one to tune';
+      else if (cur.kind === 'inet') count = words.length ? `${shown} match${shown === 1 ? '' : 'es'}` : `${of} station${of === 1 ? '' : 's'} · tap one to play`;
+      else if (cur.kind !== 'servers') count = words.length || f !== 'all' ? `${shown} match${shown === 1 ? '' : 'es'}` : `${of} item${of === 1 ? '' : 's'}`;
       if (cur.kind === 'browse' && cur.entries.length < cur.total) count += ` · ${cur.entries.length} of ${cur.total} loaded${cur.loadingAll ? ' (loading the rest…)' : ''}`;
-      if (!all.length && !error) h += `<div class="pl-msg">${cur.kind === 'servers' ? '' : 'Nothing here.'}</div>`;
+      if (!all.length && !error) h += `<div class="pl-msg">${cur.kind === 'servers' ? '' : cur.kind === 'stations' ? `No ${cur.band} stations saved yet — add them on the app's Stations tab.` : cur.kind === 'inet' ? 'No internet stations saved yet — add them on the app\'s Stations tab.' : 'Nothing here.'}</div>`;
       else if (!items.length && !error) h += '<div class="pl-msg">Nothing matches.</div>';
       if (cur.kind === 'servers' && servers.length) h += '<button class="pl-more" data-act="rescan">Search again</button>';
       if (cur.kind === 'browse' && cur.entries.length < cur.total && !cur.loadingAll) h += `<button class="pl-more" data-act="more">Load more (${cur.entries.length} of ${cur.total})</button>`;
@@ -277,6 +329,9 @@
     }
     $('.pl-count', root).textContent = count;
     list.innerHTML = h;
+    list.querySelectorAll('[data-band]').forEach(el => el.onclick = () => { cur.band = el.dataset.band; draw(); });
+    list.querySelectorAll('[data-tune]').forEach(el => el.onclick = () => { const x = saved.stations.find(y => y.band === cur.band && y.khz === +el.dataset.tune); tuneTo(cur.band, +el.dataset.tune, x && x.name); });
+    list.querySelectorAll('[data-inet]').forEach(el => el.onclick = () => playInternet(+el.dataset.inet));
     list.querySelectorAll('[data-server]').forEach(el => el.onclick = () => openServer(+el.dataset.server));
     list.querySelectorAll('[data-k]').forEach(el => el.onclick = () => {
       const e = cur.entries[+el.dataset.k], v = { kind: 'browse', title: e.t, server: cur.server, id: e.id, entries: [], total: 0 };
@@ -309,6 +364,12 @@
   };
   DEMO_ALBUMS.forEach(al => { DEMO_TREE[al.id] = tracksOf(al); DEMO_TREE['ar-' + al.id] = [{ c: true, id: al.id, t: al.t, a: al.a, n: al.tracks.length }]; });
   const DEMO_USB = DEMO_ALBUMS.flatMap(tracksOf).map(t => ({ t: t.t, a: t.a, al: t.al, d: t.d }));
+  const DEMO_STATIONS = { stations: [
+    { band: 'AM', khz: 700, name: 'Example News 700' }, { band: 'AM', khz: 1010, name: 'Example Talk 1010' }, { band: 'AM', khz: 1380, name: 'WRAB 1380' },
+    { band: 'FM', khz: 89900, name: 'Example Public Radio 89.9' }, { band: 'FM', khz: 92700, name: 'WAFN 92.7' }, { band: 'FM', khz: 96900, name: 'WRSA 96.9' },
+    { band: 'FM', khz: 101100, name: 'Example Jazz 101.1' }, { band: 'FM', khz: 104500, name: 'Example Hits 104.5' },
+    { band: 'SW', khz: 9410, name: 'Example World Service', windows: [{ from: '18:00', to: '23:00' }] }, { band: 'SW', khz: 9580, name: 'Radio Australia' },
+  ], internet: [{ name: 'SomaFM Groove Salad' }, { name: 'WWOZ New Orleans' }, { name: 'Jazz24' }, { name: 'BBC World Service', preset: 2, src: 'TuneIn' }] };
   async function demoAsk(path) {
     await sleep(350);
     const p = new URL(path, location.href), g = k => p.searchParams.get(k);

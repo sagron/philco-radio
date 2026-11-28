@@ -44,7 +44,8 @@
   #tileBrowse { position: absolute; left: 50%; bottom: 2vmin; transform: translateX(-50%); display: none; padding: 1vmin 2.6vmin; border-radius: 99px;
     background: #120a05cc; border: 1px solid var(--line); color: var(--cream); font-size: 2.2vmin; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; pointer-events: none; }
   body.ctl.lib #tileBrowse { display: block; }
-  body.ctl.lib #art { cursor: pointer; }
+  body.ctl.radio #tileBrowse, body.ctl.inet #tileBrowse { display: block; bottom: auto; top: 2vmin; }
+  body.ctl.lib #art, body.ctl.radio #art, body.ctl.inet #art { cursor: pointer; }
   header { display: flex; align-items: center; gap: 2vmin; font-size: 2.4vmin; color: var(--dim); letter-spacing: .12em; text-transform: uppercase; }
   header .brand { font-family: Georgia, "Times New Roman", serif; font-style: italic; text-transform: none; letter-spacing: .02em; font-size: 3.4vmin; color: var(--amber); }
   header .chip { border: 1px solid var(--line); border-radius: 99px; padding: .3em .9em; }
@@ -316,6 +317,7 @@ function render() {
   document.body.classList.toggle('radio', S.source === 'RADIO');
   document.body.classList.toggle('inet', S.source === 'INTERNET');
   document.body.classList.toggle('lib', S.source === 'USB' || S.source === 'NET');
+  $('#tileBrowse').textContent = S.source === 'RADIO' || S.source === 'INTERNET' ? '☰ Stations' : '☰ Browse';
   const radio = S.source === 'RADIO', np = S.np || {};
   $('#srcChip').textContent = SRC[S.source] || S.source;
   const w = S.pairing ? 'Bluetooth pairing…' : !S.netOk ? 'Amp not reachable' : S.noInternet ? 'No internet' : '';
@@ -428,13 +430,17 @@ $$('[data-src]').forEach(b => b.onclick = e => { e.stopPropagation(); send({ cmd
 $$('[data-band]').forEach(b => b.onclick = e => { e.stopPropagation(); send({ cmd: 'source', name: b.dataset.band }); });
 $('#tileCtl').onclick = e => e.stopPropagation();
 $('#bFull').onclick = e => { e.stopPropagation(); if (window.PhilcoVis) PhilcoVis.start('demand'); };
-// USB / network library: the artwork tile opens the library browser.
+// The artwork tile opens a picker: saved stations on Radio and Internet radio, the library on USB / Library.
 $('#art').onclick = e => {
-  if (!S || ctlMode === '0' || !(S.source === 'USB' || S.source === 'NET') || !window.PhilcoLibrary) return;
+  if (!S || ctlMode === '0' || !['USB', 'NET', 'RADIO', 'INTERNET'].includes(S.source) || !window.PhilcoLibrary) return;
   e.stopPropagation(); PhilcoLibrary.open(S.source);
 };
-if (window.PhilcoLibrary) PhilcoLibrary.init({ demo: DEMO, onPlay: (src, t) => {
+if (window.PhilcoLibrary) PhilcoLibrary.init({ demo: DEMO, send: o => send(o),
+  state: () => (S ? { source: S.source, band: S.band, khz: S.khz, favorites: S.favorites || [], internetIdx: S.internetIdx } : {}),
+  onPlay: (src, t) => {
   if (!DEMO || !t) return;  // the radio's status brings the real now-playing
+  if (src === 'RADIO') { S.source = 'RADIO'; S.band = t.band; S.khz = t.khz; S.station = t.name || ''; S.onStation = !!t.name; S.np = { title: t.name || '', art: '' }; render(); return; }
+  if (src === 'INTERNET') { S.source = 'INTERNET'; S.internetIdx = t.i; S.station = t.name; S.np = { title: t.name, artist: 'Internet radio', art: '' }; render(); return; }
   S.source = src; S.np = { title: t.t, artist: t.a || '', album: t.al || '', art: '', dur: t.d || 0, pos: 0, playing: true }; npAt = performance.now(); render();
 } });
 $('#trans').onclick = e => e.stopPropagation();  // playback buttons aren't a tap on the track info  // don't count as a tap on the artwork (show/hide controls)
