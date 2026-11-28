@@ -28,9 +28,16 @@ enum class JobType : uint8_t {
   RoomJoin,     // s = IP of a player to add to the Philco's group
   RoomLeave,    // s = IP of a player to remove
   Announce,     // s = clip URL; plays it and waits for it to finish before the next job
+  PresetScan,   // read the WiiM's saved presets (set up in the WiiM Home app)
 };
 
 // Another WiiM/LinkPlay player found on the network.
+// A preset saved on the WiiM (a station or playlist from one of its music services).
+struct WiimPreset {
+  int number = 0;
+  String name, source;
+};
+
 struct Room {
   String name, ip;
   bool grouped = false;  // currently playing along with the Philco
@@ -71,6 +78,9 @@ void checkInternetSoon();
 
 // Multiroom: result of the last RoomScan (and of joins/leaves, which rescan).
 std::vector<Room> rooms();
+std::vector<WiimPreset> presets();  // result of the last PresetScan
+uint32_t presetsSeq();
+bool presetsBusy();
 uint32_t roomsSeq();   // bumps when the list changes
 bool roomsBusy();
 

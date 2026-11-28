@@ -39,6 +39,42 @@ static std::atomic<bool> inetCheckSoon{true};
 static std::vector<Room> roomList;
 static std::atomic<uint32_t> roomSeq{0};
 static std::atomic<bool> roomBusy{false};
+static std::vector<WiimPreset> presetList;
+static std::atomic<uint32_t> presetSeq{0};
+static std::atomic<bool> presetBusy{false};
+
+// getPresetInfo (community-documented): {"preset_num":"12","preset_list":[{"number":1,
+// "name":"...","source":"Pandora","url":"...","picurl":"..."}]}. VERIFY on the Amp Pro.
+static void scanPresets() {
+  presetBusy = true;
+  std::vector<WiimPreset> found;
+  String body;
+  if (wiim.command("getPresetInfo", &body)) {
+    JsonDocument filter;
+    filter["preset_list"][0]["number"] = true;
+    filter["preset_list"][0]["name"] = true;
+    filter["preset_list"][0]["source"] = true;
+    JsonDocument doc;
+    if (!deserializeJson(doc, body, DeserializationOption::Filter(filter))) {
+      int i = 0;
+      for (JsonObject p : doc["preset_list"].as<JsonArray>()) {
+        i++;
+        WiimPreset w;
+        JsonVariant n = p["number"];
+        w.number = n.is<const char*>() ? atoi(n.as<const char*>()) : (n.is<int>() ? n.as<int>() : i);
+        w.name = (const char*)(p["name"] | "");
+        w.source = (const char*)(p["source"] | "");
+        if (w.number > 0 && !w.name.isEmpty()) found.push_back(w);
+      }
+    }
+  }
+  {
+    Guard g;
+    presetList = found;
+  }
+  presetSeq++;
+  presetBusy = false;
+}
 
 static void applyVolume() {
   int v = pendingVolume;
@@ -215,6 +251,7 @@ static void runJob(const Job& j) {
     case JobType::PairBluetooth: wiim.startBluetoothPairing(); break;
     case JobType::SetHost: wiim.begin(j.s); break;
     case JobType::Raw: wiim.command(j.s); break;
+    case JobType::PresetScan: scanPresets(); break;
     case JobType::Announce: {
       // Play the clip and hold the queue until it ends, so the station or input that
       // follows doesn't cut it off. VERIFY the status strings on the bench.
@@ -321,6 +358,7 @@ bool post(JobType type, const char* s, int32_t n) {
     playGen++;
   }
   if (type == JobType::RoomScan || type == JobType::RoomJoin || type == JobType::RoomLeave) roomBusy = true;
+  if (type == JobType::PresetScan) presetBusy = true;
   return xQueueSend(queue, &j, 0) == pdTRUE;
 }
 
@@ -338,6 +376,12 @@ void setPolling(bool on) { polling = on; }
 bool internetOk() { return inetOk; }
 uint32_t roomsSeq() { return roomSeq; }
 bool roomsBusy() { return roomBusy; }
+uint32_t presetsSeq() { return presetSeq; }
+bool presetsBusy() { return presetBusy; }
+std::vector<WiimPreset> presets() {
+  Guard g;
+  return presetList;
+}
 std::vector<Room> rooms() {
   Guard g;
   return roomList;
