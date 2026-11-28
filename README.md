@@ -197,8 +197,9 @@ favourites, alarm and settings (`GET /api/backup`); **Restore from file** puts i
 
 ## Firmware updates
 
-Pushing a tag like `v0.2.0` makes CI build and publish a GitHub release with `firmware.bin`
-and `littlefs.bin`. The radio checks for a newer release a minute after starting and then daily
+To publish a release, open the repo on GitHub → **Actions** → **build** → **Run workflow** and
+enter a version like `v0.2.0` (or push a tag of that name). CI builds it and publishes a GitHub
+release with `firmware.bin` and `littlefs.bin`. The radio checks for a newer release a minute after starting and then daily
 (Setup → **Firmware** shows it); nothing installs until you tap **Update**. The download is
 HTTPS with the certificate checked against Mozilla's root list (`include/ca_bundle.h`, built by
 `tools/gen_ca_bundle.py`). Installing writes the web files, puts your stations, calibration,
