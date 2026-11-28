@@ -1,6 +1,6 @@
 # Philco Radio Refit — Controller Firmware
 
-ESP32-S3 firmware for an early-1940s Philco radio-phonograph console rebuilt with modern
+ESP32-S3 firmware for a 1946 Philco 46-1209 radio-phonograph console rebuilt with modern
 hardware: WiiM Amp Pro, Fosi TP-02 sub amp, AT-LP70X turntable, the original pushbuttons
 and knobs, a motor-driven dial pointer and RGBW dial lights.
 
