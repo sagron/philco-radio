@@ -1,0 +1,224 @@
+// Full-screen visualizations for the now-playing display, Winamp style: effects are plug-ins.
+//
+//   PhilcoVis.register({ id: 'my-vis', name: 'My vis', author: 'me',
+//     init(env) {},     // once when shown (env.ctx is a 2D canvas context; set up buffers here)
+//     resize(env) {},   // the screen changed size (optional)
+//     frame(env) {},    // every animation frame: draw it
+//     destroy(env) {},  // when another effect takes over (optional)
+//   });
+//
+// env: { canvas, ctx, w, h (CSS pixels; the context is already scaled), dpr, t (seconds), dt,
+//        music: { present, active, level, bass, mid, treble, bands[8] (all 0..1, smoothed),
+//                 raw[8] (unsmoothed), beat (true on the frame a beat lands), beats, energy },
+//        np: { title, artist, album, art, source }, hue (slowly drifting 0..360), state (per effect) }
+// The built-ins are in vis-plugins.js; anything in vis-custom.js (put it on the radio's file
+// system) is loaded too, so you can add your own.
+(function () {
+  'use strict';
+  const plugins = [];
+  let hooks = { music: () => null, np: () => ({}), playing: () => true };
+  const store = (k, v) => { try { if (v === undefined) return localStorage.getItem('philcoVis.' + k); localStorage.setItem('philcoVis.' + k, v); } catch (e) {} return null; };
+
+  // ---------------------------------------------------------------- music: smoothing + beats
+  const music = { present: false, active: false, level: 0, bass: 0, mid: 0, treble: 0, bands: new Array(8).fill(0),
+                  raw: new Array(8).fill(0), beat: false, beats: 0, energy: 0 };
+  let lastBeatCount = null, fakeT = 0;
+  function updateMusic(dt) {
+    const M = hooks.music();
+    music.beat = false;
+    let raw, level, bass, present, active;
+    if (M && M.p) {
+      raw = (M.f || []).map(v => v / 100); level = (M.l || 0) / 100; bass = (M.b || 0) / 100; present = true; active = !!M.a;
+      if (lastBeatCount !== null && M.bt !== lastBeatCount && active) { music.beat = true; music.beats++; }
+      lastBeatCount = M.bt;
+    } else {
+      // No music input: a slow, gentle made-up pulse so effects still move.
+      fakeT += dt; const s = 0.5 + 0.5 * Math.sin(fakeT * 1.2);
+      raw = Array.from({ length: 8 }, (_, i) => 0.15 + 0.1 * Math.sin(fakeT * (0.7 + i * 0.3) + i));
+      level = 0.2 + 0.1 * s; bass = 0.2 * s; present = false; active = false;
+    }
+    const k = Math.min(1, dt * 12), kf = Math.min(1, dt * 4);  // attack faster than release
+    for (let i = 0; i < 8; i++) {
+      const v = raw[i] || 0; music.raw[i] = v;
+      music.bands[i] += (v - music.bands[i]) * (v > music.bands[i] ? k : kf);
+    }
+    music.level += (level - music.level) * (level > music.level ? k : kf);
+    music.bass += (bass - music.bass) * (bass > music.bass ? k : kf);
+    music.mid = (music.bands[3] + music.bands[4]) / 2;
+    music.treble = (music.bands[6] + music.bands[7]) / 2;
+    music.energy += (music.level - music.energy) * Math.min(1, dt * 0.8);
+    music.present = present; music.active = active;
+  }
+
+  // ---------------------------------------------------------------- overlay + UI
+  let root, canvas, ctx, bar, info, label, running = false, mode = '', cur = null, env = null, raf = 0, lastT = 0, hue = 0;
+  let cycleOn = store('cycle') !== '0', cycleSecs = +(store('cycleSecs') || 30), cycleAt = 0, saverMin = +(store('saver') || 0);
+  let lastNpKey = '', barT = 0, infoT = 0, labelT = 0, idleSince = performance.now();
+
+  function build() {
+    const css = document.createElement('style');
+    css.textContent = `
+#pvis { position: fixed; inset: 0; z-index: 30; background: #000; display: none; cursor: none; }
+#pvis.open { display: block; }
+#pvis.ui { cursor: auto; }
+#pvis canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#pvis .pv-label { position: absolute; top: 3vmin; left: 50%; transform: translateX(-50%); font: 2.4vmin -apple-system, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: .25em; text-transform: uppercase; color: #f2e6c9; opacity: 0; transition: opacity .6s; text-shadow: 0 0 2vmin #000; pointer-events: none; }
+#pvis .pv-info { position: absolute; left: 5vmin; bottom: 5vmin; right: 5vmin; color: #f2e6c9; opacity: 0; transition: opacity 1s; pointer-events: none; text-shadow: 0 0 3vmin #000, 0 0 1vmin #000; }
+#pvis .pv-info .a { font: 3vmin -apple-system, "Segoe UI", Roboto, sans-serif; opacity: .8; margin-top: .8vmin; }
+#pvis .pv-info .t { font: 600 6vmin Georgia, serif; }
+#pvis .pv-bar { position: absolute; left: 50%; bottom: 4vmin; transform: translateX(-50%); display: flex; gap: 1.2vmin; align-items: center; padding: 1.2vmin;
+  background: #1a0f08e6; border: 1px solid #4a3322; border-radius: 99px; opacity: 0; pointer-events: none; transition: opacity .3s;
+  font: 2.4vmin -apple-system, "Segoe UI", Roboto, sans-serif; color: #f2e6c9; white-space: nowrap; }
+#pvis.ui .pv-bar { opacity: 1; pointer-events: auto; }
+#pvis.ui .pv-info { opacity: 1; bottom: 15vmin; }
+#pvis .pv-info { transition: opacity 1s, bottom .3s; }
+#pvis .pv-bar button, #pvis .pv-bar select { appearance: none; border: 1px solid #4a3322; background: #2a1a10; color: inherit; border-radius: 99px; height: 7vmin; min-width: 7vmin;
+  font: inherit; padding: 0 2vmin; cursor: pointer; }
+#pvis .pv-bar button.on { background: #e8a33c; color: #241509; border-color: #e8a33c; }
+#pvis .pv-bar .nm { min-width: 26vmin; text-align: center; }`;
+    document.head.appendChild(css);
+    root = document.createElement('div');
+    root.id = 'pvis';
+    root.innerHTML = `<canvas></canvas><div class="pv-label"></div>
+<div class="pv-info"><div class="t"></div><div class="a"></div></div>
+<div class="pv-bar"><button data-a="prev" title="Previous effect">‹</button><select class="nm" title="Effect"></select><button data-a="next" title="Next effect">›</button>
+<button data-a="cycle" title="Change effect every 30 s">🔀</button><select data-a="saver" title="Screensaver"></select><button data-a="exit" title="Close">✕</button></div>`;
+    document.body.appendChild(root);
+    canvas = root.querySelector('canvas'); ctx = canvas.getContext('2d');
+    bar = root.querySelector('.pv-bar'); info = root.querySelector('.pv-info'); label = root.querySelector('.pv-label');
+    const sv = bar.querySelector('[data-a=saver]');
+    sv.innerHTML = [[0, 'Saver off'], [1, 'Saver 1 min'], [5, 'Saver 5 min'], [10, 'Saver 10 min'], [30, 'Saver 30 min']]
+      .map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+    sv.value = String(saverMin);
+    sv.onchange = () => { saverMin = +sv.value; store('saver', saverMin); poke(); };
+    const nm = bar.querySelector('.nm');
+    nm.onchange = () => { show(plugins.findIndex(p => p.id === nm.value)); cycleAt = lastT + cycleSecs; poke(); };
+    bar.addEventListener('click', e => {
+      e.stopPropagation();
+      const a = e.target.dataset && e.target.dataset.a;
+      if (a === 'prev') step(-1); else if (a === 'next') step(1);
+      else if (a === 'cycle') { cycleOn = !cycleOn; store('cycle', cycleOn ? '1' : '0'); cycleAt = lastT + cycleSecs; }
+      else if (a === 'exit') return stop();
+      poke(); drawBar();
+    });
+    root.addEventListener('pointerdown', e => e.stopPropagation());
+    root.addEventListener('click', e => {
+      e.stopPropagation();
+      if (mode === 'saver') return stop();  // a tap wakes the screen from the screensaver
+      root.classList.toggle('ui'); if (root.classList.contains('ui')) poke();
+    });
+    // Swipe left/right for the next/previous effect.
+    let x0 = null;
+    root.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+    root.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 60 && mode !== 'saver') step(dx < 0 ? 1 : -1); });
+    addEventListener('keydown', e => {
+      if (!running) return;
+      if (e.key === 'Escape') stop(); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1);
+    });
+    addEventListener('resize', () => { if (running) fit(); });
+  }
+  function drawBar() {
+    if (!bar) return;
+    const nm = bar.querySelector('.nm');
+    if (nm.options.length !== plugins.length) nm.innerHTML = plugins.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+    if (cur) nm.value = cur.id;
+    bar.querySelector('[data-a=cycle]').classList.toggle('on', cycleOn);
+  }
+  function poke() { barT = lastT + 5; }
+
+  // ---------------------------------------------------------------- effects
+  function fit() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1), w = innerWidth, h = innerHeight;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (env) { env.w = w; env.h = h; env.dpr = dpr; if (cur && cur.resize) try { cur.resize(env); } catch (e) { console.warn(e); } }
+  }
+  function show(i) {
+    if (!plugins.length) return;
+    i = ((i % plugins.length) + plugins.length) % plugins.length;
+    if (cur && cur.destroy) try { cur.destroy(env); } catch (e) { console.warn(e); }
+    cur = plugins[i];
+    store('last', cur.id);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    env = { canvas, ctx, w: innerWidth, h: innerHeight, dpr: 1, t: 0, dt: 0, music, np: hooks.np() || {}, hue, state: {} };
+    fit();
+    try { cur.init && cur.init(env); } catch (e) { console.warn('vis init', cur.id, e); }
+    label.textContent = cur.name; label.style.opacity = 1; labelT = lastT + 2.5;
+    drawBar();
+  }
+  function step(d) { const i = plugins.indexOf(cur); show(i + d); cycleAt = lastT + cycleSecs; }
+
+  function loop(ts) {
+    if (!running) return;
+    raf = requestAnimationFrame(loop);
+    const t = ts / 1000, dt = Math.min(0.1, lastT ? t - lastT : 0.016);
+    lastT = t;
+    updateMusic(dt);
+    hue = (hue + dt * (6 + music.level * 30)) % 360;
+    if (cycleOn && plugins.length > 1 && t > cycleAt) { cycleAt = t + cycleSecs; show(plugins.indexOf(cur) + 1); }
+    if (!cur) return;
+    env.t += dt; env.dt = dt; env.hue = hue; env.np = hooks.np() || {};
+    ctx.save();
+    try { cur.frame(env); } catch (e) { console.warn('vis frame', cur.id, e); step(1); }
+    ctx.restore();
+    // Track info fades in for a few seconds when the song changes.
+    const np = env.np, key = (np.title || '') + '|' + (np.artist || '');
+    if (key !== lastNpKey) {
+      lastNpKey = key;
+      info.querySelector('.t').textContent = np.title || ''; info.querySelector('.a').textContent = [np.artist, np.album].filter(Boolean).join(' · ');
+      if (np.title) { info.style.opacity = 1; infoT = t + 7; }
+    }
+    if (infoT && t > infoT) { info.style.opacity = ''; infoT = 0; }
+    if (labelT && t > labelT) { label.style.opacity = 0; labelT = 0; }
+    if (barT && t > barT) { root.classList.remove('ui'); barT = 0; }
+  }
+
+  function start(how) {
+    if (!plugins.length) return;
+    if (!root) build();
+    mode = how === 'saver' ? 'saver' : 'demand';
+    if (running) return;
+    running = true;
+    root.classList.add('open');
+    root.classList.toggle('ui', mode === 'demand'); lastT = 0;
+    const last = plugins.findIndex(p => p.id === (store('last') || ''));
+    const want = new URLSearchParams(location.search).get('fx');
+    const wi = want ? plugins.findIndex(p => p.id === want) : -1;
+    raf = requestAnimationFrame(ts => { lastT = ts / 1000; cycleAt = lastT + cycleSecs; show(wi >= 0 ? wi : mode === 'saver' && cycleOn ? Math.floor(Math.random() * plugins.length) : Math.max(0, last)); poke(); loop(ts); });
+    if (mode === 'demand' && root.requestFullscreen && !document.fullscreenElement) root.requestFullscreen().catch(() => {});
+  }
+  function stop() {
+    if (!running) return;
+    running = false; cancelAnimationFrame(raf);
+    if (cur && cur.destroy) try { cur.destroy(env); } catch (e) {}
+    cur = null;
+    root.classList.remove('open', 'ui');
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    idleSince = performance.now();
+  }
+
+  // Screensaver: after saverMin minutes without a touch while music plays.
+  ['pointerdown', 'keydown', 'wheel'].forEach(ev => addEventListener(ev, () => { idleSince = performance.now(); }, true));
+  setInterval(() => {
+    if (running || !saverMin) return;
+    if (!hooks.playing()) { idleSince = performance.now(); return; }  // only while something plays
+    if (performance.now() - idleSince > saverMin * 60000) start('saver');
+  }, 5000);
+
+  window.PhilcoVis = {
+    register(p) {
+      if (!p || !p.id || typeof p.frame !== 'function') return console.warn('PhilcoVis: a plug-in needs an id and frame()');
+      const i = plugins.findIndex(x => x.id === p.id);
+      p.name = p.name || p.id;
+      if (i >= 0) plugins[i] = p; else plugins.push(p);
+      drawBar();
+    },
+    list: () => plugins.map(p => ({ id: p.id, name: p.name, author: p.author || '' })),
+    attach(h) { hooks = { ...hooks, ...h }; },
+    start, stop, isOn: () => running,
+    setSaver(min) { saverMin = +min || 0; store('saver', saverMin); },
+    saverMinutes: () => saverMin,
+  };
+})();

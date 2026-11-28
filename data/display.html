@@ -97,6 +97,10 @@
 
   #vizwrap { position: relative; height: 18vh; min-height: 70px; }
   #viz { width: 100%; height: 100%; display: block; }
+  #bFull { position: absolute; right: 0; top: -1vmin; appearance: none; border: 1px solid var(--line); background: #2a1a10cc; color: var(--cream); border-radius: 99px;
+    width: 6vmin; height: 6vmin; min-width: 32px; min-height: 32px; font-size: 3vmin; display: none; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
+  body.ctl #bFull { display: flex; }
+  #bFull:active { background: var(--amber); color: var(--walnut); }
   #vizNote { position: absolute; right: 0; bottom: 0; font-size: 1.8vmin; color: var(--dim); opacity: .7; }
 
   /* Volume: − mute + at the top right, beside the clock. While changing it the mute button shows the level. */
@@ -179,7 +183,7 @@
       <div id="trans"><button id="bPrev" title="Previous">⏮</button><button id="bPlay" title="Play / pause">⏯</button><button id="bNext" title="Next">⏭</button></div>
     </div>
   </main>
-  <div id="vizwrap"><canvas id="viz"></canvas><div id="vizNote"></div></div>
+  <div id="vizwrap"><canvas id="viz"></canvas><div id="vizNote"></div><button id="bFull" title="Full-screen visualizer">⛶</button></div>
 </div>
 
 <div id="confirm" role="dialog" aria-modal="true" aria-labelledby="cfMsg"><div class="box">
@@ -189,6 +193,9 @@
 <div id="standby"><div class="t" id="sbTime"></div><div class="d" id="sbDate"></div><button id="sbOn">Turn on</button></div>
 
 <script src="library.js"></script>
+<script src="vis.js"></script>
+<script src="vis-plugins.js"></script>
+<script src="vis-custom.js" onerror="this.remove()"></script>
 <script>
 const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
 const Q = new URLSearchParams(location.search);
@@ -201,6 +208,14 @@ document.body.classList.toggle('noctl', ctlMode === '0');
 showCtl(ctlMode !== '0');
 
 let S = null, ws = null, M = { p: false, a: false, l: 0, b: 0, bt: 0, f: [0, 0, 0, 0, 0, 0, 0, 0] };
+// Full-screen visualizer plug-ins (vis.js): on demand from ⛶, or as a screensaver (?saver=minutes,
+// or its menu) after that long without a touch while something plays. ?fx=<id> picks the effect.
+if (window.PhilcoVis) {
+  PhilcoVis.attach({ music: () => M, np: () => (S && S.np ? { ...S.np, source: S.source } : {}),
+                     playing: () => !!(S && S.power && (M.a || (S.np && S.np.playing) || S.source === 'RADIO' || S.source === 'INTERNET')) });
+  if (Q.has('saver')) PhilcoVis.setSaver(Q.get('saver'));
+  if (Q.has('fx')) setTimeout(() => PhilcoVis.start('demand'), 300);
+}
 const SRC = { RADIO: 'Radio', PHONO: 'Phono', BT: 'Bluetooth', USB: 'USB', NET: 'Network', INTERNET: 'Internet radio' };
 const ICON = { PHONO: '◉', BT: 'ᛒ', USB: '⌁', NET: '♫', INTERNET: '◎' };
 
@@ -219,6 +234,7 @@ let shownArt = '';
 function render() {
   if (!S) return;
   document.body.classList.toggle('off', !S.power);
+  if (!S.power && window.PhilcoVis) PhilcoVis.stop();
   document.body.classList.toggle('radio', S.source === 'RADIO');
   document.body.classList.toggle('inet', S.source === 'INTERNET');
   document.body.classList.toggle('lib', S.source === 'USB' || S.source === 'NET');
@@ -329,6 +345,7 @@ document.addEventListener('click', e => { if (!menu.contains(e.target)) openMenu
 $$('[data-src]').forEach(b => b.onclick = e => { e.stopPropagation(); send({ cmd: 'source', name: b.dataset.src }); openMenu(false); });
 $$('[data-band]').forEach(b => b.onclick = e => { e.stopPropagation(); send({ cmd: 'source', name: b.dataset.band }); });
 $('#tileCtl').onclick = e => e.stopPropagation();
+$('#bFull').onclick = e => { e.stopPropagation(); if (window.PhilcoVis) PhilcoVis.start('demand'); };
 // USB / network library: the artwork tile opens the library browser.
 $('#art').onclick = e => {
   if (!S || ctlMode === '0' || !(S.source === 'USB' || S.source === 'NET') || !window.PhilcoLibrary) return;

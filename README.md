@@ -449,6 +449,31 @@ button for it.
   going, faster the longer you hold; the mute button shows the level while it changes). All controls are always shown; add
   `?controls=0` to hide them (a look-only display), `?viz=vu` to pick the starting visualizer.
 - With the radio off it dims to a slowly drifting clock to spare the screen.
+- **Full-screen visualizations**, Winamp style: tap ⛶ above the visualizer. Swipe or use ‹ › to
+  change effect, 🔀 to change every 30 s, ✕ (or Esc) to close; tap to show the controls. Built in:
+  Spectrum, Liquid Drop (Milkdrop-style feedback), Warp Drive, Fireworks, Sunburst, Plasma, Studio
+  VU, Magic Eye (a 6E5 tuning tube), Ripples, Cover Glow (album art), Lava Lamp, Oscilloscope and
+  Neon Tunnel. They follow the music input (PCM1808), and drift gently without it.
+- **Screensaver**: pick 1–30 minutes in the full-screen menu (or `?saver=5`); after that long
+  without a touch while something plays, the visualizer takes over, and a tap brings the page back.
+  `?fx=plasma` opens straight into an effect.
+- **Your own effects**: they are plug-ins. Put a `vis-custom.js` on the radio's file system next to
+  `display.html` and register as many as you like:
+
+  ```js
+  PhilcoVis.register({ id: 'pulse', name: 'Pulse', author: 'me',
+    init(env) { env.state.r = 0; },
+    frame(env) {            // env: ctx, w, h, t, dt, music {level, bass, mid, treble, bands[8], beat}, np, hue
+      const { ctx, w, h, music } = env;
+      ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(0, 0, w, h);
+      env.state.r = music.beat ? 1 : env.state.r * 0.95;
+      ctx.fillStyle = `hsl(${env.hue},90%,60%)`;
+      ctx.beginPath(); ctx.arc(w / 2, h / 2, (0.1 + music.level * 0.3 + env.state.r * 0.1) * h, 0, 7); ctx.fill();
+    } });
+  ```
+
+  The full API is at the top of `data/vis.js`; the built-ins in `data/vis-plugins.js` are good
+  starting points.
 - Browsers only keep the screen awake on secure pages, so use the tablet's own setting
   (never sleep while charging) or a kiosk app such as Fully Kiosk Browser on Android, or
   Guided Access on an iPad.
