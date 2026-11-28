@@ -14,6 +14,7 @@
 #include "net_task.h"
 #include "netconfig.h"
 #include "radio.h"
+#include "sked_update.h"
 
 using philco::Band;
 
@@ -74,6 +75,8 @@ static String stateJson() {
   d["dialPos"] = dial::position();
   d["wiimHost"] = netcfg::wiimHost();
   d["zip"] = state.zip;
+  d["stRev"] = radio::revision();
+  sked::addStatus(d["sked"].to<JsonObject>());
   JsonArray cal = d["cal"].to<JsonArray>();
   for (const auto& p : dial::map().points(state.band)) {
     JsonArray pt = cal.add<JsonArray>();
@@ -140,7 +143,9 @@ static void handleCommand(const char* text) {
       state.zip = z;
       touchState();
     }
-  } else if (!strcmp(c, "wifiReset")) pendingWifiReset = true;
+  } else if (!strcmp(c, "skedNow")) sked::updateNow();
+  else if (!strcmp(c, "skedAuto")) sked::setAuto(d["on"] | true);
+  else if (!strcmp(c, "wifiReset")) pendingWifiReset = true;
   else if (!strcmp(c, "brightness")) {
     state.brightness = constrain((int)(d["value"] | 180), 10, 255);
     touchState();

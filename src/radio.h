@@ -12,6 +12,7 @@ void begin();
 bool loadStations();                     // /stations.json
 bool saveStations(const String& json);   // validate + write, then reload
 String stationsJson();
+uint32_t revision();                     // bumps on every save (app reloads its copy)
 
 void selectBand(philco::Band band);      // switch to AM/SW/FM (also selects the radio source)
 void tuneBy(int detents);                // tuning knob

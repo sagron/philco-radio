@@ -23,6 +23,9 @@ static const Station* playing = nullptr;  // station currently sent to the WiiM
 static bool staticPlaying = false;
 static uint32_t lastPlaySeq = 0;
 static uint32_t lastDetentAt = 0;
+static uint32_t rev = 0;
+
+uint32_t revision() { return rev; }
 
 int utcMinute() {
   time_t now = time(nullptr);
@@ -78,6 +81,8 @@ bool saveStations(const String& json) {
   f.print(json);
   f.close();
   bool ok = loadStations();
+  rev++;
+  touchState(false);
   settled = false;  // re-evaluate the current frequency against the new table
   lastTuneAt = millis();
   return ok;
