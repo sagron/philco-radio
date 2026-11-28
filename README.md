@@ -221,7 +221,7 @@ Sound tab:
   WiiM's output to USB (`setAudioOutputHardwareMode:8`; the speaker mode is read first and restored
   when switching back). "Fixed volume" holds the WiiM at full level so the receiver sets loudness.
   The receiver's surround mode spreads the stereo to all its speakers.
-- **Play in other rooms**: finds WiiM/LinkPlay players on the network (mDNS `_linkplay._tcp`) and
+- **Synced speakers**: finds WiiM/LinkPlay players on the network (mDNS `_linkplay._tcp`) and
   groups them with the Philco (`ConnectMasterAp:JoinGroupMaster` / `multiroom:SlaveKickout`).
 
 These commands aren't in WiiM's published API (they come from the community's reverse-engineered

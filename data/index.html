@@ -172,10 +172,10 @@
   </section>
 
   <section>
-    <h2>Other rooms</h2>
+    <h2>Synced speakers</h2>
     <div class="list" id="roomList"></div>
     <div class="row" style="margin-top:6px"><button id="roomScan">Find WiiM speakers</button></div>
-    <p class="np" style="margin-top:6px">Grouped WiiM speakers play the Philco's radio, records and Bluetooth in sync.</p>
+    <p class="np" style="margin-top:6px">Add WiiM speakers to play the Philco's radio, records and Bluetooth in sync with it.</p>
   </section>
 
   </div>
@@ -970,7 +970,7 @@ function renderSpeakers() {
   const fixed = S.roomOutput && S.fixedVolume;
   $('#vol').disabled = fixed; if (fixed) $('#volv').textContent = 'receiver';
   const rooms = S.rooms || [];
-  $('#roomList').innerHTML = rooms.length ? rooms.map(r => `<div class="item"><div>${esc(r.name)}<small>${esc(r.ip)}${r.grouped ? ' · playing along' : ''}</small></div>
+  $('#roomList').innerHTML = rooms.length ? rooms.map(r => `<div class="item"><div>${esc(r.name)}<small>${esc(r.ip)}${r.grouped ? ' · synced' : ''}</small></div>
     <button data-room="${esc(r.ip)}" data-g="${r.grouped ? 1 : 0}" class="${r.grouped ? 'on' : ''}">${r.grouped ? 'Remove' : 'Add'}</button></div>`).join('')
     : `<div class="np">${S.roomsBusy ? 'Looking…' : 'None found yet.'}</div>`;
   $$('[data-room]').forEach(x => x.onclick = () => send({ cmd: x.dataset.g === '1' ? 'roomLeave' : 'roomJoin', ip: x.dataset.room }));
