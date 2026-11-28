@@ -24,8 +24,10 @@ stations at their real frequencies, international broadcasters on shortwave pick
 | `src/dial.*` | Stepper pointer: homing, frequency → position |
 | `src/lights.*` | SK6812 dial lights per mode |
 | `src/power.*` | IoT relay, sub speaker relay sequencing, INA219 platter detection |
-| `src/web.*` | Web server, WebSocket live sync, REST API |
-| `data/` | Phone web app (`index.html`), station table, static clip — flashed to LittleFS |
+| `src/web.*` | Web server, WebSocket live sync, REST API, setup portal |
+| `src/netconfig.*` | WiFi / WiiM / password settings saved in flash; "Philco-Setup" captive portal |
+| `data/` | Phone web app (`index.html`), setup page, station table, static clip — flashed to LittleFS |
+| `docs/WIRING.md` | Pin-by-pin wiring, power budget, bring-up order |
 | `test/host/` | `make -C test/host` runs the core tests with g++ |
 
 ## Hardware note: I/O expander
@@ -57,8 +59,10 @@ Tune), B4 drawer switch, B5 home switch. All wired switch-to-ground (internal pu
 ## First-time setup
 
 1. Install [VS Code](https://code.visualstudio.com/) + the **PlatformIO** extension (or `pip install platformio`).
-2. `cp include/secrets.example.h include/secrets.h` and fill in WiFi, a UI password and the WiiM's IP
-   (give the WiiM a DHCP reservation in your router).
+2. Optional: `cp include/secrets.example.h include/secrets.h` and fill in first-boot defaults.
+   Without it, the radio starts its own WiFi network **Philco-Setup**: join it from your phone
+   and the setup page opens (WiFi, WiiM IP, app password). Give the WiiM a DHCP reservation in
+   your router. If the saved WiFi never connects within 45 s of boot, the setup network opens again.
 3. Plug the ESP32-S3 into the **USB** port (native USB, not UART) and flash both parts:
    ```
    pio run -t upload        # firmware
@@ -87,6 +91,12 @@ https://<wiim-ip>/httpapi.asp?command=setPlayerCmd:play:<percent-encoded stream 
 Record the `mode` value `getPlayerStatus` reports for Bluetooth, line-in, USB and network
 playback. The firmware assumes 41 = Bluetooth.
 
+## Dial calibration
+
+App → **Dial calibration**: pick a band, nudge the pointer onto a printed mark with the arrow
+buttons, type that mark's frequency and tap **Record**. Do both ends and a few marks in between
+for each band, then **Save** (stored in `/calibration.json`).
+
 ## Adding stations
 
 In the app's **Stations** section: pick a band, search Radio Browser by name or call sign,
@@ -94,15 +104,19 @@ preview with ▶, tap **Use**, enter the frequency (and UTC on-air windows for s
 **Add**, then **Save stations to radio**. Stations that only play in their own app: save
 them as a WiiM preset in the WiiM Home app and enter the preset number instead.
 
-Shortwave schedules: [EiBi](http://www.eibispace.de/) (free CSV, updated each A/B season).
+**Shortwave from EiBi:** download the season's CSV from [EiBi](http://www.eibispace.de/)
+(e.g. `sked-b26.csv`), then in the app use **Import shortwave schedule**, tick broadcasters and
+**Add**. Each time slot becomes a station with its UTC window. Their streams are found by name
+search at play time; use **Find stream** on each to pin the exact stream, then save. Repeat each
+season (late March and late October).
 
 ## Status
 
-Done: state + persistence, front-panel mapping, streamed radio with snap and static,
+Done: WiFi setup portal, sleep timer, dial calibration UI, EiBi import, state + persistence, front-panel mapping, streamed radio with snap and static,
 SW time windows, WiiM volume/mute/source/play/presets, status following (external volume,
 Bluetooth auto-switch), power + sub relay sequencing, turntable-aware power-off, dial
 homing/positioning, dial lights, web app with live sync and station editor, OTA.
 
 Waiting on the bench check: WiiM treble/bass/sub commands (stubs log for now), Bluetooth
-pairing command, `mode` numbers, USB-present detection for Phono-hold. Also needed: dial
-calibration UI (calibration loads from `/calibration.json`), INA219 threshold, LED zone counts.
+pairing command, `mode` numbers, USB-present detection for Phono-hold. Also needed on the
+bench: INA219 threshold and LED zone counts.

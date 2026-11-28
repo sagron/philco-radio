@@ -53,9 +53,12 @@ constexpr int PIN_SI4732_RESET = 13;
 constexpr int PIN_INPUT_RELAY = 14;  // DPDT: radio vs turntable into WiiM line in
 
 // ---------- Dial geometry
-constexpr long DIAL_TRAVEL_STEPS = 6000;  // full pointer travel; set during calibration
-constexpr float DIAL_MAX_SPEED = 900.0f;  // steps/s
-constexpr float DIAL_ACCEL = 1500.0f;     // steps/s^2
+// TMC2209 MS1/MS2 low = 8 microsteps; 28BYJ-48 ≈ 2048 full steps per output turn,
+// so ≈ 16,384 steps per output shaft turn.
+constexpr long DIAL_TRAVEL_STEPS = 12000;   // full pointer travel; measured during calibration
+constexpr float DIAL_MAX_SPEED = 2500.0f;   // steps/s (≈ 9 rpm at the output shaft)
+constexpr float DIAL_ACCEL = 4000.0f;       // steps/s^2
+constexpr float DIAL_HOME_SPEED = 1200.0f;  // steps/s while seeking the home switch
 
 // LED strip layout behind the dial glass
 constexpr uint16_t LED_COUNT = 40;

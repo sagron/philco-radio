@@ -26,8 +26,8 @@ static void task(void*) {
   for (;;) {
     if (homing) {
       // Creep left at constant speed until the switch closes; call that position 0.
-      stepper.setMaxSpeed(300);
-      stepper.setSpeed(-300);
+      stepper.setMaxSpeed(DIAL_HOME_SPEED);
+      stepper.setSpeed(-DIAL_HOME_SPEED);
       long start = stepper.currentPosition();
       bool found = false;
       for (;;) {
@@ -37,7 +37,7 @@ static void task(void*) {
         }
         if (start - stepper.currentPosition() > DIAL_TRAVEL_STEPS * 12 / 10) break;
         stepper.runSpeed();
-        vTaskDelay(1);  // 1 ms tick: up to 1000 steps/s, plenty for homing
+        taskYIELD();  // the I2C switch read (~0.1 ms) already paces this loop
       }
       stepper.setCurrentPosition(0);
       stepper.setMaxSpeed(DIAL_MAX_SPEED);
@@ -51,10 +51,10 @@ static void task(void*) {
       stepper.moveTo(target);
     }
     if (stepper.distanceToGo() != 0) {
-      // One call per 1 ms tick caps the rate at ~1000 steps/s. The 28BYJ-48's 64:1
-      // gearbox hides the timing jitter. Switch to FastAccelStepper if it sounds rough.
+      // Spin on run() while moving. This task shares core 1 at the same priority as the
+      // main loop, which sleeps between iterations, so the loop still runs on schedule.
       stepper.run();
-      vTaskDelay(1);
+      taskYIELD();
     } else {
       vTaskDelay(pdMS_TO_TICKS(5));
     }
@@ -68,7 +68,7 @@ void begin() {
   stepper.setAcceleration(DIAL_ACCEL);
   stepper.enableOutputs();
   loadCalibration();
-  xTaskCreatePinnedToCore(task, "dial", 4096, nullptr, 2, nullptr, 1);
+  xTaskCreatePinnedToCore(task, "dial", 4096, nullptr, 1, nullptr, 1);
 }
 
 void home() { homing = true; }
@@ -79,6 +79,31 @@ DialMap& map() { return calibration; }
 void moveToKhz(Band band, uint32_t khz) {
   target = calibration.khzToSteps(band, khz);
   targetChanged = true;
+}
+
+void jog(long steps) {
+  target = target + steps;
+  targetChanged = true;
+}
+
+long position() { return stepper.currentPosition(); }
+
+void addCalPoint(Band band, uint32_t khz) {
+  std::vector<CalPoint> pts = calibration.points(band);
+  long pos = stepper.currentPosition();
+  bool replaced = false;
+  for (auto& p : pts)
+    if (p.khz == khz) {
+      p.steps = pos;
+      replaced = true;
+    }
+  if (!replaced) pts.push_back({khz, pos});
+  calibration.setPoints(band, pts);
+}
+
+void clearCal(Band band) {
+  DialMap d = DialMap::defaults(DIAL_TRAVEL_STEPS);
+  calibration.setPoints(band, d.points(band));
 }
 
 void park() {

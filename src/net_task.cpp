@@ -45,7 +45,10 @@ static void runJob(const Job& j) {
       bool healthy = true;
       if (strlen(j.s)) {
         String resolved;
-        if (radiobrowser::resolve(j.s, resolved, name, healthy)) url = resolved;
+        bool found = strncmp(j.s, "name:", 5) == 0
+                         ? radiobrowser::searchByName(j.s + 5, resolved, name, healthy)
+                         : radiobrowser::resolve(j.s, resolved, name, healthy);
+        if (found) url = resolved;
       }
       if (url.isEmpty()) {
         setPlay(false, name.c_str());
@@ -64,6 +67,7 @@ static void runJob(const Job& j) {
     case JobType::Bass: wiim.setBass((int8_t)j.n); break;
     case JobType::Sub: wiim.setSubEnabled(j.n != 0); break;
     case JobType::PairBluetooth: wiim.startBluetoothPairing(); break;
+    case JobType::SetHost: wiim.begin(j.s); break;
   }
 }
 
@@ -108,6 +112,8 @@ bool post(JobType type, const char* s, int32_t n, const char* s2) {
   strlcpy(j.s2, s2 ? s2 : "", sizeof j.s2);
   return xQueueSend(queue, &j, 0) == pdTRUE;
 }
+
+void setHost(const char* host) { post(JobType::SetHost, host); }
 
 void setVolume(int v) { pendingVolume = constrain(v, 0, 100); }
 void setPolling(bool on) { polling = on; }

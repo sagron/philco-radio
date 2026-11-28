@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Philco setup</title>
+<style>
+  body { margin: 0; font: 16px/1.4 Georgia, serif; background: #2a1a10; color: #f2e6c9; }
+  main { max-width: 420px; margin: 0 auto; padding: 24px 18px; }
+  h1 { font-weight: normal; letter-spacing: .25em; font-size: 22px; }
+  label { display: block; font: 13px system-ui, sans-serif; color: #b49c7a; margin: 14px 0 4px; }
+  input, select { width: 100%; box-sizing: border-box; font: 16px system-ui, sans-serif; padding: 10px;
+          border-radius: 8px; border: 1px solid #5a3c26; background: #1e130b; color: #f2e6c9; }
+  button { margin-top: 20px; width: 100%; font: 16px Georgia, serif; padding: 12px; border-radius: 10px;
+           border: 0; background: #e8a33c; color: #2a1a10; }
+  p { font: 14px system-ui, sans-serif; color: #b49c7a; }
+</style>
+</head>
+<body>
+<main>
+  <h1>PHILCO</h1>
+  <p>Connect the radio to your home WiFi.</p>
+  <form method="post" action="/api/setup">
+    <label>WiFi network</label>
+    <input name="ssid" list="nets" required autocomplete="off">
+    <datalist id="nets"></datalist>
+    <label>WiFi password</label>
+    <input name="pass" type="password">
+    <label>WiiM Amp Pro IP address (optional, can change later)</label>
+    <input name="wiim" inputmode="decimal" placeholder="192.168.1.50">
+    <label>App password (user "philco")</label>
+    <input name="ui" type="password" placeholder="leave blank to keep current">
+    <button>Save and restart</button>
+  </form>
+  <p>After it restarts, rejoin your home WiFi and open <b>http://philco.local</b>.</p>
+</main>
+<script>
+fetch('/api/scan').then(r => r.json()).then(list => {
+  document.getElementById('nets').innerHTML = list.map(n => `<option value="${n.replace(/"/g, '&quot;')}">`).join('');
+}).catch(() => {});
+</script>
+</body>
+</html>

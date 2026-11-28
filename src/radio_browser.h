@@ -9,4 +9,7 @@ namespace radiobrowser {
 // Look up a station by UUID. Returns false if not found or offline.
 bool resolve(const String& uuid, String& urlOut, String& nameOut, bool& lastCheckOk);
 
+// Search by name; takes the most-clicked working result.
+bool searchByName(const String& name, String& urlOut, String& nameOut, bool& lastCheckOk);
+
 }  // namespace radiobrowser

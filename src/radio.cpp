@@ -45,13 +45,14 @@ static bool parseStations(JsonDocument& doc, StationTable& out) {
     if (s.khz < philco::bandInfo(s.band).minKhz || s.khz > philco::bandInfo(s.band).maxKhz) continue;
     s.name = (const char*)(o["name"] | "");
     s.rbUuid = (const char*)(o["rb"] | "");
+    s.rbName = (const char*)(o["rbName"] | "");
     s.url = (const char*)(o["url"] | "");
     s.preset = o["preset"] | 0;
     for (JsonObject w : o["windows"].as<JsonArray>()) {
       int a = philco::parseHHMM(w["from"] | ""), b = philco::parseHHMM(w["to"] | "");
       if (a >= 0 && b >= 0) s.windows.push_back({(uint16_t)a, (uint16_t)b});
     }
-    if (s.rbUuid.empty() && s.url.empty() && s.preset == 0) continue;  // nothing to play
+    if (s.rbUuid.empty() && s.rbName.empty() && s.url.empty() && s.preset == 0) continue;
     out.stations.push_back(std::move(s));
   }
   return true;
@@ -166,7 +167,9 @@ static void play(const Station* s) {
   playing = s;
   staticPlaying = false;
   state.streamError = false;
-  net::post(net::JobType::PlayStation, s->rbUuid.c_str(), s->preset, s->url.c_str());
+  // "name:<text>" asks the network task to search Radio Browser instead of using a UUID.
+  std::string key = !s->rbUuid.empty() ? s->rbUuid : (s->rbName.empty() ? "" : "name:" + s->rbName);
+  net::post(net::JobType::PlayStation, key.c_str(), s->preset, s->url.c_str());
 }
 
 static void playStatic() {
