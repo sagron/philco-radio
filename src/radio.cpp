@@ -35,12 +35,10 @@ int utcMinute() {
   return t.tm_hour * 60 + t.tm_min;
 }
 
-int utcWday() {
+int32_t utcDay() {
   time_t now = time(nullptr);
-  if (now < 1700000000) return -1;
-  struct tm t;
-  gmtime_r(&now, &t);
-  return t.tm_wday;  // 0 = Sunday, UTC (EiBi days are UTC days)
+  if (now < 1700000000) return philco::NO_DAY;
+  return (int32_t)(now / 86400);  // UTC day number (EiBi days and dates are UTC)
 }
 
 const StationTable& table() { return stations; }
@@ -61,7 +59,12 @@ static bool parseStations(JsonDocument& doc, StationTable& out) {
     s.preset = o["preset"] | 0;
     for (JsonObject w : o["windows"].as<JsonArray>()) {
       int a = philco::parseHHMM(w["from"] | ""), b = philco::parseHHMM(w["to"] | "");
-      if (a >= 0 && b >= 0) s.windows.push_back({(uint16_t)a, (uint16_t)b, philco::parseDays(w["days"] | "")});
+      if (a < 0 || b < 0) continue;
+      philco::TimeWindow tw((uint16_t)a, (uint16_t)b, philco::parseDaySpec(w["days"] | ""));
+      if (tw.days.kind == philco::DaySpec::Never) continue;
+      tw.dateFrom = philco::parseIsoDate(w["dateFrom"] | "");
+      tw.dateTo = philco::parseIsoDate(w["dateTo"] | "");
+      s.windows.push_back(tw);
     }
     if (s.rbUuid.empty() && s.rbName.empty() && s.url.empty() && s.preset == 0) continue;
     out.stations.push_back(std::move(s));
@@ -138,7 +141,7 @@ void tuneTo(uint32_t khz) {
 }
 
 void nextStation(int dir) {
-  const Station* s = stations.next(state.band, state.currentKhz(), utcMinute(), dir, utcWday());
+  const Station* s = stations.next(state.band, state.currentKhz(), utcMinute(), dir, utcDay());
   if (!s) return;
   tuneTo(s->khz);
   lastTuneAt = millis() - TUNE_SETTLE_MS;  // jump straight there, no settle wait
@@ -204,7 +207,7 @@ void update(uint32_t now) {
 
   if (!settled && now - lastTuneAt >= TUNE_SETTLE_MS) {
     settled = true;
-    const Station* s = stations.find(state.band, state.currentKhz(), utcMinute(), utcWday());
+    const Station* s = stations.find(state.band, state.currentKhz(), utcMinute(), utcDay());
     if (s) {
       if (state.currentKhz() != s->khz) {  // snap the pointer onto the station
         state.khz[static_cast<int>(state.band)] = s->khz;
@@ -224,7 +227,7 @@ void update(uint32_t now) {
   int m = utcMinute();
   if (settled && m >= 0 && m != lastMinute) {
     lastMinute = m;
-    const Station* s = stations.find(state.band, state.currentKhz(), m, utcWday());
+    const Station* s = stations.find(state.band, state.currentKhz(), m, utcDay());
     if (s != playing && !(s == nullptr && staticPlaying)) {
       settled = false;
       lastTuneAt = now - TUNE_SETTLE_MS;

@@ -162,7 +162,7 @@
       <div class="list" id="results"></div>
       <label>Name</label><input id="stName" type="text">
       <label>Frequency (AM/SW in kHz, FM in MHz)</label><input id="stFreq" type="number" step="any">
-      <label>On air (UTC, SW only), e.g. 20:00-22:00 Mo-Fr; 23:00-01:00 Sa,Su (no days = daily)</label><input id="stWin" type="text">
+      <label>On air (UTC, SW only), e.g. 20:00-22:00 Mo-Fr; 23:00-01:00 Sa,Su; 18:00-19:00 1.Sa (no days = daily)</label><input id="stWin" type="text">
       <label>Radio Browser ID</label><input id="stRb" type="text">
       <label>…or WiiM preset number (for app-only stations)</label><input id="stPreset" type="number" min="0">
       <div class="row" style="margin-top:10px">
@@ -262,12 +262,14 @@ const demoStations = { stations: [
   { band: 'SW', khz: 9410, name: 'Example Asia Service (weekend mornings)', rbName: 'demo', windows: [{ from: '06:00', to: '10:00', days: 'Sa,Su' }] },
   { band: 'SW', khz: 11780, name: 'Example Overseas Radio', rb: 'demo', eibi: 'Example Overseas Radio', lang: 'E', stale: true, windows: [{ from: '00:00', to: '24:00' }] },
   { band: 'SW', khz: 15140, name: 'Example Pacific Service', rb: 'demo' },
+  { band: 'SW', khz: 13650, name: 'Example Holiday Special', rb: 'demo', windows: [{ from: '20:00', to: '22:00', dateFrom: '2026-12-24', dateTo: '2026-12-26' }] },
+  { band: 'SW', khz: 12050, name: 'Example Ramadan Service', rb: 'demo', windows: [{ from: '02:00', to: '04:00', days: 'Ram' }] },
 ] };
 function startDemo() {
   const RANGE_SNAP = { AM: 5, SW: 5, FM: 100 };
   const utc = () => { const d = new Date(); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
   const hm = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
-  const onAir = s => !s.windows || !s.windows.length || s.windows.some(w => winOn(w, utc(), new Date().getUTCDay()));
+  const onAir = s => !s.windows || !s.windows.length || s.windows.some(w => winOn(w, utc(), Math.floor(Date.now() / 864e5)));
   const profiles = [['Vintage', -2, 2, true], ['Music', 1, 2, true], ['Voice/News', 2, -3, false], ['Late night', -1, -4, false], ['Phono', 0, 0, true]];
   const khz = { AM: 1010, SW: 9410, FM: 97300 }, favs = { AM: [], SW: [], FM: [97300] }, cal = { AM: [[550, 600], [1700, 11400]], SW: [[9300, 600], [15500, 11400]], FM: [[88000, 600], [108000, 11400]] };
   let settle, pairT, sleepAt = 0, prof = 0;
@@ -430,48 +432,133 @@ async function loadStations() {
   stations.stations = stations.stations || [];
   renderStations();
 }
-// Days: bit per UTC weekday a slot starts on (bit 0 = Sunday). Same rules as lib/core/station_table.cpp.
-const DAYN = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'], DAYFULL = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+// ---------- schedule rules (same as lib/core/calendar.cpp, station_table.cpp and eibi.cpp)
+// Day numbers are UTC days since 1970-01-01.
+const NO_DAY = null;
+const dayNum = (y, m, d) => Math.round(Date.UTC(y, m - 1, d) / 864e5);
+const civil = z => { const t = new Date(z * 864e5); return [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()]; };
+const wdayOf = z => ((z % 7) + 11) % 7;  // 0 = Sunday
+const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+const dim = (y, m) => m === 2 && isLeap(y) ? 29 : [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+const isoDate = z => civil(z).map((v, i) => String(v).padStart(i ? 2 : 4, '0')).join('-');
+const parseIso = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); if (!m) return NO_DAY; const [y, mo, d] = [+m[1], +m[2], +m[3]];
+  return mo >= 1 && mo <= 12 && d >= 1 && d <= dim(y, mo) ? dayNum(y, mo, d) : NO_DAY; };
+// Tabular Islamic calendar (civil epoch); may differ from announced dates by a day or two.
+const IEPOCH = 1948440, UEPOCH = 2440588;
+const islamicToJd = (y, m, d) => d + Math.floor((59 * (m - 1) + 1) / 2) + (y - 1) * 354 + Math.floor((3 + 11 * y) / 30) + IEPOCH - 1;
+function islamic(z) {
+  const jd = z + UEPOCH, y = Math.floor((30 * (jd - IEPOCH) + 10646) / 10631), num = 2 * (jd - 29 - islamicToJd(y, 1, 1));
+  const mm = (num > 0 ? Math.floor((num + 58) / 59) : -Math.floor(-num / 59)) + 1, m = Math.min(12, Math.max(1, mm));
+  return [y, m, jd - islamicToJd(y, m, 1) + 1];
+}
+const WD = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'], WDFULL = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 function dayTok(t) {
   if (/^[1-7]$/.test(t)) return +t % 7;
-  const l = (t || '').toLowerCase(), i = l.length >= 2 ? DAYN.findIndex(d => d.toLowerCase() === l.slice(0, 2)) : -1;
-  return i >= 0 && DAYFULL[i].startsWith(l) ? i : -1;
+  if (!t || t.length < 2) return -1;
+  const l = t.toLowerCase(); return WDFULL.findIndex(f => l.length <= f.length && f.startsWith(l));
 }
-function parseDays(s) {
-  s = (s || '').replace(/\s/g, ''); if (!s) return 127;
-  if (/^[1-7]{2,}$/.test(s)) return [...s].reduce((m, c) => m | 1 << (+c % 7), 0);
-  let m = 0;
-  for (const p of s.split(/[,/]/)) {
-    if (!p) continue;
-    const [a, b] = p.split('-'), x = dayTok(a); if (x < 0) return 127;
-    if (b === undefined) { m |= 1 << x; continue; }
-    const y = dayTok(b); if (y < 0) return 127;
-    for (let d = x; ; d = (d + 1) % 7) { m |= 1 << d; if (d === y) break; }
+function weekdayMask(s) {
+  let mask = 0;
+  for (const part of s.split(/[,/]/)) {
+    if (!part) continue;
+    if (part.includes('-')) {
+      const i = part.indexOf('-'), a = dayTok(part.slice(0, i)), b = dayTok(part.slice(i + 1));
+      if (a < 0 || b < 0) return 0;
+      for (let d = a; ; d = (d + 1) % 7) { mask |= 1 << d; if (d === b) break; }
+      continue;
+    }
+    const d = dayTok(part); if (d >= 0) { mask |= 1 << d; continue; }
+    if (part.length % 2) return 0;
+    for (let k = 0; k < part.length; k += 2) {
+      const e = WD.findIndex(w => part[k].toUpperCase() === w[0] && part[k + 1].toLowerCase() === w[1]);
+      if (e < 0) return 0; mask |= 1 << e;
+    }
   }
-  return m || 127;
+  return mask;
 }
-function formatDays(m) {
-  m &= 127; if (m === 127 || !m) return '';
-  const o = [1, 2, 3, 4, 5, 6, 0], out = [];
-  for (let i = 0; i < 7;) {
-    if (!(m >> o[i] & 1)) { i++; continue; }
-    let j = i; while (j + 1 < 7 && (m >> o[j + 1] & 1)) j++;
-    if (j - i >= 2) out.push(DAYN[o[i]] + '-' + DAYN[o[j]]); else for (let k = i; k <= j; k++) out.push(DAYN[o[k]]);
-    i = j + 1;
+function parseDaySpec(raw) {
+  const s = (raw || '').replace(/\s/g, ''), l = s.toLowerCase();
+  if (!s) return { kind: 'daily' };
+  if (l.startsWith('alt') || ['harm', 'imod', 'spur', 'rshd'].includes(l)) return { kind: 'never' };
+  if (l === 'ram') return { kind: 'ramadan' };
+  if (l === 'haj') return { kind: 'hajj' };
+  if (/^[1-7]{2,}$/.test(s)) return { kind: 'weekdays', mask: [...s].reduce((m, c) => m | 1 << (+c % 7), 0) };
+  let m = /^([1-5])\.(.+)$/.exec(s);
+  if (m && s.length >= 4 && dayTok(m[2]) >= 0) return { kind: 'nth', n: +m[1], wday: dayTok(m[2]) };
+  if (l.startsWith('last') && s.length > 4 && dayTok(s.slice(4)) >= 0) return { kind: 'last', wday: dayTok(s.slice(4)) };
+  m = /^(\d{1,2})([a-z]{3})$/.exec(l);
+  if (m && MONTHS.includes(m[2]) && +m[1] >= 1 && +m[1] <= 31) return { kind: 'date', month: MONTHS.indexOf(m[2]) + 1, day: +m[1] };
+  const mask = weekdayMask(s);
+  if (mask) return mask === 127 ? { kind: 'daily' } : { kind: 'weekdays', mask };
+  return { kind: 'irregular' };
+}
+function specMatches(sp, z) {
+  const wd = wdayOf(z);
+  switch (sp.kind) {
+    case 'daily': case 'irregular': return true;
+    case 'never': return false;
+    case 'weekdays': return !!(sp.mask >> wd & 1);
+    case 'nth': { const d = civil(z)[2]; return wd === sp.wday && Math.floor((d - 1) / 7) + 1 === sp.n; }
+    case 'last': { const [y, mo, d] = civil(z); return wd === sp.wday && d + 7 > dim(y, mo); }
+    case 'date': { const [, mo, d] = civil(z); return mo === sp.month && d === sp.day; }
+    case 'ramadan': return islamic(z)[1] === 9;
+    case 'hajj': { const [, mo, d] = islamic(z); return mo === 12 && d >= 8 && d <= 13; }
   }
-  return out.join(',');
+  return true;
 }
-// Is a window on air at UTC minute m on UTC weekday wd? Overnight slots count for the day they start.
-function winOn(w, m, wd) {
-  const a = hhmm(w.from), b = hhmm(w.to) % 1440, days = parseDays(w.days), day = d => days === 127 || (days >> ((d + 7) % 7) & 1);
-  if (a === b) return day(wd);
-  if (a < b) return m >= a && m < b && day(wd);
-  return m >= a ? day(wd) : m < b ? day(wd - 1) : false;
+// Is a window on air at UTC minute m on UTC day z? Days and dates count for the day the slot started.
+function winOn(w, m, z) {
+  const sp = parseDaySpec(w.days); if (sp.kind === 'never') return false;
+  const a = hhmm(w.from), b = hhmm(w.to) % 1440; let started = z;
+  if (a !== b) {
+    if (a < b) { if (m < a || m >= b) return false; }
+    else { if (m < a && m >= b) return false; if (m < b) started = z - 1; }
+  }
+  const f = parseIso(w.dateFrom), t = parseIso(w.dateTo);
+  if (f !== NO_DAY && started < f) return false;
+  if (t !== NO_DAY && started > t) return false;
+  return specMatches(sp, started);
 }
-function hhmm(t) { return +t.slice(0, 2) * 60 + +t.slice(3, 5); }
+function hhmm(t) { const [h, mi] = (t || '0:0').split(':'); return (+h) * 60 + (+mi); }
+// EiBi seasons and the Start/Stop columns
+function lastSunday(y, m) { const last = dim(y, m); return last - wdayOf(dayNum(y, m, last)); }
+function seasonOf(z) { const [y, m, d] = civil(z), yy = n => String((n + 100) % 100).padStart(2, '0');
+  if (m > 10 || (m === 10 && d >= lastSunday(y, 10))) return 'b' + yy(y);
+  if (m > 3 || (m === 3 && d >= lastSunday(y, 3))) return 'a' + yy(y);
+  return 'b' + yy(y - 1); }
+function seasonSpan(season) {
+  const y = 2000 + +season.slice(1);
+  return season[0] === 'a' ? [dayNum(y, 3, lastSunday(y, 3)), dayNum(y, 10, lastSunday(y, 10)) - 1]
+    : [dayNum(y, 10, lastSunday(y, 10)), dayNum(y + 1, 3, lastSunday(y + 1, 3)) - 1];
+}
+function eibiRowActive(p, days, season) {
+  p = p % 90; const winter = season[0] === 'b';
+  if (p === 8 || (p === 4 && !winter) || (p === 5 && winter)) return false;
+  return parseDaySpec(days).kind !== 'never';
+}
+function resolveEibiDates(start, stop, p, season) {
+  const [first, last] = seasonSpan(season), mid = first + Math.floor((last - first) / 2), my = civil(mid)[0];
+  const dd = s => { const m = /^(\d\d)(\d\d)(\[.*)?$/.exec(s || ''); if (!m) return null; const d = +m[1], mo = +m[2];
+    return mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? [d, mo] : null; };
+  const near = ([d, mo], endOfFeb) => { let best = NO_DAY;
+    for (let y = my - 1; y <= my + 1; y++) { let x = Math.min(d, dim(y, mo)); if (endOfFeb && mo === 2 && d === 28) x = dim(y, 2);
+      const z = dayNum(y, mo, x); if (best === NO_DAY || Math.abs(z - mid) < Math.abs(best - mid)) best = z; } return best; };
+  const f = dd(start), t = dd(stop); let from = NO_DAY, to = NO_DAY;
+  if (t) to = near(t, true);
+  if (f) {
+    const endsSeason = t && t[0] !== 31 && Math.abs(to - last) <= 2;
+    if (p % 90 === 6 || (t && !endsSeason)) {
+      from = near(f, false);
+      if (to !== NO_DAY && from > to) { const [y, mo, d] = civil(from); from = dayNum(y - 1, mo, Math.min(d, dim(y - 1, mo))); }
+    }
+  }
+  return [from, to];
+}
+const fmtDate = s => { const z = parseIso(s); if (z === NO_DAY) return ''; const [, m, d] = civil(z); return d + ' ' + MONTHS[m - 1][0].toUpperCase() + MONTHS[m - 1].slice(1); };
 let stSaved = '', stRev = null;
 const stDirty = () => JSON.stringify(stations) !== stSaved;
-function winText(w) { return (w || []).map(x => `${x.from}-${x.to}${x.days ? ' ' + x.days : ''}`).join('; '); }
+function winText(w) { return (w || []).map(x => `${x.from}-${x.to}${x.days ? ' ' + x.days : ''}${x.dateFrom || x.dateTo ? ` (${x.dateFrom ? fmtDate(x.dateFrom) : ''}–${x.dateTo ? fmtDate(x.dateTo) : ''})` : ''}`).join('; '); }
 function renderStations() {
   $$('#stTabs button').forEach(b => b.classList.toggle('on', b.dataset.b === stBand));
   const list = stations.stations.map((s, i) => ({ s, i })).filter(x => x.s.band === stBand).sort((a, b) => a.s.khz - b.s.khz);
@@ -525,7 +612,7 @@ $('#addSt').onclick = () => {
   // "20:00-22:00 Mo-Fr; 23:00-01:00 Sa,Su" (a comma before a time also separates windows)
   const windows = $('#stWin').value.split(/;|,(?=\s*\d{1,2}:)/).map(x => x.trim()).filter(Boolean).map(x => {
     const m = x.match(/^(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})\s*(.*)$/); if (!m) return null;
-    const days = formatDays(parseDays(m[3])), w = { from: m[1].padStart(5, '0'), to: m[2].padStart(5, '0') };
+    const days = m[3].trim(), w = { from: m[1].padStart(5, '0'), to: m[2].padStart(5, '0') };
     if (days) w.days = days; return w; }).filter(Boolean);
   stations.stations.push({ band: stBand, khz, name: $('#stName').value.trim(), rb, rbName, preset, windows });
   ['#stName', '#stFreq', '#stWin', '#stRb', '#stPreset', '#q'].forEach(s => $(s).value = '');
@@ -627,19 +714,27 @@ $('#eibiFile').onchange = $('#eibiLang').onchange = () => {
   const rd = new FileReader();
   rd.onload = () => {
     const lang = $('#eibiLang').value, [lo, hi] = RANGE.SW, by = {};
+    // Season from the file name (sked-b26.csv), else today's
+    const fm = /sked-([ab]\d\d)/i.exec(f.name), season = fm ? fm[1].toLowerCase() : seasonOf(Math.floor(Date.now() / 864e5));
     rd.result.split(/\r?\n/).slice(1).forEach(line => {
-      const c = line.split(';'); if (c.length < 7) return;
-      const khz = Math.round(parseFloat(c[0])), time = (c[1] || '').trim(), station = (c[4] || '').trim();
+      const c = line.split(';').map(x => x.trim()); if (c.length < 7) return;
+      const khz = Math.round(parseFloat(c[0])), time = c[1], station = c[4];
       if (!(khz >= lo && khz <= hi) || !station || !/^\d{4}-\d{4}$/.test(time)) return;
-      if (lang && (c[5] || '').trim() !== lang) return;
-      const key = station; by[key] = by[key] || [];
-      const row = { khz, from: time.slice(0, 2) + ':' + time.slice(2, 4), to: time.slice(5, 7) + ':' + time.slice(7, 9), days: formatDays(parseDays(c[2])), target: (c[6] || '').trim() };
-      if (!by[key].some(r => r.khz === row.khz && r.from === row.from && r.to === row.to && r.days === row.days)) by[key].push(row);
+      if (lang && c[5] !== lang) return;
+      const p = parseInt(c[8]) || 0;
+      if (!eibiRowActive(p, c[2], season)) return;   // inactive, other season, alt/spur...
+      const [df, dt] = resolveEibiDates(c[9], c[10], p, season);
+      const row = { khz, from: time.slice(0, 2) + ':' + time.slice(2, 4), to: time.slice(5, 7) + ':' + time.slice(7, 9) };
+      if (c[2]) row.days = c[2];
+      if (df !== NO_DAY) row.dateFrom = isoDate(df);
+      if (dt !== NO_DAY) row.dateTo = isoDate(dt);
+      const list = by[station] = by[station] || [];
+      if (!list.some(r => r.khz === row.khz && r.from === row.from && r.to === row.to && r.days === row.days && r.dateFrom === row.dateFrom && r.dateTo === row.dateTo)) list.push(row);
     });
     eibiGroups = Object.keys(by).sort().map(name => ({ name, lang, rows: by[name] }));
     $('#eibiList').innerHTML = eibiGroups.length ? eibiGroups.map((g, i) => `
       <div class="item"><input type="checkbox" data-eg="${i}" style="width:22px;height:22px">
-        <div>${esc(g.name)}<small>${g.rows.length} slot${g.rows.length > 1 ? 's' : ''}: ${g.rows.slice(0, 3).map(r => `${r.khz} ${r.from}-${r.to}${r.days ? ' ' + r.days : ''}`).join(', ')}${g.rows.length > 3 ? '…' : ''}</small></div></div>`).join('')
+        <div>${esc(g.name)}<small>${g.rows.length} slot${g.rows.length > 1 ? 's' : ''}: ${g.rows.slice(0, 3).map(r => `${r.khz} ${winText([r])}`).join(', ')}${g.rows.length > 3 ? '…' : ''}</small></div></div>`).join('')
       : '<div class="np">No matching broadcasts in the shortwave range.</div>';
     $('#eibiAdd').disabled = !eibiGroups.length;
     $('#eibiMsg').textContent = eibiGroups.length ? 'Tick the broadcasters you want. Streams are found by searching each station name.' : '';
@@ -651,7 +746,7 @@ $('#eibiAdd').onclick = () => {
   $$('[data-eg]:checked').forEach(cb => {
     const g = eibiGroups[+cb.dataset.eg];
     g.rows.forEach(r => {
-      stations.stations.push({ band: 'SW', khz: r.khz, name: g.name, rbName: g.name, eibi: g.name, lang: g.lang, windows: [r.days ? { from: r.from, to: r.to, days: r.days } : { from: r.from, to: r.to }] });
+      stations.stations.push({ band: 'SW', khz: r.khz, name: g.name, rbName: g.name, eibi: g.name, lang: g.lang, windows: [(({ khz, ...w }) => w)(r)] });
       n++;
     });
   });

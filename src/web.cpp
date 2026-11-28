@@ -71,7 +71,6 @@ static String stateJson() {
   d["pairing"] = state.pairing;
   d["dialHomed"] = dial::homed();
   d["utcMinute"] = radio::utcMinute();
-  d["utcWday"] = radio::utcWday();
   d["sleepMin"] = state.sleepAt ? (int)(((int32_t)(state.sleepAt - millis()) + 59999) / 60000) : 0;
   d["dialPos"] = dial::position();
   d["wiimHost"] = netcfg::wiimHost();
