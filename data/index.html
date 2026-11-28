@@ -421,7 +421,7 @@
     </details>
     <details style="margin-top:10px">
       <summary>Light colors</summary>
-      <div class="np" style="margin-top:6px">A dial color and a cabinet (drawer) light color for each mode. Changes save and show right away when the radio is in that mode. Warm white uses the strip's separate warm-white LED, which looks most like the original bulbs. Warnings (pairing blue, offline amber) stay fixed.</div>
+      <div class="np" style="margin-top:6px">A dial color and a cabinet (drawer) light color for each mode. Changes save and show right away when the radio is in that mode. Warm white uses the strip's separate warm-white LED, which looks most like the original bulbs. Warnings (pairing blue, offline amber) stay fixed. For Radio off, the dial is dark by default (black, warm white at 0); pick a color to keep it glowing while the radio is off.</div>
       <label>Mode<select id="lcMode">
         <option value="0">FM</option><option value="1">Broadcast (AM)</option><option value="2">Shortwave</option>
         <option value="3">Phono</option><option value="4">Bluetooth</option><option value="5">Other sources (internet, USB, network)</option>
@@ -779,7 +779,6 @@ const lcPack = (hex, w) => ((parseInt(hex.slice(1), 16) << 8) | (w & 255)) >>> 0
 let lcBusy = 0;
 function lcShow() {
   const m = +$('#lcMode').value, c = S.leds.colors[m];
-  $('#lcDialRow').hidden = m === 6;
   if (Date.now() - lcBusy < 1500) return;  // don't fight the user mid-drag
   $('#lcDial').value = lcHex(c[0]); $('#lcDialW').value = c[0] & 255;
   $('#lcCab').value = lcHex(c[1]); $('#lcCabW').value = c[1] & 255;

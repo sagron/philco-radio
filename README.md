@@ -375,5 +375,6 @@ Light colors are set per mode in Setup → Settings → Light colors: FM, broadc
 phono, Bluetooth, other sources and radio off, each with a dial color and a cabinet (drawer)
 light color. Each color is RGB plus the strip's warm-white channel. They take effect
 immediately, are saved and go in backups; Reset all colors restores the defaults (warm white,
-FM a little amber, other sources a dim glow). Pairing blue and the offline amber stay fixed.
+FM a little amber, other sources a dim glow). Pairing blue and the offline amber stay fixed. Radio off is a mode like the others: its dial
+color is black by default, so the dial goes dark, but any color keeps it glowing in standby.
 

@@ -137,6 +137,8 @@ void render(uint32_t now) {
   }
 
   if (!state.power) {
+    // Radio off: the dial stays lit in the "Radio off" dial color, if one is set (default off).
+    fill(0, (uint16_t)(swN + amN), scale(unpack(state.ledColor[6][0]), bright));
     drawDrawer(now);
     strip.show();
     return;
