@@ -1,6 +1,6 @@
 #include "lights.h"
 
-#include <NeoPixelBus.h>
+#include <Adafruit_NeoPixel.h>
 
 #include "app_state.h"
 #include "config.h"
@@ -9,7 +9,13 @@ using philco::Band;
 
 namespace lights {
 
-static NeoPixelBus<NeoGrbwFeature, NeoSk6812Method> strip(LED_COUNT, PIN_LED_DATA);
+// SK6812 RGBW, GRBW byte order, 800 kHz.
+static Adafruit_NeoPixel strip(LED_COUNT, PIN_LED_DATA, NEO_GRBW + NEO_KHZ800);
+
+struct RgbwColor {
+  uint8_t R, G, B, W;
+  constexpr RgbwColor(uint8_t r, uint8_t g, uint8_t b, uint8_t w) : R(r), G(g), B(b), W(w) {}
+};
 static uint32_t lastFrame = 0;
 
 // Colors are (R, G, B, W) before global brightness.
@@ -21,7 +27,7 @@ static const RgbwColor AMBER(255, 90, 0, 0);
 
 static RgbwColor scale(const RgbwColor& c, float k) {
   k = constrain(k, 0.0f, 1.0f);
-  return RgbwColor(c.R * k, c.G * k, c.B * k, c.W * k);
+  return RgbwColor(uint8_t(c.R * k), uint8_t(c.G * k), uint8_t(c.B * k), uint8_t(c.W * k));
 }
 
 static float pulse(uint32_t now, uint32_t periodMs) {
@@ -30,29 +36,30 @@ static float pulse(uint32_t now, uint32_t periodMs) {
 }
 
 static void fill(uint16_t first, uint16_t count, const RgbwColor& c) {
-  for (uint16_t i = first; i < first + count && i < LED_COUNT; i++) strip.SetPixelColor(i, c);
+  uint32_t packed = Adafruit_NeoPixel::Color(c.R, c.G, c.B, c.W);
+  for (uint16_t i = first; i < first + count && i < LED_COUNT; i++) strip.setPixelColor(i, packed);
 }
 
 void begin() {
-  strip.Begin();
-  strip.ClearTo(RgbwColor(0));
-  strip.Show();
+  strip.begin();
+  strip.clear();
+  strip.show();
 }
 
 void render(uint32_t now) {
   if (now - lastFrame < 20) return;
   lastFrame = now;
   float bright = state.brightness / 255.0f;
-  strip.ClearTo(RgbwColor(0));
+  strip.clear();
 
   if (!state.power) {
-    strip.Show();
+    strip.show();
     return;
   }
 
   if (state.pairing) {
     fill(0, LED_COUNT, scale(BLUE, bright * (0.15f + 0.85f * pulse(now, 1500))));
-    strip.Show();
+    strip.show();
     return;
   }
 
@@ -79,7 +86,7 @@ void render(uint32_t now) {
     // Phono, Bluetooth, USB, network library, other internet radio: dimmed glow.
     fill(0, LED_COUNT, scale(DIM, bright * boost * 2.0f));
   }
-  strip.Show();
+  strip.show();
 }
 
 }  // namespace lights
