@@ -14,6 +14,10 @@ namespace lights {
 
 // SK6812 RGBW, GRBW byte order, 800 kHz.
 static Adafruit_NeoPixel strip(LED_COUNT, PIN_LED_DATA, NEO_GRBW + NEO_KHZ800);
+// Zone sizes, set from the app (Setup -> Settings -> LED layout); config.h gives the defaults.
+// Order along the strip: shortwave scale, broadcast (AM) scale, then the phono drawer.
+static uint16_t swN = LED_SW_COUNT, amN = LED_AM_COUNT, drN = LED_DRAWER_COUNT;
+static uint16_t totalN() { return swN + amN + drN; }
 
 struct RgbwColor {
   uint8_t R, G, B, W;
@@ -40,11 +44,23 @@ static float pulse(uint32_t now, uint32_t periodMs) {
 
 static void fill(uint16_t first, uint16_t count, const RgbwColor& c) {
   uint32_t packed = Adafruit_NeoPixel::Color(c.R, c.G, c.B, c.W);
-  for (uint16_t i = first; i < first + count && i < LED_COUNT; i++) strip.setPixelColor(i, packed);
+  for (uint16_t i = first; i < first + count && i < totalN(); i++) strip.setPixelColor(i, packed);
+}
+
+void setLayout(uint16_t sw, uint16_t am, uint16_t drawer) {
+  swN = sw;
+  amN = am;
+  drN = drawer;
+  strip.clear();
+  strip.show();                      // blank the old length first
+  strip.updateLength(totalN() ? totalN() : 1);
+  strip.clear();
+  strip.show();
 }
 
 void begin() {
   strip.begin();
+  setLayout(state.ledSw, state.ledAm, state.ledDrawer);
   strip.clear();
   strip.show();
 }
@@ -64,7 +80,7 @@ static void drawDrawer(uint32_t now) {
   last = now;
   level += (want ? 1 : -1) * dt / (want ? 0.4f : 1.2f);  // up in 0.4 s, down in 1.2 s
   level = level < 0 ? 0 : level > 1 ? 1 : level;
-  if (level > 0) fill(LED_DRAWER_FIRST, LED_DRAWER_COUNT, scale(WARM, level * state.drawerBright / 255.0f));
+  if (level > 0) fill((uint16_t)(swN + amN), drN, scale(WARM, level * state.drawerBright / 255.0f));
 }
 
 void render(uint32_t now) {
@@ -77,14 +93,14 @@ void render(uint32_t now) {
     using selftest::Leds;
     switch (selftest::leds()) {
       case Leds::Off: break;
-      case Leds::White: fill(0, LED_COUNT, WARM); break;
-      case Leds::Red: fill(0, LED_COUNT, RgbwColor(255, 0, 0, 0)); break;
-      case Leds::Green: fill(0, LED_COUNT, RgbwColor(0, 255, 0, 0)); break;
-      case Leds::Blue: fill(0, LED_COUNT, RgbwColor(0, 0, 255, 0)); break;
-      case Leds::SwZone: fill(LED_SW_FIRST, LED_SW_COUNT, WARM); break;
-      case Leds::AmZone: fill(LED_AM_FIRST, LED_AM_COUNT, WARM); break;
+      case Leds::White: fill(0, totalN(), WARM); break;
+      case Leds::Red: fill(0, totalN(), RgbwColor(255, 0, 0, 0)); break;
+      case Leds::Green: fill(0, totalN(), RgbwColor(0, 255, 0, 0)); break;
+      case Leds::Blue: fill(0, totalN(), RgbwColor(0, 0, 255, 0)); break;
+      case Leds::SwZone: fill(0, swN, WARM); break;
+      case Leds::AmZone: fill(swN, amN, WARM); break;
       case Leds::Chase: {  // one LED at a time, first to last: checks count and order
-        uint16_t i = (now / 150) % LED_COUNT;
+        uint16_t i = totalN() ? (now / 150) % totalN() : 0;
         fill(i, 1, RgbwColor(255, 60, 0, 120));
         break;
       }
@@ -100,7 +116,7 @@ void render(uint32_t now) {
   }
 
   if (state.pairing) {
-    fill(0, DIAL_LED_COUNT, scale(BLUE, bright * (0.15f + 0.85f * pulse(now, 1500))));
+    fill(0, (uint16_t)(swN + amN), scale(BLUE, bright * (0.15f + 0.85f * pulse(now, 1500))));
     drawDrawer(now);
     strip.show();
     return;
@@ -116,25 +132,25 @@ void render(uint32_t now) {
       // Internet down: a weak, wavering glow, like a station fading out.
       k = bright * (0.25f + 0.1f * pulse(now, 2300) + 0.05f * pulse(now, 700));
       RgbwColor c = scale(state.band == Band::FM ? FM_TINT : WARM, k);
-      if (state.band == Band::AM) fill(LED_AM_FIRST, LED_AM_COUNT, c);
-      else if (state.band == Band::SW) fill(LED_SW_FIRST, LED_SW_COUNT, c);
-      else fill(0, DIAL_LED_COUNT, c);
+      if (state.band == Band::AM) fill(swN, amN, c);
+      else if (state.band == Band::SW) fill(0, swN, c);
+      else fill(0, (uint16_t)(swN + amN), c);
     } else if (!state.netOk) {
       k = bright * (0.1f + 0.5f * pulse(now, 3000));
       RgbwColor c = scale(AMBER, k);
-      if (state.band == Band::AM) fill(LED_AM_FIRST, LED_AM_COUNT, c);
-      else if (state.band == Band::SW) fill(LED_SW_FIRST, LED_SW_COUNT, c);
-      else fill(0, DIAL_LED_COUNT, c);
+      if (state.band == Band::AM) fill(swN, amN, c);
+      else if (state.band == Band::SW) fill(0, swN, c);
+      else fill(0, (uint16_t)(swN + amN), c);
     } else if (state.band == Band::AM) {
-      fill(LED_AM_FIRST, LED_AM_COUNT, scale(WARM, k));
+      fill(swN, amN, scale(WARM, k));
     } else if (state.band == Band::SW) {
-      fill(LED_SW_FIRST, LED_SW_COUNT, scale(WARM, k));
+      fill(0, swN, scale(WARM, k));
     } else {
-      fill(0, DIAL_LED_COUNT, scale(FM_TINT, k));
+      fill(0, (uint16_t)(swN + amN), scale(FM_TINT, k));
     }
   } else {
     // Phono, Bluetooth, USB, network library, other internet radio: dimmed glow.
-    fill(0, DIAL_LED_COUNT, scale(DIM, bright * boost * 2.0f));
+    fill(0, (uint16_t)(swN + amN), scale(DIM, bright * boost * 2.0f));
   }
   drawDrawer(now);
   strip.show();

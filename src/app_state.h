@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "bands.h"
+#include "config.h"
 
 enum class Source : uint8_t { Radio, Phono, Bluetooth, Usb, Network, Internet };
 
@@ -36,6 +37,7 @@ struct AppState {
   uint8_t brightness = 180;  // dial lights 0..255
   bool drawerLight = true;   // phono drawer light when the drawer is open
   uint8_t drawerBright = 160;
+  uint16_t ledSw = LED_SW_COUNT, ledAm = LED_AM_COUNT, ledDrawer = LED_DRAWER_COUNT;  // LED layout
 
   // Speaker setup (sent to the WiiM)
   int8_t balance = 0;        // -100 (left) .. +100 (right)

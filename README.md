@@ -362,5 +362,9 @@ Like the original's lamp switched by the phono compartment door: the last 8 LEDs
 SK6812 strip go in the drawer, chained after the 40 dial LEDs (data out of the last dial
 LED, then a 3-wire lead with slack at the hinge). Opening the drawer fades it up, closing
 fades it down; with the radio off it goes out after 10 minutes. On/off and brightness in
-Setup → Settings. Change `LED_DRAWER_COUNT` in `include/config.h` to match what you fit.
+Setup → Settings.
+
+LED counts are set in the app (Setup → Settings → LED layout): shortwave scale, broadcast
+scale and drawer, in that order along the strip, up to 300 in all. Count them with Hardware
+test → LEDs → one by one. `include/config.h` only holds the defaults (20 / 20 / 8).
 
