@@ -327,10 +327,30 @@ app. On a computer it opens WiiM's download page.
 
 Setup → Controls offers two starting layouts (loaded into the editor; Save applies them):
 - **Modern (default):** Power, AM, SW, FM, Phono, Bluetooth; volume, treble, bass, tuning.
-- **Original 1946:** the 46-1209 as Philco built it. Key 1 Radio ⇄ Phono (hold: Bluetooth);
+- **Original 1946:** the 46-1209 as Philco built it. Key 1 (leftmost) Radio ⇄ Phono (hold: Bluetooth);
   keys 2–6 station presets: tune a station, then hold a key 1.5 s to store it there (the dial
   flashes). Knobs, as labelled on the set: upper left OFF-ON-TONE (turn: treble; two clicks past
   the minimum switch off and the first click up switches on, like the original switch; push: power),
   lower left VOLUME, upper right PB / BC / SW band selector (one band per click,
   AM → SW → FM; push: Internet stations), lower right DIAL TUNING.
+
+### Haptic knobs (Stage 1.5 option)
+
+Each knob can be a small gimbal motor with an MT6701 angle sensor, a SimpleFOC Mini driver
+and an ESP32-C3 SuperMini (`src/knob/`, built with `pio run -e knob`, same image on all
+four). The controllers sit on the main I2C bus at 0x30–0x33, set by two strap pins
+(GPIO20/21 to GND for bits 0/1: upper-left 0, lower-left 1, upper-right 2, lower-right 3).
+
+- Feel comes from each knob's job in the control map (`lib/core/knob_map.*`): volume
+  51 clicks over 300°, tone/bass 21 clicks (plus an off notch with turn-to-off), band 3 firm
+  detents, tuning one click per step with stops at the band ends. Per-knob Feel: free,
+  light, medium, firm.
+- The arrow follows the value: change the volume in the app and the knob turns to match
+  (never while someone is turning it). Calibrate once per knob with Setup → Controls →
+  "Set arrow" (turn it to its lowest mark first).
+- Haptics stay on in standby. Unplugged, the knobs spin freely and re-sync at power-up.
+- A knob with no controller falls back to its EC11 encoder.
+- Pins on the C3: PWM 0/1/3, driver enable 10, MT6701 SSI CLK 6 / DO 5 / CS 7, I2C SDA 8 /
+  SCL 9, push switch 4. VERIFY on the bench: pole pairs, sensor SPI mode, GPIO8 with the
+  bus pull-ups.
 
