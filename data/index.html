@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a1a10">
+<link rel="manifest" href="manifest.json" crossorigin="use-credentials">
+<title>Philco</title>
+<style>
+  :root {
+    --walnut: #2a1a10; --walnut2: #3b2617; --cream: #f2e6c9; --amber: #e8a33c;
+    --muted: #b49c7a; --line: #5a3c26; --bad: #d9643a; --ok: #9cc27a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.4 Georgia, "Times New Roman", serif; background: var(--walnut);
+         color: var(--cream); padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; }
+  h1 { font-size: 22px; letter-spacing: .25em; margin: 0; font-weight: normal; }
+  .pill { font: 12px system-ui, sans-serif; padding: 3px 8px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); }
+  .pill.ok { color: var(--ok); border-color: var(--ok); } .pill.bad { color: var(--bad); border-color: var(--bad); }
+  main { max-width: 560px; margin: 0 auto; padding: 0 14px 40px; }
+  section { background: var(--walnut2); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 12px 0; }
+  h2 { font-size: 13px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; font-weight: normal; }
+  button { font: 15px Georgia, serif; color: var(--cream); background: #4a3020; border: 1px solid var(--line);
+           border-radius: 10px; padding: 10px 12px; min-height: 44px; cursor: pointer; }
+  button.on { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
+  button:disabled { opacity: .4; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row > button { flex: 1 1 0; }
+  input[type=range] { width: 100%; accent-color: var(--amber); height: 32px; }
+  .dial { text-align: center; padding: 8px 0 4px; }
+  .freq { font-size: 44px; letter-spacing: .05em; color: var(--amber); }
+  .freq small { font-size: 18px; color: var(--muted); }
+  .station { min-height: 24px; font-style: italic; }
+  .np { font: 13px system-ui, sans-serif; color: var(--muted); min-height: 18px; }
+  .err { color: var(--bad); font: 13px system-ui, sans-serif; }
+  label { font: 13px system-ui, sans-serif; color: var(--muted); display: block; margin: 8px 0 2px; }
+  .kv { display: grid; grid-template-columns: 70px 1fr 36px; gap: 8px; align-items: center; }
+  .kv span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  input[type=text], input[type=number], select { width: 100%; font: 15px system-ui, sans-serif; padding: 9px;
+           border-radius: 8px; border: 1px solid var(--line); background: #1e130b; color: var(--cream); }
+  .list { font: 14px system-ui, sans-serif; }
+  .list .item { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .list .item div { flex: 1; } .list .item small { color: var(--muted); display: block; }
+  .list .item button { min-height: 34px; padding: 4px 10px; flex: 0 0 auto; }
+  details summary { cursor: pointer; color: var(--muted); font: 14px system-ui, sans-serif; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 8px; } .tabs button { flex: 1; min-height: 36px; padding: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>PHILCO</h1>
+  <span id="conn" class="pill">connecting…</span>
+</header>
+<main>
+  <section>
+    <div class="row">
+      <button id="power">Power</button>
+      <button id="mute">Mute</button>
+    </div>
+    <label>Volume <span id="volv"></span></label>
+    <input id="vol" type="range" min="0" max="100">
+  </section>
+
+  <section>
+    <h2>Source</h2>
+    <div class="row" id="bands">
+      <button data-src="AM">AM</button><button data-src="SW">SW</button><button data-src="FM">FM</button>
+      <button data-src="PHONO">Phono</button>
+    </div>
+    <div class="row" style="margin-top:8px" id="sources">
+      <button data-src="BT">Bluetooth</button><button data-src="USB">USB</button><button data-src="NET">Library</button>
+    </div>
+  </section>
+
+  <section id="dialSec">
+    <h2>Dial</h2>
+    <div class="dial">
+      <div class="freq" id="freq">—</div>
+      <div class="station" id="station"></div>
+      <div class="np" id="np"></div>
+      <div class="err" id="err"></div>
+    </div>
+    <input id="tune" type="range">
+    <div class="row">
+      <button data-next="-1">◀ Station</button>
+      <button id="fav">☆ Favorite</button>
+      <button data-next="1">Station ▶</button>
+    </div>
+    <div class="row" id="trackRow" style="margin-top:8px; display:none">
+      <button data-track="-1">⏮ Previous</button><button data-track="1">Next ⏭</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Sound</h2>
+    <label>Profile <span id="mod" class="err"></span></label>
+    <div class="row">
+      <select id="profile" style="flex:1"></select>
+      <button id="saveProfile" style="flex:0 0 auto">Save</button>
+    </div>
+    <div class="kv" style="margin-top:10px">
+      <span>Treble</span><input id="treble" type="range" min="-10" max="10"><span id="trebv"></span>
+      <span>Bass</span><input id="bass" type="range" min="-10" max="10"><span id="bassv"></span>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button id="sub">Subwoofer</button>
+      <button id="pair">Pair new phone</button>
+    </div>
+    <label>Dial light brightness</label>
+    <input id="bright" type="range" min="10" max="255">
+  </section>
+
+  <section>
+    <h2>Stations</h2>
+    <div class="tabs" id="stTabs">
+      <button data-b="AM">AM</button><button data-b="SW">SW</button><button data-b="FM">FM</button>
+    </div>
+    <div class="list" id="stList"></div>
+    <details style="margin-top:10px" id="addBox">
+      <summary>Add a station</summary>
+      <label>Search Radio Browser (name or call sign)</label>
+      <div class="row"><input id="q" type="text" style="flex:1"><button id="search" style="flex:0 0 auto">Search</button></div>
+      <div class="list" id="results"></div>
+      <label>Name</label><input id="stName" type="text">
+      <label>Frequency (AM/SW in kHz, FM in MHz)</label><input id="stFreq" type="number" step="any">
+      <label>On air (UTC, SW only), e.g. 20:00-22:00, 23:00-01:00</label><input id="stWin" type="text">
+      <label>Radio Browser ID</label><input id="stRb" type="text">
+      <label>…or WiiM preset number (for app-only stations)</label><input id="stPreset" type="number" min="0">
+      <div class="row" style="margin-top:10px">
+        <button id="useDial">Use dial frequency</button>
+        <button id="addSt" class="on">Add</button>
+      </div>
+    </details>
+    <div class="row" style="margin-top:10px"><button id="saveSt">Save stations to radio</button></div>
+    <div class="np" id="stMsg"></div>
+    <audio id="preview" preload="none"></audio>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+let S = {}, ws, stations = { stations: [] }, stBand = 'FM', dragging = {};
+const RANGE = { AM: [550, 1700, 10], SW: [9300, 15500, 5], FM: [88000, 108000, 100] };
+const fmtF = (b, k) => b === 'FM' ? (k / 1000).toFixed(1) + '<small> MHz</small>'
+                     : b === 'SW' ? (k / 1000).toFixed(2) + '<small> MHz</small>' : k + '<small> kHz</small>';
+const send = o => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
+
+async function connect() {
+  try {
+    const t = (await (await fetch('/api/token')).json()).token;
+    ws = new WebSocket(`ws://${location.host}/ws?t=${t}`);
+    ws.onopen = () => { $('#conn').textContent = 'connected'; $('#conn').className = 'pill ok'; };
+    ws.onclose = () => { $('#conn').textContent = 'offline'; $('#conn').className = 'pill bad'; setTimeout(connect, 2000); };
+    ws.onmessage = e => {
+      const m = JSON.parse(e.data);
+      if (m.type === 'state') { S = m; render(); }
+      if (m.type === 'stationsSaved') $('#stMsg').textContent = m.ok ? 'Saved.' : 'The radio rejected the list — check the entries.';
+    };
+  } catch (e) { setTimeout(connect, 3000); }
+}
+
+function render() {
+  $('#power').classList.toggle('on', S.power);
+  $('#mute').classList.toggle('on', S.muted);
+  if (!dragging.vol) $('#vol').value = S.volume;
+  $('#volv').textContent = S.volume;
+  const active = S.source === 'RADIO' ? S.band : S.source;
+  $$('[data-src]').forEach(b => b.classList.toggle('on', S.power && b.dataset.src === active));
+  const radio = S.source === 'RADIO';
+  $('#dialSec').style.opacity = S.power ? 1 : .5;
+  $('#trackRow').style.display = ['BT', 'USB', 'NET', 'INTERNET'].includes(S.source) ? 'flex' : 'none';
+  const [lo, hi, step] = RANGE[S.band];
+  const t = $('#tune'); t.min = lo; t.max = hi; t.step = step;
+  if (!dragging.tune) t.value = S.khz;
+  $('#freq').innerHTML = radio ? fmtF(S.band, S.khz) : ({ PHONO: 'Phono', BT: 'Bluetooth', USB: 'USB', NET: 'Library', INTERNET: 'Internet' }[S.source] || '');
+  $('#station').textContent = radio ? (S.onStation ? S.station : '· · · static · · ·') : '';
+  $('#np').textContent = S.nowPlaying || '';
+  $('#err').textContent = !S.netOk && S.power ? 'Amp or internet not reachable' : (S.streamError ? 'Stream unavailable' : '');
+  $('#fav').textContent = (S.favorites || []).includes(S.khz) ? '★ Favorite' : '☆ Favorite';
+  const sel = $('#profile');
+  if (sel.options.length !== (S.profiles || []).length) sel.innerHTML = S.profiles.map((p, i) => `<option value="${i}">${p}</option>`).join('');
+  sel.value = S.profile;
+  $('#mod').textContent = S.profileModified ? '(modified)' : '';
+  if (!dragging.treble) $('#treble').value = S.treble; $('#trebv').textContent = S.treble;
+  if (!dragging.bass) $('#bass').value = S.bass; $('#bassv').textContent = S.bass;
+  $('#sub').classList.toggle('on', S.sub);
+  $('#pair').classList.toggle('on', S.pairing);
+  $('#pair').textContent = S.pairing ? 'Pairing… (tap to cancel)' : 'Pair new phone';
+  if (!dragging.bright) $('#bright').value = S.brightness;
+}
+
+function slider(id, fn) {
+  const el = $(id);
+  el.addEventListener('pointerdown', () => dragging[id.slice(1)] = true);
+  el.addEventListener('pointerup', () => dragging[id.slice(1)] = false);
+  el.addEventListener('input', () => fn(+el.value));
+  el.addEventListener('change', () => { dragging[id.slice(1)] = false; fn(+el.value); });
+}
+
+$('#power').onclick = () => send({ cmd: 'power', on: !S.power });
+$('#mute').onclick = () => send({ cmd: 'mute', on: !S.muted });
+slider('#vol', v => send({ cmd: 'volume', value: v }));
+slider('#tune', v => send({ cmd: 'tune', khz: v }));
+slider('#treble', v => send({ cmd: 'treble', value: v }));
+slider('#bass', v => send({ cmd: 'bass', value: v }));
+slider('#bright', v => send({ cmd: 'brightness', value: v }));
+$$('[data-src]').forEach(b => b.onclick = () => send({ cmd: 'source', name: b.dataset.src }));
+$$('[data-next]').forEach(b => b.onclick = () => send({ cmd: 'next', dir: +b.dataset.next }));
+$$('[data-track]').forEach(b => b.onclick = () => send({ cmd: 'track', dir: +b.dataset.track }));
+$('#fav').onclick = () => send({ cmd: 'favorite' });
+$('#profile').onchange = e => send({ cmd: 'profile', index: +e.target.value });
+$('#saveProfile').onclick = () => send({ cmd: 'saveProfile' });
+$('#sub').onclick = () => send({ cmd: 'sub', on: !S.sub });
+$('#pair').onclick = () => send({ cmd: S.pairing ? 'cancelPair' : 'pair' });
+
+// ---------- station editor
+async function loadStations() {
+  stations = await (await fetch('/api/stations')).json();
+  stations.stations = stations.stations || [];
+  renderStations();
+}
+function winText(w) { return (w || []).map(x => `${x.from}-${x.to}`).join(', '); }
+function renderStations() {
+  $$('#stTabs button').forEach(b => b.classList.toggle('on', b.dataset.b === stBand));
+  const list = stations.stations.map((s, i) => ({ s, i })).filter(x => x.s.band === stBand).sort((a, b) => a.s.khz - b.s.khz);
+  $('#stList').innerHTML = list.length ? list.map(({ s, i }) => `
+    <div class="item"><div>${s.name || '(unnamed)'}<small>${fmtF(s.band, s.khz).replace(/<[^>]+>/g, '')}
+      ${s.windows && s.windows.length ? ' · ' + winText(s.windows) + ' UTC' : ''}${s.preset ? ' · preset ' + s.preset : ''}</small></div>
+      <button data-tune="${s.khz}">Tune</button><button data-del="${i}">✕</button></div>`).join('')
+    : '<div class="np">No stations on this band yet.</div>';
+  $$('[data-del]').forEach(b => b.onclick = () => { stations.stations.splice(+b.dataset.del, 1); renderStations(); $('#stMsg').textContent = 'Not saved yet.'; });
+  $$('[data-tune]').forEach(b => b.onclick = () => { send({ cmd: 'source', name: stBand }); send({ cmd: 'tune', khz: +b.dataset.tune }); });
+}
+$$('#stTabs button').forEach(b => b.onclick = () => { stBand = b.dataset.b; renderStations(); });
+
+$('#search').onclick = async () => {
+  const q = $('#q').value.trim(); if (!q) return;
+  $('#results').innerHTML = '<div class="np">Searching…</div>';
+  try {
+    const r = await fetch(`https://de1.api.radio-browser.info/json/stations/search?name=${encodeURIComponent(q)}&hidebroken=true&order=clickcount&reverse=true&limit=15`);
+    const items = await r.json();
+    $('#results').innerHTML = items.length ? items.map((it, n) => `
+      <div class="item"><div>${it.name}<small>${[it.state, it.country, it.codec && it.codec + ' ' + it.bitrate + 'k'].filter(Boolean).join(' · ')}</small></div>
+        <button data-prev="${n}">▶</button><button data-pick="${n}">Use</button></div>`).join('') : '<div class="np">Nothing found.</div>';
+    $$('[data-prev]').forEach(b => b.onclick = () => { const a = $('#preview'); const u = items[+b.dataset.prev].url_resolved;
+      if (a.src === u && !a.paused) a.pause(); else { a.src = u; a.play(); } });
+    $$('[data-pick]').forEach(b => b.onclick = () => { const it = items[+b.dataset.pick];
+      $('#stName').value = it.name.trim(); $('#stRb').value = it.stationuuid; $('#preview').pause(); });
+  } catch (e) { $('#results').innerHTML = '<div class="err">Search failed — is this phone online?</div>'; }
+};
+$('#useDial').onclick = () => { if (S.band) { stBand = S.band; renderStations(); $('#stFreq').value = S.band === 'FM' ? S.khz / 1000 : S.khz; } };
+$('#addSt').onclick = () => {
+  const f = parseFloat($('#stFreq').value);
+  if (!f) { $('#stMsg').textContent = 'Enter a frequency.'; return; }
+  const khz = Math.round(stBand === 'FM' ? f * 1000 : f);
+  const [lo, hi] = RANGE[stBand];
+  if (khz < lo || khz > hi) { $('#stMsg').textContent = `${stBand} runs ${lo}–${hi} kHz.`; return; }
+  const preset = parseInt($('#stPreset').value) || 0, rb = $('#stRb').value.trim();
+  if (!rb && !preset) { $('#stMsg').textContent = 'Pick a stream from search, or give a WiiM preset number.'; return; }
+  const windows = $('#stWin').value.split(',').map(x => x.trim()).filter(Boolean).map(x => { const [from, to] = x.split('-').map(y => y.trim()); return { from, to }; });
+  stations.stations.push({ band: stBand, khz, name: $('#stName').value.trim(), rb, preset, windows });
+  ['#stName', '#stFreq', '#stWin', '#stRb', '#stPreset', '#q'].forEach(s => $(s).value = '');
+  $('#results').innerHTML = ''; renderStations(); $('#stMsg').textContent = 'Added — tap "Save stations to radio".';
+};
+$('#saveSt').onclick = async () => {
+  $('#stMsg').textContent = 'Saving…';
+  const r = await fetch('/api/stations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(stations) });
+  if (!r.ok) $('#stMsg').textContent = 'Save failed (' + r.status + ').';
+};
+
+connect();
+loadStations();
+</script>
+</body>
+</html>

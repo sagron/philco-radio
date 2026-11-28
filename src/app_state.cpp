@@ -1,0 +1,157 @@
+#include "app_state.h"
+
+#include <ArduinoJson.h>
+#include <LittleFS.h>
+#include <Preferences.h>
+
+#include <algorithm>
+
+using philco::Band;
+using philco::BAND_COUNT;
+
+AppState state;
+std::vector<SoundProfile> profiles;
+
+static Preferences prefs;
+static bool persistPending = false;
+static uint32_t lastTouch = 0;
+static volatile bool broadcastPending = true;
+
+static const char* SOURCE_NAMES[] = {"RADIO", "PHONO", "BT", "USB", "NET", "INTERNET"};
+
+const char* sourceName(Source s) { return SOURCE_NAMES[static_cast<int>(s)]; }
+
+bool sourceFromName(const char* n, Source& out) {
+  for (int i = 0; i < 6; i++)
+    if (strcmp(n, SOURCE_NAMES[i]) == 0) {
+      out = static_cast<Source>(i);
+      return true;
+    }
+  return false;
+}
+
+void touchState(bool persist) {
+  broadcastPending = true;
+  if (persist) {
+    persistPending = true;
+    lastTouch = millis();
+  }
+}
+
+bool stateDirtyForBroadcast() {
+  bool d = broadcastPending;
+  broadcastPending = false;
+  return d;
+}
+
+void stateLoad() {
+  prefs.begin("philco", true);
+  state.power = prefs.getBool("power", false);
+  state.source = static_cast<Source>(prefs.getUChar("source", 0));
+  state.band = static_cast<Band>(prefs.getUChar("band", 2) % BAND_COUNT);
+  for (int b = 0; b < BAND_COUNT; b++) {
+    char key[8];
+    snprintf(key, sizeof key, "khz%d", b);
+    state.khz[b] = philco::clampToBand(static_cast<Band>(b), prefs.getUInt(key, state.khz[b]));
+    snprintf(key, sizeof key, "fav%d", b);
+    uint32_t buf[8];
+    size_t n = prefs.getBytes(key, buf, sizeof buf) / sizeof(uint32_t);
+    state.favorites[b].assign(buf, buf + n);
+  }
+  state.volume = prefs.getInt("vol", 25);
+  state.treble = prefs.getChar("treble", 0);
+  state.bass = prefs.getChar("bass", 0);
+  state.subOn = prefs.getBool("sub", true);
+  state.profile = prefs.getUChar("profile", 0);
+  state.brightness = prefs.getUChar("bright", 180);
+  prefs.end();
+}
+
+static void stateSave() {
+  prefs.begin("philco", false);
+  prefs.putBool("power", state.power);
+  prefs.putUChar("source", static_cast<uint8_t>(state.source));
+  prefs.putUChar("band", static_cast<uint8_t>(state.band));
+  for (int b = 0; b < BAND_COUNT; b++) {
+    char key[8];
+    snprintf(key, sizeof key, "khz%d", b);
+    prefs.putUInt(key, state.khz[b]);
+    snprintf(key, sizeof key, "fav%d", b);
+    size_t n = std::min<size_t>(state.favorites[b].size(), 8);
+    prefs.putBytes(key, state.favorites[b].data(), n * sizeof(uint32_t));
+  }
+  prefs.putInt("vol", state.volume);
+  prefs.putChar("treble", state.treble);
+  prefs.putChar("bass", state.bass);
+  prefs.putBool("sub", state.subOn);
+  prefs.putUChar("profile", state.profile);
+  prefs.putUChar("bright", state.brightness);
+  prefs.end();
+}
+
+void stateSaveIfDue(uint32_t now) {
+  // Wait for 3 s of quiet so spinning a knob doesn't wear the flash.
+  if (persistPending && (uint32_t)(now - lastTouch) > 3000) {
+    persistPending = false;
+    stateSave();
+  }
+}
+
+void profilesLoad() {
+  profiles.clear();
+  File f = LittleFS.open("/profiles.json", "r");
+  if (f) {
+    JsonDocument doc;
+    if (!deserializeJson(doc, f)) {
+      for (JsonObject p : doc["profiles"].as<JsonArray>()) {
+        SoundProfile sp;
+        sp.name = p["name"] | "Profile";
+        sp.treble = p["treble"] | 0;
+        sp.bass = p["bass"] | 0;
+        sp.subOn = p["sub"] | true;
+        sp.volCap = p["volCap"] | 100;
+        profiles.push_back(sp);
+      }
+    }
+    f.close();
+  }
+  if (profiles.empty()) {
+    profiles = {{"Vintage", -2, 2, true, 100},
+                {"Music", 1, 2, true, 100},
+                {"Voice/News", 2, -3, false, 100},
+                {"Late night", -1, -4, false, 40},
+                {"Phono", 0, 0, true, 100}};
+  }
+  if (state.profile >= profiles.size()) state.profile = 0;
+}
+
+void profilesSave() {
+  JsonDocument doc;
+  JsonArray arr = doc["profiles"].to<JsonArray>();
+  for (const auto& p : profiles) {
+    JsonObject o = arr.add<JsonObject>();
+    o["name"] = p.name;
+    o["treble"] = p.treble;
+    o["bass"] = p.bass;
+    o["sub"] = p.subOn;
+    o["volCap"] = p.volCap;
+  }
+  File f = LittleFS.open("/profiles.json", "w");
+  if (f) {
+    serializeJson(doc, f);
+    f.close();
+  }
+}
+
+void applyProfile(uint8_t index) {
+  if (index >= profiles.size()) return;
+  const SoundProfile& p = profiles[index];
+  state.profile = index;
+  state.treble = p.treble;
+  state.bass = p.bass;
+  state.subOn = p.subOn;
+  if (state.volume > p.volCap) state.volume = p.volCap;
+  state.profileModified = false;
+  state.profilePulseAt = millis();
+  touchState();
+}
