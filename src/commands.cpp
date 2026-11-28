@@ -34,6 +34,7 @@ void setPower(bool on) {
     dial::park();
     state.pairing = false;
     state.sleepAt = 0;
+    state.sleepSet = 0;
   }
   touchState();
 }
@@ -116,6 +117,7 @@ void cancelPairing() {
 
 void setSleep(int minutes) {
   state.sleepAt = minutes > 0 ? (millis() + (uint32_t)minutes * 60000UL) | 1 : 0;
+  state.sleepSet = minutes > 0 ? (uint16_t)minutes : 0;
   touchState(false);
 }
 
