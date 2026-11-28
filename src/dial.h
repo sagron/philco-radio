@@ -1,0 +1,21 @@
+#pragma once
+// Dial pointer: stepper on the original dial cord. Homes to the left end at startup and
+// before power-off, then moves to the frequency the state says is playing.
+#include <Arduino.h>
+
+#include "bands.h"
+#include "dial_map.h"
+
+namespace dial {
+
+void begin();                      // starts the stepper task; homes on first call to home()
+void home();                       // re-home (async)
+bool homed();
+void moveToKhz(philco::Band band, uint32_t khz);
+void park();                       // move to home position (used at power-off)
+bool moving();
+philco::DialMap& map();
+void loadCalibration();            // from /calibration.json if present
+bool saveCalibration();
+
+}  // namespace dial

@@ -1,0 +1,108 @@
+# Philco Radio Refit — Controller Firmware
+
+ESP32-S3 firmware for an early-1940s Philco radio-phonograph console rebuilt with modern
+hardware: WiiM Amp Pro, Fosi TP-02 sub amp, AT-LP70X turntable, the original pushbuttons
+and knobs, a motor-driven dial pointer and RGBW dial lights.
+
+**Stage 1 (this code):** the AM, SW and FM buttons and the tuning dial play internet streams.
+Each dial frequency maps to a station in a table you edit from your phone: local AM/FM
+stations at their real frequencies, international broadcasters on shortwave picked by UTC time.
+**Stage 2 (later):** a real Si4732 receiver slots in behind the same dial and buttons.
+
+## What's here
+
+| Path | What it does |
+|---|---|
+| `lib/core/` | Pure C++ logic, unit-tested on a PC: station matching + SW time windows, dial calibration, button tap/hold, power sequencing, URL helpers |
+| `src/main.cpp` | Setup, main loop, front-panel mapping |
+| `src/commands.*` | Actions shared by the front panel and the app |
+| `src/radio.*` | Streamed radio: settle timer, snap-to-station, static between stations, station table I/O |
+| `src/net_task.*` | Background task for all WiiM / Radio Browser calls (core 0) |
+| `src/wiim_client.*` | WiiM (LinkPlay) HTTP API |
+| `src/radio_browser.*` | Resolves a saved station ID to its current stream URL |
+| `src/inputs.*` | 4 encoders + MCP23017 buttons, drawer and home switches |
+| `src/dial.*` | Stepper pointer: homing, frequency → position |
+| `src/lights.*` | SK6812 dial lights per mode |
+| `src/power.*` | IoT relay, sub speaker relay sequencing, INA219 platter detection |
+| `src/web.*` | Web server, WebSocket live sync, REST API |
+| `data/` | Phone web app (`index.html`), station table, static clip — flashed to LittleFS |
+| `test/host/` | `make -C test/host` runs the core tests with g++ |
+
+## Hardware note: I/O expander
+
+The ESP32-S3 N16R8 doesn't have enough free pins for every encoder, button, switch, relay
+and the Stage 2 radio. **Add an MCP23017 I/O expander breakout** (I2C, about $8) for the
+5 pushbuttons, 4 encoder pushes, drawer switch and home switch. Encoders' A/B lines stay on
+ESP32 pins (hardware pulse counters).
+
+## Pin map (`include/config.h`)
+
+| Function | Pin |
+|---|---|
+| I2C SDA / SCL (MCP23017 0x20, INA219 0x40, AS5600 0x36) | GPIO 8 / 9 |
+| Encoder Volume A/B | 4 / 5 |
+| Encoder Treble A/B | 6 / 7 |
+| Encoder Bass A/B | 15 / 16 |
+| Encoder Tune A/B | 17 / 18 |
+| Stepper STEP / DIR / EN (TMC2209) | 39 / 40 / 41 |
+| LED data (via 74AHCT125) | 42 |
+| IoT Power Relay trigger | 11 |
+| Sub speaker relay | 12 |
+| Reserved: Si4732 reset / input relay (Stage 2) | 13 / 14 |
+| MCP23017 INT (optional) | 10 |
+
+MCP23017: A0 Power, A1 AM, A2 SW, A3 FM, A4 Phono, B0–B3 encoder pushes (Vol, Treble, Bass,
+Tune), B4 drawer switch, B5 home switch. All wired switch-to-ground (internal pull-ups).
+
+## First-time setup
+
+1. Install [VS Code](https://code.visualstudio.com/) + the **PlatformIO** extension (or `pip install platformio`).
+2. `cp include/secrets.example.h include/secrets.h` and fill in WiFi, a UI password and the WiiM's IP
+   (give the WiiM a DHCP reservation in your router).
+3. Plug the ESP32-S3 into the **USB** port (native USB, not UART) and flash both parts:
+   ```
+   pio run -t upload        # firmware
+   pio run -t uploadfs      # web app + data files
+   ```
+4. Open `http://philco.local` (user `philco`, your UI password). On Android, use the IP from the
+   serial monitor if `.local` doesn't resolve. "Add to Home Screen" makes it an app.
+5. Later updates over WiFi: `pio run -e philco-ota -t upload`.
+
+## Bench check before trusting the firmware (plan Phase 3.5)
+
+Try these from a laptop browser on the same network (accept the certificate warning) and note
+which work. Commands marked **VERIFY** in `src/wiim_client.h` depend on the results.
+
+```
+https://<wiim-ip>/httpapi.asp?command=getPlayerStatus
+https://<wiim-ip>/httpapi.asp?command=setPlayerCmd:vol:20
+https://<wiim-ip>/httpapi.asp?command=setPlayerCmd:mute:1
+https://<wiim-ip>/httpapi.asp?command=setPlayerCmd:switchmode:line-in
+https://<wiim-ip>/httpapi.asp?command=setPlayerCmd:switchmode:bluetooth
+https://<wiim-ip>/httpapi.asp?command=setPlayerCmd:switchmode:udisk
+https://<wiim-ip>/httpapi.asp?command=MCUKeyShortClick:1
+https://<wiim-ip>/httpapi.asp?command=setPlayerCmd:play:<percent-encoded stream URL>
+```
+
+Record the `mode` value `getPlayerStatus` reports for Bluetooth, line-in, USB and network
+playback. The firmware assumes 41 = Bluetooth.
+
+## Adding stations
+
+In the app's **Stations** section: pick a band, search Radio Browser by name or call sign,
+preview with ▶, tap **Use**, enter the frequency (and UTC on-air windows for shortwave),
+**Add**, then **Save stations to radio**. Stations that only play in their own app: save
+them as a WiiM preset in the WiiM Home app and enter the preset number instead.
+
+Shortwave schedules: [EiBi](http://www.eibispace.de/) (free CSV, updated each A/B season).
+
+## Status
+
+Done: state + persistence, front-panel mapping, streamed radio with snap and static,
+SW time windows, WiiM volume/mute/source/play/presets, status following (external volume,
+Bluetooth auto-switch), power + sub relay sequencing, turntable-aware power-off, dial
+homing/positioning, dial lights, web app with live sync and station editor, OTA.
+
+Waiting on the bench check: WiiM treble/bass/sub commands (stubs log for now), Bluetooth
+pairing command, `mode` numbers, USB-present detection for Phono-hold. Also needed: dial
+calibration UI (calibration loads from `/calibration.json`), INA219 threshold, LED zone counts.

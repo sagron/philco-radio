@@ -1,0 +1,28 @@
+#pragma once
+// Streamed radio (Stage 1): the dial frequency picks a station from the table, and the
+// WiiM plays its stream. Stage 2 adds a TunerSource for the Si4732 behind the same calls.
+#include <Arduino.h>
+
+#include "bands.h"
+#include "station_table.h"
+
+namespace radio {
+
+void begin();
+bool loadStations();                     // /stations.json
+bool saveStations(const String& json);   // validate + write, then reload
+String stationsJson();
+
+void selectBand(philco::Band band);      // switch to AM/SW/FM (also selects the radio source)
+void tuneBy(int detents);                // tuning knob
+void tuneTo(uint32_t khz);               // app slider
+void nextStation(int dir);               // tune knob press / app buttons
+void toggleFavorite();                   // band button hold
+void nextFavorite();                     // band button tap while that band is active
+void update(uint32_t now);               // settle timer, stream switching, result handling
+void resume();                           // replay current station (after power-on / source change)
+
+const philco::StationTable& table();
+int utcMinute();                         // -1 until NTP has set the clock
+
+}  // namespace radio

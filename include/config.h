@@ -1,0 +1,80 @@
+#pragma once
+// Pin map and tunables. ESP32-S3-DevKitC-1 N16R8.
+//
+// Avoid: GPIO 0/3/45/46 (strapping), 19/20 (native USB, used for flashing/serial),
+// 26-37 (flash + octal PSRAM), 38/48 (on-board RGB LED, depends on board revision).
+//
+// Pushbuttons, encoder pushes and limit switches go through an MCP23017 I/O expander
+// on I2C, so the ESP32 pins stay free for encoders, stepper, LEDs, relays and Stage 2.
+
+#include <stdint.h>
+
+// ---------- I2C bus (MCP23017 0x20, INA219 0x40, AS5600 0x36, Stage 2: Si4732 0x11/0x63)
+constexpr int PIN_I2C_SDA = 8;
+constexpr int PIN_I2C_SCL = 9;
+constexpr uint8_t MCP23017_ADDR = 0x20;
+constexpr uint8_t INA219_ADDR = 0x40;
+
+// ---------- Rotary encoders (A/B on ESP32 pins, hardware pulse counters)
+constexpr int PIN_ENC_VOL_A = 4,  PIN_ENC_VOL_B = 5;    // upper left
+constexpr int PIN_ENC_TREB_A = 6, PIN_ENC_TREB_B = 7;   // lower left
+constexpr int PIN_ENC_BASS_A = 15, PIN_ENC_BASS_B = 16; // upper right
+constexpr int PIN_ENC_TUNE_A = 17, PIN_ENC_TUNE_B = 18; // lower right
+
+// ---------- MCP23017 pins (0-7 = port A, 8-15 = port B). All inputs, pulled up, active low.
+constexpr uint8_t MCP_BTN_POWER = 0;
+constexpr uint8_t MCP_BTN_AM = 1;
+constexpr uint8_t MCP_BTN_SW = 2;
+constexpr uint8_t MCP_BTN_FM = 3;
+constexpr uint8_t MCP_BTN_PHONO = 4;
+constexpr uint8_t MCP_ENC_VOL_PUSH = 8;
+constexpr uint8_t MCP_ENC_TREB_PUSH = 9;
+constexpr uint8_t MCP_ENC_BASS_PUSH = 10;
+constexpr uint8_t MCP_ENC_TUNE_PUSH = 11;
+constexpr uint8_t MCP_DRAWER_SWITCH = 12;  // closed = drawer closed
+constexpr uint8_t MCP_HOME_SWITCH = 13;    // closed = pointer at home (left end)
+constexpr int PIN_MCP_INT = 10;            // optional; firmware polls if not wired
+
+// ---------- Dial pointer: 28BYJ-48 (bipolar mod) on TMC2209 in STEP/DIR mode
+constexpr int PIN_STEP = 39;
+constexpr int PIN_DIR = 40;
+constexpr int PIN_STEPPER_EN = 41;  // TMC2209 EN is active low
+
+// ---------- Dial lights: SK6812 RGBW via 74AHCT125
+constexpr int PIN_LED_DATA = 42;
+
+// ---------- Relays
+constexpr int PIN_IOT_RELAY = 11;   // Digital Loggers IoT Relay trigger: Fosi + turntable outlets
+constexpr int PIN_SUB_RELAY = 12;   // speaker relay between Fosi and sub
+constexpr bool SUB_RELAY_ACTIVE_HIGH = true;  // match the module's trigger jumper
+
+// ---------- Reserved for Stage 2 (real radio)
+constexpr int PIN_SI4732_RESET = 13;
+constexpr int PIN_INPUT_RELAY = 14;  // DPDT: radio vs turntable into WiiM line in
+
+// ---------- Dial geometry
+constexpr long DIAL_TRAVEL_STEPS = 6000;  // full pointer travel; set during calibration
+constexpr float DIAL_MAX_SPEED = 900.0f;  // steps/s
+constexpr float DIAL_ACCEL = 1500.0f;     // steps/s^2
+
+// LED strip layout behind the dial glass
+constexpr uint16_t LED_COUNT = 40;
+constexpr uint16_t LED_SW_FIRST = 0, LED_SW_COUNT = 20;   // top scale
+constexpr uint16_t LED_AM_FIRST = 20, LED_AM_COUNT = 20;  // bottom scale
+
+// ---------- Timing
+constexpr uint32_t TUNE_SETTLE_MS = 500;      // dial must rest this long before switching stream
+constexpr uint32_t FOSI_SETTLE_MS = 2500;     // Fosi power-on to sub relay close
+constexpr uint32_t WIIM_POLL_MS = 1000;
+constexpr uint32_t PAIRING_TIMEOUT_MS = 120000;
+constexpr uint32_t BUTTON_DEBOUNCE_MS = 25;
+constexpr uint32_t STATION_HEALTH_CHECK_MS = 7UL * 24 * 3600 * 1000;
+
+// Turntable running detection (INA219 on its DC lead). Calibrate on the bench.
+constexpr float TURNTABLE_RUNNING_MA = 120.0f;
+constexpr uint32_t TURNTABLE_OFF_TIMEOUT_MS = 30UL * 60 * 1000;
+
+// ---------- Network
+constexpr const char* MDNS_NAME = "philco";
+constexpr const char* NTP_SERVER = "pool.ntp.org";
+constexpr const char* RADIO_BROWSER_HOST = "de1.api.radio-browser.info";

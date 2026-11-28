@@ -1,0 +1,48 @@
+#pragma once
+// Station table: maps dial frequencies to internet streams.
+// Pure C++ (no Arduino), so it can be unit-tested on a PC.
+#include <stdint.h>
+#include <string>
+#include <vector>
+
+#include "bands.h"
+
+namespace philco {
+
+// UTC time window in minutes since midnight. Wraps past midnight when end < start.
+struct TimeWindow {
+  uint16_t startMin = 0;
+  uint16_t endMin = 0;
+  bool contains(int utcMinute) const;
+};
+
+struct Station {
+  Band band = Band::FM;
+  uint32_t khz = 0;
+  std::string name;
+  std::string rbUuid;   // Radio Browser station UUID (preferred)
+  std::string url;      // fixed stream URL (fallback)
+  uint8_t preset = 0;   // WiiM preset number 1..n for app-only stations (0 = none)
+  std::vector<TimeWindow> windows;  // empty = always on air (normal for AM/FM)
+
+  bool onAirAt(int utcMinute) const;
+};
+
+// Parse "HH:MM" -> minutes since midnight. Returns -1 on bad input.
+int parseHHMM(const std::string& s);
+
+class StationTable {
+ public:
+  std::vector<Station> stations;
+
+  // Nearest station on `band` within the band's snap distance of `khz` that is on air
+  // at `utcMinute` (pass -1 if the time is unknown: windows are then ignored).
+  const Station* find(Band band, uint32_t khz, int utcMinute) const;
+
+  // Next on-air station above (dir=+1) or below (dir=-1) `khz`, wrapping around the band.
+  const Station* next(Band band, uint32_t khz, int utcMinute, int dir) const;
+
+  size_t countOnBand(Band band) const;
+};
+
+}  // namespace philco
