@@ -10,8 +10,8 @@
 <!--
   Now-playing display for a tablet, an old phone or a TV browser on the same network.
   Open http://philco.local/display.html (add to the home screen for full screen).
-  Options in the address: ?controls=1 or 0 (1 keeps the bottom drawer open, 0 hides all controls;
-  by default the drawer slides up on a tap, a swipe up or a mouse move and hides after 8 s idle),
+  Options in the address: ?controls=1 or 0 (default: shown on touch screens, and on others
+  for a few seconds after the mouse moves; tap the artwork to hide or show them),
   ?viz=bars|vu|dial (default bars; tap the visualizer to change), ?demo for a preview.
 -->
 <style>
@@ -23,7 +23,7 @@
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--cream); overflow: hidden;
     font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; user-select: none; }
   body { background: radial-gradient(ellipse at 30% 20%, #2b1a0f 0%, var(--bg) 70%); }
-  #stage { position: absolute; inset: 0; padding: max(3vmin, env(safe-area-inset-top)) 4vmin max(6vmin, env(safe-area-inset-bottom));
+  #stage { position: absolute; inset: 0; padding: max(3vmin, env(safe-area-inset-top)) 4vmin max(3vmin, env(safe-area-inset-bottom));
     display: grid; grid-template-rows: auto 1fr auto; gap: 2vmin; transition: transform 4s ease; }
   /* AM / FM / SW, beside the source chip in the header while on Radio. */
   #bands { display: none; gap: .8vmin; }
@@ -80,37 +80,38 @@
   #progBar::before { content: ''; position: absolute; inset: -2vmin 0; }  /* a taller tap target */
   #progFill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--amber); width: 0; }
   #progFill::after { content: ''; position: absolute; right: -1vmin; top: 50%; width: 2vmin; height: 2vmin; margin-top: -1vmin; border-radius: 50%; background: var(--glow); box-shadow: 0 0 1.5vmin #e8a33c90; }
-  @media (orientation: portrait) { #prog { margin-left: auto; margin-right: auto; width: 80vw; } }
+  header { flex-wrap: wrap; row-gap: 2vmin; }
+  header > * { flex-shrink: 0; }
+  header .brk { display: none; }
+  @media (orientation: portrait) {
+    /* Narrow screens: power, brand, volume and clock on top; the source and bands on a second line. */
+    header .brk { display: block; flex-basis: 100%; order: 10; }
+    header .srcwrap { order: 11; }
+    header #bands { order: 12; } #prog { margin-left: auto; margin-right: auto; width: 80vw; } }
   #album { font-size: clamp(14px, 2.8vmin, 36px); color: var(--dim); margin-top: .8vmin; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   #vizwrap { position: relative; height: 18vh; min-height: 70px; }
   #viz { width: 100%; height: 100%; display: block; }
   #vizNote { position: absolute; right: 0; bottom: 0; font-size: 1.8vmin; color: var(--dim); opacity: .7; }
 
-  /* Bottom controls live in a drawer that slides up and hides itself after a while. */
-  #drawer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: none; padding: 1vmin 4vmin max(3vmin, env(safe-area-inset-bottom));
-    background: #1a0f08ee; border-top: 1px solid var(--line); border-radius: 3vmin 3vmin 0 0; box-shadow: 0 -2vmin 6vmin #0009;
-    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-    transform: translateY(calc(100% - 4vmin)); transition: transform .35s cubic-bezier(.2, .8, .2, 1); touch-action: none; }
-  body.ctl #drawer { display: block; }
-  body.drawer #drawer { transform: none; }
-  #drawer .grip { height: 3vmin; display: flex; justify-content: center; align-items: center; cursor: pointer; }
-  #drawer .grip::before { content: ''; width: 12vmin; height: .8vmin; min-height: 4px; border-radius: 99px; background: var(--dim); opacity: .6; }
-  #controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1.5vmin 2vmin; padding-top: 1vmin; }
-  body:not(.drawer) #controls { visibility: hidden; transition: visibility 0s .35s; }
-  #controls button { appearance: none; border: 1px solid var(--line); background: #2a1a10cc; color: var(--cream); border-radius: 99px;
-    min-width: 9vmin; height: 9vmin; font-size: 3.6vmin; display: flex; align-items: center; justify-content: center; padding: 0 2.5vmin; cursor: pointer; }
-  #controls button:active { background: var(--amber); color: var(--walnut); }
-  #controls button.on { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
+  /* Volume: − mute + at the top right, beside the clock. While changing it the mute button shows the level. */
+  #volCtl { display: none; gap: 1vmin; margin-right: 2vmin; }
+  body.ctl #volCtl { display: inline-flex; }
+  #volCtl button { appearance: none; border: 1px solid var(--line); background: #2a1a10cc; color: var(--cream); border-radius: 99px; font: inherit;
+    letter-spacing: 0; min-width: 7vmin; height: 7vmin; font-size: 3.2vmin; display: flex; align-items: center; justify-content: center; padding: 0 1.5vmin;
+    cursor: pointer; touch-action: none; font-variant-numeric: tabular-nums; }
+  #volCtl button:active { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
+  #volCtl #bMute { min-width: 9vmin; font-size: 2.8vmin; }
+  #volCtl #bMute.on { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
   /* Playback (previous / play-pause / next) sits under the track progress. */
-  #trans { display: none; gap: 2vmin; margin-top: 2.5vmin; }
+  #trans { display: none; gap: 1.5vmin; margin-top: 2.5vmin; max-width: 70vmin; justify-content: center; }
   body.ctl #trans:has(button:not([hidden])) { display: flex; }
   #trans button { appearance: none; border: 1px solid var(--line); background: #2a1a10cc; color: var(--cream); border-radius: 99px;
-    width: 9vmin; height: 9vmin; font-size: 3.4vmin; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
+    width: max(6.5vmin, 34px); height: max(6.5vmin, 34px); font-size: max(2.4vmin, 12px); display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
   #trans button:active { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
   #trans button[hidden] { display: none; }
-  #prog.show + #trans { margin-top: 2vmin; }
-  @media (orientation: portrait) { #trans { justify-content: center; } }
+  #prog.show + #trans { margin-top: 1.5vmin; }
+  @media (orientation: portrait) { #trans { margin-left: auto; margin-right: auto; width: 80vw; } }
   #bPower { display: none; appearance: none; border: 1px solid var(--line); background: #2a1a10cc; color: var(--cream); border-radius: 99px;
     width: 7vmin; height: 7vmin; font-size: 3.2vmin; align-items: center; justify-content: center; cursor: pointer; padding: 0; margin-right: .5vmin; }
   body.ctl #bPower { display: flex; }
@@ -123,8 +124,6 @@
   #confirm button { appearance: none; border: 1px solid var(--line); background: #2a1a10; color: var(--cream); border-radius: 99px; font: inherit;
     font-size: 3vmin; letter-spacing: .12em; text-transform: uppercase; padding: 2vmin 5vmin; cursor: pointer; }
   #confirm button.danger { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
-  #controls .vol { flex-basis: 100%; box-sizing: border-box; padding: 0 max(0px, calc((100% - 90vmin) / 2)); display: flex; align-items: center; gap: 1.5vmin; }
-  #controls input[type=range] { flex: 1; accent-color: var(--amber); height: 6vmin; }
 
   /* Radio off: a quiet clock, dimmed, nudged around slowly against screen burn-in. */
   #standby { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 2vmin; background: #000; }
@@ -158,7 +157,9 @@
     <span id="bands"><button data-band="AM">AM</button><button data-band="FM">FM</button><button data-band="SW">SW</button></span>
     <span id="warn"></span>
     <span class="grow"></span>
+    <span id="volCtl"><button id="bVolDn" title="Quieter">−</button><button id="bMute" title="Mute">🔊</button><button id="bVolUp" title="Louder">+</button></span>
     <span id="clock"></span>
+    <span class="brk"></span>
   </header>
   <main>
     <div id="art"><img id="artImg" alt=""><div class="ph" id="ph"></div>
@@ -174,11 +175,7 @@
   </main>
   <div id="vizwrap"><canvas id="viz"></canvas><div id="vizNote"></div></div>
 </div>
-<div id="drawer"><div class="grip" id="grip" title="Show controls"></div>
-  <div id="controls">
-    <div class="vol"><button id="bMute" title="Mute">🔊</button><button id="bVolDn" title="Quieter">−</button><input id="vol" type="range" min="0" max="100"><button id="bVolUp" title="Louder">+</button></div>
-  </div>
-</div>
+
 <div id="confirm" role="dialog" aria-modal="true" aria-labelledby="cfMsg"><div class="box">
   <div id="cfMsg">Turn the radio off?</div>
   <div class="btns"><button id="cfNo">Cancel</button><button id="cfYes" class="danger">Turn off</button></div>
@@ -189,48 +186,25 @@
 const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
 const Q = new URLSearchParams(location.search);
 const DEMO = !!window.PHILCO_DEMO || Q.has('demo');
-// Controls: ?controls=0 hides them all, ?controls=1 keeps the drawer open. Otherwise the header
-// and artwork buttons show on touch screens (and for 10 s after the mouse moves elsewhere), and the
-// bottom drawer slides up on a tap, a swipe up or a mouse move, then hides after 8 s idle.
+// Controls: ?controls=1 always, ?controls=0 never. Otherwise shown on touch screens (tap the
+// artwork to hide or show them) and, elsewhere, for 10 s after the mouse moves or a tap.
 const touch = DEMO || navigator.maxTouchPoints > 0 || matchMedia('(hover: none), (pointer: coarse)').matches;
-const ctlMode = Q.get('controls'), DRAWER_IDLE_MS = 8000;
-let ctlTimer = 0, drawerTimer = 0, drawerHeld = false;
+const ctlMode = Q.get('controls');
+let ctlHidden = false, ctlTimer = 0;
+try { ctlHidden = localStorage.getItem('philcoCtlHidden') === '1'; } catch (e) {}
 function showCtl(on) { document.body.classList.toggle('ctl', on); }
-function openDrawer(on) {
-  if (ctlMode === '1') on = true;
-  if (ctlMode === '0') on = false;
-  document.body.classList.toggle('drawer', on);
-  clearTimeout(drawerTimer);
-  if (on && ctlMode !== '1') drawerTimer = setTimeout(() => { if (!drawerHeld) openDrawer(false); else openDrawer(true); }, DRAWER_IDLE_MS);
-}
-const drawerBusy = () => { if (document.body.classList.contains('drawer')) openDrawer(true); };  // any use restarts the timer
 function pokeCtl() {  // non-touch: reveal for a while
   if (ctlMode) return;
   showCtl(true); clearTimeout(ctlTimer); ctlTimer = setTimeout(() => showCtl(false), 10000);
 }
 if (ctlMode) showCtl(ctlMode !== '0');
-else if (touch) showCtl(true);
-else addEventListener('click', pokeCtl);
-if (ctlMode === '1') openDrawer(true);
-if (!touch && !ctlMode) addEventListener('mousemove', () => { pokeCtl(); openDrawer(true); });
-{
-  const dr = $('#drawer');
-  $('#grip').onclick = e => { e.stopPropagation(); openDrawer(!document.body.classList.contains('drawer')); };
-  dr.addEventListener('pointerdown', () => { drawerHeld = true; drawerBusy(); });
-  addEventListener('pointerup', () => { if (drawerHeld) { drawerHeld = false; drawerBusy(); } });
-  dr.addEventListener('input', drawerBusy);
-  dr.addEventListener('click', e => { e.stopPropagation(); drawerBusy(); });
-  // Swipe up anywhere near the bottom to open; swipe down on the drawer to close.
-  let y0 = null, fromDrawer = false;
-  addEventListener('pointerdown', e => { y0 = e.clientY; fromDrawer = dr.contains(e.target) && e.target.type !== 'range'; });
-  addEventListener('pointerup', e => {
-    if (y0 == null) return; const dy = e.clientY - y0; y0 = null;
-    if (dy < -40 && !fromDrawer) openDrawer(true);
-    else if (dy > 40 && fromDrawer) openDrawer(false);
-  });
-}
-// A tap on the artwork or track info opens (or closes) the drawer.
-document.querySelector('main').addEventListener('click', () => { if (touch && !ctlMode) openDrawer(!document.body.classList.contains('drawer')); });
+else if (touch) showCtl(!ctlHidden);
+else { addEventListener('mousemove', pokeCtl); addEventListener('click', pokeCtl); }
+document.querySelector('main').addEventListener('click', () => {
+  if (ctlMode || !touch) return;
+  ctlHidden = !ctlHidden; showCtl(!ctlHidden);
+  try { localStorage.setItem('philcoCtlHidden', ctlHidden ? '1' : '0'); } catch (e) {}
+});
 
 let S = null, ws = null, M = { p: false, a: false, l: 0, b: 0, bt: 0, f: [0, 0, 0, 0, 0, 0, 0, 0] };
 const SRC = { RADIO: 'Radio', PHONO: 'Phono', BT: 'Bluetooth', USB: 'USB', NET: 'Network', INTERNET: 'Internet radio' };
@@ -283,13 +257,12 @@ function render() {
   $('#ph').innerHTML = radio ? (() => { const [f, u] = fmtFreq(S); return `<div class="freq">${f}</div><div class="unit">${u}</div>`; })()
     : `<div class="icon">${ICON[S.source] || '♫'}</div><div class="unit">${SRC[S.source] || ''}</div>`;
 
-  if (document.activeElement !== $('#vol')) $('#vol').value = S.volume;
   // Radio and records can't pause (mute is on the volume line); a record has no tracks to skip.
   const live = radio || S.source === 'INTERNET' || S.source === 'PHONO';
   $('#bPlay').hidden = live;
   $('#bPlay').textContent = S.np && S.np.dur && !S.np.playing ? '▶' : S.np && S.np.dur ? '⏸' : '⏯';
   $('#bPrev').hidden = $('#bNext').hidden = S.source === 'PHONO' || radio;  // radio seeks from the artwork tile
-  $('#bMute').textContent = S.muted ? '🔇' : '🔊';
+  $('#bMute').textContent = Date.now() < volShowUntil ? String(S.volume) : S.muted ? '🔇' : '🔊';
   $('#bMute').classList.toggle('on', !!S.muted);
   $('#bMute').title = S.muted ? 'Unmute' : 'Mute';
   $$('[data-src]').forEach(b => b.classList.toggle('on', b.dataset.src === S.source));
@@ -336,10 +309,19 @@ $('#sbOn').onclick = () => send({ cmd: 'power', on: true });
 $('#bPlay').onclick = () => send({ cmd: 'playPause' });
 $('#bNext').onclick = () => send(S.source === 'RADIO' || S.source === 'INTERNET' ? { cmd: 'next', dir: 1 } : { cmd: 'track', dir: 1 });
 $('#bPrev').onclick = () => send(S.source === 'RADIO' || S.source === 'INTERNET' ? { cmd: 'next', dir: -1 } : { cmd: 'track', dir: -1 });
-$('#bVolDn').onclick = () => send({ cmd: 'volume', value: Math.max(0, S.volume - 3) });
-$('#bVolUp').onclick = () => send({ cmd: 'volume', value: Math.min(100, S.volume + 3) });
-let volT = 0;
-$('#vol').oninput = e => { clearTimeout(volT); volT = setTimeout(() => send({ cmd: 'volume', value: +e.target.value }), 60); };
+// − / + step by 3 (hold to keep going); the mute button shows the level for a moment.
+var volShowUntil = 0, volHideT = 0;
+function volStep(d) {
+  S.volume = Math.max(0, Math.min(100, S.volume + d)); send({ cmd: 'volume', value: S.volume });
+  volShowUntil = Date.now() + 1500; render(); clearTimeout(volHideT); volHideT = setTimeout(render, 1550);
+}
+for (const [id, d] of [['#bVolDn', -3], ['#bVolUp', 3]]) {
+  let rep = 0;
+  const stop = () => { clearTimeout(rep); clearInterval(rep); rep = 0; };
+  $(id).onpointerdown = e => { e.preventDefault(); e.stopPropagation(); volStep(d); stop(); rep = setTimeout(() => { rep = setInterval(() => volStep(d), 150); }, 450); };
+  $(id).onpointerup = $(id).onpointerleave = $(id).onpointercancel = stop;
+  $(id).onclick = e => e.stopPropagation();
+}
 // Source menu, dropping down from the source chip in the header.
 const menu = $('#srcMenu'), chip = $('#srcChip');
 function openMenu(on) { menu.classList.toggle('open', on); chip.setAttribute('aria-expanded', on); }

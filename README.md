@@ -425,11 +425,11 @@ button for it.
 - Controls: power sits at the top left and asks before turning the radio off; the source name in
   the header (e.g. "Radio ▾") opens the source menu, with AM / FM / SW beside it on Radio. In Radio
   mode the artwork tile has tune (‹ ›, hold to repeat) and seek (⏮ ⏭) buttons along its bottom.
-  Previous / play-pause / next sit under the track progress (stations on Internet radio, tracks on
-  Bluetooth, USB and the library, none on Phono). Mute and volume are in a drawer that slides up from
-  the bottom on a tap on the track info, a swipe up, the grip or a mouse move, and hides again after
-  8 s without use. Add `?controls=0` to hide all controls, `?controls=1` to keep the drawer open,
-  `?viz=vu` to pick the starting visualizer.
+  Smaller previous / play-pause / next buttons sit centered under the track progress (stations on Internet radio, tracks on
+  Bluetooth, USB and the library, none on Phono). Volume is at the top right beside the clock: − mute + (hold − or + to keep
+  going; the mute button shows the level while it changes). Controls show on touch screens (tap the
+  artwork to hide or show them) and elsewhere for 10 s after the mouse moves. Add `?controls=0` to
+  hide them, `?controls=1` to force them on, `?viz=vu` to pick the starting visualizer.
 - With the radio off it dims to a slowly drifting clock to spare the screen.
 - Browsers only keep the screen awake on secure pages, so use the tablet's own setting
   (never sleep while charging) or a kiosk app such as Fully Kiosk Browser on Android, or
