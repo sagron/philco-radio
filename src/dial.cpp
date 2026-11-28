@@ -24,6 +24,13 @@ static volatile bool targetChanged = false;
 // from this task is safe because the Arduino Wire library on ESP32 locks the bus.
 static void task(void*) {
   for (;;) {
+    if (homing && !inputs::ok()) {
+      // No front panel fitted yet (Stage 1): there's no home switch to seek, so don't
+      // spend 10+ seconds stepping a motor that isn't there.
+      homing = false;
+      isHomed = false;
+      stepper.setCurrentPosition(0);
+    }
     if (homing) {
       // Creep left at constant speed until the switch closes; call that position 0.
       stepper.setMaxSpeed(DIAL_HOME_SPEED);
