@@ -6,6 +6,7 @@
 #include <ArduinoJson.h>
 #include <LittleFS.h>
 #include <Preferences.h>
+#include <esp_random.h>
 
 #include <algorithm>
 
@@ -96,6 +97,16 @@ void stateLoad() {
   state.roomOutput = prefs.getBool("roomOut", false);
   state.fixedVolume = prefs.getBool("fixVol", false);
   state.volStep = constrain(prefs.getUChar("volStep", 1), 1, 10);
+  state.guestOn = prefs.getBool("gOn", true);
+  state.guestOpen = prefs.getBool("gOpen", false);
+  state.guestMaxVol = constrain(prefs.getUChar("gMaxV", 70), 5, 100);
+  state.guestKey = prefs.getString("gKey", "");
+  if (state.guestKey.length() < 6) {  // first boot: make a code (no look-alike letters)
+    const char* abc = "abcdefghjkmnpqrstuvwxyz23456789";
+    state.guestKey = "";
+    for (int i = 0; i < 8; i++) state.guestKey += abc[esp_random() % 31];
+    prefs.putString("gKey", state.guestKey);
+  }
   state.announce = prefs.getBool("annc", false);
   state.internetIdx = prefs.getUChar("netIdx", 0);
   state.announceOnPower = prefs.getBool("anncPwr", false);
@@ -151,6 +162,10 @@ static void stateSave() {
   prefs.putBool("roomOut", state.roomOutput);
   prefs.putBool("fixVol", state.fixedVolume);
   prefs.putUChar("volStep", state.volStep);
+  prefs.putBool("gOn", state.guestOn);
+  prefs.putBool("gOpen", state.guestOpen);
+  prefs.putUChar("gMaxV", state.guestMaxVol);
+  prefs.putString("gKey", state.guestKey);
   prefs.putBool("annc", state.announce);
   prefs.putBool("anncPwr", state.announceOnPower);
   prefs.putString("zip", state.zip);
