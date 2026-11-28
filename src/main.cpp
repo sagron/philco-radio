@@ -23,12 +23,13 @@ using philco::Band;
 using philco::ButtonEvent;
 
 static bool trebleTurnedWhileHeld = false;
-static uint32_t bootAt = 0;
 static bool everConnected = false;
-constexpr uint32_t SETUP_PORTAL_AFTER_MS = 45000;
-// Survives a software restart (not a power cycle): asks the next boot for setup mode.
-static RTC_NOINIT_ATTR uint32_t setupRequest;
-constexpr uint32_t SETUP_MAGIC = 0x5E7AB00Cu;
+static uint32_t offlineSince = 0;
+// Open the "Philco-Setup" network after this long without the home network. Shorter if we
+// haven't connected since power-up (wrong password, new router); longer after a dropout, so
+// a router reboot doesn't put the radio into setup mode.
+constexpr uint32_t SETUP_AFTER_BOOT_MS = 45UL * 1000;
+constexpr uint32_t SETUP_AFTER_DROPOUT_MS = 10UL * 60 * 1000;
 
 // ---------------------------------------------------------------- front panel
 
@@ -178,11 +179,9 @@ void setup() {
   net::begin(netcfg::wiimHost().c_str());
   radio::begin();
   startNetwork();
-  bool setup = !netcfg::hasWifi() || setupRequest == SETUP_MAGIC;
-  setupRequest = 0;
-  if (setup) netcfg::startSetupPortal();
-  web::begin(netcfg::uiPassword().c_str(), setup);
-  bootAt = millis();
+  if (!netcfg::hasWifi()) netcfg::startSetupPortal();
+  web::begin(netcfg::uiPassword().c_str());
+  offlineSince = millis();
 
   // Restore the last power state.
   if (state.power) {
@@ -197,20 +196,19 @@ void loop() {
   uint32_t now = millis();
 
   bool up = WiFi.status() == WL_CONNECTED;
-  if (netcfg::inSetupPortal()) {
-    netcfg::loopSetupPortal();
-    // The saved network came back while the setup page was open: restart normally.
-    if (up && netcfg::hasWifi()) ESP.restart();
-  } else if (up) {
+  if (up) {
     everConnected = true;
+    offlineSince = 0;
+    if (netcfg::inSetupPortal() && netcfg::hasWifi()) netcfg::stopSetupPortal();
     onWifiUp();
     ArduinoOTA.handle();
-  } else if (!everConnected && now - bootAt > SETUP_PORTAL_AFTER_MS) {
-    // Never connected since boot (wrong password, new router): offer the setup page.
-    // A later dropout just keeps retrying, so a router reboot doesn't strand the radio.
-    setupRequest = SETUP_MAGIC;
-    ESP.restart();  // the web server comes up in setup mode after the restart
+  } else {
+    if (!offlineSince) offlineSince = now ? now : 1;
+    uint32_t limit = everConnected ? SETUP_AFTER_DROPOUT_MS : SETUP_AFTER_BOOT_MS;
+    // The home network keeps being retried in the background while the setup network is open.
+    if (!netcfg::inSetupPortal() && now - offlineSince > limit) netcfg::startSetupPortal();
   }
+  netcfg::loopSetupPortal();
   bool netOk = up && net::lastStatus().valid;
   if (netOk != state.netOk) {
     state.netOk = netOk;
