@@ -20,7 +20,7 @@ stations at their real frequencies, international broadcasters on shortwave pick
 | `src/net_task.*` | Background task for all WiiM / Radio Browser calls (core 0) |
 | `src/wiim_client.*` | WiiM (LinkPlay) HTTP API |
 | `src/radio_browser.*` | Resolves a saved station ID to its current stream URL |
-| `src/inputs.*` | 4 encoders + MCP23017 buttons, drawer and home switches |
+| `src/inputs.*`, `src/quad_encoder.*` | 4 encoders (interrupt decoder) + MCP23017 buttons, drawer and home switches |
 | `src/dial.*` | Stepper pointer: homing, frequency → position |
 | `src/lights.*` | SK6812 dial lights per mode |
 | `src/power.*` | IoT relay, sub speaker relay sequencing, INA219 platter detection |
@@ -33,7 +33,7 @@ stations at their real frequencies, international broadcasters on shortwave pick
 The ESP32-S3 N16R8 doesn't have enough free pins for every encoder, button, switch, relay
 and the Stage 2 radio. **Add an MCP23017 I/O expander breakout** (I2C, about $8) for the
 5 pushbuttons, 4 encoder pushes, drawer switch and home switch. Encoders' A/B lines stay on
-ESP32 pins (hardware pulse counters).
+ESP32 pins (interrupt-driven).
 
 ## Pin map (`include/config.h`)
 
