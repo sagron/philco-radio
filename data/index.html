@@ -162,7 +162,7 @@
       <div class="list" id="results"></div>
       <label>Name</label><input id="stName" type="text">
       <label>Frequency (AM/SW in kHz, FM in MHz)</label><input id="stFreq" type="number" step="any">
-      <label>On air (UTC, SW only), e.g. 20:00-22:00, 23:00-01:00</label><input id="stWin" type="text">
+      <label>On air (UTC, SW only), e.g. 20:00-22:00 Mo-Fr; 23:00-01:00 Sa,Su (no days = daily)</label><input id="stWin" type="text">
       <label>Radio Browser ID</label><input id="stRb" type="text">
       <label>…or WiiM preset number (for app-only stations)</label><input id="stPreset" type="number" min="0">
       <div class="row" style="margin-top:10px">
@@ -259,7 +259,7 @@ const demoStations = { stations: [
   { band: 'FM', khz: 101100, name: 'Example Jazz 101.1', rb: 'demo' },
   { band: 'FM', khz: 104500, name: 'Example Hits 104.5', rb: 'demo' },
   { band: 'SW', khz: 9410, name: 'Example World Service (evening)', rbName: 'demo', eibi: 'Example World Service', lang: 'E', windows: [{ from: '18:00', to: '23:00' }] },
-  { band: 'SW', khz: 9410, name: 'Example Asia Service (morning)', rbName: 'demo', windows: [{ from: '06:00', to: '10:00' }] },
+  { band: 'SW', khz: 9410, name: 'Example Asia Service (weekend mornings)', rbName: 'demo', windows: [{ from: '06:00', to: '10:00', days: 'Sa,Su' }] },
   { band: 'SW', khz: 11780, name: 'Example Overseas Radio', rb: 'demo', eibi: 'Example Overseas Radio', lang: 'E', stale: true, windows: [{ from: '00:00', to: '24:00' }] },
   { band: 'SW', khz: 15140, name: 'Example Pacific Service', rb: 'demo' },
 ] };
@@ -267,8 +267,7 @@ function startDemo() {
   const RANGE_SNAP = { AM: 5, SW: 5, FM: 100 };
   const utc = () => { const d = new Date(); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
   const hm = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
-  const onAir = s => !s.windows || !s.windows.length || s.windows.some(w => { const a = hm(w.from), b = hm(w.to) % 1440, m = utc();
-    return a === b || (a < b ? m >= a && m < b : m >= a || m < b); });
+  const onAir = s => !s.windows || !s.windows.length || s.windows.some(w => winOn(w, utc(), new Date().getUTCDay()));
   const profiles = [['Vintage', -2, 2, true], ['Music', 1, 2, true], ['Voice/News', 2, -3, false], ['Late night', -1, -4, false], ['Phono', 0, 0, true]];
   const khz = { AM: 1010, SW: 9410, FM: 97300 }, favs = { AM: [], SW: [], FM: [97300] }, cal = { AM: [[550, 600], [1700, 11400]], SW: [[9300, 600], [15500, 11400]], FM: [[88000, 600], [108000, 11400]] };
   let settle, pairT, sleepAt = 0, prof = 0;
@@ -431,9 +430,48 @@ async function loadStations() {
   stations.stations = stations.stations || [];
   renderStations();
 }
+// Days: bit per UTC weekday a slot starts on (bit 0 = Sunday). Same rules as lib/core/station_table.cpp.
+const DAYN = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'], DAYFULL = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+function dayTok(t) {
+  if (/^[1-7]$/.test(t)) return +t % 7;
+  const l = (t || '').toLowerCase(), i = l.length >= 2 ? DAYN.findIndex(d => d.toLowerCase() === l.slice(0, 2)) : -1;
+  return i >= 0 && DAYFULL[i].startsWith(l) ? i : -1;
+}
+function parseDays(s) {
+  s = (s || '').replace(/\s/g, ''); if (!s) return 127;
+  if (/^[1-7]{2,}$/.test(s)) return [...s].reduce((m, c) => m | 1 << (+c % 7), 0);
+  let m = 0;
+  for (const p of s.split(/[,/]/)) {
+    if (!p) continue;
+    const [a, b] = p.split('-'), x = dayTok(a); if (x < 0) return 127;
+    if (b === undefined) { m |= 1 << x; continue; }
+    const y = dayTok(b); if (y < 0) return 127;
+    for (let d = x; ; d = (d + 1) % 7) { m |= 1 << d; if (d === y) break; }
+  }
+  return m || 127;
+}
+function formatDays(m) {
+  m &= 127; if (m === 127 || !m) return '';
+  const o = [1, 2, 3, 4, 5, 6, 0], out = [];
+  for (let i = 0; i < 7;) {
+    if (!(m >> o[i] & 1)) { i++; continue; }
+    let j = i; while (j + 1 < 7 && (m >> o[j + 1] & 1)) j++;
+    if (j - i >= 2) out.push(DAYN[o[i]] + '-' + DAYN[o[j]]); else for (let k = i; k <= j; k++) out.push(DAYN[o[k]]);
+    i = j + 1;
+  }
+  return out.join(',');
+}
+// Is a window on air at UTC minute m on UTC weekday wd? Overnight slots count for the day they start.
+function winOn(w, m, wd) {
+  const a = hhmm(w.from), b = hhmm(w.to) % 1440, days = parseDays(w.days), day = d => days === 127 || (days >> ((d + 7) % 7) & 1);
+  if (a === b) return day(wd);
+  if (a < b) return m >= a && m < b && day(wd);
+  return m >= a ? day(wd) : m < b ? day(wd - 1) : false;
+}
+function hhmm(t) { return +t.slice(0, 2) * 60 + +t.slice(3, 5); }
 let stSaved = '', stRev = null;
 const stDirty = () => JSON.stringify(stations) !== stSaved;
-function winText(w) { return (w || []).map(x => `${x.from}-${x.to}`).join(', '); }
+function winText(w) { return (w || []).map(x => `${x.from}-${x.to}${x.days ? ' ' + x.days : ''}`).join('; '); }
 function renderStations() {
   $$('#stTabs button').forEach(b => b.classList.toggle('on', b.dataset.b === stBand));
   const list = stations.stations.map((s, i) => ({ s, i })).filter(x => x.s.band === stBand).sort((a, b) => a.s.khz - b.s.khz);
@@ -484,7 +522,11 @@ $('#addSt').onclick = () => {
   const preset = parseInt($('#stPreset').value) || 0, rb = $('#stRb').value.trim();
   const rbName = rb ? '' : $('#q').value.trim();
   if (!rb && !preset && !rbName) { $('#stMsg').textContent = 'Pick a stream from search, or give a WiiM preset number.'; return; }
-  const windows = $('#stWin').value.split(',').map(x => x.trim()).filter(Boolean).map(x => { const [from, to] = x.split('-').map(y => y.trim()); return { from, to }; });
+  // "20:00-22:00 Mo-Fr; 23:00-01:00 Sa,Su" (a comma before a time also separates windows)
+  const windows = $('#stWin').value.split(/;|,(?=\s*\d{1,2}:)/).map(x => x.trim()).filter(Boolean).map(x => {
+    const m = x.match(/^(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})\s*(.*)$/); if (!m) return null;
+    const days = formatDays(parseDays(m[3])), w = { from: m[1].padStart(5, '0'), to: m[2].padStart(5, '0') };
+    if (days) w.days = days; return w; }).filter(Boolean);
   stations.stations.push({ band: stBand, khz, name: $('#stName').value.trim(), rb, rbName, preset, windows });
   ['#stName', '#stFreq', '#stWin', '#stRb', '#stPreset', '#q'].forEach(s => $(s).value = '');
   $('#results').innerHTML = ''; renderStations(); $('#stMsg').textContent = 'Added — tap "Save stations to radio".';
@@ -590,12 +632,14 @@ $('#eibiFile').onchange = $('#eibiLang').onchange = () => {
       const khz = Math.round(parseFloat(c[0])), time = (c[1] || '').trim(), station = (c[4] || '').trim();
       if (!(khz >= lo && khz <= hi) || !station || !/^\d{4}-\d{4}$/.test(time)) return;
       if (lang && (c[5] || '').trim() !== lang) return;
-      (by[station] = by[station] || []).push({ khz, from: time.slice(0, 2) + ':' + time.slice(2, 4), to: time.slice(5, 7) + ':' + time.slice(7, 9), days: (c[2] || '').trim(), target: (c[6] || '').trim() });
+      const key = station; by[key] = by[key] || [];
+      const row = { khz, from: time.slice(0, 2) + ':' + time.slice(2, 4), to: time.slice(5, 7) + ':' + time.slice(7, 9), days: formatDays(parseDays(c[2])), target: (c[6] || '').trim() };
+      if (!by[key].some(r => r.khz === row.khz && r.from === row.from && r.to === row.to && r.days === row.days)) by[key].push(row);
     });
     eibiGroups = Object.keys(by).sort().map(name => ({ name, lang, rows: by[name] }));
     $('#eibiList').innerHTML = eibiGroups.length ? eibiGroups.map((g, i) => `
       <div class="item"><input type="checkbox" data-eg="${i}" style="width:22px;height:22px">
-        <div>${esc(g.name)}<small>${g.rows.length} slot${g.rows.length > 1 ? 's' : ''}: ${g.rows.slice(0, 3).map(r => `${r.khz} ${r.from}-${r.to}`).join(', ')}${g.rows.length > 3 ? '…' : ''}</small></div></div>`).join('')
+        <div>${esc(g.name)}<small>${g.rows.length} slot${g.rows.length > 1 ? 's' : ''}: ${g.rows.slice(0, 3).map(r => `${r.khz} ${r.from}-${r.to}${r.days ? ' ' + r.days : ''}`).join(', ')}${g.rows.length > 3 ? '…' : ''}</small></div></div>`).join('')
       : '<div class="np">No matching broadcasts in the shortwave range.</div>';
     $('#eibiAdd').disabled = !eibiGroups.length;
     $('#eibiMsg').textContent = eibiGroups.length ? 'Tick the broadcasters you want. Streams are found by searching each station name.' : '';
@@ -607,7 +651,7 @@ $('#eibiAdd').onclick = () => {
   $$('[data-eg]:checked').forEach(cb => {
     const g = eibiGroups[+cb.dataset.eg];
     g.rows.forEach(r => {
-      stations.stations.push({ band: 'SW', khz: r.khz, name: g.name, rbName: g.name, eibi: g.name, lang: g.lang, windows: [{ from: r.from, to: r.to }] });
+      stations.stations.push({ band: 'SW', khz: r.khz, name: g.name, rbName: g.name, eibi: g.name, lang: g.lang, windows: [r.days ? { from: r.from, to: r.to, days: r.days } : { from: r.from, to: r.to }] });
       n++;
     });
   });

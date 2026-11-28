@@ -25,5 +25,6 @@ void resume();                           // replay current station (after power-
 
 const philco::StationTable& table();
 int utcMinute();                         // -1 until NTP has set the clock
+int utcWday();                           // 0 = Sunday (UTC), -1 until NTP
 
 }  // namespace radio

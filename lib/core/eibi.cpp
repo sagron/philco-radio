@@ -98,7 +98,7 @@ void EibiCollector::feed(const std::string& line) {
     if (!keys_[k].lang.empty() && keys_[k].lang != r.lang) continue;
     bool dup = false;
     for (const auto& e : rows_[k])
-      if (e.khz == r.khz && e.startMin == r.startMin && e.endMin == r.endMin) dup = true;
+      if (e.khz == r.khz && e.startMin == r.startMin && e.endMin == r.endMin && e.days == r.days) dup = true;
     if (!dup) rows_[k].push_back(r);
   }
 }

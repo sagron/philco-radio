@@ -13,6 +13,7 @@
 #include "config.h"
 #include "eibi.h"
 #include "radio.h"
+#include "station_table.h"
 
 using philco::EibiCollector;
 using philco::EibiKey;
@@ -223,6 +224,8 @@ static int apply(const EibiCollector& col, int& stale) {
       JsonObject w = n["windows"].to<JsonArray>().add<JsonObject>();
       w["from"] = philco::formatHHMM(r.startMin);
       w["to"] = philco::formatHHMM(r.endMin);
+      std::string days = philco::formatDays(philco::parseDays(r.days));
+      if (!days.empty()) w["days"] = days;
     }
   }
   stale = 0;
@@ -236,9 +239,9 @@ static int apply(const EibiCollector& col, int& stale) {
   for (size_t k = 0; k < col.keys().size(); k++) {
     String x, y;
     for (JsonObject o : doc["stations"].as<JsonArray>())
-      if (keyOf(o) == (int)k) x += String((uint32_t)(o["khz"] | 0)) + (const char*)(o["windows"][0]["from"] | "") + (const char*)(o["windows"][0]["to"] | "") + ";";
+      if (keyOf(o) == (int)k) x += String((uint32_t)(o["khz"] | 0)) + (const char*)(o["windows"][0]["from"] | "") + (const char*)(o["windows"][0]["to"] | "") + (const char*)(o["windows"][0]["days"] | "") + ";";
     for (JsonObject o : a["stations"].as<JsonArray>())
-      if (keyOf(o) == (int)k) y += String((uint32_t)(o["khz"] | 0)) + (const char*)(o["windows"][0]["from"] | "") + (const char*)(o["windows"][0]["to"] | "") + ";";
+      if (keyOf(o) == (int)k) y += String((uint32_t)(o["khz"] | 0)) + (const char*)(o["windows"][0]["from"] | "") + (const char*)(o["windows"][0]["to"] | "") + (const char*)(o["windows"][0]["days"] | "") + ";";
     if (x != y) changedKeys++;
   }
   if (!radio::saveStations(after)) return -1;

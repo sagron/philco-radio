@@ -106,7 +106,9 @@ them as a WiiM preset in the WiiM Home app and enter the preset number instead.
 
 **Shortwave from EiBi:** download the season's CSV from [EiBi](http://www.eibispace.de/)
 (e.g. `sked-b26.csv`), then in the app use **Import shortwave schedule**, tick broadcasters and
-**Add**. Each time slot becomes a station with its UTC window. Their streams are found by name
+**Add**. Each time slot becomes a station with its UTC window and days (e.g. `Mo-Fr`). Days are
+UTC days and apply to the day a slot starts, as in EiBi: a Saturday 23:00–01:00 slot still plays
+at 00:30 UTC Sunday. Notes the radio can't interpret (`irr`, `alt`, `Ram`) count as every day. Their streams are found by name
 search at play time; use **Find stream** on each to pin the exact stream, then save.
 
 You only import once. The radio keeps those broadcasters current by itself (`src/sked_update.cpp`):
