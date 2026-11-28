@@ -82,6 +82,14 @@ static String stateJson() {
   d["roomOutput"] = state.roomOutput;
   d["fixedVolume"] = state.fixedVolume;
   d["roomsBusy"] = net::roomsBusy();
+  d["presetsBusy"] = net::presetsBusy();
+  JsonArray wp = d["wiimPresets"].to<JsonArray>();
+  for (const auto& p : net::presets()) {
+    JsonObject o = wp.add<JsonObject>();
+    o["n"] = p.number;
+    o["name"] = p.name;
+    o["src"] = p.source;
+  }
   JsonArray rooms = d["rooms"].to<JsonArray>();
   for (const auto& r : net::rooms()) {
     JsonObject o = rooms.add<JsonObject>();
@@ -187,6 +195,7 @@ static void handleCommand(const char* text) {
   else if (!strcmp(c, "roomOutput")) cmd::setRoomOutput(d["on"] | false);
   else if (!strcmp(c, "fixedVolume")) cmd::setFixedVolume(d["on"] | false);
   else if (!strcmp(c, "roomScan")) net::post(net::JobType::RoomScan);
+  else if (!strcmp(c, "presetScan")) net::post(net::JobType::PresetScan);
   else if (!strcmp(c, "announce")) {
     state.announce = d["on"] | false;
     touchState();
@@ -624,6 +633,13 @@ void loop(uint32_t now) {
   static uint32_t lastRooms = 0;  // multiroom scan results arrive from the network task
   if (net::roomsSeq() != lastRooms) {
     lastRooms = net::roomsSeq();
+    touchState(false);
+  }
+  static uint32_t lastPresets = 0;
+  static bool lastPresetsBusy = false;
+  if (net::presetsSeq() != lastPresets || net::presetsBusy() != lastPresetsBusy) {
+    lastPresets = net::presetsSeq();
+    lastPresetsBusy = net::presetsBusy();
     touchState(false);
   }
   static bool lastRoomsBusy = false;

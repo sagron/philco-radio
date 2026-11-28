@@ -208,7 +208,9 @@
       <label>Frequency (AM/SW in kHz, FM in MHz)</label><input id="stFreq" type="number" step="any">
       <label>On air (UTC, SW only), e.g. 20:00-22:00 Mo-Fr; 23:00-01:00 Sa,Su; 18:00-19:00 1.Sa (no days = daily)</label><input id="stWin" type="text">
       <label>Radio Browser ID</label><input id="stRb" type="text">
-      <label>…or WiiM preset number (for app-only stations)</label><input id="stPreset" type="number" min="0">
+      <label>…or WiiM preset (for services you're signed in to on the WiiM, and app-only stations)</label>
+      <div class="row"><input id="stPreset" type="number" min="0" style="flex:0 0 90px" placeholder="number"><button id="presetPick" style="flex:1">Pick from WiiM presets</button></div>
+      <div class="list" id="presetList" hidden></div>
       <div class="row" style="margin-top:10px">
         <button id="useDial">Use dial frequency</button>
         <button id="addSt" class="on">Add</button>
@@ -417,7 +419,7 @@ function startDemo() {
         streams: { auto: true, running: false, progress: 0, total: 0, checked: Math.round(Date.now() / 1000) - 2 * 86400, bad: 1, rev: 1 },
         fw: { version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
         alarm: { on: false, minute: 420, days: 0x3E, band: 'FM', khz: 0, volume: 20, ramp: 60, tz: 'UTC0', tzName: 'UTC' },
-        announce: { on: false, onPower: false, custom: [] }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
+        announce: { on: false, onPower: false, custom: [] }, wiimPresets: [], presetsBusy: false, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
   health = { 'demo-dead': { s: 2, t: Math.round(Date.now() / 1000) - 2 * 86400 }, 'demo': { s: 1, t: Math.round(Date.now() / 1000) - 2 * 86400 } };
   const counts = { knobs: [0, 0, 0, 0], presses: Array(12).fill(0), drawerChanges: 0 };
   let testSim;
@@ -494,6 +496,8 @@ function startDemo() {
     else if (c === 'roomScan') { S.roomsBusy = true; setTimeout(() => { S.roomsBusy = false;
       S.rooms = [{ name: 'Living Room (demo)', ip: '192.168.1.41', grouped: false }, { name: 'Kitchen (demo)', ip: '192.168.1.42', grouped: false }]; sync(); }, 1500); }
     else if (c === 'roomJoin' || c === 'roomLeave') { const r = S.rooms.find(x => x.ip === m.ip); if (r) r.grouped = c === 'roomJoin'; }
+    else if (c === 'presetScan') { S.presetsBusy = true; setTimeout(() => { S.presetsBusy = false;
+      S.wiimPresets = [{ n: 1, name: 'Jazz Radio (demo)', src: 'Pandora' }, { n: 2, name: '80s Hits (demo)', src: 'Amazon Music' }, { n: 3, name: 'BBC Radio 4 (demo)', src: 'TuneIn' }]; sync(); }, 900); }
     else if (c === 'announce') S.announce.on = m.on;
     else if (c === 'announcePower') S.announce.onPower = m.on;
     else if (c === 'announceTest') { $('#conn').textContent = '“' + (CLIPS.find(x => x[0] === m.id) || ['', m.id])[1] + '”'; setTimeout(() => $('#conn').textContent = 'demo', 1500); }
@@ -570,6 +574,7 @@ function render() {
   renderExtras();
   renderSpeakers();
   renderAnnounce();
+  renderPresets();
   if (!dragging.treble) $('#treble').value = S.treble; $('#trebv').textContent = S.treble;
   if (!dragging.bass) $('#bass').value = S.bass; $('#bassv').textContent = S.bass;
   $('#sub').classList.toggle('on', S.sub);
@@ -1116,6 +1121,26 @@ $('#anncFile').onchange = async () => {
   const r = await fetch('/api/announce?id=' + id, { method: 'POST', body: fd });
   if (!r.ok) alert('The radio didn\'t accept that file.');
 };
+
+
+// ---------- Station editor: pick one of the WiiM's saved presets
+let presetPicking = false;
+function renderPresets() {
+  if (!presetPicking) return;
+  const list = S.wiimPresets || [];
+  $('#presetList').hidden = false;
+  $('#presetList').innerHTML = S.presetsBusy ? '<div class="np">Reading the WiiM\'s presets…</div>' : list.length
+    ? list.map(p => `<div class="item"><div>${p.n} · ${esc(p.name)}<small>${esc(p.src || 'WiiM preset')}</small></div><button data-preset="${p.n}">Use</button></div>`).join('')
+    : '<div class="np">No presets found. Save favourites as presets in the WiiM Home app once, then try again.</div>';
+  $$('[data-preset]').forEach(b => b.onclick = () => {
+    const p = list.find(x => x.n === +b.dataset.preset);
+    $('#stPreset').value = p.n; $('#stRb').value = '';
+    if (!$('#stName').value) $('#stName').value = p.name;
+    presetPicking = false; $('#presetList').hidden = true;
+    $('#stMsg').textContent = `Preset ${p.n} (${p.name}) chosen — set the frequency and tap Add.`;
+  });
+}
+$('#presetPick').onclick = () => { presetPicking = !presetPicking; $('#presetList').hidden = !presetPicking; if (presetPicking) { send({ cmd: 'presetScan' }); renderPresets(); } };
 
 $('#skedAuto').onclick = () => send({ cmd: 'skedAuto', on: !S.sked.auto });
 $('#skedNow').onclick = () => send({ cmd: 'skedNow' });
