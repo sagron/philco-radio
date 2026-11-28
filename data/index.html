@@ -114,6 +114,7 @@
   <section id="netSec" hidden>
     <h2>Internet stations</h2>
     <div class="list" id="netQuick"></div>
+    <div class="row" style="margin-top:8px"><button class="wiimApp" hidden>Open WiiM Home (sign-ins, presets)</button></div>
   </section>
 
   <section id="dialSec">
@@ -247,6 +248,7 @@
         <label>…or WiiM preset — for SiriusXM, Pandora and other services you're signed in to on the WiiM</label>
         <div class="row"><input id="stPreset" type="number" min="0" style="flex:0 0 90px" placeholder="number"><button id="presetPick" style="flex:1">Pick from WiiM presets</button></div>
         <div class="list" id="presetList" hidden></div>
+        <div class="row" style="margin-top:6px"><button class="wiimApp" hidden>Open WiiM Home to save presets</button></div>
       </div>
       <div class="row" style="margin-top:10px">
         <button id="useDial" class="dialOnly">Use dial frequency</button>
@@ -395,7 +397,7 @@
     <div class="list"><div class="item"><div>Weekly stream check<small>While the radio is off; dead streams are flagged in the station list</small></div><button id="strAuto">On</button></div></div>
     <label>Dial light brightness</label>
     <input id="bright" type="range" min="10" max="255">
-    <div class="list" style="margin-top:12px"><div class="item"><div>Amp (WiiM)<small id="ampInfo">—</small></div><button id="ampFind">Find</button></div></div>
+    <div class="list" style="margin-top:12px"><div class="item"><div>Amp (WiiM)<small id="ampInfo">—</small></div><button class="wiimApp" hidden>Open WiiM Home</button><button id="ampFind">Find</button></div></div>
     <div class="list" id="ampList" hidden></div>
     <details style="margin-top:8px">
       <summary>Address and other networks</summary>
@@ -654,6 +656,7 @@ function render() {
   if (radio) renderScale();
   $('#stationRow').hidden = !S.power || !(radio || (S.source === 'INTERNET' && (stations.internet || []).length));
   renderFavs(radio);
+  renderWiimApp();
   renderLocalAlts(radio);
   const sel = $('#profile');
   if (sel.options.length !== (S.profiles || []).length) sel.innerHTML = S.profiles.map((p, i) => `<option value="${i}">${p}</option>`).join('');
@@ -1323,12 +1326,26 @@ function renderFavs(radio) {
   $$('[data-favdel]').forEach(b => b.onclick = () => send({ cmd: 'favRemove', khz: +b.dataset.favdel }));
 }
 
+// ---------- Open the WiiM Home app (shown while the amp is answering)
+// Android: an intent link opens the app by package name, or Google Play if it isn't installed.
+// iPhone: WiiM publishes no app link, so this opens its App Store page, which has an Open
+// button when the app is installed. Desktop: WiiM's download page.
+const WIIM_ANDROID = 'com.linkplay.wiimhome', WIIM_IOS = 'https://apps.apple.com/app/id1573883295';
+function wiimAppUrl() {
+  const ua = navigator.userAgent;
+  if (/Android/i.test(ua)) return `intent://#Intent;package=${WIIM_ANDROID};action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;S.browser_fallback_url=${encodeURIComponent('https://play.google.com/store/apps/details?id=' + WIIM_ANDROID)};end`;
+  if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return WIIM_IOS;
+  return 'https://wiimhome.com/app.html';
+}
+function renderWiimApp() { $$('.wiimApp').forEach(b => b.hidden = !S.netOk); }
+$$('.wiimApp').forEach(b => b.onclick = () => { location.href = wiimAppUrl(); });
+
 // ---------- Radio tab: Internet stations to pick from (shown while the Internet source is on)
 function renderQuickNet() {
   const on = S.power && S.source === 'INTERNET', list = stations.internet || [];
-  $('#netSec').hidden = !on || !list.length;
+  $('#netSec').hidden = !on;
   if ($('#netSec').hidden) return;
-  $('#netQuick').innerHTML = list.map((s, i) => `<div class="item"><div>${esc(s.name)}<small>${s.preset ? 'WiiM preset ' + s.preset + (s.src ? ' · ' + esc(s.src) : '') : 'Internet stream'}</small></div>
+  $('#netQuick').innerHTML = !list.length ? '<div class="np">No Internet stations saved — add some on the Stations tab, or play something from the WiiM Home app and it shows here.</div>' : list.map((s, i) => `<div class="item"><div>${esc(s.name)}<small>${s.preset ? 'WiiM preset ' + s.preset + (s.src ? ' · ' + esc(s.src) : '') : 'Internet stream'}</small></div>
     <button data-qnet="${i}" class="${S.internetIdx === i ? 'on' : ''}">${S.internetIdx === i ? 'Playing' : 'Play'}</button></div>`).join('');
   $$('[data-qnet]').forEach(b => b.onclick = () => send({ cmd: 'playInternet', i: +b.dataset.qnet }));
 }
@@ -1342,7 +1359,7 @@ function renderPresets() {
   $('#presetList').innerHTML = S.presetsBusy ? '<div class="np">Reading the WiiM\'s presets…</div>' : list.length
     ? list.map(p => { const have = stations.internet.some(s => s.preset === p.n);
       return `<div class="item"><div>${p.n} · ${esc(p.name)}<small>${esc(p.src || 'WiiM preset')}${have ? ' · on your list' : ''}</small></div><button data-preset="${p.n}" ${have ? 'disabled' : ''}>Add</button></div>`; }).join('')
-    : '<div class="np">No presets found. Save favourites as presets in the WiiM Home app once, then try again.</div>';
+    : '<div class="np">No presets found. Save favorites as presets in the WiiM Home app once (button below), then try again.</div>';
   $$('[data-preset]').forEach(b => b.onclick = () => {
     const p = list.find(x => x.n === +b.dataset.preset);
     $('#stPreset').value = p.n; $('#stRb').value = ''; $('#stName').value = p.name; presetSrc = p.src || '';

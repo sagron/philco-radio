@@ -315,3 +315,11 @@ found by call sign on Radio Browser; if the wrong one comes up, use Find stream 
 station. VERIFY on the bench: the FCC query parameters and output layout (the parser finds
 fields by content, so small layout changes are tolerated).
 
+### Opening the WiiM Home app
+
+While the amp is answering, "Open WiiM Home" buttons appear in Setup → Settings (Amp), on the
+Radio page in Internet mode, and next to the preset picker. On Android they open the app
+directly (package `com.linkplay.wiimhome`, Google Play if it isn't installed). WiiM publishes
+no app link for iPhone, so there it opens the App Store page, whose Open button launches the
+app. On a computer it opens WiiM's download page.
+
