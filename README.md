@@ -412,8 +412,10 @@ shows) or the artwork tile on the now-playing display to pick an album or song.
 
 - **Library** finds media servers on the network over UPnP/DLNA: Plex (turn on Settings → DLNA →
   *Enable the DLNA server*), Jellyfin (DLNA plugin), Emby, MiniDLNA/ReadyMedia, and most NAS boxes
-  (Synology, QNAP, Asustor…). Browse the server's own folders (Music → Albums, Artists…), filter
-  the list, then tap a track to play from there to the end of the album, or *Play all*. The
+  (Synology, QNAP, Asustor…). Browse the server's own folders (Music → Albums, Artists…). Every list can be
+  searched (all words, across title, artist and album), filtered (folders/tracks, or one artist)
+  and sorted (default order, name A–Z/Z–A, artist, album, longest/shortest, most items; "The"
+  is ignored, and your sort is remembered); searching a long folder loads the rest of it first. Then tap a track to play from there to the end of the album, or *Play all*. The
   controller serves the album as an .m3u (`/api/lib/queue.m3u`) and tells the WiiM to play it
   (`setPlayerCmd:m3u:play` — VERIFY on the bench).
 - **USB** lists the drive plugged into the WiiM (`getLocalPlayList`, titles from
