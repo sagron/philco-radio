@@ -17,7 +17,7 @@ jobs:
         run: make -C test/host
       - uses: actions/setup-node@v6
         with:
-          node-version: latest
+          node-version: current  # newest stable release ("latest" can resolve to alphas)
       - name: App vs firmware schedule rules
         run: sh test/xcheck/run.sh
 

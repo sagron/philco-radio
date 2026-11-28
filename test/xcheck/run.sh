@@ -7,7 +7,7 @@ g++ -std=c++17 -O1 -I../../lib/core x.cpp ../../lib/core/*.cpp -o /tmp/xcheck
 /tmp/xcheck > /tmp/xcheck_cpp.out
 python3 -c "
 s=open('../../data/index.html').read()
-a=s.index('// ---------- schedule rules'); b=s.index(\"let stSaved = '', stRev = null;\")
+a=s.index('// ---------- schedule rules'); b=s.index(\"let stSaved = ''\")
 open('rules.js','w').write(s[a:b]+'\nmodule.exports={parseDaySpec,winOn,resolveEibiDates,isoDate,dayNum,islamic,NO_DAY};')"
 node x.js && mv js.out /tmp/xcheck_js.out && rm -f rules.js
 diff /tmp/xcheck_cpp.out /tmp/xcheck_js.out && echo "App and firmware schedule rules agree"
