@@ -53,6 +53,9 @@
   // ---------------------------------------------------------------- overlay + UI
   let root, canvas, ctx, bar, info, label, running = false, mode = '', cur = null, env = null, raf = 0, lastT = 0, hue = 0;
   let cycleOn = store('cycle') !== '0', cycleSecs = +(store('cycleSecs') || 30), cycleAt = 0, saverMin = +(store('saver') || 0);
+  let saverFx = store('saverFx') || 'random';            // 'random', 'last' or an effect id
+  let off = new Set((store('off') || '').split(',').filter(Boolean));  // effects turned off in settings
+  const active = () => { const a = plugins.filter(p => !off.has(p.id)); return a.length ? a : plugins; };
   let lastNpKey = '', barT = 0, infoT = 0, labelT = 0, idleSince = performance.now();
 
   function build() {
@@ -83,17 +86,16 @@
     root.innerHTML = `<canvas></canvas><div class="pv-label"></div>
 <div class="pv-info"><div class="t"></div><div class="a"></div></div>
 <div class="pv-bar"><button data-a="prev" title="Previous effect">‹</button><select class="nm" title="Effect"></select><button data-a="next" title="Next effect">›</button>
-<button data-a="cycle" title="Change effect every 30 s">🔀</button><select data-a="saver" title="Screensaver"></select><button data-a="exit" title="Close">✕</button></div>`;
+<button data-a="cycle" title="Change effect now and then">🔀</button><select data-a="saver" title="Screensaver"></select><button data-a="exit" title="Close">✕</button></div>`;
     document.body.appendChild(root);
     canvas = root.querySelector('canvas'); ctx = canvas.getContext('2d');
     bar = root.querySelector('.pv-bar'); info = root.querySelector('.pv-info'); label = root.querySelector('.pv-label');
     const sv = bar.querySelector('[data-a=saver]');
-    sv.innerHTML = [[0, 'Saver off'], [1, 'Saver 1 min'], [5, 'Saver 5 min'], [10, 'Saver 10 min'], [30, 'Saver 30 min']]
-      .map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
-    sv.value = String(saverMin);
     sv.onchange = () => { saverMin = +sv.value; store('saver', saverMin); poke(); };
     const nm = bar.querySelector('.nm');
     nm.onchange = () => { show(plugins.findIndex(p => p.id === nm.value)); cycleAt = lastT + cycleSecs; poke(); };
+    sv.innerHTML = [0, 1, 5, 10, 30, 60].map(v => `<option value="${v}">${v ? `Saver ${v} min` : 'Saver off'}</option>`).join('');
+    sv.value = String(saverMin);
     bar.addEventListener('click', e => {
       e.stopPropagation();
       const a = e.target.dataset && e.target.dataset.a;
@@ -121,9 +123,11 @@
   function drawBar() {
     if (!bar) return;
     const nm = bar.querySelector('.nm');
-    if (nm.options.length !== plugins.length) nm.innerHTML = plugins.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+    const act = active();
+    if (nm.dataset.ids !== act.map(p => p.id).join()) { nm.innerHTML = act.map(p => `<option value="${p.id}">${p.name}</option>`).join(''); nm.dataset.ids = act.map(p => p.id).join(); }
     if (cur) nm.value = cur.id;
-    bar.querySelector('[data-a=cycle]').classList.toggle('on', cycleOn);
+    const cb = bar.querySelector('[data-a=cycle]'); cb.classList.toggle('on', cycleOn); cb.title = `Change effect every ${cycleSecs} s`;
+    bar.querySelector('[data-a=saver]').value = String(saverMin);
   }
   function poke() { barT = lastT + 5; }
 
@@ -148,7 +152,11 @@
     label.textContent = cur.name; label.style.opacity = 1; labelT = lastT + 2.5;
     drawBar();
   }
-  function step(d) { const i = plugins.indexOf(cur); show(i + d); cycleAt = lastT + cycleSecs; }
+  function step(d) {
+    const a = active(), i = a.indexOf(cur);
+    show(plugins.indexOf(a[((i < 0 ? 0 : i + d) % a.length + a.length) % a.length]));
+    cycleAt = lastT + cycleSecs;
+  }
 
   function loop(ts) {
     if (!running) return;
@@ -157,7 +165,7 @@
     lastT = t;
     updateMusic(dt);
     hue = (hue + dt * (6 + music.level * 30)) % 360;
-    if (cycleOn && plugins.length > 1 && t > cycleAt) { cycleAt = t + cycleSecs; show(plugins.indexOf(cur) + 1); }
+    if (cycleOn && active().length > 1 && t > cycleAt) step(1);
     if (!cur) return;
     env.t += dt; env.dt = dt; env.hue = hue; env.np = hooks.np() || {};
     ctx.save();
@@ -186,7 +194,11 @@
     const last = plugins.findIndex(p => p.id === (store('last') || ''));
     const want = new URLSearchParams(location.search).get('fx');
     const wi = want ? plugins.findIndex(p => p.id === want) : -1;
-    raf = requestAnimationFrame(ts => { lastT = ts / 1000; cycleAt = lastT + cycleSecs; show(wi >= 0 ? wi : mode === 'saver' && cycleOn ? Math.floor(Math.random() * plugins.length) : Math.max(0, last)); poke(); loop(ts); });
+    const act = active(), rand = () => plugins.indexOf(act[Math.floor(Math.random() * act.length)]);
+    let first = last >= 0 && !off.has(plugins[last].id) ? last : plugins.indexOf(act[0]);
+    if (mode === 'saver') first = saverFx === 'random' ? rand() : saverFx === 'last' ? first : Math.max(0, plugins.findIndex(p => p.id === saverFx));
+    if (wi >= 0) first = wi;
+    raf = requestAnimationFrame(ts => { lastT = ts / 1000; cycleAt = lastT + cycleSecs; show(first); if (mode === 'demand') poke(); loop(ts); });
     if (mode === 'demand' && root.requestFullscreen && !document.fullscreenElement) root.requestFullscreen().catch(() => {});
   }
   function stop() {
@@ -218,7 +230,17 @@
     list: () => plugins.map(p => ({ id: p.id, name: p.name, author: p.author || '' })),
     attach(h) { hooks = { ...hooks, ...h }; },
     start, stop, isOn: () => running,
-    setSaver(min) { saverMin = +min || 0; store('saver', saverMin); },
+    setSaver(min) { saverMin = +min || 0; store('saver', saverMin); drawBar(); },
     saverMinutes: () => saverMin,
+    // Settings (kept in this browser): { saver, saverFx, cycle, cycleSecs, off: [ids] }
+    getSettings: () => ({ saver: saverMin, saverFx, cycle: cycleOn, cycleSecs, off: [...off] }),
+    setSettings(o) {
+      if ('saver' in o) { saverMin = +o.saver || 0; store('saver', saverMin); }
+      if ('saverFx' in o) { saverFx = o.saverFx || 'random'; store('saverFx', saverFx); }
+      if ('cycle' in o) { cycleOn = !!o.cycle; store('cycle', cycleOn ? '1' : '0'); }
+      if ('cycleSecs' in o) { cycleSecs = Math.max(5, +o.cycleSecs || 30); store('cycleSecs', cycleSecs); }
+      if ('off' in o) { off = new Set(o.off); store('off', [...off].join(',')); }
+      drawBar();
+    },
   };
 })();

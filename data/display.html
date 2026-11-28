@@ -125,6 +125,32 @@
     width: 7vmin; height: 7vmin; font-size: 3.2vmin; align-items: center; justify-content: center; cursor: pointer; padding: 0; margin-right: .5vmin; }
   body:not(.noctl) #bPower { display: flex; }  /* power and volume stay put; only ?controls=0 hides them */
   #bPower:active { background: var(--amber); color: var(--walnut); }
+  #bGear { appearance: none; border: 1px solid var(--line); background: #2a1a10cc; color: var(--cream); border-radius: 99px; width: 7vmin; height: 7vmin;
+    min-width: 32px; min-height: 32px; font-size: 3.4vmin; display: flex; align-items: center; justify-content: center; padding: 0; margin-right: 2vmin; cursor: pointer; }
+  #bGear:active { background: var(--amber); color: var(--walnut); }
+  body.noctl #bGear { opacity: .25; }
+  /* Settings sheet (kept in this browser's local storage) */
+  #set { position: fixed; inset: 0; z-index: 35; display: none; align-items: flex-end; justify-content: center; background: #000b; }
+  #set.open { display: flex; }
+  #set .sheet { width: min(100%, 760px); max-height: 92%; overflow-y: auto; background: var(--walnut); border: 1px solid var(--line); border-bottom: 0; border-radius: 18px 18px 0 0;
+    padding: 4px 18px 24px; font-size: 15px; box-shadow: 0 -10px 40px #000a; }
+  #set .hd { display: flex; align-items: center; position: sticky; top: 0; background: var(--walnut); padding: 12px 0 8px; z-index: 1; }
+  #set h3 { flex: 1; margin: 0; font: italic 600 20px Georgia, serif; color: var(--amber); }
+  #set h4 { margin: 18px 0 6px; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); font-weight: 600; }
+  #set .it { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #ffffff10; }
+  #set .it > span { flex: 1; } #set .it small { display: block; color: var(--dim); font-size: 12px; margin-top: 2px; }
+  #set select, #set button { appearance: none; background: #00000040; border: 1px solid var(--line); color: var(--cream); border-radius: 99px; height: 38px; padding: 0 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  #set select option { background: var(--walnut); }
+  #set select { padding-right: 30px; background: #00000040 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23a8987a'/%3E%3C/svg%3E") no-repeat right 12px center; }
+  #set select:disabled, #set button:disabled { opacity: .4; }
+  #set .sw { width: 52px; height: 30px; padding: 0; position: relative; flex: 0 0 52px; }
+  #set .sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--dim); transition: left .2s, background .2s; }
+  #set .sw.on { background: var(--amber); border-color: var(--amber); } #set .sw.on::after { left: 25px; background: var(--walnut); }
+  #set .fx { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin-top: 6px; }
+  #set .fx label { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+  #set .fx label span { flex: 1; } #set .fx input { accent-color: var(--amber); width: 18px; height: 18px; }
+  #set .fx button { height: 30px; padding: 0 10px; font-size: 13px; }
+  #set .note { color: var(--dim); font-size: 12px; margin-top: 14px; line-height: 1.5; }
   #confirm { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; background: #000a; }
   #confirm.open { display: flex; }
   #confirm .box { background: var(--walnut2, #2a1a10); border: 1px solid var(--line); border-radius: 3vmin; padding: 5vmin 6vmin; text-align: center; box-shadow: 0 3vmin 8vmin #000c; }
@@ -137,6 +163,7 @@
   /* Radio off: a quiet clock, dimmed, nudged around slowly against screen burn-in. */
   #standby { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 2vmin; background: #000; }
   body.off #standby { display: flex; }
+  body.sbBlack #standby .t, body.sbBlack #standby .d { visibility: hidden; }
   #standby .t { font-family: Georgia, serif; font-size: 22vmin; color: #6b5536; font-variant-numeric: tabular-nums; transition: transform 6s ease; }
   #standby .d { font-size: 3vmin; color: #4d3d27; letter-spacing: .2em; text-transform: uppercase; }
   #standby button { margin-top: 4vmin; appearance: none; background: none; border: 1px solid #3a2a1a; color: #8a7350; border-radius: 99px; padding: 1.6vmin 5vmin; font-size: 3vmin; display: none; }
@@ -167,6 +194,7 @@
     <span id="warn"></span>
     <span class="grow"></span>
     <span id="volCtl"><button id="bVolDn" title="Quieter">−</button><button id="bMute" title="Mute">🔊</button><button id="bVolUp" title="Louder">+</button></span>
+    <button id="bGear" title="Display settings" aria-label="Settings">⚙</button>
     <span id="clock"></span>
     <span class="brk"></span>
   </header>
@@ -186,6 +214,28 @@
   <div id="vizwrap"><canvas id="viz"></canvas><div id="vizNote"></div><button id="bFull" title="Full-screen visualizer">⛶</button></div>
 </div>
 
+<div id="set" role="dialog" aria-modal="true" aria-label="Display settings"><div class="sheet">
+  <div class="hd"><h3>Display settings</h3><button id="setClose" title="Close">✕</button></div>
+  <h4>Visualizer</h4>
+  <div class="it"><span>Visualizer on this page<small>Tapping it also changes it</small></span>
+    <select id="sViz"><option value="bars">Bars</option><option value="vu">VU meter</option><option value="dial">Radio dial</option></select></div>
+  <div class="it"><span>Change full-screen effect automatically</span><button class="sw" id="sCycle"></button></div>
+  <div class="it"><span>Change every</span>
+    <select id="sCycleSecs"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select></div>
+  <h4>Full-screen effects <span id="sFxCount"></span></h4>
+  <div class="fx" id="sFx"></div>
+  <h4>Screensaver</h4>
+  <div class="it"><span>Start after<small>Without a touch, while something is playing; a tap brings the page back</small></span>
+    <select id="sSaver"><option value="0">Off</option><option value="1">1 minute</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select></div>
+  <div class="it"><span>Screensaver effect</span><select id="sSaverFx"></select></div>
+  <h4>Screen</h4>
+  <div class="it"><span>24-hour clock</span><button class="sw" id="s24"></button></div>
+  <div class="it"><span>Gentle drift<small>Moves everything a few pixels now and then so nothing burns in</small></span><button class="sw" id="sDrift"></button></div>
+  <div class="it"><span>When the radio is off</span><select id="sStandby"><option value="clock">Show a dim clock</option><option value="black">Black screen</option></select></div>
+  <div class="it"><span>Reset these settings</span><button id="sReset">Reset</button></div>
+  <div class="note">These settings are saved in this browser only, so each tablet or screen keeps its own.
+    Add your own full-screen effects with a <b>vis-custom.js</b> on the radio (see the README).</div>
+</div></div>
 <div id="confirm" role="dialog" aria-modal="true" aria-labelledby="cfMsg"><div class="box">
   <div id="cfMsg">Turn the radio off?</div>
   <div class="btns"><button id="cfNo">Cancel</button><button id="cfYes" class="danger">Turn off</button></div>
@@ -366,13 +416,20 @@ for (const [id, dir] of [['#tDn', -1], ['#tUp', 1]]) {
   $(id).onpointerup = $(id).onpointerleave = $(id).onpointercancel = stop;
 }
 
+// ---------- this screen's settings (local storage)
+const DSET_DEF = { clock24: false, drift: true, standby: 'clock' };
+let DSET = { ...DSET_DEF };
+try { DSET = { ...DSET_DEF, ...JSON.parse(localStorage.getItem('philcoDisplay') || '{}') }; } catch (e) {}
+function saveDset() { try { localStorage.setItem('philcoDisplay', JSON.stringify(DSET)); } catch (e) {} }
+
 // ---------- clock, and a slow drift so nothing sits in one place on the screen for hours
 function tick() {
   const d = new Date();
-  const t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const t = d.toLocaleTimeString([], DSET.clock24 ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : { hour: 'numeric', minute: '2-digit' });
+  document.body.classList.toggle('sbBlack', DSET.standby === 'black');
   $('#clock').textContent = t; $('#sbTime').textContent = t;
   $('#sbDate').textContent = d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
-  const m = d.getMinutes(), dx = Math.sin(m * 0.9) * 8, dy = Math.cos(m * 1.3) * 6;
+  const m = d.getMinutes(), dr = DSET.drift ? 1 : 0, dx = Math.sin(m * 0.9) * 8 * dr, dy = Math.cos(m * 1.3) * 6 * dr;
   $('#stage').style.transform = `translate(${dx * 0.3}px, ${dy * 0.3}px)`;
   $('#sbTime').style.transform = `translate(${dx * 4}px, ${dy * 4}px)`;
 }
@@ -382,6 +439,48 @@ setInterval(tick, 10000); tick();
 const VIZ = ['bars', 'vu', 'dial'];
 let viz = VIZ.includes(Q.get('viz')) ? Q.get('viz') : (localStorage.getItem('philcoViz') || 'bars');
 $('#vizwrap').onclick = () => { viz = VIZ[(VIZ.indexOf(viz) + 1) % VIZ.length]; try { localStorage.setItem('philcoViz', viz); } catch (e) {} };
+
+// ---------- settings sheet (⚙ in the header)
+function drawSettings() {
+  const V = window.PhilcoVis, vs = V ? V.getSettings() : { saver: 0, saverFx: 'random', cycle: true, cycleSecs: 30, off: [] };
+  const sw = (id, on) => $(id).classList.toggle('on', !!on);
+  $('#sViz').value = viz;
+  sw('#sCycle', vs.cycle); $('#sCycleSecs').value = String(vs.cycleSecs); $('#sCycleSecs').disabled = !vs.cycle;
+  $('#sSaver').value = String(vs.saver);
+  const list = V ? V.list() : [];
+  $('#sFx').innerHTML = list.map(p => `<label><input type="checkbox" data-fx="${p.id}" ${vs.off.includes(p.id) ? '' : 'checked'}><span>${p.name}</span><button data-try="${p.id}" title="Try it">▶</button></label>`).join('');
+  $('#sFxCount').textContent = list.length ? `· ${list.length - vs.off.length} of ${list.length} on` : '';
+  $('#sSaverFx').innerHTML = '<option value="random">Random</option><option value="last">Last one used</option>' +
+    list.filter(p => !vs.off.includes(p.id)).map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  $('#sSaverFx').value = [...$('#sSaverFx').options].some(o => o.value === vs.saverFx) ? vs.saverFx : 'random';
+  $('#sSaverFx').disabled = !vs.saver;
+  sw('#s24', DSET.clock24); sw('#sDrift', DSET.drift); $('#sStandby').value = DSET.standby;
+  $$('#sFx [data-fx]').forEach(c => c.onchange = () => {
+    const off = [...$$('#sFx [data-fx]')].filter(x => !x.checked).map(x => x.dataset.fx);
+    if (off.length === list.length) { c.checked = true; return; }  // keep at least one
+    V.setSettings({ off }); drawSettings();
+  });
+  $$('#sFx [data-try]').forEach(b => b.onclick = e => { e.preventDefault(); openSettings(false); try { localStorage.setItem('philcoVis.last', b.dataset.try); } catch (x) {} V.start('demand'); });
+}
+function openSettings(on) { $('#set').classList.toggle('open', on); if (on) drawSettings(); }
+$('#bGear').onclick = e => { e.stopPropagation(); openSettings(true); };
+$('#setClose').onclick = () => openSettings(false);
+$('#set').onclick = e => { e.stopPropagation(); if (e.target.id === 'set') openSettings(false); };
+$('#set').onpointerdown = e => e.stopPropagation();
+$('#sViz').onchange = e => { viz = e.target.value; try { localStorage.setItem('philcoViz', viz); } catch (x) {} };
+$('#sCycle').onclick = () => { PhilcoVis.setSettings({ cycle: !PhilcoVis.getSettings().cycle }); drawSettings(); };
+$('#sCycleSecs').onchange = e => PhilcoVis.setSettings({ cycleSecs: +e.target.value });
+$('#sSaver').onchange = e => { PhilcoVis.setSettings({ saver: +e.target.value }); drawSettings(); };
+$('#sSaverFx').onchange = e => PhilcoVis.setSettings({ saverFx: e.target.value });
+$('#s24').onclick = () => { DSET.clock24 = !DSET.clock24; saveDset(); tick(); drawSettings(); };
+$('#sDrift').onclick = () => { DSET.drift = !DSET.drift; saveDset(); tick(); drawSettings(); };
+$('#sStandby').onchange = e => { DSET.standby = e.target.value; saveDset(); tick(); };
+$('#sReset').onclick = () => {
+  DSET = { ...DSET_DEF }; saveDset(); viz = 'bars'; try { localStorage.removeItem('philcoViz'); } catch (x) {}
+  if (window.PhilcoVis) PhilcoVis.setSettings({ saver: 0, saverFx: 'random', cycle: true, cycleSecs: 30, off: [] });
+  tick(); drawSettings();
+};
+addEventListener('keydown', e => { if (e.key === 'Escape') openSettings(false); });
 const cv = $('#viz'), cx = cv.getContext('2d');
 const sm = { f: new Array(8).fill(0), peak: new Array(8).fill(0), l: 0, needle: 0, beat: 0, lastBt: 0 };
 function frame(ts) {

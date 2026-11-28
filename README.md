@@ -456,7 +456,11 @@ button for it.
   Spectrum, Liquid Drop (Milkdrop-style feedback), Warp Drive, Fireworks, Sunburst, Plasma, Studio
   VU, Magic Eye (a 6E5 tuning tube), Ripples, Cover Glow (album art), Lava Lamp, Oscilloscope and
   Neon Tunnel. They follow the music input (PCM1808), and drift gently without it.
-- **Screensaver**: pick 1–30 minutes in the full-screen menu (or `?saver=5`); after that long
+- **Settings** (⚙ between the volume and the clock), saved in that browser so each screen keeps
+  its own: the page's visualizer, which full-screen effects are on (with ▶ to try each),
+  auto-change and how often, the screensaver's delay and effect (random, last used or a set one),
+  12/24-hour clock, the anti-burn-in drift, and a dim clock or a black screen when the radio is off.
+- **Screensaver**: pick 1 minute to 1 hour in settings or the full-screen menu (or `?saver=5`); after that long
   without a touch while something plays, the visualizer takes over, and a tap brings the page back.
   `?fx=plasma` opens straight into an effect.
 - **Your own effects**: they are plug-ins. Put a `vis-custom.js` on the radio's file system next to
