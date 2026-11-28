@@ -53,12 +53,15 @@ jobs:
         run: pio run -e philco
       - name: Build web filesystem image
         run: pio run -e philco -t buildfs
+      - name: Build haptic knob firmware
+        run: pio run -e knob
       - uses: actions/upload-artifact@v7
         with:
           name: philco-firmware
           path: |
             .pio/build/philco/firmware.bin
             .pio/build/philco/littlefs.bin
+            .pio/build/knob/firmware.bin
       - name: Publish release
         if: env.PHILCO_VERSION != ''
         env:

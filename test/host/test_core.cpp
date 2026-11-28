@@ -1,4 +1,5 @@
 // Host-side unit tests for lib/core. Build and run: make -C test/host
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 
@@ -8,6 +9,9 @@
 #include "controls.h"
 #include "power_seq.h"
 #include "station_table.h"
+#include "haptic.h"
+#include "knob_map.h"
+#include "knob_proto.h"
 #include "local_fcc.h"
 #include "subnets.h"
 #include "tap_hold.h"
@@ -550,7 +554,98 @@ static void testLocalFcc() {
   CHECK(distanceKm(41.7637, -72.6851, 41.3, -72.1) > 65 && distanceKm(41.7637, -72.6851, 41.3, -72.1) < 75);
 }
 
+static void testHaptic() {
+  const float DEG = 3.14159265f / 180;
+  HapticConfig c;
+  c.minPos = 0; c.maxPos = 2; c.width = 40 * DEG; c.detent = 0.9f; c.endStop = 1;
+  Haptic h;
+  h.setZero(1.0f);  // arrow at position 0 when the shaft reads 1.0 rad
+  h.configure(c, 1.0f);
+  CHECK(h.position() == 0);
+  // Slightly clockwise of notch 0: pulled back (negative torque), still position 0.
+  float t = h.update(1.0f + 10 * DEG, 0);
+  CHECK(t < 0 && h.position() == 0);
+  // Past half way: falls into notch 1, pulled forward toward its centre.
+  t = h.update(1.0f + 25 * DEG, 0);
+  CHECK(h.position() == 1 && t > 0);
+  // Centred: no torque.
+  t = h.update(1.0f + 40 * DEG, 0);
+  CHECK(fabsf(t) < 0.01f && h.position() == 1);
+  // Past the top end (notch 2 at 80 deg): firm push back, stays at 2.
+  t = h.update(1.0f + 100 * DEG, 0);
+  CHECK(h.position() == 2 && t < -0.5f);
+  // Below the bottom end: push forward.
+  t = h.update(1.0f - 20 * DEG, 0);
+  CHECK(h.position() == 0 && t > 0.5f);
+  // Move to notch 2 from notch 0: drives forward until there.
+  h.update(1.0f, 0);
+  h.moveTo(2);
+  CHECK(h.moving() && h.update(1.0f, 0) > 0);
+  CHECK(!(h.update(1.0f + 80 * DEG, 0), h.moving()) && h.position() == 2);
+  // A hand turning hard against the move cancels it.
+  h.moveTo(0);
+  h.update(1.0f + 60 * DEG, 12.0f);
+  CHECK(!h.moving());
+  // Off click: the notch below the minimum clicks harder than an ordinary one.
+  HapticConfig o; o.minPos = -11; o.maxPos = 10; o.width = 15 * DEG; o.detent = 0.4f; o.offClick = true;
+  Haptic a, b;
+  a.setZero(0); a.configure(o, 0);
+  HapticConfig n = o; n.offClick = false;
+  b.setZero(0); b.configure(n, 0);
+  CHECK(fabsf(a.update(4 * DEG, 0)) > fabsf(b.update(4 * DEG, 0)) * 2);
+  // Reconfiguring keeps the arrow calibration and finds the current notch.
+  a.configure(o, 30 * DEG);
+  CHECK(a.position() == -9 && a.zero() == 0);
+  // Unbounded (free) knob: positions run on, no end stops.
+  HapticConfig f; f.bounded = false; f.width = 15 * DEG; f.detent = 0.15f;
+  Haptic fr; fr.setZero(0); fr.configure(f, 0);
+  fr.update(-200 * DEG, 0);
+  CHECK(fr.position() < -10);
+
+  // Protocol round trips.
+  uint8_t buf[16];
+  CHECK(encodeConfig(o, buf) == KNOB_CONFIG_LEN);
+  HapticConfig d;
+  CHECK(decodeConfig(buf, KNOB_CONFIG_LEN, d) && d.minPos == -11 && d.maxPos == 10 && d.offClick && d.bounded);
+  CHECK(fabsf(d.width - o.width) < 0.0002f && fabsf(d.detent - 0.4f) < 0.01f);
+  buf[0] = KNOB_MOVE;
+  CHECK(!decodeConfig(buf, KNOB_CONFIG_LEN, d));
+  KnobStatus st; st.position = -300; st.pushes = 7; st.pressed = true; st.sensorOk = true;
+  encodeStatus(st, buf);
+  KnobStatus r;
+  CHECK(decodeStatus(buf, KNOB_STATUS_LEN, r) && r.position == -300 && r.pushes == 7 && r.pressed && !r.moving && r.sensorOk);
+  buf[0] = 'X';
+  CHECK(!decodeStatus(buf, KNOB_STATUS_LEN, r));
+  CHECK(encodeMove(1234, buf) == 3 && buf[0] == KNOB_MOVE);
+  CHECK(positionDelta(-32768, 32767) == 1 && positionDelta(5, 3) == 2);
+
+  // Feel and arrow positions per knob job.
+  HapticConfig v = hapticFor(KnobTurn::Volume, false, 2, Band::FM);
+  CHECK(v.minPos == 0 && v.maxPos == 50 && v.bounded && !v.offClick);
+  HapticConfig tn = hapticFor(KnobTurn::Treble, true, 2, Band::FM);
+  CHECK(tn.minPos == -11 && tn.maxPos == 10 && tn.offClick);
+  HapticConfig tu = hapticFor(KnobTurn::Tune, false, 2, Band::FM);
+  CHECK(tu.minPos == 0 && tu.maxPos == 200);  // 88.0-108.0 MHz in 0.1 MHz steps
+  CHECK(hapticFor(KnobTurn::Band, false, 0, Band::AM).detent == 0 && hapticFor(KnobTurn::Band, false, 3, Band::AM).detent > 0.9f);
+  CHECK(!hapticFor(KnobTurn::None, false, 2, Band::AM).bounded);
+  KnobValues kv; kv.volume = 40; kv.treble = 3; kv.band = Band::SW; kv.khz = 9410;
+  int16_t pos;
+  CHECK(positionFor(KnobTurn::Volume, false, kv, pos) && pos == 20);
+  CHECK(positionFor(KnobTurn::Treble, true, kv, pos) && pos == 3);
+  CHECK(positionFor(KnobTurn::Band, false, kv, pos) && pos == 1);
+  CHECK(positionFor(KnobTurn::Tune, false, kv, pos) && pos == (9410 - 9300) / 5);
+  kv.power = false;
+  CHECK(positionFor(KnobTurn::Treble, true, kv, pos) && pos == -11);  // off: tone knob in its off notch
+  CHECK(positionFor(KnobTurn::Volume, false, kv, pos) && pos == 20);
+  kv.onRadio = false;
+  CHECK(!positionFor(KnobTurn::Band, false, kv, pos) && !positionFor(KnobTurn::Tune, false, kv, pos));
+  CHECK(!positionFor(KnobTurn::None, false, kv, pos));
+  int past = 0;
+  CHECK(minTurn(-10, -10, -1, past, 1) == MinTurn::Off);
+}
+
 int main() {
+  testHaptic();
   testLocalFcc();
   testSubnets();
   testControls();
