@@ -37,6 +37,13 @@ namespace web {
 
 static AsyncWebServer server(80);
 static AsyncWebSocket ws("/ws");
+static AsyncWebSocket wsg("/wsg");  // guests: same state, limited commands
+static String guestSession;
+// State and visualizer frames go to owners and guests alike.
+static void sendAll(const String& s) {
+  if (ws.count()) ws.textAll(s);
+  if (wsg.count()) wsg.textAll(s);
+}
 static volatile uint32_t musicWantedAt = 0;
 static String sessionToken;
 static String uiPassword;
@@ -45,6 +52,7 @@ static String uiPassword;
 // queued here and executed by web::loop() on the main loop.
 struct WebCmd {
   char json[256];
+  bool guest;  // from a guest page (/wsg): only the everyday controls are allowed
 };
 static QueueHandle_t cmdQueue;
 static SemaphoreHandle_t pendingLock;
@@ -74,6 +82,14 @@ static String stateJson() {
   d["volume"] = state.volume;
   d["muted"] = state.muted;
   d["volStep"] = state.volStep;
+  d["ip"] = WiFi.localIP().toString();
+  d["host"] = String(MDNS_NAME) + ".local";
+  JsonObject g = d["guest"].to<JsonObject>();
+  g["on"] = state.guestOn;
+  g["open"] = state.guestOpen;
+  g["maxVol"] = state.guestMaxVol;
+  g["key"] = state.guestKey;
+  g["count"] = wsg.count();
   d["treble"] = state.treble;
   d["bass"] = state.bass;
   d["sub"] = state.subOn;
@@ -186,12 +202,26 @@ static String stateJson() {
   return out;
 }
 
-static void handleCommand(const char* text) {
+// What a guest page may do: listen, change what's playing, and the volume (up to a limit).
+static bool guestAllowed(const char* c) {
+  static const char* ok[] = {"power", "volume", "mute", "source", "tune", "step", "next", "track", "playPause",
+                             "playInternet", "seek", "musicWanted"};
+  for (const char* k : ok)
+    if (!strcmp(c, k)) return true;
+  return false;
+}
+
+static void handleCommand(const char* text, bool guest = false) {
   JsonDocument d;
   if (deserializeJson(d, text)) return;
   const char* c = d["cmd"] | "";
+  if (guest && (!state.guestOn || !guestAllowed(c))) return;
   if (!strcmp(c, "power")) cmd::setPower(d["on"] | false);
-  else if (!strcmp(c, "volume")) cmd::setVolume(d["value"] | state.volume);
+  else if (!strcmp(c, "volume")) {
+    int v = d["value"] | state.volume;
+    if (guest && v > state.guestMaxVol) v = max((int)state.guestMaxVol, min(v, (int)state.volume));  // no higher than the limit (or where it already is)
+    cmd::setVolume(v);
+  }
   else if (!strcmp(c, "mute")) cmd::setMute(d["on"] | !state.muted);
   else if (!strcmp(c, "source")) {
     Source s;
@@ -275,6 +305,20 @@ static void handleCommand(const char* text) {
   else if (!strcmp(c, "fixedVolume")) cmd::setFixedVolume(d["on"] | false);
   else if (!strcmp(c, "roomScan")) net::post(net::JobType::RoomScan);
   else if (!strcmp(c, "presetScan")) net::post(net::JobType::PresetScan);
+  else if (!strcmp(c, "guest")) {
+    if (d["on"].is<bool>()) state.guestOn = d["on"];
+    if (d["open"].is<bool>()) state.guestOpen = d["open"];
+    if (d["maxVol"].is<int>()) state.guestMaxVol = constrain((int)d["maxVol"], 5, 100);
+    if (!state.guestOn) wsg.closeAll();
+    touchState();
+  } else if (!strcmp(c, "guestNewKey")) {
+    const char* abc = "abcdefghjkmnpqrstuvwxyz23456789";
+    state.guestKey = "";
+    for (int i = 0; i < 8; i++) state.guestKey += abc[esp_random() % 31];
+    guestSession = newToken();  // old guest pages are logged out
+    wsg.closeAll();
+    touchState();
+  }
   else if (!strcmp(c, "volStep")) {
     state.volStep = constrain((int)(d["step"] | 1), 1, 10);
     touchState();
@@ -385,6 +429,24 @@ static void onWsEvent(AsyncWebSocket*, AsyncWebSocketClient* client, AwsEventTyp
       WebCmd c;
       memcpy(c.json, data, len);
       c.json[len] = 0;
+      c.guest = false;
+      xQueueSend(cmdQueue, &c, 0);
+    }
+  }
+}
+
+static void onGuestEvent(AsyncWebSocket*, AsyncWebSocketClient* client, AwsEventType type, void* arg,
+                         uint8_t* data, size_t len) {
+  if (type == WS_EVT_CONNECT) {
+    if (!state.guestOn) { client->close(); return; }
+    touchState(false);
+  } else if (type == WS_EVT_DATA) {
+    AwsFrameInfo* info = (AwsFrameInfo*)arg;
+    if (info->final && info->index == 0 && info->len == len && info->opcode == WS_TEXT && len < sizeof(WebCmd::json)) {
+      WebCmd c;
+      memcpy(c.json, data, len);
+      c.json[len] = 0;
+      c.guest = true;
       xQueueSend(cmdQueue, &c, 0);
     }
   }
@@ -444,6 +506,10 @@ static String backupJson() {
   sp["roomOutput"] = state.roomOutput;
   sp["fixedVolume"] = state.fixedVolume;
   st["volStep"] = state.volStep;
+  st["guestOn"] = state.guestOn;
+  st["guestOpen"] = state.guestOpen;
+  st["guestMaxVol"] = state.guestMaxVol;
+  st["guestKey"] = state.guestKey;
   st["announce"] = state.announce;
   st["announceOnPower"] = state.announceOnPower;
   JsonObject favs = st["favorites"].to<JsonObject>();
@@ -538,6 +604,10 @@ static bool applyRestore(const String& body) {
       state.roomOutput = sp["roomOutput"] | false;
       state.fixedVolume = sp["fixedVolume"] | false;
       if (st["volStep"].is<int>()) state.volStep = constrain((int)st["volStep"], 1, 10);
+      if (st["guestOn"].is<bool>()) state.guestOn = st["guestOn"];
+      if (st["guestOpen"].is<bool>()) state.guestOpen = st["guestOpen"];
+      if (st["guestMaxVol"].is<int>()) state.guestMaxVol = constrain((int)st["guestMaxVol"], 5, 100);
+      if (st["guestKey"].is<const char*>() && strlen(st["guestKey"]) >= 6) state.guestKey = (const char*)st["guestKey"];
       state.announce = st["announce"] | false;
       state.announceOnPower = st["announceOnPower"] | false;
       cmd::applySpeakerSetup();
@@ -596,6 +666,7 @@ void begin(const char* password) {
   registerSetupRoutes();
   uiPassword = password;
   sessionToken = newToken();
+  guestSession = newToken();
 
   // The WebSocket can't do HTTP basic auth reliably on phones, so the page fetches a
   // session token (behind basic auth) and passes it as ?t= when opening the socket.
@@ -604,6 +675,24 @@ void begin(const char* password) {
   });
   ws.onEvent(onWsEvent);
   server.addHandler(&ws);
+
+  // Guests: /guest?k=<code> (the QR code) opens the display page; it trades the code for a
+  // session on /wsg, where only everyday commands work. No password, and no app to install.
+  wsg.handleHandshake([](AsyncWebServerRequest* r) {
+    return state.guestOn && r->hasParam("t") && r->getParam("t")->value() == guestSession;
+  });
+  wsg.onEvent(onGuestEvent);
+  server.addHandler(&wsg);
+  server.on("/api/guest", HTTP_GET, [](AsyncWebServerRequest* r) {
+    String k = r->hasParam("k") ? r->getParam("k")->value() : "";
+    if (!state.guestOn) return r->send(403, "application/json", "{\"error\":\"off\"}");
+    if (!state.guestOpen && k != state.guestKey) return r->send(403, "application/json", "{\"error\":\"code\"}");
+    r->send(200, "application/json", "{\"token\":\"" + guestSession + "\"}");
+  });
+  server.on("/guest", HTTP_GET, [](AsyncWebServerRequest* r) {
+    String k = r->hasParam("k") ? r->getParam("k")->value() : "";
+    r->redirect(k.isEmpty() ? "/display.html?guest=1" : "/display.html?guest=1&k=" + k);
+  });
 
   server.on("/api/token", HTTP_GET, [](AsyncWebServerRequest* r) {
     r->send(200, "application/json", "{\"token\":\"" + sessionToken + "\"}");
@@ -794,7 +883,7 @@ void begin(const char* password) {
 
 void loop(uint32_t now) {
   WebCmd c;
-  while (xQueueReceive(cmdQueue, &c, 0) == pdTRUE) handleCommand(c.json);
+  while (xQueueReceive(cmdQueue, &c, 0) == pdTRUE) handleCommand(c.json, c.guest);
 
   String stationsBody;
   xSemaphoreTake(pendingLock, portMAX_DELAY);
@@ -869,11 +958,11 @@ void loop(uint32_t now) {
   static uint32_t lastPush = 0;
   if (now - lastPush >= 100 && stateDirtyForBroadcast()) {
     lastPush = now;
-    if (ws.count()) ws.textAll(stateJson());
+    if (ws.count() || wsg.count()) sendAll(stateJson());
   }
   // Visualizer frames for a now-playing display, ~20 a second while one has asked lately.
   static uint32_t lastMusic = 0;
-  if (musicWantedAt && now - musicWantedAt < 6000 && now - lastMusic >= 50 && ws.count() && ws.availableForWriteAll()) {
+  if (musicWantedAt && now - musicWantedAt < 6000 && now - lastMusic >= 50 && (ws.count() || wsg.count()) && ws.availableForWriteAll() && wsg.availableForWriteAll()) {
     lastMusic = now;
     philco::MusicFeatures f = music::features();
     char buf[160];
@@ -881,12 +970,13 @@ void loop(uint32_t now) {
                      f.present, f.active, (int)(f.level * 100), (int)(f.bass * 100), (unsigned long)f.beats);
     for (int i = 0; i < philco::MUSIC_BANDS; i++) n += snprintf(buf + n, sizeof buf - n, i ? ",%d" : "%d", (int)(f.bands[i] * 100));
     snprintf(buf + n, sizeof buf - n, "]}");
-    ws.textAll(buf);
+    sendAll(buf);
   }
   static uint32_t lastCleanup = 0;
   if (now - lastCleanup > 2000) {
     lastCleanup = now;
     ws.cleanupClients();
+    wsg.cleanupClients();
   }
 }
 
