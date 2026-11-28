@@ -111,6 +111,7 @@
     cursor: pointer; touch-action: none; font-variant-numeric: tabular-nums; }
   #volCtl button:active { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
   #volCtl #bMute { min-width: 9vmin; font-size: 2.8vmin; }
+  #volCtl #bMute svg { width: 1.35em; height: 1.35em; }
   #volCtl #bMute.on { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
   /* Playback (previous / play-pause / next) sits under the track progress. */
   #trans { display: none; gap: 1.5vmin; margin-top: 2.5vmin; max-width: 70vmin; justify-content: center; }
@@ -189,7 +190,7 @@
 <body>
 <div id="stage">
   <header>
-    <button id="bPower" title="Turn off" aria-label="Power">⏻</button>
+    <button id="bPower" title="Turn off" aria-label="Power"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button>
     <span class="brand">Philco</span>
     <span class="srcwrap"><button class="chip" id="srcChip" aria-haspopup="true" aria-expanded="false">Radio</button>
       <div id="srcMenu" role="menu">
@@ -203,8 +204,8 @@
     <span id="bands"><button data-band="AM">AM</button><button data-band="FM">FM</button><button data-band="SW">SW</button></span>
     <span id="warn"></span>
     <span class="grow"></span>
-    <span id="volCtl"><button id="bVolDn" title="Quieter">−</button><button id="bMute" title="Mute">🔊</button><button id="bVolUp" title="Louder">+</button></span>
-    <button id="bGear" title="Display settings" aria-label="Settings">⚙</button>
+    <span id="volCtl"><button id="bVolDn" title="Quieter">−</button><button id="bMute" title="Mute"></button><button id="bVolUp" title="Louder">+</button></span>
+    <button id="bGear" title="Display settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <span id="clock"></span>
     <span class="brk"></span>
   </header>
@@ -221,7 +222,7 @@
       <div id="trans"><button id="bPrev" title="Previous">⏮</button><button id="bPlay" title="Play / pause">⏯</button><button id="bNext" title="Next">⏭</button></div>
     </div>
   </main>
-  <div id="vizwrap"><canvas id="viz"></canvas><div id="vizNote"></div><button id="bFull" title="Full-screen visualizer">⛶</button></div>
+  <div id="vizwrap"><canvas id="viz"></canvas><div id="vizNote"></div><button id="bFull" title="Full-screen visualizer"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
 </div>
 
 <div id="set" role="dialog" aria-modal="true" aria-label="Display settings"><div class="sheet">
@@ -271,6 +272,8 @@ const ICONS = {
   pp: svg('<path d="M4 5v14l9-7z"/><rect x="14" y="5" width="2.5" height="14" rx=".8"/><rect x="18.5" y="5" width="2.5" height="14" rx=".8"/>'),
   prev: svg('<rect x="5" y="5" width="2.5" height="14" rx=".8"/><path d="M19 5v14L8.5 12z"/>'),
   next: svg('<rect x="16.5" y="5" width="2.5" height="14" rx=".8"/><path d="M5 5v14l10.5-7z"/>'),
+  spk: svg('<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
+  muted: svg('<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
 };
 const Q = new URLSearchParams(location.search);
 const DEMO = !!window.PHILCO_DEMO || Q.has('demo');
@@ -282,7 +285,7 @@ document.body.classList.toggle('noctl', ctlMode === '0');
 showCtl(ctlMode !== '0');
 
 let S = null, ws = null, M = { p: false, a: false, l: 0, b: 0, bt: 0, f: [0, 0, 0, 0, 0, 0, 0, 0] };
-// Full-screen visualizer plug-ins (vis.js): on demand from ⛶, or as a screensaver (?saver=minutes,
+// Full-screen visualizer plug-ins (vis.js): on demand from the full-screen button, or as a screensaver (?saver=minutes,
 // or its menu) after that long without a touch while something plays. ?fx=<id> picks the effect.
 if (window.PhilcoVis) {
   PhilcoVis.attach({ music: () => M, np: () => (S && S.np ? { ...S.np, source: S.source } : {}),
@@ -350,7 +353,8 @@ function render() {
   const pi = S.np && S.np.dur && !S.np.playing ? 'play' : S.np && S.np.dur ? 'pause' : 'pp';
   if ($('#bPlay').dataset.icon !== pi) { $('#bPlay').dataset.icon = pi; $('#bPlay').innerHTML = ICONS[pi]; }
   $('#bPrev').hidden = $('#bNext').hidden = !['BT', 'USB', 'NET'].includes(S.source);  // stations step from the artwork tile
-  $('#bMute').textContent = Date.now() < volShowUntil ? String(S.volume) : S.muted ? '🔇' : '🔊';
+  const mi = Date.now() < volShowUntil ? 'n' + S.volume : S.muted ? 'muted' : 'spk';
+  if ($('#bMute').dataset.icon !== mi) { $('#bMute').dataset.icon = mi; $('#bMute').innerHTML = mi[0] === 'n' ? String(S.volume) : ICONS[mi]; }
   $('#bMute').classList.toggle('on', !!S.muted);
   $('#bMute').title = S.muted ? 'Unmute' : 'Mute';
   $$('[data-src]').forEach(b => b.classList.toggle('on', b.dataset.src === S.source));
