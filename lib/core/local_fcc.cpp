@@ -65,10 +65,12 @@ bool parseFccLine(const std::string& line, FccRecord& out) {
         r.city = f[k + 1];
         r.state = f[k + 2];
       }
-    } else if (r.hours.empty() && (x == "Daytime" || x == "Nighttime" || x == "Unlimited")) {
+    } else if (r.hours.empty() && (x == "Daytime" || x == "Nighttime" || x == "Unlimited" || x == "Critical Hours")) {
       r.hours = x;
-    } else if (r.kw == 0 && x.size() > 2 && x.compare(x.size() - 2, 2, "kW") == 0) {
-      r.kw = (float)atof(x.c_str());
+    } else if (x.size() > 2 && x.compare(x.size() - 2, 2, "kW") == 0) {
+      // FM lists horizontal and vertical power ("-" or "0." when one isn't used): keep the larger.
+      float kw = (float)atof(x.c_str());
+      if (kw > r.kw) r.kw = kw;
     } else if (!r.hasPos && (x == "N" || x == "S") && k + 7 < f.size() && (f[k + 4] == "W" || f[k + 4] == "E") &&
                isNumber(f[k + 1]) && isNumber(f[k + 2]) && isNumber(f[k + 3]) && isNumber(f[k + 5]) &&
                isNumber(f[k + 6]) && isNumber(f[k + 7])) {
@@ -99,22 +101,22 @@ static float score(const LocalPick& p) {
 
 std::vector<LocalFrequency> pickLocal(const std::vector<FccRecord>& recs, double lat, double lon, float maxKmFm,
                                       float maxKmAm) {
-  // One entry per call sign (AM stations have separate day and night records): keep the
-  // night/unlimited record if there is one, since that's the weaker, limiting case.
+  // One entry per call sign and frequency. AM stations have separate day, night and
+  // critical-hours records: rank by the strongest (daytime) power, and note whether the
+  // station is licensed to stay on at night at all.
   std::map<std::string, LocalPick> byCall;
   std::map<std::string, std::pair<Band, uint32_t>> freqOf;
   std::map<std::string, bool> hasNight;
   for (const auto& r : recs) {
-    if (r.status != "LIC" || r.service == "FB") continue;
+    // Licensed stations only; skip boosters (FB), backup transmitters (FS) and allotments (FA).
+    if (r.status != "LIC" || r.service == "FB" || r.service == "FS" || r.service == "FA") continue;
     float km = (float)distanceKm(lat, lon, r.lat, r.lon);
     if (km > (r.band == Band::FM ? maxKmFm : maxKmAm)) continue;
     std::string key = r.call + "@" + std::to_string(r.khz);
-    bool night = r.hours != "Daytime";
+    bool night = r.band == Band::FM || r.hours == "Nighttime" || r.hours == "Unlimited";
+    if (night) hasNight[key] = true;
     auto it = byCall.find(key);
-    if (it != byCall.end()) {
-      if (hasNight[key] && !night) continue;               // keep the night record
-      if (hasNight[key] == night && r.kw <= it->second.kw) continue;
-    }
+    if (it != byCall.end() && r.kw <= it->second.kw) continue;
     LocalPick p;
     p.call = r.call;
     p.city = r.city;
@@ -124,7 +126,6 @@ std::vector<LocalFrequency> pickLocal(const std::vector<FccRecord>& recs, double
     p.km = km;
     byCall[key] = p;
     freqOf[key] = {r.band, r.khz};
-    hasNight[key] = hasNight[key] || night;
   }
   std::map<std::pair<int, uint32_t>, LocalFrequency> groups;
   for (auto& kv : byCall) {

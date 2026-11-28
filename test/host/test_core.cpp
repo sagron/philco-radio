@@ -538,7 +538,7 @@ static void testLocalFcc() {
   // 3 kW at 66 km out-scores 250 W at 24 km
   CHECK(fm && fm->khz == 97300 && fm->picks.size() == 3);
   CHECK(fm->picks[0].call == "WAAA" && fm->picks[1].call == "WBBB" && fm->picks[2].call == "W247XX");
-  CHECK(am && am->picks.size() == 2 && am->picks[0].call == "WDDD" && am->picks[0].kw == 5.0f && !am->picks[0].daytimeOnly);
+  CHECK(am && am->picks.size() == 2 && am->picks[0].call == "WDDD" && am->picks[0].kw == 50.0f && !am->picks[0].daytimeOnly);
   CHECK(am->picks[1].call == "WEEE" && am->picks[1].daytimeOnly);
   auto near = pickLocal(recs, lat, lon, 20, 150);  // tight FM radius: only the nearby one
   for (const auto& g : near)
@@ -644,7 +644,41 @@ static void testHaptic() {
   CHECK(minTurn(-10, -10, -1, past, 1) == MinTurn::Off);
 }
 
+
+// FCC AM/FM Query output in its real layout (stations, places, owners and numbers made up): the shapes the parser must handle.
+static void testFccReal() {
+  const char* lines[] = {
+      "|KXAA-FM     |88.7  MHz |FM |204 |DA  |                    |A  |-  |LIC    |NORTHFIELD               |OK |US |BLED-20120101AAA    |0.001  kW |0.44   kW |260.9   |260.9   |900001     |N |35 |2  |53.2  |W |97  |18 |35.9  |EXAMPLE FOUNDATION                                                          |  50.27 km |  31.24 mi |158.05 deg |517.5  m|517.5  m|-         |0.      |1000001 |       m|201201011 |41f8dd72b2eba195c3fa61162ce7fa96   |53f47586cae2dd9032e1558808fa002b   |",
+      "|KXAB-FM     |93.7  MHz |FM |229 |ND  |H                   |C0 |-  |LIC    |MIDLAND                  |OK |US |BLH-19870101AA      |100.   kW |100.   kW |307.0   |307.0   |90002      |N |34 |35 |3.7   |W |97  |54 |42.0  |EXAMPLE BROADCASTING, INC.                                                  | 104.60 km |  64.99 mi |200.24 deg |488.   m|488.0  m|-         |-       |1000002 |       m|198701010 |3350effa8a5843e60256bf5d95f7e84d   |33c9ea8dfd85d2e8187a01005bdb9f5a   |",
+      "|KXAB-FM     |93.7  MHz |FS |229 |ND  |H                   |C0 |-  |LIC    |MIDLAND                  |OK |US |BXLH-20010101AAB    |100.   kW |100.   kW |281.0   |281.0   |90002      |N |34 |35 |3.7   |W |97  |54 |42.0  |EXAMPLE BROADCASTING, INC.                                                  | 104.60 km |  64.99 mi |200.24 deg |463.   m|463.0  m|-         |-       |1000002 |       m|200101011 |900919956b470f443fcb551b71f01495   |7c9ccd782c70b37bdd639969ef2b27fe   |",
+      "|KXAC(FM)    |96.9  MHz |FA |245 |ND  |                    |C0 |-  |USE    |PINE HOLLOW              |OK |US |-                   |-      kW |-      kW |-       |-       |900003     |N |35 |37 |44.0  |W |97  |39 |20.5  |-                                                                           |  21.92 km |  13.62 mi |324.95 deg |-      m|-      m|-         |-       |-       |       m|0         |10000-2019-01-01                   |-                                  |",
+      "|KXAD        |1060  kHz |AM |    |DAY |Daytime             |D  |-  |LIC    |EASTON                   |OK |US |BL-20200101AAC         |15.0   kW |           |A       |-       |90004      |N |34 |52 |27.1  |W |96  |15 |43.8  |EXAMPLE RADIO, LLC                                                          | 131.72 km |  81.85 mi |119.70 deg |1000003   |1ea1ab5beb3f969e4cd3beede36b3dc9   |88c3bb2367d2347a71f69f66a967d07d   |",
+      "|KXAD        |1060  kHz |AM |    |CRI |Critical Hours      |D  |-  |LIC    |EASTON                   |OK |US |BL-20200101AAC         |5.0    kW |           |A       |-       |90004      |N |34 |52 |27.1  |W |96  |15 |43.8  |EXAMPLE RADIO, LLC                                                          | 131.72 km |  81.85 mi |119.70 deg |1000003   |1ea1ab5beb3f969e4cd3beede36b3dc9   |a4f7aceeab5bd6f8bd5631510bfcb81d   |",
+      "|KXAE        |1380  kHz |AM |    |DAY |Daytime             |D  |B  |LIC    |MIDVALE                  |OK |US |BL-1234                |1.0    kW |           |A       |-       |9005       |N |35 |28 |27.7  |W |97  |29 |41.9  |EXAMPLE MEDIA GROUP LLC                                                     |   2.08 km |   1.29 mi | 68.83 deg |100004    |7d65066b33c48218b2b0ac6ea17e5f25   |44ac427e6abee9506828d9fa9ccf24fe   |",
+      "|KXAE        |1380  kHz |AM |    |NIG |Nighttime           |D  |B  |LIC    |MIDVALE                  |OK |US |BL-1234                |0.049  kW |           |A       |-       |9005       |N |35 |28 |27.7  |W |97  |29 |41.9  |EXAMPLE MEDIA GROUP LLC                                                     |   2.08 km |   1.29 mi | 68.83 deg |100004    |7d65066b33c48218b2b0ac6ea17e5f25   |1f7cbb0b5ae522a2e8bcae5186aafb1d   |",
+  };
+  std::vector<FccRecord> recs;
+  int parsed = 0;
+  for (const char* l : lines) {
+    FccRecord r;
+    if (parseFccLine(l, r)) { recs.push_back(r); parsed++; }
+  }
+  CHECK(parsed == 7);  // the allotment line with "KXAC(FM)" isn't a station
+  CHECK(recs[0].call == "KXAA-FM" && recs[0].kw > 0.43f && recs[0].kw < 0.45f);  // vertical-only power
+  CHECK(recs[3].hours == "Daytime" && recs[4].hours == "Critical Hours" && recs[6].hours == "Nighttime");
+  CHECK(recs[5].city == "MIDVALE" && recs[5].state == "OK" && recs[5].khz == 1380);
+  auto g = pickLocal(recs, 35.4676, -97.5164, 120, 150);
+  int fmMain = 0;
+  for (const auto& x : g) {
+    if (x.khz == 93700) { fmMain++; CHECK(x.picks.size() == 1 && x.picks[0].service == "FM"); }  // backup (FS) dropped
+    if (x.khz == 1060) CHECK(x.picks[0].daytimeOnly && x.picks[0].kw == 15.0f);   // critical hours is still daytime
+    if (x.khz == 1380) CHECK(!x.picks[0].daytimeOnly && x.picks[0].kw == 1.0f && x.picks[0].km < 3);
+  }
+  CHECK(fmMain == 1);
+}
+
 int main() {
+  testFccReal();
   testHaptic();
   testLocalFcc();
   testSubnets();
