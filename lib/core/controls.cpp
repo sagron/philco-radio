@@ -6,12 +6,12 @@ namespace philco {
 
 static const char* const ACTION_NAMES[] = {
     "none",     "power",        "restart",     "am",          "sw",   "fm",    "amfm",
-    "bands",    "phono",        "bluetooth",   "usb",         "network", "internet", "music", "favorite",
+    "bands",    "phono",        "bluetooth",   "usb",         "network", "internet", "radioPhono", "storeStation", "music", "favorite",
     "nextFavorite", "nextStation", "prevStation", "mute",     "pair", "sleep", "resetTreble",
     "resetBass", "station"};
 static_assert(sizeof ACTION_NAMES / sizeof ACTION_NAMES[0] == (size_t)Action::COUNT, "action names");
 
-static const char* const TURN_NAMES[] = {"none", "volume", "treble", "bass", "tune"};
+static const char* const TURN_NAMES[] = {"none", "volume", "treble", "bass", "tune", "band"};
 static_assert(sizeof TURN_NAMES / sizeof TURN_NAMES[0] == (size_t)KnobTurn::COUNT, "turn names");
 static const char* const HELD_NAMES[] = {"none", "profile"};
 
@@ -112,6 +112,7 @@ bool actionWakes(Action a) {
     case Action::Usb:
     case Action::Network:
     case Action::Internet:
+    case Action::RadioPhono:
     case Action::Music:
     case Action::Station:
     case Action::Pair:

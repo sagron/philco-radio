@@ -345,7 +345,10 @@
     <label style="margin-top:12px">Knobs</label>
     <div class="list" id="ctlKnobs"></div>
     <div class="list"><div class="item"><div>Opening the drawer switches to Phono</div><button id="ctlDrawer">On</button></div></div>
-    <div class="row" style="margin-top:10px"><button id="ctlReset">Default layout</button><button id="ctlSave" class="on">Save</button></div>
+    <label style="margin-top:12px">Start from a layout</label>
+    <div class="row"><button id="ctlModern">Modern (default)</button><button id="ctlOriginal">Original 1946</button></div>
+    <div class="np" id="ctlLayoutNote"></div>
+    <div class="row" style="margin-top:10px"><button id="ctlSave" class="on">Save</button></div>
     <div class="np" id="ctlMsg"></div>
     </details>
   </section>
@@ -626,6 +629,9 @@ async function connect() {
 }
 
 function render() {
+  // A key was stored from the panel (or another phone saved): refresh the editor if it's untouched.
+  if (S.ctlRev !== undefined && S.ctlRev !== ctlRevSeen) { const first = ctlRevSeen === null; ctlRevSeen = S.ctlRev;
+    if (!first && controls && !/Not saved|tap Save/.test($('#ctlMsg').textContent)) loadControls(); }
   if (S.local && S.local.rev !== localRev) { localRev = S.local.rev; loadLocal(); }
   $('#hpower').classList.toggle('on', S.power);
   $('#mute').classList.toggle('on', S.muted);
@@ -1177,11 +1183,11 @@ $('#roomScan').onclick = () => send({ cmd: 'roomScan' });
 // ---------- Setup: Controls (front-panel map, saved on the radio as /controls.json)
 const KNOB_NAMES = ['Upper-left knob', 'Lower-left knob', 'Upper-right knob', 'Lower-right knob'];
 const ACTIONS = [['none', '—'], ['power', 'Power on/off'], ['am', 'AM'], ['sw', 'Shortwave'], ['fm', 'FM'], ['amfm', 'AM ⇄ FM'],
-  ['bands', 'Next band (AM → SW → FM)'], ['phono', 'Phono'], ['bluetooth', 'Bluetooth'], ['usb', 'USB music'], ['network', 'Network library'], ['internet', 'Internet stations'],
+  ['bands', 'Next band (AM → SW → FM)'], ['phono', 'Phono'], ['bluetooth', 'Bluetooth'], ['usb', 'USB music'], ['network', 'Network library'], ['internet', 'Internet stations'], ['radioPhono', 'Radio ⇄ Phono (original key)'],
   ['music', 'My music'], ['favorite', 'Save / remove favorite'], ['nextFavorite', 'Next favorite'], ['nextStation', 'Next station'],
   ['prevStation', 'Previous station'], ['mute', 'Mute'], ['pair', 'Pair a phone (3 s hold)'], ['sleep', 'Sleep timer (15/30/60/off)'],
-  ['resetTreble', 'Reset treble'], ['resetBass', 'Reset bass'], ['restart', 'Restart controller (10 s hold)'], ['station', 'A station…']];
-const TURN_LABELS = { none: '—', volume: 'Volume', treble: 'Treble', bass: 'Bass', tune: 'Tuning / Internet station / track skip' };
+  ['resetTreble', 'Reset treble'], ['resetBass', 'Reset bass'], ['restart', 'Restart controller (10 s hold)'], ['storeStation', 'Store the station on the dial on this key'], ['station', 'A station…']];
+const TURN_LABELS = { none: '—', volume: 'Volume', treble: 'Treble (tone)', bass: 'Bass', tune: 'Tuning / Internet station / track skip', band: 'Band selector (AM / SW / FM)' };
 const actLabel = a => { if (a.startsWith('station:')) { const [, b, k] = a.split(':'); return fmtF(b, +k).replace(/<[^>]+>/g, ''); }
   return (ACTIONS.find(x => x[0] === a) || ['', a])[1]; };
 let controls = null;
@@ -1189,6 +1195,14 @@ const defaultControls = () => ({ keyCount: 6, drawerPhono: true,
   keys: [['power', 'restart'], ['am', 'favorite'], ['sw', 'favorite'], ['fm', 'favorite'], ['phono', 'music'], ['bluetooth', 'pair'], ['none', 'none'], ['none', 'none']].map(([tap, hold]) => ({ tap, hold })),
   knobs: [{ turn: 'volume', tap: 'mute', hold: 'pair', heldTurn: 'none' }, { turn: 'treble', tap: 'resetTreble', hold: 'none', heldTurn: 'profile' },
     { turn: 'bass', tap: 'resetBass', hold: 'none', heldTurn: 'none' }, { turn: 'tune', tap: 'nextStation', hold: 'none', heldTurn: 'none' }] });
+// The 46-1209 as Philco built it: key 1 Radio/Phono, keys 2-6 station presets (hold a key to
+// store the station on the dial), and volume, tone with the power switch, band selector, tuning.
+// Which knob sat where is a best guess; swap them below if yours differ.
+const originalControls = () => ({ keyCount: 6, drawerPhono: true,
+  keys: [['radioPhono', 'bluetooth'], ...Array(5).fill(['none', 'storeStation']), ['none', 'none'], ['none', 'none']].map(([tap, hold]) => ({ tap, hold })),
+  knobs: [{ turn: 'volume', tap: 'mute', hold: 'pair', heldTurn: 'none' }, { turn: 'treble', tap: 'power', hold: 'none', heldTurn: 'none' },
+    { turn: 'band', tap: 'internet', hold: 'music', heldTurn: 'none' }, { turn: 'tune', tap: 'nextStation', hold: 'favorite', heldTurn: 'none' }] });
+let ctlRevSeen = null;
 async function loadControls() {
   try { controls = DEMO ? (window.demoControls = window.demoControls || defaultControls()) : await (await fetch('/api/controls')).json(); } catch (e) { controls = defaultControls(); }
   renderControls();
@@ -1227,9 +1241,16 @@ function renderControls() {
 }
 $('#ctlKeyCount').onchange = () => { controls.keyCount = +$('#ctlKeyCount').value; renderControls(); $('#ctlMsg').textContent = 'Not saved yet.'; };
 $('#ctlDrawer').onclick = () => { controls.drawerPhono = !controls.drawerPhono; renderControls(); $('#ctlMsg').textContent = 'Not saved yet.'; };
-$('#ctlReset').onclick = () => { if (!confirm('Go back to the default layout (Power, AM, SW, FM, Phono, Bluetooth; volume, treble, bass, tuning)?')) return;
-  if (DEMO) { window.demoControls = defaultControls(); } else send({ cmd: 'controlsReset' });
-  controls = defaultControls(); renderControls(); $('#ctlMsg').textContent = 'Default layout restored.'; };
+// Layouts load into the editor; nothing changes on the radio until Save.
+$('#ctlModern').onclick = () => { controls = defaultControls(); renderControls();
+  $('#ctlLayoutNote').textContent = 'Keys: Power, AM, SW, FM, Phono, Bluetooth (hold AM/SW/FM to save a favorite). Knobs: volume, treble, bass, tuning.';
+  $('#ctlMsg').textContent = 'Modern layout loaded — tap Save to use it.'; };
+$('#ctlOriginal').onclick = () => {
+  // Keep any stations already stored on keys 2-6.
+  const keep = controls ? controls.keys.slice(1, 6).map(k => k.tap.startsWith('station:') ? k.tap : 'none') : [];
+  controls = originalControls(); keep.forEach((t, i) => { controls.keys[i + 1].tap = t; }); renderControls();
+  $('#ctlLayoutNote').textContent = 'As Philco built it: key 1 Radio ⇄ Phono (hold for Bluetooth); keys 2–6 are station presets — tune a station, then hold a key 1.5 s to store it there. Knobs: volume, tone (push = power), band selector (AM → SW → FM; push = Internet stations), tuning.';
+  $('#ctlMsg').textContent = 'Original layout loaded — tap Save to use it.'; };
 $('#ctlSave').onclick = async () => {
   const bad = [...controls.keys.slice(0, controls.keyCount).flatMap(k => [k.tap, k.hold]), ...controls.knobs.flatMap(k => [k.tap, k.hold])].find(a => /^station:[A-Z]+:$/.test(a));
   if (bad) { $('#ctlMsg').textContent = 'Enter a frequency for each "A station…" choice.'; return; }

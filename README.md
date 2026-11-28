@@ -323,3 +323,13 @@ directly (package `com.linkplay.wiimhome`, Google Play if it isn't installed). W
 no app link for iPhone, so there it opens the App Store page, whose Open button launches the
 app. On a computer it opens WiiM's download page.
 
+### Control layouts
+
+Setup → Controls offers two starting layouts (loaded into the editor; Save applies them):
+- **Modern (default):** Power, AM, SW, FM, Phono, Bluetooth; volume, treble, bass, tuning.
+- **Original 1946:** the 46-1209 as Philco built it. Key 1 Radio ⇄ Phono (hold: Bluetooth);
+  keys 2–6 station presets: tune a station, then hold a key 1.5 s to store it there (the dial
+  flashes). Knobs: volume, tone (push: power, as the original tone control carried the on/off
+  switch), band selector (one band per click, AM → SW → FM; push: Internet stations), tuning.
+  Knob positions are a best guess.
+
