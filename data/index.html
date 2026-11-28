@@ -480,6 +480,7 @@
   <button data-go="setup"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Setup</button>
 </nav>
 
+<script src="library.js"></script>
 <script>
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 let S = {}, ws, stations = { stations: [] }, stBand = 'FM', dragging = {}, fixIdx = -1;
@@ -491,6 +492,10 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 // ---------- demo mode: no radio needed (?demo, or a page built with PHILCO_DEMO)
 const DEMO = !!window.PHILCO_DEMO || new URLSearchParams(location.search).has('demo');
+if (window.PhilcoLibrary) PhilcoLibrary.init({ demo: DEMO, onPlay: (src, t) => {
+  if (!DEMO || !t) return;
+  S.source = src; S.nowPlaying = (t.a ? t.a + ' — ' : '') + t.t; render();
+} });
 function demoMusic() {  // a fake beat at 120 bpm with a little movement in every band
   const t = Date.now() / 1000, beat = Math.exp(-((t % 0.5) / 0.12));
   return { present: true, active: true, level: 0.5 + 0.4 * beat, bass: beat, beats: Math.floor(t * 2),
@@ -708,7 +713,7 @@ function render() {
   const [lo, hi, step] = RANGE[S.band];
   const t = $('#tune'); t.min = lo; t.max = hi; t.step = step;
   if (!dragging.tune) t.value = S.khz;
-  if (!$('#freq input')) $('#freq').innerHTML = radio ? fmtF(S.band, S.khz) : ({ PHONO: 'Phono', BT: 'Bluetooth', USB: 'USB', NET: 'Library', INTERNET: 'Internet' }[S.source] || '');
+  if (!$('#freq input')) $('#freq').innerHTML = radio ? fmtF(S.band, S.khz) : ({ PHONO: 'Phono', BT: 'Bluetooth', USB: 'USB ☰', NET: 'Library ☰', INTERNET: 'Internet' }[S.source] || '');
   $('#station').textContent = radio ? (S.onStation ? S.station : '· · · static · · ·') : S.source === 'INTERNET' ? (S.station || '') : '';
   renderQuickNet();
   $('#np').textContent = S.nowPlaying || '';
@@ -1454,6 +1459,8 @@ function stepper(id, dir) {
 stepper('#tuneDown', -1); stepper('#tuneUp', 1);
 // Tap the frequency to type one (kHz for AM/SW, MHz for FM).
 $('#freq').onclick = () => {
+  // USB and the network library: pick an album or song.
+  if ((S.source === 'USB' || S.source === 'NET') && window.PhilcoLibrary) { PhilcoLibrary.open(S.source); return; }
   if (S.source !== 'RADIO' || $('#freq input')) return;
   const cur = S.band === 'FM' ? (S.khz / 1000).toFixed(1) : S.khz;
   $('#freq').innerHTML = `<input type="number" inputmode="decimal" step="any" value="${cur}">`;
