@@ -16,6 +16,7 @@
 #include "netconfig.h"
 #include "panel.h"
 #include "knobs.h"
+#include "lights.h"
 #include "radio.h"
 #include "local_stations.h"
 #include "subnets.h"
@@ -78,6 +79,11 @@ static String stateJson() {
   d["brightness"] = state.brightness;
   d["drawerLight"] = state.drawerLight;
   d["drawerBright"] = state.drawerBright;
+  JsonObject leds = d["leds"].to<JsonObject>();
+  leds["sw"] = state.ledSw;
+  leds["am"] = state.ledAm;
+  leds["drawer"] = state.ledDrawer;
+  leds["max"] = LED_MAX;
   d["balance"] = state.balance;
   d["channelMode"] = state.channelMode;
   d["subCross"] = state.subCross;
@@ -280,7 +286,16 @@ static void handleCommand(const char* text) {
   else if (!strcmp(c, "localNow")) local::updateNow();
   else if (!strcmp(c, "localAuto")) local::setAuto(d["on"] | true);
   else if (!strcmp(c, "wifiReset")) pendingWifiReset = true;
-  else if (!strcmp(c, "drawerLight")) {
+  else if (!strcmp(c, "ledLayout")) {
+    int sw = d["sw"] | -1, am = d["am"] | -1, dr = d["drawer"] | -1;
+    if (sw >= 0 && am >= 0 && dr >= 0 && sw + am + dr <= LED_MAX) {
+      state.ledSw = sw;
+      state.ledAm = am;
+      state.ledDrawer = dr;
+      lights::setLayout(sw, am, dr);
+      touchState();
+    }
+  } else if (!strcmp(c, "drawerLight")) {
     state.drawerLight = d["on"] | true;
     touchState();
   } else if (!strcmp(c, "drawerBright")) {
@@ -333,6 +348,9 @@ static String backupJson() {
   st["brightness"] = state.brightness;
   st["drawerLight"] = state.drawerLight;
   st["drawerBright"] = state.drawerBright;
+  st["ledSw"] = state.ledSw;
+  st["ledAm"] = state.ledAm;
+  st["ledDrawer"] = state.ledDrawer;
   st["tz"] = state.tz;
   st["tzName"] = state.tzName;
   st["volume"] = state.volume;
@@ -399,6 +417,13 @@ static bool applyRestore(const String& body) {
     if (st["brightness"].is<int>()) state.brightness = constrain((int)st["brightness"], 10, 255);
     if (st["drawerLight"].is<bool>()) state.drawerLight = st["drawerLight"];
     if (st["drawerBright"].is<int>()) state.drawerBright = constrain((int)st["drawerBright"], 10, 255);
+    if (st["ledSw"].is<int>() && st["ledAm"].is<int>() && st["ledDrawer"].is<int>() &&
+        (int)st["ledSw"] + (int)st["ledAm"] + (int)st["ledDrawer"] <= LED_MAX) {
+      state.ledSw = st["ledSw"];
+      state.ledAm = st["ledAm"];
+      state.ledDrawer = st["ledDrawer"];
+      lights::setLayout(state.ledSw, state.ledAm, state.ledDrawer);
+    }
     if (st["tz"].is<const char*>()) {
       state.tz = (const char*)st["tz"];
       state.tzName = (const char*)(st["tzName"] | st["tz"]);

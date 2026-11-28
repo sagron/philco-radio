@@ -66,6 +66,14 @@ void stateLoad() {
   state.brightness = prefs.getUChar("bright", 180);
   state.drawerLight = prefs.getBool("drwLight", true);
   state.drawerBright = prefs.getUChar("drwBright", 160);
+  state.ledSw = prefs.getUShort("ledSw", LED_SW_COUNT);
+  state.ledAm = prefs.getUShort("ledAm", LED_AM_COUNT);
+  state.ledDrawer = prefs.getUShort("ledDrw", LED_DRAWER_COUNT);
+  if (state.ledSw + state.ledAm + state.ledDrawer > LED_MAX) {
+    state.ledSw = LED_SW_COUNT;
+    state.ledAm = LED_AM_COUNT;
+    state.ledDrawer = LED_DRAWER_COUNT;
+  }
   state.balance = constrain((int)prefs.getChar("bal", 0), -100, 100);
   state.channelMode = prefs.getUChar("chMode", 0) % 4;
   state.subCross = constrain((int)prefs.getUChar("subX", 80), 30, 250);
@@ -112,6 +120,9 @@ static void stateSave() {
   prefs.putUChar("bright", state.brightness);
   prefs.putBool("drwLight", state.drawerLight);
   prefs.putUChar("drwBright", state.drawerBright);
+  prefs.putUShort("ledSw", state.ledSw);
+  prefs.putUShort("ledAm", state.ledAm);
+  prefs.putUShort("ledDrw", state.ledDrawer);
   prefs.putChar("bal", state.balance);
   prefs.putUChar("chMode", state.channelMode);
   prefs.putUChar("subX", state.subCross);

@@ -403,6 +403,17 @@
     <div class="list" style="margin-top:8px"><div class="item"><div>Phono drawer light<small>Lights the drawer when it's open, like the original's door-switched lamp</small></div><button id="drwLight">On</button></div></div>
     <label id="drwBrightLbl">Drawer light brightness</label>
     <input id="drwBright" type="range" min="10" max="255">
+    <details style="margin-top:10px">
+      <summary>LED layout</summary>
+      <div class="np" style="margin-top:6px">How many LEDs are in each part of the strip, in order along it: the shortwave scale first, then the broadcast (AM) scale, then the phono drawer. Count them with Hardware test → LEDs → one by one.</div>
+      <div class="row" style="margin-top:8px">
+        <label style="flex:1;margin:0">Shortwave<input id="ledSw" type="number" min="0" max="300" inputmode="numeric"></label>
+        <label style="flex:1;margin:0">Broadcast<input id="ledAm" type="number" min="0" max="300" inputmode="numeric"></label>
+        <label style="flex:1;margin:0">Drawer<input id="ledDrawer" type="number" min="0" max="300" inputmode="numeric"></label>
+      </div>
+      <div class="row" style="margin-top:8px"><button id="ledSave">Save layout</button></div>
+      <div class="np" id="ledMsg"></div>
+    </details>
     <div class="list" style="margin-top:12px"><div class="item"><div>Amp (WiiM)<small id="ampInfo">—</small></div><button class="wiimApp" hidden>Open WiiM Home</button><button id="ampFind">Find</button></div></div>
     <div class="list" id="ampList" hidden></div>
     <details style="margin-top:8px">
@@ -487,7 +498,7 @@ function startDemo() {
         streams: { auto: true, running: false, progress: 0, total: 0, checked: Math.round(Date.now() / 1000) - 2 * 86400, bad: 1, rev: 1 },
         fw: { version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
         alarm: { on: false, minute: 420, days: 0x3E, band: 'FM', khz: 0, volume: 20, ramp: 60, tz: 'UTC0', tzName: 'UTC' },
-        announce: { on: false, onPower: false, custom: [] }, wiimPresets: [], presetsBusy: false, drawerLight: true, drawerBright: 160, knobs: [{ h: true, pos: 0, ok: true }, { h: true, pos: 15, ok: true }, { h: true, pos: 2, ok: true }, { h: true, pos: 93, ok: true }], localStation: false, local: { auto: true, zip: '', place: '', updated: 0, count: 0, running: false, status: 'Set your ZIP code to find local stations', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
+        announce: { on: false, onPower: false, custom: [] }, wiimPresets: [], presetsBusy: false, drawerLight: true, drawerBright: 160, leds: { sw: 20, am: 20, drawer: 8, max: 300 }, knobs: [{ h: true, pos: 0, ok: true }, { h: true, pos: 15, ok: true }, { h: true, pos: 2, ok: true }, { h: true, pos: 93, ok: true }], localStation: false, local: { auto: true, zip: '', place: '', updated: 0, count: 0, running: false, status: 'Set your ZIP code to find local stations', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
   health = { 'demo-dead': { s: 2, t: Math.round(Date.now() / 1000) - 2 * 86400 }, 'demo': { s: 1, t: Math.round(Date.now() / 1000) - 2 * 86400 } };
   const counts = { knobs: [0, 0, 0, 0], presses: Array(12).fill(0), drawerChanges: 0 };
   let testSim;
@@ -539,6 +550,7 @@ function startDemo() {
     else if (c === 'sleep') { sleepAt = m.minutes ? Date.now() + m.minutes * 60000 : 0; S.sleepSet = m.minutes || 0; }
     else if (c === 'brightness') S.brightness = m.value;
     else if (c === 'drawerLight') S.drawerLight = m.on;
+    else if (c === 'ledLayout') S.leds = { sw: m.sw, am: m.am, drawer: m.drawer, max: 300 };
     else if (c === 'drawerBright') S.drawerBright = m.value;
     else if (c === 'calBand') S.band = m.band;
     else if (c === 'jog') { S.dialPos += m.steps; render(); return; }
@@ -686,6 +698,8 @@ function render() {
   $('#drwLight').textContent = S.drawerLight ? 'On' : 'Off'; $('#drwLight').classList.toggle('on', !!S.drawerLight);
   $('#drwBright').hidden = $('#drwBrightLbl').hidden = !S.drawerLight;
   if (!dragging.drwBright) $('#drwBright').value = S.drawerBright ?? 160;
+  if (S.leds) for (const [id, k] of [['#ledSw', 'sw'], ['#ledAm', 'am'], ['#ledDrawer', 'drawer']])
+    if (document.activeElement !== $(id) && !$('#ledMsg').dataset.dirty) $(id).value = S.leds[k];
   if (S.sked) {
     const k = S.sked, ago = k.checked ? Math.round((Date.now() / 1000 - k.checked) / 3600) : -1;
     $('#skedStatus').textContent = k.running ? 'Checking…' : k.status + (ago >= 0 ? ` · checked ${ago < 1 ? 'within the hour' : ago < 48 ? ago + ' h ago' : Math.round(ago / 24) + ' days ago'}` : '');
@@ -732,6 +746,14 @@ slider('#bass', v => send({ cmd: 'bass', value: v }));
 slider('#bright', v => send({ cmd: 'brightness', value: v }));
 slider('#drwBright', v => send({ cmd: 'drawerBright', value: v }));
 $('#drwLight').onclick = () => send({ cmd: 'drawerLight', on: !S.drawerLight });
+['#ledSw', '#ledAm', '#ledDrawer'].forEach(id => $(id).oninput = () => { $('#ledMsg').dataset.dirty = '1'; $('#ledMsg').textContent = 'Not saved yet.'; });
+$('#ledSave').onclick = () => {
+  const v = ['#ledSw', '#ledAm', '#ledDrawer'].map(id => parseInt($(id).value, 10));
+  const max = (S.leds && S.leds.max) || 300;
+  if (v.some(n => isNaN(n) || n < 0) || v[0] + v[1] + v[2] > max) { $('#ledMsg').textContent = `Whole numbers, ${max} LEDs at most in all.`; return; }
+  send({ cmd: 'ledLayout', sw: v[0], am: v[1], drawer: v[2] });
+  delete $('#ledMsg').dataset.dirty; $('#ledMsg').textContent = `Saved: ${v[0] + v[1] + v[2]} LEDs.`;
+};
 $$('[data-src]').forEach(b => b.onclick = () => send({ cmd: 'source', name: b.dataset.src }));
 $$('[data-next]').forEach(b => b.onclick = () => send({ cmd: 'next', dir: +b.dataset.next }));
 $$('[data-track]').forEach(b => b.onclick = () => send({ cmd: 'track', dir: +b.dataset.track }));
