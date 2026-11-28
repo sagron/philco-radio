@@ -1,3 +1,4 @@
+#include <cstring>
 #include "app_state.h"
 
 #include <ArduinoJson.h>
@@ -70,6 +71,9 @@ void stateLoad() {
   state.ledAm = prefs.getUShort("ledAm", LED_AM_COUNT);
   state.ledDrawer = prefs.getUShort("ledDrw", LED_DRAWER_COUNT);
   state.ledRev = prefs.getUChar("ledRev", 0) & 7;
+  memcpy(state.ledColor, LED_COLOR_DEFAULTS, sizeof(state.ledColor));
+  if (prefs.getBytesLength("ledColor") == sizeof(state.ledColor))
+    prefs.getBytes("ledColor", state.ledColor, sizeof(state.ledColor));
   if (state.ledSw + state.ledAm + state.ledDrawer > LED_MAX) {
     state.ledSw = LED_SW_COUNT;
     state.ledAm = LED_AM_COUNT;
@@ -125,6 +129,7 @@ static void stateSave() {
   prefs.putUShort("ledAm", state.ledAm);
   prefs.putUShort("ledDrw", state.ledDrawer);
   prefs.putUChar("ledRev", state.ledRev);
+  prefs.putBytes("ledColor", state.ledColor, sizeof(state.ledColor));
   prefs.putChar("bal", state.balance);
   prefs.putUChar("chMode", state.channelMode);
   prefs.putUChar("subX", state.subCross);

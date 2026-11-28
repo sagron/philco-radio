@@ -419,6 +419,22 @@
       <div class="row" style="margin-top:8px"><button id="ledSave">Save layout</button></div>
       <div class="np" id="ledMsg"></div>
     </details>
+    <details style="margin-top:10px">
+      <summary>Light colors</summary>
+      <div class="np" style="margin-top:6px">A dial color and a cabinet (drawer) light color for each mode. Changes save and show right away when the radio is in that mode. Warm white uses the strip's separate warm-white LED, which looks most like the original bulbs. Warnings (pairing blue, offline amber) stay fixed.</div>
+      <label>Mode<select id="lcMode">
+        <option value="0">FM</option><option value="1">Broadcast (AM)</option><option value="2">Shortwave</option>
+        <option value="3">Phono</option><option value="4">Bluetooth</option><option value="5">Other sources (internet, USB, network)</option>
+        <option value="6">Radio off</option>
+      </select></label>
+      <div id="lcDialRow">
+        <div class="row" style="margin-top:8px;align-items:center"><span style="flex:1">Dial</span><input type="color" id="lcDial"></div>
+        <label>Dial warm white</label><input id="lcDialW" type="range" min="0" max="255">
+      </div>
+      <div class="row" style="margin-top:8px;align-items:center"><span style="flex:1">Cabinet light</span><input type="color" id="lcCab"></div>
+      <label>Cabinet warm white</label><input id="lcCabW" type="range" min="0" max="255">
+      <div class="row" style="margin-top:8px"><button id="lcReset">Reset all colors</button></div>
+    </details>
     <div class="list" style="margin-top:12px"><div class="item"><div>Amp (WiiM)<small id="ampInfo">—</small></div><button class="wiimApp" hidden>Open WiiM Home</button><button id="ampFind">Find</button></div></div>
     <div class="list" id="ampList" hidden></div>
     <details style="margin-top:8px">
@@ -460,6 +476,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 // ---------- demo mode: no radio needed (?demo, or a page built with PHILCO_DEMO)
 const DEMO = !!window.PHILCO_DEMO || new URLSearchParams(location.search).has('demo');
+const LC_DEF = [[0x281200C8, 0xFF], [0xFF, 0xFF], [0xFF, 0xFF], [0x3C, 0xFF], [0x3C, 0xFF], [0x3C, 0xFF], [0, 0xFF]];
 const demoStations = { stations: [
   { band: 'AM', khz: 700, name: 'Example News 700', rb: 'demo' },
   { band: 'AM', khz: 1010, name: 'Example Talk 1010', rb: 'demo' },
@@ -503,7 +520,7 @@ function startDemo() {
         streams: { auto: true, running: false, progress: 0, total: 0, checked: Math.round(Date.now() / 1000) - 2 * 86400, bad: 1, rev: 1 },
         fw: { version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
         alarm: { on: false, minute: 420, days: 0x3E, band: 'FM', khz: 0, volume: 20, ramp: 60, tz: 'UTC0', tzName: 'UTC' },
-        announce: { on: false, onPower: false, custom: [] }, wiimPresets: [], presetsBusy: false, drawerLight: true, drawerBright: 160, leds: { sw: 20, am: 20, drawer: 8, rev: 0, max: 300 }, knobs: [{ h: true, pos: 0, ok: true }, { h: true, pos: 15, ok: true }, { h: true, pos: 2, ok: true }, { h: true, pos: 93, ok: true }], localStation: false, local: { auto: true, zip: '', place: '', updated: 0, count: 0, running: false, status: 'Set your ZIP code to find local stations', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
+        announce: { on: false, onPower: false, custom: [] }, wiimPresets: [], presetsBusy: false, drawerLight: true, drawerBright: 160, leds: { sw: 20, am: 20, drawer: 8, rev: 0, max: 300, colors: LC_DEF.map(p => p.slice()) }, knobs: [{ h: true, pos: 0, ok: true }, { h: true, pos: 15, ok: true }, { h: true, pos: 2, ok: true }, { h: true, pos: 93, ok: true }], localStation: false, local: { auto: true, zip: '', place: '', updated: 0, count: 0, running: false, status: 'Set your ZIP code to find local stations', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
   health = { 'demo-dead': { s: 2, t: Math.round(Date.now() / 1000) - 2 * 86400 }, 'demo': { s: 1, t: Math.round(Date.now() / 1000) - 2 * 86400 } };
   const counts = { knobs: [0, 0, 0, 0], presses: Array(12).fill(0), drawerChanges: 0 };
   let testSim;
@@ -555,7 +572,9 @@ function startDemo() {
     else if (c === 'sleep') { sleepAt = m.minutes ? Date.now() + m.minutes * 60000 : 0; S.sleepSet = m.minutes || 0; }
     else if (c === 'brightness') S.brightness = m.value;
     else if (c === 'drawerLight') S.drawerLight = m.on;
-    else if (c === 'ledLayout') S.leds = { sw: m.sw, am: m.am, drawer: m.drawer, rev: m.rev || 0, max: 300 };
+    else if (c === 'ledLayout') S.leds = { ...S.leds, sw: m.sw, am: m.am, drawer: m.drawer, rev: m.rev || 0 };
+    else if (c === 'ledColor') S.leds.colors[m.mode] = [m.dial, m.cabinet];
+    else if (c === 'ledColorsReset') S.leds.colors = LC_DEF.map(p => p.slice());
     else if (c === 'drawerBright') S.drawerBright = m.value;
     else if (c === 'calBand') S.band = m.band;
     else if (c === 'jog') { S.dialPos += m.steps; render(); return; }
@@ -705,6 +724,7 @@ function render() {
   if (!dragging.drwBright) $('#drwBright').value = S.drawerBright ?? 160;
   if (S.leds) for (const [id, k] of [['#ledSw', 'sw'], ['#ledAm', 'am'], ['#ledDrawer', 'drawer']])
     if (document.activeElement !== $(id) && !$('#ledMsg').dataset.dirty) $(id).value = S.leds[k];
+  if (S.leds && S.leds.colors) lcShow();
   if (S.leds && !$('#ledMsg').dataset.dirty) ['#ledRevSw', '#ledRevAm', '#ledRevDr'].forEach((id, b) => $(id).checked = !!((S.leds.rev || 0) >> b & 1));
   if (S.sked) {
     const k = S.sked, ago = k.checked ? Math.round((Date.now() / 1000 - k.checked) / 3600) : -1;
@@ -753,6 +773,26 @@ slider('#bright', v => send({ cmd: 'brightness', value: v }));
 slider('#drwBright', v => send({ cmd: 'drawerBright', value: v }));
 $('#drwLight').onclick = () => send({ cmd: 'drawerLight', on: !S.drawerLight });
 ['#ledSw', '#ledAm', '#ledDrawer', '#ledRevSw', '#ledRevAm', '#ledRevDr'].forEach(id => $(id).oninput = () => { $('#ledMsg').dataset.dirty = '1'; $('#ledMsg').textContent = 'Not saved yet.'; });
+// Light colors: 0xRRGGBBWW per mode, [dial, cabinet].
+const lcHex = v => '#' + ((v >>> 8) & 0xffffff).toString(16).padStart(6, '0');
+const lcPack = (hex, w) => ((parseInt(hex.slice(1), 16) << 8) | (w & 255)) >>> 0;
+let lcBusy = 0;
+function lcShow() {
+  const m = +$('#lcMode').value, c = S.leds.colors[m];
+  $('#lcDialRow').hidden = m === 6;
+  if (Date.now() - lcBusy < 1500) return;  // don't fight the user mid-drag
+  $('#lcDial').value = lcHex(c[0]); $('#lcDialW').value = c[0] & 255;
+  $('#lcCab').value = lcHex(c[1]); $('#lcCabW').value = c[1] & 255;
+}
+function lcSend() {
+  lcBusy = Date.now();
+  const m = +$('#lcMode').value, dial = lcPack($('#lcDial').value, +$('#lcDialW').value), cabinet = lcPack($('#lcCab').value, +$('#lcCabW').value);
+  S.leds.colors[m] = [dial, cabinet];
+  send({ cmd: 'ledColor', mode: m, dial, cabinet });
+}
+['#lcDial', '#lcDialW', '#lcCab', '#lcCabW'].forEach(id => $(id).oninput = lcSend);
+$('#lcMode').onchange = () => { lcBusy = 0; lcShow(); };
+$('#lcReset').onclick = () => { if (confirm('Put every mode back to the default colors?')) { lcBusy = 0; send({ cmd: 'ledColorsReset' }); } };
 $('#ledSave').onclick = () => {
   const v = ['#ledSw', '#ledAm', '#ledDrawer'].map(id => parseInt($(id).value, 10));
   const max = (S.leds && S.leds.max) || 300;
