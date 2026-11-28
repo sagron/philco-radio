@@ -18,6 +18,7 @@
 #include "knobs.h"
 #include "lights.h"
 #include "music_in.h"
+#include "library.h"
 #include "net_task.h"
 #include "panel.h"
 #include "netconfig.h"
@@ -140,6 +141,7 @@ void setup() {
   panel::begin();
   lights::begin();
   music::begin();
+  library::begin();
   dial::begin();
   net::begin(netcfg::wiimHost().c_str());
   radio::begin();

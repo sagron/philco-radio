@@ -793,7 +793,58 @@ static void testLedPower() {
   CHECK(ledPowerScale(px, 48, 10) == 0.0f);
 }
 
+
+#include "upnp.h"
+static void testUpnp() {
+  using namespace philco;
+  CHECK(xmlUnescape("a &amp; b &lt;c&gt; &#233; &#x263A;") == "a & b <c> \xC3\xA9 \xE2\x98\xBA");
+  CHECK(ssdpLocation("HTTP/1.1 200 OK\r\nST: x\r\nLocation: http://192.168.1.5:32469/DeviceDescription.xml\r\n\r\n") ==
+        "http://192.168.1.5:32469/DeviceDescription.xml");
+  CHECK(resolveUrl("http://h:1/a/desc.xml", "/cd/control") == "http://h:1/cd/control");
+  CHECK(resolveUrl("http://h:1/a/desc.xml", "cd/control") == "http://h:1/a/cd/control");
+  CHECK(resolveUrl("http://h:1/a/desc.xml", "http://x/y") == "http://x/y");
+  // Plex-style description (relative control URL, no URLBase)
+  std::string desc = "<root><device><friendlyName>Plex Media Server: den</friendlyName><serviceList>"
+    "<service><serviceType>urn:schemas-upnp-org:service:ConnectionManager:1</serviceType><controlURL>/cm</controlURL></service>"
+    "<service><serviceType>urn:schemas-upnp-org:service:ContentDirectory:1</serviceType><controlURL>/ContentDirectory/control.xml</controlURL></service>"
+    "</serviceList></device></root>";
+  MediaServer ms;
+  CHECK(parseMediaServer(desc, "http://192.168.1.5:32469/DeviceDescription.xml", ms));
+  CHECK(ms.name == "Plex Media Server: den");
+  CHECK(ms.controlUrl == "http://192.168.1.5:32469/ContentDirectory/control.xml");
+  MediaServer none;
+  CHECK(!parseMediaServer("<root><friendlyName>TV</friendlyName></root>", "http://x/", none));
+  CHECK(parseDuration("0:03:12.500") == 192500);
+  CHECK(parseDuration("1:00:00") == 3600000);
+  // Browse response: DIDL escaped inside <Result>
+  std::string didl = "<DIDL-Lite xmlns:dc=\"x\" xmlns:upnp=\"y\">"
+    "<container id=\"7\" parentID=\"0\" childCount=\"12\"><dc:title>Kind of Blue</dc:title><upnp:artist>Miles Davis</upnp:artist>"
+    "<upnp:albumArtURI>http://s/art/7.jpg</upnp:albumArtURI><upnp:class>object.container.album.musicAlbum</upnp:class></container>"
+    "<item id=\"7/1\" parentID=\"7\"><dc:title>So What</dc:title><dc:creator>Miles Davis</dc:creator><upnp:album>Kind of Blue</upnp:album>"
+    "<upnp:class>object.item.audioItem.musicTrack</upnp:class>"
+    "<res protocolInfo=\"http-get:*:image/jpeg:*\">http://s/thumb.jpg</res>"
+    "<res duration=\"0:09:22.000\" protocolInfo=\"http-get:*:audio/flac:*\">http://s/t/1.flac?a=1&amp;b=2</res></item>"
+    "<item id=\"v1\"><dc:title>Movie</dc:title><upnp:class>object.item.videoItem</upnp:class><res>http://s/v.mp4</res></item>"
+    "</DIDL-Lite>";
+  std::string soap = "<s:Envelope><s:Body><u:BrowseResponse><Result>" + xmlEscape(didl) +
+    "</Result><NumberReturned>3</NumberReturned><TotalMatches>3</TotalMatches></u:BrowseResponse></s:Body></s:Envelope>";
+  BrowseResult br = parseBrowse(soap);
+  CHECK(br.ok && br.total == 3);
+  CHECK(br.entries.size() == 2);  // the video is skipped
+  CHECK(br.entries[0].container && br.entries[0].id == "7" && br.entries[0].children == 12);
+  CHECK(br.entries[0].title == "Kind of Blue" && br.entries[0].art == "http://s/art/7.jpg");
+  CHECK(!br.entries[1].container && br.entries[1].title == "So What" && br.entries[1].artist == "Miles Davis");
+  CHECK(br.entries[1].url == "http://s/t/1.flac?a=1&b=2" && br.entries[1].durMs == 562000);
+  std::string m = makeM3u(br.entries, 0);
+  CHECK(m.find("#EXTM3U\n") == 0);
+  CHECK(m.find("#EXTINF:562,Miles Davis - So What\nhttp://s/t/1.flac?a=1&b=2\n") != std::string::npos);
+  CHECK(m.find("art/7") == std::string::npos);  // containers aren't listed
+  CHECK(browseRequest("a&b", 0, 50).find("<ObjectID>a&amp;b</ObjectID>") != std::string::npos);
+  CHECK(!parseBrowse("<s:Fault/>").ok);
+}
+
 int main() {
+  testUpnp();
   testLedPower();
   testMusic();
   testLightFx();

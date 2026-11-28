@@ -18,6 +18,7 @@
 #include "knobs.h"
 #include "lights.h"
 #include "light_fx.h"
+#include "library.h"
 #include "music_in.h"
 #include "radio.h"
 #include "local_stations.h"
@@ -609,6 +610,34 @@ void begin(const char* password) {
   }).setAuthentication("philco", uiPassword.c_str());
 
   // Live music levels for the app's meter (polled only while Light colors is open).
+  // Music library (media servers on the network, the WiiM's USB drive). Specific paths first:
+  // "/api/lib" alone would also match them.
+  auto libReply = [](AsyncWebServerRequest* r, uint32_t req) {
+    r->send(req ? 200 : 503, "application/json", String("{\"req\":") + req + "}");
+  };
+  auto arg = [](AsyncWebServerRequest* r, const char* k, const char* def = "") {
+    return r->hasParam(k) ? r->getParam(k)->value() : String(def);
+  };
+  server.on("/api/lib/queue.m3u", HTTP_GET, [](AsyncWebServerRequest* r) {
+    r->send(200, "audio/x-mpegurl", library::queueM3u());
+  });
+  server.on("/api/lib/discover", HTTP_GET, [=](AsyncWebServerRequest* r) { libReply(r, library::discover()); });
+  server.on("/api/lib/browse", HTTP_GET, [=](AsyncWebServerRequest* r) {
+    libReply(r, library::browse(arg(r, "server", "0").toInt(), arg(r, "id", "0"), arg(r, "start", "0").toInt()));
+  });
+  server.on("/api/lib/usb", HTTP_GET, [=](AsyncWebServerRequest* r) { libReply(r, library::usbList()); });
+  server.on("/api/lib/play", HTTP_GET, [=](AsyncWebServerRequest* r) {
+    libReply(r, library::playDlna(arg(r, "server", "0").toInt(), arg(r, "id", "0"), arg(r, "i", "0").toInt()));
+  });
+  server.on("/api/lib/usbplay", HTTP_GET, [=](AsyncWebServerRequest* r) { libReply(r, library::playUsb(arg(r, "i", "1").toInt())); });
+  server.on("/api/lib", HTTP_GET, [](AsyncWebServerRequest* r) {
+    JsonDocument d;
+    library::toJson(d.to<JsonObject>());
+    String out;
+    serializeJson(d, out);
+    r->send(200, "application/json", out);
+  });
+
   server.on("/api/music", HTTP_GET, [](AsyncWebServerRequest* r) {
     philco::MusicFeatures f = music::features();
     JsonDocument d;
