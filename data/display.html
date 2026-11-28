@@ -445,7 +445,7 @@ function drawSettings() {
   const V = window.PhilcoVis, vs = V ? V.getSettings() : { saver: 0, saverFx: 'random', cycle: true, cycleSecs: 30, off: [] };
   const sw = (id, on) => $(id).classList.toggle('on', !!on);
   $('#sViz').value = viz;
-  sw('#sCycle', vs.cycle); $('#sCycleSecs').value = String(vs.cycleSecs); $('#sCycleSecs').disabled = !vs.cycle;
+  sw('#sCycle', vs.cycle); $('#sCycleSecs').value = String(vs.cycleSecs);
   $('#sSaver').value = String(vs.saver);
   const list = V ? V.list() : [];
   $('#sFx').innerHTML = list.map(p => `<label><input type="checkbox" data-fx="${p.id}" ${vs.off.includes(p.id) ? '' : 'checked'}><span>${p.name}</span><button data-try="${p.id}" title="Try it">▶</button></label>`).join('');
@@ -453,7 +453,6 @@ function drawSettings() {
   $('#sSaverFx').innerHTML = '<option value="random">Random</option><option value="last">Last one used</option>' +
     list.filter(p => !vs.off.includes(p.id)).map(p => `<option value="${p.id}">${p.name}</option>`).join('');
   $('#sSaverFx').value = [...$('#sSaverFx').options].some(o => o.value === vs.saverFx) ? vs.saverFx : 'random';
-  $('#sSaverFx').disabled = !vs.saver;
   sw('#s24', DSET.clock24); sw('#sDrift', DSET.drift); $('#sStandby').value = DSET.standby;
   $$('#sFx [data-fx]').forEach(c => c.onchange = () => {
     const off = [...$$('#sFx [data-fx]')].filter(x => !x.checked).map(x => x.dataset.fx);
