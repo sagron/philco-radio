@@ -5,6 +5,7 @@
 
 #include "app_state.h"
 #include "audio_fx.h"
+#include "calendar.h"
 #include "commands.h"
 #include "extras.h"
 #include "radio.h"
@@ -33,7 +34,7 @@ static bool localNow(int& minute, int& wday, int32_t& day, struct tm* out = null
   localtime_r(&t, &lt);
   minute = lt.tm_hour * 60 + lt.tm_min;
   wday = lt.tm_wday;
-  day = (int32_t)((t + lt.tm_gmtoff) / 86400);  // local day number
+  day = philco::daysFromCivil(lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday);  // local day number
   if (out) *out = lt;
   return true;
 }
