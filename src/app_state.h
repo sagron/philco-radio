@@ -64,6 +64,7 @@ struct AppState {
   bool roomOutput = false;   // audio out the WiiM's USB audio out (to a receiver) instead of the speakers
   bool fixedVolume = false;  // while on the room system: full level, the receiver sets loudness
   // Accessibility
+  uint8_t volStep = 1;           // volume change per knob click or −/+ tap, 1..10
   bool announce = false;         // speak the mode when it changes ("A.M. Radio")
   bool announceOnPower = false;  // also when switching on
   String zip;                // for "find local stations" in the app

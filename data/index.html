@@ -164,6 +164,8 @@
       <span>Bass</span><input id="bass" type="range" min="-10" max="10"><span id="bassv"></span>
     </div>
     <p class="np" style="margin-top:4px">Bass sets the subwoofer level (dB).</p>
+    <label>Volume step <span class="np">— per click of the volume knob or tap of − / + on the display</span></label>
+    <select id="volStep"><option value="1">1 (finest)</option><option value="2">2</option><option value="3">3</option><option value="5">5</option><option value="10">10</option></select>
     <div class="row" style="margin-top:8px">
       <button id="sub">Subwoofer</button>
       <button id="pair">Pair new phone</button>
@@ -531,7 +533,7 @@ function startDemo() {
   const profiles = [['Vintage', -2, 2, true], ['Music', 1, 2, true], ['Voice/News', 2, -3, false], ['Late night', -1, -4, false], ['Phono', 0, 0, true]];
   const khz = { AM: 1010, SW: 9410, FM: 97300 }, favs = { AM: [1010], SW: [], FM: [89900, 97300] }, cal = { AM: [[550, 600], [1700, 11400]], SW: [[9300, 600], [15500, 11400]], FM: [[88000, 600], [108000, 11400]] };
   let settle, pairT, sleepAt = 0, prof = 0;
-  S = { type: 'state', power: true, source: 'RADIO', band: 'FM', khz: 97300, volume: 30, muted: false, treble: -2, bass: 2, sub: true,
+  S = { type: 'state', power: true, source: 'RADIO', band: 'FM', khz: 97300, volume: 30, muted: false, volStep: 1, treble: -2, bass: 2, sub: true,
         profile: 0, profileModified: false, profiles: profiles.map(p => p[0]), brightness: 180, onStation: false, station: '', nowPlaying: '',
         streamError: false, netOk: true, pairing: false, dialHomed: true, sleepMin: 0, sleepSet: 0, dialPos: 6000, wiimHost: '', ampHost: '192.168.1.50', ampName: 'WiiM Amp Pro', ampHow: 'found automatically (mDNS)', ampBusy: false, wiimSubnets: '', amps: [], internetIdx: 0, favorites: [], stRev: 0,
         sked: { auto: true, season: 'b26', checked: Math.round(Date.now() / 1000) - 3 * 3600, status: 'Schedule b26: 1 broadcaster updated, 1 no longer listed', running: false },
@@ -639,6 +641,7 @@ function startDemo() {
     else if (c === 'roomJoin' || c === 'roomLeave') { const r = S.rooms.find(x => x.ip === m.ip); if (r) r.grouped = c === 'roomJoin'; }
     else if (c === 'presetScan') { S.presetsBusy = true; setTimeout(() => { S.presetsBusy = false;
       S.wiimPresets = [{ n: 1, name: 'Jazz Radio (demo)', src: 'Pandora' }, { n: 2, name: '80s Hits (demo)', src: 'Amazon Music' }, { n: 3, name: 'BBC Radio 4 (demo)', src: 'TuneIn' }]; sync(); }, 900); }
+    else if (c === 'volStep') S.volStep = m.step;
     else if (c === 'announce') S.announce.on = m.on;
     else if (c === 'announcePower') S.announce.onPower = m.on;
     else if (c === 'announceTest') { $('#conn').textContent = '“' + (CLIPS.find(x => x[0] === m.id) || ['', m.id])[1] + '”'; setTimeout(() => $('#conn').textContent = 'demo', 1500); }
@@ -734,6 +737,7 @@ function render() {
   renderPresets();
   if (!dragging.treble) $('#treble').value = S.treble; $('#trebv').textContent = S.treble;
   if (!dragging.bass) $('#bass').value = S.bass; $('#bassv').textContent = S.bass;
+  if (document.activeElement !== $('#volStep')) $('#volStep').value = String(S.volStep || 1);
   $('#sub').classList.toggle('on', S.sub);
   $('#pair').classList.toggle('on', S.pairing);
   $('#pair').textContent = S.pairing ? 'Pairing… (tap to cancel)' : 'Pair new phone';
@@ -1413,6 +1417,7 @@ function renderAnnounce() {
     $$('[data-rm]').forEach(b => b.onclick = async () => { if (DEMO) { S.announce.custom = S.announce.custom.filter(x => x !== b.dataset.rm); render(); return; }
       await fetch('/api/announce?id=' + b.dataset.rm, { method: 'DELETE' }); }); }
 }
+$('#volStep').onchange = e => send({ cmd: 'volStep', step: +e.target.value });
 $('#anncOn').onclick = () => send({ cmd: 'announce', on: !S.announce.on });
 $('#anncPwr').onclick = () => send({ cmd: 'announcePower', on: !S.announce.onPower });
 $('#anncFile').onchange = async () => {

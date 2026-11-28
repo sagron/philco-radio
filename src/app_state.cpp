@@ -95,6 +95,7 @@ void stateLoad() {
   state.bassToMains = prefs.getBool("bassMain", false);
   state.roomOutput = prefs.getBool("roomOut", false);
   state.fixedVolume = prefs.getBool("fixVol", false);
+  state.volStep = constrain(prefs.getUChar("volStep", 1), 1, 10);
   state.announce = prefs.getBool("annc", false);
   state.internetIdx = prefs.getUChar("netIdx", 0);
   state.announceOnPower = prefs.getBool("anncPwr", false);
@@ -149,6 +150,7 @@ static void stateSave() {
   prefs.putBool("bassMain", state.bassToMains);
   prefs.putBool("roomOut", state.roomOutput);
   prefs.putBool("fixVol", state.fixedVolume);
+  prefs.putUChar("volStep", state.volStep);
   prefs.putBool("annc", state.announce);
   prefs.putBool("anncPwr", state.announceOnPower);
   prefs.putString("zip", state.zip);
