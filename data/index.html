@@ -398,6 +398,7 @@
   <section>
     <h2>Settings</h2>
     <div class="list"><div class="item"><div>Weekly stream check<small>While the radio is off; dead streams are flagged in the station list</small></div><button id="strAuto">On</button></div></div>
+    <div class="list"><div class="item"><div>Now-playing display<small>Open this on a tablet, old phone or TV browser on the same Wi-Fi: artwork, track, a visualizer, and controls on touch screens. Add it to the home screen for full screen.</small></div><a href="display.html" target="_blank"><button>Open</button></a></div></div>
     <label>Dial light brightness</label>
     <input id="bright" type="range" min="10" max="255">
     <div class="list" style="margin-top:8px"><div class="item"><div>Phono drawer light<small>Lights the drawer when it's open, like the original's door-switched lamp</small></div><button id="drwLight">On</button></div></div>
@@ -421,7 +422,7 @@
     </details>
     <details style="margin-top:10px">
       <summary>Light colors</summary>
-      <div class="np" style="margin-top:6px">A dial color and a cabinet (drawer) light color for each mode. Changes save and show right away when the radio is in that mode. Effects apply to the dial; the cabinet light stays steady. Warm white uses the strip's separate warm-white LED, which looks most like the original bulbs. Warnings (pairing blue, offline amber) stay fixed. For Radio off, the dial is dark by default (black, warm white at 0); pick a color to keep it glowing while the radio is off.</div>
+      <div class="np" style="margin-top:6px">A dial color and a cabinet (drawer) light color for each mode. Changes save and show right away when the radio is in that mode. Effects apply to the dial; the cabinet light stays steady. Warm white uses the strip's separate warm-white LED, which looks most like the original bulbs. Warnings blink just the two ends of each scale over your colors: blue while Bluetooth is pairing, red while the network or amp can't be reached. For Radio off, the dial is dark by default (black, warm white at 0); pick a color to keep it glowing while the radio is off.</div>
       <label>Mode<select id="lcMode">
         <option value="0">FM</option><option value="1">Broadcast (AM)</option><option value="2">Shortwave</option>
         <option value="3">Phono</option><option value="4">Bluetooth</option><option value="5">Other sources (internet, USB, network)</option>

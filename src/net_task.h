@@ -15,6 +15,7 @@ enum class JobType : uint8_t {
   SwitchMode,   // s = LinkPlay mode name
   Stop,
   Next,
+  PlayPause,
   Prev,
   Mute,         // n = 0/1
   Treble,       // n = -10..10

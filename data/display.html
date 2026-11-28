@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#140c07">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Philco — Now Playing</title>
+<!--
+  Now-playing display for a tablet, an old phone or a TV browser on the same network.
+  Open http://philco.local/display.html (add to the home screen for full screen).
+  Options in the address: ?controls=1 or 0 (default: shown on touch screens),
+  ?viz=bars|vu|dial (default bars; tap the visualizer to change), ?demo for a preview.
+-->
+<style>
+  :root {
+    --bg: #140c07; --walnut: #2a1a10; --walnut2: #3b2617; --cream: #f2e6c9; --dim: #a8987a;
+    --amber: #e8a33c; --glow: #ffcf7a; --line: #4a3322;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--cream); overflow: hidden;
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; user-select: none; }
+  body { background: radial-gradient(ellipse at 30% 20%, #2b1a0f 0%, var(--bg) 70%); }
+  #stage { position: absolute; inset: 0; padding: max(3vmin, env(safe-area-inset-top)) 4vmin max(3vmin, env(safe-area-inset-bottom));
+    display: grid; grid-template-rows: auto 1fr auto auto; gap: 2.5vmin; transition: transform 4s ease; }
+  header { display: flex; align-items: center; gap: 2vmin; font-size: 2.4vmin; color: var(--dim); letter-spacing: .12em; text-transform: uppercase; }
+  header .brand { font-family: Georgia, "Times New Roman", serif; font-style: italic; text-transform: none; letter-spacing: .02em; font-size: 3.4vmin; color: var(--amber); }
+  header .chip { border: 1px solid var(--line); border-radius: 99px; padding: .3em .9em; }
+  header .grow { flex: 1; }
+  #clock { font-variant-numeric: tabular-nums; font-size: 3vmin; color: var(--cream); letter-spacing: .05em; }
+  #warn { color: #ff7b6b; display: none; }
+
+  main { display: grid; grid-template-columns: auto 1fr; gap: 5vmin; align-items: center; min-height: 0; }
+  #art { width: min(42vh, 40vw); aspect-ratio: 1; border-radius: 2vmin; overflow: hidden; position: relative;
+    background: linear-gradient(145deg, var(--walnut2), var(--walnut)); box-shadow: 0 2vmin 6vmin #0009, inset 0 0 0 1px #ffffff10; }
+  #art img { width: 100%; height: 100%; object-fit: cover; display: none; }
+  #art .ph { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5vmin; text-align: center; padding: 3vmin; }
+  #art .ph .freq { font-family: Georgia, serif; font-size: 9vmin; color: var(--glow); text-shadow: 0 0 3vmin #e8a33c80; line-height: 1; }
+  #art .ph .unit { font-size: 2.4vmin; letter-spacing: .3em; color: var(--dim); }
+  #art .ph .icon { font-size: 12vmin; line-height: 1; filter: drop-shadow(0 0 2vmin #e8a33c60); }
+  .meta { min-width: 0; }
+  #src { font-size: 2.2vmin; letter-spacing: .3em; color: var(--amber); text-transform: uppercase; margin-bottom: 1.5vmin; }
+  #title { font-family: Georgia, "Times New Roman", serif; font-size: clamp(28px, 7vmin, 96px); line-height: 1.05; margin: 0;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  #artist { font-size: clamp(18px, 4vmin, 52px); color: var(--cream); opacity: .85; margin-top: 1.5vmin; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #album { font-size: clamp(14px, 2.8vmin, 36px); color: var(--dim); margin-top: .8vmin; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  #vizwrap { position: relative; height: 18vh; min-height: 70px; }
+  #viz { width: 100%; height: 100%; display: block; }
+  #vizNote { position: absolute; right: 0; bottom: 0; font-size: 1.8vmin; color: var(--dim); opacity: .7; }
+
+  #controls { display: none; align-items: center; gap: 2vmin; }
+  body.ctl #controls { display: flex; }
+  #controls button { appearance: none; border: 1px solid var(--line); background: #2a1a10cc; color: var(--cream); border-radius: 99px;
+    min-width: 9vmin; height: 9vmin; font-size: 3.6vmin; display: flex; align-items: center; justify-content: center; padding: 0 2.5vmin; cursor: pointer; }
+  #controls button:active { background: var(--amber); color: var(--walnut); }
+  #controls button.on { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
+  #controls .vol { flex: 1; display: flex; align-items: center; gap: 1.5vmin; }
+  #controls input[type=range] { flex: 1; accent-color: var(--amber); height: 6vmin; }
+  #controls .srcs { display: flex; gap: 1vmin; }
+  #controls .srcs button { font-size: 2.2vmin; letter-spacing: .12em; }
+
+  /* Radio off: a quiet clock, dimmed, nudged around slowly against screen burn-in. */
+  #standby { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 2vmin; background: #000; }
+  body.off #standby { display: flex; }
+  #standby .t { font-family: Georgia, serif; font-size: 22vmin; color: #6b5536; font-variant-numeric: tabular-nums; transition: transform 6s ease; }
+  #standby .d { font-size: 3vmin; color: #4d3d27; letter-spacing: .2em; text-transform: uppercase; }
+  #standby button { margin-top: 4vmin; appearance: none; background: none; border: 1px solid #3a2a1a; color: #8a7350; border-radius: 99px; padding: 1.6vmin 5vmin; font-size: 3vmin; display: none; }
+  body.ctl #standby button { display: block; }
+
+  @media (orientation: portrait) {
+    main { grid-template-columns: 1fr; justify-items: center; text-align: center; align-content: center; }
+    #art { width: min(70vw, 42vh); }
+    #controls { flex-wrap: wrap; justify-content: center; }
+    #controls .vol { flex-basis: 100%; order: 3; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <header>
+    <span class="brand">Philco</span>
+    <span class="chip" id="srcChip">Radio</span>
+    <span id="warn"></span>
+    <span class="grow"></span>
+    <span id="clock"></span>
+  </header>
+  <main>
+    <div id="art"><img id="artImg" alt=""><div class="ph" id="ph"></div></div>
+    <div class="meta">
+      <div id="src"></div>
+      <h1 id="title">—</h1>
+      <div id="artist"></div>
+      <div id="album"></div>
+    </div>
+  </main>
+  <div id="vizwrap"><canvas id="viz"></canvas><div id="vizNote"></div></div>
+  <div id="controls">
+    <button id="bPower" title="Power">⏻</button>
+    <button id="bPrev" title="Previous">⏮</button>
+    <button id="bPlay" title="Play / pause">⏯</button>
+    <button id="bNext" title="Next">⏭</button>
+    <div class="vol"><button id="bVolDn" title="Quieter">−</button><input id="vol" type="range" min="0" max="100"><button id="bVolUp" title="Louder">+</button></div>
+    <div class="srcs">
+      <button data-src="RADIO">Radio</button><button data-src="PHONO">Phono</button><button data-src="BT">Bluetooth</button>
+    </div>
+  </div>
+</div>
+<div id="standby"><div class="t" id="sbTime"></div><div class="d" id="sbDate"></div><button id="sbOn">Turn on</button></div>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
+const Q = new URLSearchParams(location.search);
+const DEMO = !!window.PHILCO_DEMO || Q.has('demo');
+const touch = matchMedia('(hover: none), (pointer: coarse)').matches;
+document.body.classList.toggle('ctl', Q.has('controls') ? Q.get('controls') !== '0' : touch);
+
+let S = null, ws = null, M = { p: false, a: false, l: 0, b: 0, bt: 0, f: [0, 0, 0, 0, 0, 0, 0, 0] };
+const SRC = { RADIO: 'Radio', PHONO: 'Phono', BT: 'Bluetooth', USB: 'USB', NET: 'Network', INTERNET: 'Internet radio' };
+const ICON = { PHONO: '◉', BT: 'ᛒ', USB: '⌁', NET: '♫', INTERNET: '◎' };
+
+function send(o) {
+  if (DEMO) return demoCmd(o);
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify(o));
+}
+
+// ---------- now playing
+function fmtFreq(s) {
+  if (s.band === 'FM') return [(s.khz / 1000).toFixed(1), 'MHz FM'];
+  if (s.band === 'SW') return [(s.khz / 1000).toFixed(2), 'MHz Shortwave'];
+  return [String(s.khz), 'kHz AM'];
+}
+let shownArt = '';
+function render() {
+  if (!S) return;
+  document.body.classList.toggle('off', !S.power);
+  const radio = S.source === 'RADIO', np = S.np || {};
+  $('#srcChip').textContent = SRC[S.source] || S.source;
+  const w = S.pairing ? 'Bluetooth pairing…' : !S.netOk ? 'Amp not reachable' : S.noInternet ? 'No internet' : '';
+  $('#warn').textContent = w; $('#warn').style.display = w ? '' : 'none';
+
+  let title = np.title || '', artist = np.artist || '', album = np.album || '', line = '';
+  if (radio) {
+    const [f, u] = fmtFreq(S);
+    line = `${f} ${u}`;
+    if (!title) { title = S.onStation && S.station ? S.station : 'Between stations'; artist = S.onStation ? '' : 'Turn the dial'; }
+    else if (S.station) album = S.station;
+  } else {
+    line = SRC[S.source] || '';
+    if (S.source === 'INTERNET' && S.station) album = album || S.station;
+    if (!title) title = S.source === 'PHONO' ? 'Record player' : S.source === 'BT' ? (S.pairing ? 'Waiting for a phone…' : 'Bluetooth') : 'Nothing playing';
+  }
+  $('#src').textContent = line;
+  $('#title').textContent = title;
+  $('#artist').textContent = artist;
+  $('#album').textContent = album;
+
+  const art = np.art || '';
+  if (art !== shownArt) {
+    shownArt = art;
+    const img = $('#artImg');
+    if (art) { img.onload = () => { img.style.display = 'block'; $('#ph').style.display = 'none'; }; img.onerror = () => { img.style.display = 'none'; $('#ph').style.display = ''; }; img.src = art; }
+    else { img.style.display = 'none'; $('#ph').style.display = ''; }
+  }
+  $('#ph').innerHTML = radio ? (() => { const [f, u] = fmtFreq(S); return `<div class="freq">${f}</div><div class="unit">${u}</div>`; })()
+    : `<div class="icon">${ICON[S.source] || '♫'}</div><div class="unit">${SRC[S.source] || ''}</div>`;
+
+  if (document.activeElement !== $('#vol')) $('#vol').value = S.volume;
+  $('#bPlay').textContent = (radio || S.source === 'INTERNET') ? (S.muted ? '🔇' : '🔊') : '⏯';
+  $$('[data-src]').forEach(b => b.classList.toggle('on', b.dataset.src === S.source));
+}
+
+// ---------- controls
+$('#bPower').onclick = () => send({ cmd: 'power', on: !S.power });
+$('#sbOn').onclick = () => send({ cmd: 'power', on: true });
+$('#bPlay').onclick = () => send({ cmd: 'playPause' });
+$('#bNext').onclick = () => send(S.source === 'RADIO' || S.source === 'INTERNET' ? { cmd: 'next', dir: 1 } : { cmd: 'track', dir: 1 });
+$('#bPrev').onclick = () => send(S.source === 'RADIO' || S.source === 'INTERNET' ? { cmd: 'next', dir: -1 } : { cmd: 'track', dir: -1 });
+$('#bVolDn').onclick = () => send({ cmd: 'volume', value: Math.max(0, S.volume - 3) });
+$('#bVolUp').onclick = () => send({ cmd: 'volume', value: Math.min(100, S.volume + 3) });
+let volT = 0;
+$('#vol').oninput = e => { clearTimeout(volT); volT = setTimeout(() => send({ cmd: 'volume', value: +e.target.value }), 60); };
+$$('[data-src]').forEach(b => b.onclick = () => send({ cmd: 'source', name: b.dataset.src }));
+
+// ---------- clock, and a slow drift so nothing sits in one place on the screen for hours
+function tick() {
+  const d = new Date();
+  const t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  $('#clock').textContent = t; $('#sbTime').textContent = t;
+  $('#sbDate').textContent = d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+  const m = d.getMinutes(), dx = Math.sin(m * 0.9) * 8, dy = Math.cos(m * 1.3) * 6;
+  $('#stage').style.transform = `translate(${dx * 0.3}px, ${dy * 0.3}px)`;
+  $('#sbTime').style.transform = `translate(${dx * 4}px, ${dy * 4}px)`;
+}
+setInterval(tick, 10000); tick();
+
+// ---------- visualizer
+const VIZ = ['bars', 'vu', 'dial'];
+let viz = VIZ.includes(Q.get('viz')) ? Q.get('viz') : (localStorage.getItem('philcoViz') || 'bars');
+$('#vizwrap').onclick = () => { viz = VIZ[(VIZ.indexOf(viz) + 1) % VIZ.length]; try { localStorage.setItem('philcoViz', viz); } catch (e) {} };
+const cv = $('#viz'), cx = cv.getContext('2d');
+const sm = { f: new Array(8).fill(0), peak: new Array(8).fill(0), l: 0, needle: 0, beat: 0, lastBt: 0 };
+function frame(ts) {
+  requestAnimationFrame(frame);
+  const W = cv.clientWidth * devicePixelRatio, H = cv.clientHeight * devicePixelRatio;
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  cx.clearRect(0, 0, W, H);
+  const idle = !M.a;
+  // Without sound (no ADC, paused, or out the USB output) the bars breathe softly.
+  const t = ts / 1000;
+  for (let i = 0; i < 8; i++) {
+    const target = idle ? 0.06 + 0.04 * Math.sin(t * 0.8 + i * 0.7) : M.f[i] / 100;
+    sm.f[i] += (target - sm.f[i]) * 0.35;
+    sm.peak[i] = Math.max(sm.f[i], sm.peak[i] - 0.008);
+  }
+  sm.l += ((idle ? 0.05 : M.l / 100) - sm.l) * 0.3;
+  if (M.bt !== sm.lastBt) { sm.lastBt = M.bt; sm.beat = 1; }
+  sm.beat *= 0.9;
+  $('#vizNote').textContent = !M.p ? 'No music input fitted' : idle ? 'Listening…' : '';
+  if (viz === 'bars') drawBars(W, H); else if (viz === 'vu') drawVu(W, H); else drawDial(W, H);
+}
+function glowColor(a) { return `rgba(255, ${170 + 40 * a | 0}, ${70 + 60 * a | 0}, ${0.35 + 0.65 * a})`; }
+function drawBars(W, H) {
+  // 32 bars, interpolated between the 8 bands, mirrored as a soft reflection.
+  const N = 32, gap = W / N * 0.28, bw = W / N - gap, base = H * 0.78;
+  for (let i = 0; i < N; i++) {
+    const x = i / (N - 1) * 7, j = Math.floor(x), fr = x - j;
+    const v = sm.f[j] * (1 - fr) + (sm.f[Math.min(7, j + 1)] || 0) * fr;
+    const pk = sm.peak[j] * (1 - fr) + (sm.peak[Math.min(7, j + 1)] || 0) * fr;
+    const h = Math.max(2, v * base * 0.95), X = i * (bw + gap) + gap / 2;
+    cx.fillStyle = glowColor(v); cx.shadowColor = '#e8a33c'; cx.shadowBlur = 12 * v * devicePixelRatio;
+    cx.fillRect(X, base - h, bw, h);
+    cx.shadowBlur = 0;
+    cx.fillStyle = 'rgba(232,163,60,0.12)'; cx.fillRect(X, base + 2, bw, h * 0.25);
+    cx.fillStyle = 'rgba(255,220,160,0.8)'; cx.fillRect(X, base - pk * base * 0.95 - 3 * devicePixelRatio, bw, 2 * devicePixelRatio);
+  }
+}
+function drawVu(W, H) {
+  // An analog meter: cream face, needle with a little inertia, beat lamp.
+  sm.needle += (sm.l - sm.needle) * 0.18;
+  const cxm = W / 2, r = Math.min(W * 0.42, H * 1.2), cy = r + H * 0.1;
+  const a0 = -Math.PI * 0.78, a1 = -Math.PI * 0.22;
+  cx.lineWidth = 2 * devicePixelRatio;
+  for (let k = 0; k <= 20; k++) {
+    const a = a0 + (a1 - a0) * k / 20, red = k > 15;
+    cx.strokeStyle = red ? '#d9573f' : '#a8987a';
+    const r0 = r * (k % 5 ? 0.9 : 0.86);
+    cx.beginPath(); cx.moveTo(cxm + Math.cos(a) * r0, cy + Math.sin(a) * r0); cx.lineTo(cxm + Math.cos(a) * r * 0.95, cy + Math.sin(a) * r * 0.95); cx.stroke();
+  }
+  const a = a0 + (a1 - a0) * Math.min(1, sm.needle);
+  cx.strokeStyle = '#f2e6c9'; cx.lineWidth = 3 * devicePixelRatio; cx.shadowColor = '#e8a33c'; cx.shadowBlur = 10;
+  cx.beginPath(); cx.moveTo(cxm, cy); cx.lineTo(cxm + Math.cos(a) * r * 0.97, cy + Math.sin(a) * r * 0.97); cx.stroke();
+  cx.shadowBlur = 0;
+  cx.fillStyle = '#a8987a'; cx.textAlign = 'center'; cx.font = `italic ${Math.round(H * 0.14)}px Georgia, serif`;
+  cx.fillText('VU', cxm, cy - r * 0.55);
+  cx.fillStyle = `rgba(232,163,60,${0.15 + 0.85 * sm.beat})`;
+  cx.beginPath(); cx.arc(cxm + r * 1.05, cy - r * 0.9, 6 * devicePixelRatio, 0, Math.PI * 2); cx.fill();
+}
+function drawDial(W, H) {
+  // The radio's own dial: a glowing scale with a pointer at the station, breathing with the music.
+  const y = H * 0.55, x0 = W * 0.04, x1 = W * 0.96;
+  const glow = 0.25 + 0.75 * sm.l + 0.3 * sm.beat;
+  const g = cx.createLinearGradient(0, y - H * 0.35, 0, y + H * 0.35);
+  g.addColorStop(0, 'rgba(232,163,60,0)'); g.addColorStop(0.5, `rgba(232,163,60,${0.25 * glow})`); g.addColorStop(1, 'rgba(232,163,60,0)');
+  cx.fillStyle = g; cx.fillRect(x0, y - H * 0.35, x1 - x0, H * 0.7);
+  cx.strokeStyle = `rgba(242,230,201,${0.4 + 0.4 * glow})`; cx.lineWidth = devicePixelRatio;
+  cx.font = `${Math.round(H * 0.16)}px Georgia, serif`; cx.fillStyle = cx.strokeStyle; cx.textAlign = 'center';
+  const fm = !S || S.band !== 'AM', lo = fm ? 88 : 540, hi = fm ? 108 : 1700, marks = fm ? [88, 92, 96, 100, 104, 108] : [550, 700, 900, 1100, 1300, 1500, 1700];
+  for (let v = 0; v <= 40; v++) {
+    const x = x0 + (x1 - x0) * v / 40, big = v % 5 === 0;
+    cx.beginPath(); cx.moveTo(x, y - H * (big ? 0.12 : 0.06)); cx.lineTo(x, y); cx.stroke();
+  }
+  for (const m of marks) cx.fillText(String(fm ? m : m / 10), x0 + (x1 - x0) * (m - lo) / (hi - lo), y + H * 0.24);
+  if (S) {
+    const cur = S.band === 'FM' ? S.khz / 1000 : S.band === 'AM' ? S.khz : null;
+    if (cur != null) {
+      const x = x0 + (x1 - x0) * Math.max(0, Math.min(1, (cur - lo) / (hi - lo)));
+      cx.strokeStyle = '#d9573f'; cx.lineWidth = 3 * devicePixelRatio; cx.shadowColor = '#d9573f'; cx.shadowBlur = 8;
+      cx.beginPath(); cx.moveTo(x, y - H * 0.3); cx.lineTo(x, y + H * 0.05); cx.stroke(); cx.shadowBlur = 0;
+    }
+  }
+}
+requestAnimationFrame(frame);
+
+// ---------- connection
+async function connect() {
+  if (DEMO) return startDemo();
+  try {
+    const t = (await (await fetch('/api/token')).json()).token;
+    ws = new WebSocket(`ws://${location.host}/ws?t=${t}`);
+    ws.onopen = () => { send({ cmd: 'musicWanted' }); };
+    ws.onclose = () => { $('#warn').textContent = 'Reconnecting to the radio…'; $('#warn').style.display = ''; setTimeout(connect, 2000); };
+    ws.onmessage = e => {
+      const m = JSON.parse(e.data);
+      if (m.type === 'state') { S = m; render(); }
+      else if (m.type === 'music') M = m;
+    };
+  } catch (e) { setTimeout(connect, 3000); }
+}
+// Ask for visualizer frames every few seconds while this page is showing.
+setInterval(() => { if (!document.hidden) send({ cmd: 'musicWanted' }); }, 4000);
+
+// ---------- demo: no radio needed
+function startDemo() {
+  const tracks = [
+    { title: 'In the Mood', artist: 'Glenn Miller & His Orchestra', album: 'The Essential Glenn Miller' },
+    { title: 'Take the "A" Train', artist: 'Duke Ellington', album: 'Jazz Classics' },
+  ];
+  let ti = 0;
+  S = { power: true, source: 'RADIO', band: 'FM', khz: 96900, onStation: true, station: 'Example Country 96.9', volume: 32, muted: false,
+        netOk: true, noInternet: false, pairing: false, np: { ...tracks[0], art: '' } };
+  window.demoCmd = o => {
+    if (o.cmd === 'power') S.power = o.on;
+    else if (o.cmd === 'volume') S.volume = o.value;
+    else if (o.cmd === 'playPause') S.muted = !S.muted;
+    else if (o.cmd === 'source') { S.source = o.name; S.np = o.name === 'RADIO' ? { ...tracks[ti], art: '' } : o.name === 'BT' ? { title: 'Blue in Green', artist: 'Miles Davis', album: 'Kind of Blue', art: '' } : {}; }
+    else if (o.cmd === 'next' || o.cmd === 'track') { ti = (ti + 1) % tracks.length; S.khz = S.khz === 96900 ? 92700 : 96900; S.station = S.khz === 96900 ? 'Example Country 96.9' : 'Example Classic Rock 92.7'; S.np = { ...tracks[ti], art: '' }; }
+    render();
+  };
+  render();
+  setInterval(() => {  // a made-up 120 bpm groove
+    const t = Date.now() / 1000, beat = Math.exp(-((t % 0.5) / 0.1)), on = S.power && !S.muted && S.source !== 'PHONO' || S.source === 'PHONO';
+    M = { p: true, a: S.power && !S.muted, l: Math.round(55 + 35 * beat), b: Math.round(100 * beat), bt: Math.floor(t * 2),
+          f: Array.from({ length: 8 }, (_, i) => Math.round(100 * Math.max(0, Math.min(1, (i < 2 ? 0.3 + 0.7 * beat : 0.35 + 0.3 * Math.sin(t * (1.3 + i * 0.7) + i)) * (1 - i * 0.05))))) };
+  }, 50);
+}
+connect();
+</script>
+</body>
+</html>

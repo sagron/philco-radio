@@ -36,6 +36,7 @@ namespace web {
 
 static AsyncWebServer server(80);
 static AsyncWebSocket ws("/ws");
+static volatile uint32_t musicWantedAt = 0;
 static String sessionToken;
 static String uiPassword;
 
@@ -132,6 +133,11 @@ static String stateJson() {
   d["ctlRev"] = panel::revision();
   knobs::addStatus(d["knobs"].to<JsonArray>());
   d["nowPlaying"] = state.nowPlaying;
+  JsonObject np = d["np"].to<JsonObject>();
+  np["title"] = state.npTitle;
+  np["artist"] = state.npArtist;
+  np["album"] = state.npAlbum;
+  np["art"] = state.npArt;
   d["streamError"] = state.streamError;
   d["streamFallback"] = state.streamFallback;
   d["noInternet"] = state.noInternet;
@@ -207,7 +213,13 @@ static void handleCommand(const char* text) {
   else if (!strcmp(c, "saveProfile")) cmd::saveProfile();
   else if (!strcmp(c, "pair")) cmd::startPairing();
   else if (!strcmp(c, "cancelPair")) cmd::cancelPairing();
-  else if (!strcmp(c, "track")) {
+  else if (!strcmp(c, "playPause")) {
+    // Live radio can't pause, so there it mutes; everything else pauses on the WiiM.
+    if (state.source == Source::Radio || state.source == Source::Internet) cmd::setMute(!state.muted);
+    else net::post(net::JobType::PlayPause);
+  } else if (!strcmp(c, "musicWanted")) {
+    musicWantedAt = millis();  // a display wants visualizer frames for the next 6 s
+  } else if (!strcmp(c, "track")) {
     if (state.source == Source::Internet && !radio::table().internet.empty()) radio::stepInternet(d["dir"] | 1, true);
     else cmd::trackSkip(d["dir"] | 1);
   }
@@ -815,6 +827,18 @@ void loop(uint32_t now) {
   if (now - lastPush >= 100 && stateDirtyForBroadcast()) {
     lastPush = now;
     if (ws.count()) ws.textAll(stateJson());
+  }
+  // Visualizer frames for a now-playing display, ~20 a second while one has asked lately.
+  static uint32_t lastMusic = 0;
+  if (musicWantedAt && now - musicWantedAt < 6000 && now - lastMusic >= 50 && ws.count() && ws.availableForWriteAll()) {
+    lastMusic = now;
+    philco::MusicFeatures f = music::features();
+    char buf[160];
+    int n = snprintf(buf, sizeof buf, "{\"type\":\"music\",\"p\":%d,\"a\":%d,\"l\":%d,\"b\":%d,\"bt\":%lu,\"f\":[",
+                     f.present, f.active, (int)(f.level * 100), (int)(f.bass * 100), (unsigned long)f.beats);
+    for (int i = 0; i < philco::MUSIC_BANDS; i++) n += snprintf(buf + n, sizeof buf - n, i ? ",%d" : "%d", (int)(f.bands[i] * 100));
+    snprintf(buf + n, sizeof buf - n, "]}");
+    ws.textAll(buf);
   }
   static uint32_t lastCleanup = 0;
   if (now - lastCleanup > 2000) {
