@@ -15,6 +15,6 @@ void run(const philco::Binding& b);    // perform one action
 const philco::ControlMap& map();
 void toJson(JsonObject o);
 bool fromJson(JsonVariantConst v);     // validate, apply and save; false if malformed
-void reset();                          // back to the original layout
+void reset();                          // back to the default layout
 
 }  // namespace panel
