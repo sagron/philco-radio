@@ -68,10 +68,17 @@ static philco::FxPixel fxPx[LED_MAX];
 static void drawScale(uint16_t first, uint16_t count, int mode, float k, philco::FxState& st, uint32_t now,
                       const philco::MusicFeatures& m) {
   if (count > LED_MAX) count = LED_MAX;
-  philco::renderFx((philco::LightFx)state.ledFx[mode], state.ledFxAmt[mode] / 100.0f, now, m, st, count, fxPx);
+  float amount = state.ledFxAmt[mode] / 100.0f;
+  philco::renderFx((philco::LightFx)state.ledFx[mode], amount, state.ledFxSpeed[mode] / 100.0f, now, m, st,
+                   count, fxPx);
   for (uint16_t i = 0; i < count; i++) {
     RgbwColor c = unpack(state.ledColor[mode][0]);
     philco::hueRotate(c.R, c.G, c.B, fxPx[i].hueShift);
+    if (fxPx[i].hue >= 0) {  // rainbows: strength blends from the mode's color to full color
+      uint8_t r, g, b;
+      philco::hueColor(fxPx[i].hue, r, g, b);
+      c = RgbwColor(c.R + (r - c.R) * amount, c.G + (g - c.G) * amount, c.B + (b - c.B) * amount, c.W * (1 - amount));
+    }
     fill(first + i, 1, scale(c, k * fxPx[i].k));
   }
 }
