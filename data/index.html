@@ -130,10 +130,47 @@
       <span>Treble</span><input id="treble" type="range" min="-10" max="10"><span id="trebv"></span>
       <span>Bass</span><input id="bass" type="range" min="-10" max="10"><span id="bassv"></span>
     </div>
+    <p class="np" style="margin-top:4px">Bass sets the subwoofer level (dB).</p>
     <div class="row" style="margin-top:8px">
       <button id="sub">Subwoofer</button>
       <button id="pair">Pair new phone</button>
     </div>
+  </section>
+
+  <section>
+    <h2>Speakers</h2>
+    <label style="margin-top:0">Balance <span id="balV"></span></label>
+    <div class="row" style="flex-wrap:nowrap"><span class="np">L</span><input id="balance" type="range" min="-100" max="100" step="5" style="flex:1"><span class="np">R</span>
+      <button id="balCenter" style="flex:0 0 auto;min-height:36px">Center</button></div>
+    <label>Output</label>
+    <div class="row" id="chRow"><button data-ch="0">Stereo</button><button data-ch="3">Mono</button><button data-ch="1">Left only</button><button data-ch="2">Right only</button></div>
+  </section>
+
+  <section>
+    <h2>Subwoofer setup</h2>
+    <label style="margin-top:0">Crossover <span id="xoV"></span></label>
+    <input id="subCross" type="range" min="30" max="250" step="5">
+    <p class="np">Below this the sub plays and the main speakers stop. Start around 80 Hz; raise it if the small speakers strain.</p>
+    <label>Phase</label>
+    <div class="row"><button data-phase="0">0°</button><button data-phase="180">180°</button></div>
+    <p class="np">Pick whichever sounds fuller at your listening spot.</p>
+    <label>Delay <span id="sdV"></span></label>
+    <input id="subDelay" type="range" min="-50" max="50" step="1">
+    <div class="list"><div class="item"><div>Bass to main speakers too<small>Off: the main speakers skip the deep bass (cleaner, louder before strain)</small></div><button id="bassMains">Off</button></div></div>
+  </section>
+
+  <section>
+    <h2>Room audio system</h2>
+    <p class="np">To play through a 5.1/7.1 receiver, connect the WiiM's <b>USB audio out</b> to a USB-to-optical adapter or a USB DAC,
+      and that to a receiver input. The WiiM sends stereo; use the receiver's surround mode (Dolby Surround, DTS Neural:X…) to spread it to every speaker.</p>
+    <label>Sound comes out of</label>
+    <div class="row"><button data-out="0">Philco speakers</button><button data-out="1">Room system</button></div>
+    <div class="list" style="margin-top:6px"><div class="item"><div>Fixed volume on the room system<small>Sends full level and lets the receiver's volume control loudness</small></div><button id="fixedVol">Off</button></div></div>
+    <p class="np" style="margin-top:6px">If the room system has its own subwoofer, switch the Philco's Subwoofer off and let the receiver handle bass.</p>
+    <label>Play in other rooms too (WiiM speakers)</label>
+    <div class="list" id="roomList"></div>
+    <div class="row" style="margin-top:6px"><button id="roomScan">Find WiiM speakers</button></div>
+    <p class="np" style="margin-top:6px">Grouped speakers play the Philco's radio, records and Bluetooth in sync. A WiiM streamer connected to the room receiver works too.</p>
   </section>
 
   </div>
@@ -357,7 +394,8 @@ function startDemo() {
         sked: { auto: true, season: 'b26', checked: Math.round(Date.now() / 1000) - 3 * 3600, status: 'Schedule b26: 1 broadcaster updated, 1 no longer listed', running: false },
         streams: { auto: true, running: false, progress: 0, total: 0, checked: Math.round(Date.now() / 1000) - 2 * 86400, bad: 1, rev: 1 },
         fw: { version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
-        alarm: { on: false, minute: 420, days: 0x3E, band: 'FM', khz: 0, volume: 20, ramp: 60, tz: 'UTC0', tzName: 'UTC' } };
+        alarm: { on: false, minute: 420, days: 0x3E, band: 'FM', khz: 0, volume: 20, ramp: 60, tz: 'UTC0', tzName: 'UTC' },
+        balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
   health = { 'demo-dead': { s: 2, t: Math.round(Date.now() / 1000) - 2 * 86400 } };
   const counts = { knobs: [0, 0, 0, 0], presses: Array(9).fill(0), drawerChanges: 0 };
   let testSim;
@@ -422,6 +460,17 @@ function startDemo() {
       else if (S.test && m.action === 'dial') { const to = { home: 0, start: 0, middle: 6000, end: 12000 }[m.to]; S.test.dialMoving = true; S.test.event = `Pointer moving to ${m.to}`;
         setTimeout(() => { S.test.dialPos = to; S.test.dialMoving = false; if (m.to === 'home') S.test.home = true; setTimeout(() => { if (S.test) { S.test.home = false; render(); } }, 1500); render(); }, 1500); }
     }
+    else if (c === 'balance') S.balance = m.value;
+    else if (c === 'channelMode') S.channelMode = m.value;
+    else if (c === 'subCross') S.subCross = m.value;
+    else if (c === 'subPhase') S.subPhase = m.value;
+    else if (c === 'subDelay') S.subDelay = m.value;
+    else if (c === 'bassMains') S.bassMains = m.on;
+    else if (c === 'roomOutput') S.roomOutput = m.on;
+    else if (c === 'fixedVolume') S.fixedVolume = m.on;
+    else if (c === 'roomScan') { S.roomsBusy = true; setTimeout(() => { S.roomsBusy = false;
+      S.rooms = [{ name: 'Living Room (demo)', ip: '192.168.1.41', grouped: false }, { name: 'Kitchen (demo)', ip: '192.168.1.42', grouped: false }]; sync(); }, 1500); }
+    else if (c === 'roomJoin' || c === 'roomLeave') { const r = S.rooms.find(x => x.ip === m.ip); if (r) r.grouped = c === 'roomJoin'; }
     else if (c === 'streamsAuto') S.streams.auto = m.on;
     else if (c === 'streamsNow') { const n = stations.stations.length; Object.assign(S.streams, { running: true, progress: 0, total: n });
       const tick = setInterval(() => { S.streams.progress++; if (S.streams.progress >= n) { clearInterval(tick); Object.assign(S.streams, { running: false, checked: Math.round(Date.now() / 1000) }); } sync(); }, 250); }
@@ -489,6 +538,7 @@ function render() {
   sel.value = S.profile;
   $('#mod').textContent = S.profileModified ? '(modified)' : '';
   renderExtras();
+  renderSpeakers();
   if (!dragging.treble) $('#treble').value = S.treble; $('#trebv').textContent = S.treble;
   if (!dragging.bass) $('#bass').value = S.bass; $('#bassv').textContent = S.bass;
   $('#sub').classList.toggle('on', S.sub);
@@ -895,6 +945,39 @@ $('#bkFile').onchange = async () => {
 // Stream check
 $('#strAuto').onclick = () => send({ cmd: 'streamsAuto', on: !S.streams.auto });
 $('#strNow').onclick = () => send({ cmd: 'streamsNow' });
+
+
+// ---------- Sound: speakers, subwoofer setup, room system
+function renderSpeakers() {
+  if (S.balance === undefined) return;
+  if (!dragging.balance) $('#balance').value = S.balance;
+  const b = +$('#balance').value; $('#balV').textContent = b === 0 ? 'center' : (b < 0 ? `left ${-b}` : `right ${b}`);
+  $$('[data-ch]').forEach(x => x.classList.toggle('on', +x.dataset.ch === S.channelMode));
+  if (!dragging.subCross) $('#subCross').value = S.subCross; $('#xoV').textContent = $('#subCross').value + ' Hz';
+  $$('[data-phase]').forEach(x => x.classList.toggle('on', +x.dataset.phase === S.subPhase));
+  if (!dragging.subDelay) $('#subDelay').value = S.subDelay; const d = +$('#subDelay').value; $('#sdV').textContent = d === 0 ? '0 ms' : (d > 0 ? `+${d} ms` : `${d} ms`);
+  $('#bassMains').textContent = S.bassMains ? 'On' : 'Off'; $('#bassMains').classList.toggle('on', S.bassMains);
+  $$('[data-out]').forEach(x => x.classList.toggle('on', +x.dataset.out === (S.roomOutput ? 1 : 0)));
+  $('#fixedVol').textContent = S.fixedVolume ? 'On' : 'Off'; $('#fixedVol').classList.toggle('on', S.fixedVolume);
+  const fixed = S.roomOutput && S.fixedVolume;
+  $('#vol').disabled = fixed; if (fixed) $('#volv').textContent = 'receiver';
+  const rooms = S.rooms || [];
+  $('#roomList').innerHTML = rooms.length ? rooms.map(r => `<div class="item"><div>${esc(r.name)}<small>${esc(r.ip)}${r.grouped ? ' · playing along' : ''}</small></div>
+    <button data-room="${esc(r.ip)}" data-g="${r.grouped ? 1 : 0}" class="${r.grouped ? 'on' : ''}">${r.grouped ? 'Remove' : 'Add'}</button></div>`).join('')
+    : `<div class="np">${S.roomsBusy ? 'Looking…' : 'None found yet.'}</div>`;
+  $$('[data-room]').forEach(x => x.onclick = () => send({ cmd: x.dataset.g === '1' ? 'roomLeave' : 'roomJoin', ip: x.dataset.room }));
+  $('#roomScan').disabled = !!S.roomsBusy; $('#roomScan').textContent = S.roomsBusy ? 'Looking…' : 'Find WiiM speakers';
+}
+slider('#balance', v => send({ cmd: 'balance', value: v }));
+$('#balCenter').onclick = () => send({ cmd: 'balance', value: 0 });
+$$('[data-ch]').forEach(x => x.onclick = () => send({ cmd: 'channelMode', value: +x.dataset.ch }));
+slider('#subCross', v => send({ cmd: 'subCross', value: v }));
+$$('[data-phase]').forEach(x => x.onclick = () => send({ cmd: 'subPhase', value: +x.dataset.phase }));
+slider('#subDelay', v => send({ cmd: 'subDelay', value: v }));
+$('#bassMains').onclick = () => send({ cmd: 'bassMains', on: !S.bassMains });
+$$('[data-out]').forEach(x => x.onclick = () => send({ cmd: 'roomOutput', on: x.dataset.out === '1' }));
+$('#fixedVol').onclick = () => send({ cmd: 'fixedVolume', on: !S.fixedVolume });
+$('#roomScan').onclick = () => send({ cmd: 'roomScan' });
 
 $('#skedAuto').onclick = () => send({ cmd: 'skedAuto', on: !S.sked.auto });
 $('#skedNow').onclick = () => send({ cmd: 'skedNow' });

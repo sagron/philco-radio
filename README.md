@@ -209,6 +209,24 @@ tag for releases and `dev-<commit>` for other builds (`tools/version.py`).
 The first install still has to be over USB; after that, updates come from the app (or
 `pio run -e philco-ota -t upload` from a laptop).
 
+## Speakers, subwoofer and room system
+
+Sound tab:
+- **Balance** (`setChannelBalance`) and **output**: stereo, mono, left only or right only (`setChannelMode`).
+- **Subwoofer setup** (`setSubLPF`): crossover 30–250 Hz, phase 0/180°, delay, and whether the main
+  speakers also get the bass. The Bass slider/knob is the sub level in dB; the Subwoofer button turns
+  the sub output and the speaker relay off.
+- **Room audio system**: the WiiM Amp Pro has no line or optical out, so a 5.1/7.1 receiver connects
+  through its **USB audio out** and a USB-to-optical adapter or USB DAC. "Room system" switches the
+  WiiM's output to USB (`setAudioOutputHardwareMode:8`; the speaker mode is read first and restored
+  when switching back). "Fixed volume" holds the WiiM at full level so the receiver sets loudness.
+  The receiver's surround mode spreads the stereo to all its speakers.
+- **Play in other rooms**: finds WiiM/LinkPlay players on the network (mDNS `_linkplay._tcp`) and
+  groups them with the Philco (`ConnectMasterAp:JoinGroupMaster` / `multiroom:SlaveKickout`).
+
+These commands aren't in WiiM's published API (they come from the community's reverse-engineered
+lists) and are confirmed on other WiiM models: check them on the Amp Pro during the bench check.
+
 ## Status
 
 Done: WiFi setup portal, sleep timer, wake-to-radio alarm, hardware test screen, stream fallback + weekly check, firmware updates from GitHub releases, backup/restore, internet-outage handling, tuning fades, dial calibration UI, EiBi import + daily auto-update, state + persistence, front-panel mapping, streamed radio with snap and static,

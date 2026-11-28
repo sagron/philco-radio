@@ -34,6 +34,17 @@ struct AppState {
   uint8_t profile = 0;
   bool profileModified = false;
   uint8_t brightness = 180;  // dial lights 0..255
+
+  // Speaker setup (sent to the WiiM)
+  int8_t balance = 0;        // -100 (left) .. +100 (right)
+  uint8_t channelMode = 0;   // 0 stereo, 1 left only, 2 right only, 3 mono
+  uint8_t subCross = 80;     // sub crossover, Hz (30..250)
+  bool subPhase180 = false;
+  int16_t subDelay = 0;      // ms (-200..200), lines the sub up with the main speakers
+  bool bassToMains = false;  // also send bass to the main speakers (no low-cut on them)
+  // Room audio system
+  bool roomOutput = false;   // audio out the WiiM's USB audio out (to a receiver) instead of the speakers
+  bool fixedVolume = false;  // while on the room system: full level, the receiver sets loudness
   String zip;                // for "find local stations" in the app
   String tz = "UTC0";        // POSIX time zone (for the alarm), e.g. "CST6CDT,M3.2.0,M11.1.0"
   String tzName = "UTC";     // what the app shows, e.g. "America/Chicago"

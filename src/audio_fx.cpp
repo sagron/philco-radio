@@ -45,6 +45,7 @@ void loop(uint32_t now) {
     k *= r;
   }
   int v = state.muted ? state.volume : (int)lroundf(state.volume * k);
+  if (state.roomOutput && state.fixedVolume) v = 100;  // the receiver sets the loudness
   if (v == sent) return;
   // Effects step at most ~12 times a second (each step is an HTTP call to the amp).
   if (!urgent && now - lastSend < 80) return;
@@ -92,6 +93,6 @@ void startRamp(uint32_t ms) {
 
 void cancelRamp() { ramping = false; }
 int sentVolume() { return sent; }
-bool shaping() { return ramping || fade != Fade::None || staticGain < 1.0f; }
+bool shaping() { return ramping || fade != Fade::None || staticGain < 1.0f || (state.roomOutput && state.fixedVolume); }
 
 }  // namespace fx

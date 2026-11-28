@@ -1,11 +1,15 @@
 #include "net_task.h"
 
+#include <ESPmDNS.h>
 #include <HTTPClient.h>
+#include <Preferences.h>
 #include <WiFi.h>
 
 #include <atomic>
 
 #include "config.h"
+#include <ArduinoJson.h>
+
 #include "radio_browser.h"
 
 namespace net {
@@ -32,6 +36,9 @@ static volatile int pendingVolume = -1;
 static volatile bool polling = false;
 static std::atomic<bool> inetOk{true};    // assume up until a check says otherwise
 static std::atomic<bool> inetCheckSoon{true};
+static std::vector<Room> roomList;
+static std::atomic<uint32_t> roomSeq{0};
+static std::atomic<bool> roomBusy{false};
 
 static void applyVolume() {
   int v = pendingVolume;
@@ -41,8 +48,11 @@ static void applyVolume() {
   }
 }
 
-// Something newer is waiting: a new station, static, stop...
-static bool superseded() { return playPending || uxQueueMessagesWaiting(queue) > 0; }
+// Bumped by anything that changes what plays (a new station, static, stop, source change).
+// Settings such as volume or balance don't interrupt a stream that's starting.
+static std::atomic<uint32_t> playGen{0};
+static uint32_t playStartGen = 0;
+static bool superseded() { return playGen != playStartGen; }
 
 static void setResult(bool ok, bool fallback, const String& name, const String& url) {
   Guard g;
@@ -76,6 +86,7 @@ static int waitPlaying(uint32_t timeoutMs) {  // 1 = playing, 0 = failed, -1 = s
 }
 
 static void runPlay(PlayRequest r) {
+  playStartGen = playGen;
   if (r.preset > 0) {
     bool ok = wiim.playPreset((uint8_t)r.preset) && waitPlaying(10000) == 1;
     setResult(ok, false, "", "");
@@ -127,6 +138,68 @@ static void runPlay(PlayRequest r) {
   inetCheckSoon = true;  // was it the stream, or the internet?
 }
 
+// The Philco's WiiM as an IP address (multiroom commands need one).
+static String wiimIp() {
+  String h = wiim.host();
+  IPAddress ip;
+  if (ip.fromString(h)) return h;
+  if (WiFi.hostByName(h.c_str(), ip)) return ip.toString();
+  return "";
+}
+
+static void scanRooms() {
+  roomBusy = true;
+  std::vector<Room> found;
+  String self = wiimIp();
+  // Who is in our group now?
+  String body;
+  std::vector<String> grouped;
+  if (wiim.command("multiroom:getSlaveList", &body)) {
+    JsonDocument doc;
+    if (!deserializeJson(doc, body))
+      for (JsonObject s : doc["slave_list"].as<JsonArray>()) grouped.push_back((const char*)(s["ip"] | ""));
+  }
+  int n = MDNS.queryService("linkplay", "tcp");  // WiiM and other LinkPlay players
+  for (int i = 0; i < n && i < 16; i++) {
+    Room r;
+    r.ip = MDNS.address(i).toString();
+    if (r.ip == self || r.ip == "0.0.0.0") continue;
+    r.name = MDNS.hostname(i);
+    String st;  // friendlier name from the player itself
+    if (WiimClient::commandTo(r.ip, "getStatusEx", &st)) {
+      JsonDocument d;
+      if (!deserializeJson(d, st) && d["DeviceName"].is<const char*>()) r.name = (const char*)d["DeviceName"];
+    }
+    for (const auto& g : grouped) r.grouped |= g == r.ip;
+    found.push_back(r);
+  }
+  {
+    Guard g;
+    roomList = found;
+  }
+  roomSeq++;
+  roomBusy = false;
+}
+
+// Room-system output: remember which hardware mode means "speakers" on this amp (read it
+// before switching away), so switching back restores exactly that. VERIFY mode numbers.
+static void setOutput(bool room) {
+  constexpr int USB_OUT = 8;
+  Preferences p;
+  p.begin("wiimout", false);
+  int cur = -1;
+  wiim.getOutputMode(cur);
+  if (room) {
+    if (cur >= 0 && cur != USB_OUT) p.putInt("spk", cur);
+    if (cur != USB_OUT) wiim.setOutputMode(USB_OUT);
+  } else {
+    int spk = p.getInt("spk", -1);
+    if (spk >= 0 && cur != spk) wiim.setOutputMode(spk);
+    else if (spk < 0) log_w("Speaker output mode unknown; set it once in the WiiM Home app");
+  }
+  p.end();
+}
+
 static void runJob(const Job& j) {
   switch (j.type) {
     case JobType::PlayStation: break;  // handled through pendingPlay
@@ -141,6 +214,21 @@ static void runJob(const Job& j) {
     case JobType::Sub: wiim.setSubEnabled(j.n != 0); break;
     case JobType::PairBluetooth: wiim.startBluetoothPairing(); break;
     case JobType::SetHost: wiim.begin(j.s); break;
+    case JobType::Raw: wiim.command(j.s); break;
+    case JobType::Output: setOutput(j.n != 0); break;
+    case JobType::RoomScan: scanRooms(); break;
+    case JobType::RoomJoin: {
+      String master = wiimIp();
+      if (!master.isEmpty()) WiimClient::commandTo(j.s, "ConnectMasterAp:JoinGroupMaster:eth" + master + ":wifi0.0.0.0");
+      vTaskDelay(pdMS_TO_TICKS(3000));  // joining takes a moment
+      scanRooms();
+      break;
+    }
+    case JobType::RoomLeave:
+      wiim.command(String("multiroom:SlaveKickout:") + j.s);
+      vTaskDelay(pdMS_TO_TICKS(1500));
+      scanRooms();
+      break;
   }
 }
 
@@ -210,7 +298,11 @@ bool post(JobType type, const char* s, int32_t n) {
   j.type = type;
   j.n = n;
   strlcpy(j.s, s ? s : "", sizeof j.s);
-  if (type == JobType::PlayUrl || type == JobType::Stop || type == JobType::SwitchMode) playPending = false;
+  if (type == JobType::PlayUrl || type == JobType::Stop || type == JobType::SwitchMode) {
+    playPending = false;
+    playGen++;
+  }
+  if (type == JobType::RoomScan || type == JobType::RoomJoin || type == JobType::RoomLeave) roomBusy = true;
   return xQueueSend(queue, &j, 0) == pdTRUE;
 }
 
@@ -218,6 +310,7 @@ bool play(const PlayRequest& r) {
   Guard g;
   pendingPlay = r;
   playPending = true;
+  playGen++;
   return true;
 }
 
@@ -225,6 +318,12 @@ void setHost(const char* host) { post(JobType::SetHost, host); }
 void setVolume(int v) { pendingVolume = constrain(v, 0, 100); }
 void setPolling(bool on) { polling = on; }
 bool internetOk() { return inetOk; }
+uint32_t roomsSeq() { return roomSeq; }
+bool roomsBusy() { return roomBusy; }
+std::vector<Room> rooms() {
+  Guard g;
+  return roomList;
+}
 void checkInternetSoon() { inetCheckSoon = true; }
 
 WiimStatus lastStatus() {

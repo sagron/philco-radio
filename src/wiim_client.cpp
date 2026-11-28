@@ -6,21 +6,23 @@
 
 #include "url_util.h"
 
-bool WiimClient::command(const String& cmd, String* response) {
-  if (host_.isEmpty()) return false;
+bool WiimClient::commandTo(const String& host, const String& cmd, String* response) {
+  if (host.isEmpty()) return false;
   WiFiClientSecure tls;
-  tls.setInsecure();  // self-signed cert on the amp; LAN only
+  tls.setInsecure();  // self-signed certs on LinkPlay devices; LAN only
   HTTPClient http;
   http.setTimeout(3000);
-  String url = "https://" + host_ + "/httpapi.asp?command=" + cmd;
+  String url = "https://" + host + "/httpapi.asp?command=" + cmd;
   if (!http.begin(tls, url)) return false;
   int code = http.GET();
   bool ok = code == 200;
   if (ok && response) *response = http.getString();
-  if (!ok) log_w("WiiM %s -> HTTP %d", cmd.c_str(), code);
+  if (!ok) log_w("WiiM %s %s -> HTTP %d", host.c_str(), cmd.c_str(), code);
   http.end();
   return ok;
 }
+
+bool WiimClient::command(const String& cmd, String* response) { return commandTo(host_, cmd, response); }
 
 bool WiimClient::playUrl(const String& url) {
   // The stream URL sits inside our own query string, so it must be percent-encoded.
@@ -63,18 +65,30 @@ bool WiimClient::getStatus(WiimStatus& out) {
 }
 
 bool WiimClient::setTreble(int8_t v) {
-  log_i("TODO(bench): WiiM treble %d — command not confirmed yet", v);
+  // No treble command is known for WiiM amps (they offer graphic/parametric EQ instead).
+  log_i("TODO(bench): WiiM treble %d — no command yet; map to EQ bands if needed", v);
   return false;
 }
-bool WiimClient::setBass(int8_t v) {
-  log_i("TODO(bench): WiiM bass %d — command not confirmed yet", v);
-  return false;
+// The bass knob sets the subwoofer level in dB (the WiiM's own sub level control).
+bool WiimClient::setBass(int8_t v) { return command("setSubLPF:level:" + String(constrain((int)v, -15, 15))); }
+bool WiimClient::setSubEnabled(bool on) { return command(String("setSubLPF:status:") + (on ? "1" : "0")); }
+bool WiimClient::setBalance(float b) {
+  char buf[16];
+  snprintf(buf, sizeof buf, "%.2f", constrain(b, -1.0f, 1.0f));
+  return command(String("setChannelBalance:") + buf);
 }
-bool WiimClient::setSubEnabled(bool on) {
-  // The sub speaker relay already gives a hard on/off; this would also mute the sub out.
-  log_i("TODO(bench): WiiM sub %s — command not confirmed yet", on ? "on" : "off");
-  return false;
+bool WiimClient::setChannelMode(int m) { return command("setChannelMode:" + String(constrain(m, 0, 3))); }
+bool WiimClient::setSubParam(const char* name, int v) { return command(String("setSubLPF:") + name + ":" + String(v)); }
+bool WiimClient::getOutputMode(int& hardware) {
+  String body;
+  if (!command("getNewAudioOutputHardwareMode", &body)) return false;
+  JsonDocument doc;
+  if (deserializeJson(doc, body)) return false;
+  JsonVariantConst h = doc["hardware"];
+  hardware = h.is<const char*>() ? atoi(h.as<const char*>()) : h.as<int>();
+  return true;
 }
+bool WiimClient::setOutputMode(int hardware) { return command("setAudioOutputHardwareMode:" + String(hardware)); }
 bool WiimClient::startBluetoothPairing() {
   // Switching to Bluetooth makes the amp discoverable on most LinkPlay devices.
   // TODO(bench): find the command that drops the current phone, if one exists.

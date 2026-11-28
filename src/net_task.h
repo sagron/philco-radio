@@ -3,6 +3,8 @@
 // core 0, so the knobs, dial motor and lights on core 1 never stall while a stream starts.
 #include <Arduino.h>
 
+#include <vector>
+
 #include "wiim_client.h"
 
 namespace net {
@@ -20,6 +22,17 @@ enum class JobType : uint8_t {
   Sub,          // n = 0/1
   PairBluetooth,
   SetHost,      // s = new WiiM IP / host name
+  Raw,          // s = any httpapi command for the WiiM (balance, sub settings...)
+  Output,       // n = 1: room system (USB audio out), 0: the Philco's speakers
+  RoomScan,     // find other WiiM/LinkPlay players on the network
+  RoomJoin,     // s = IP of a player to add to the Philco's group
+  RoomLeave,    // s = IP of a player to remove
+};
+
+// Another WiiM/LinkPlay player found on the network.
+struct Room {
+  String name, ip;
+  bool grouped = false;  // currently playing along with the Philco
 };
 
 // A station to play. Candidate streams are tried in order until the WiiM reports it's
@@ -54,5 +67,10 @@ PlayResult lastPlay();
 // the internet is down, and then no stream can play.
 bool internetOk();
 void checkInternetSoon();
+
+// Multiroom: result of the last RoomScan (and of joins/leaves, which rescan).
+std::vector<Room> rooms();
+uint32_t roomsSeq();   // bumps when the list changes
+bool roomsBusy();
 
 }  // namespace net

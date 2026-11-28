@@ -70,6 +70,22 @@ static String stateJson() {
   JsonArray pr = d["profiles"].to<JsonArray>();
   for (const auto& p : profiles) pr.add(p.name);
   d["brightness"] = state.brightness;
+  d["balance"] = state.balance;
+  d["channelMode"] = state.channelMode;
+  d["subCross"] = state.subCross;
+  d["subPhase"] = state.subPhase180 ? 180 : 0;
+  d["subDelay"] = state.subDelay;
+  d["bassMains"] = state.bassToMains;
+  d["roomOutput"] = state.roomOutput;
+  d["fixedVolume"] = state.fixedVolume;
+  d["roomsBusy"] = net::roomsBusy();
+  JsonArray rooms = d["rooms"].to<JsonArray>();
+  for (const auto& r : net::rooms()) {
+    JsonObject o = rooms.add<JsonObject>();
+    o["name"] = r.name;
+    o["ip"] = r.ip;
+    o["grouped"] = r.grouped;
+  }
   d["onStation"] = state.onStation;
   d["station"] = state.stationName;
   d["nowPlaying"] = state.nowPlaying;
@@ -158,6 +174,19 @@ static void handleCommand(const char* text) {
       state.zip = z;
       touchState();
     }
+  } else if (!strcmp(c, "balance")) cmd::setBalance(d["value"] | 0);
+  else if (!strcmp(c, "channelMode")) cmd::setChannelMode(d["value"] | 0);
+  else if (!strcmp(c, "subCross")) cmd::setSubCrossover(d["value"] | 80);
+  else if (!strcmp(c, "subPhase")) cmd::setSubPhase((d["value"] | 0) == 180);
+  else if (!strcmp(c, "subDelay")) cmd::setSubDelay(d["value"] | 0);
+  else if (!strcmp(c, "bassMains")) cmd::setBassToMains(d["on"] | false);
+  else if (!strcmp(c, "roomOutput")) cmd::setRoomOutput(d["on"] | false);
+  else if (!strcmp(c, "fixedVolume")) cmd::setFixedVolume(d["on"] | false);
+  else if (!strcmp(c, "roomScan")) net::post(net::JobType::RoomScan);
+  else if (!strcmp(c, "roomJoin") || !strcmp(c, "roomLeave")) {
+    IPAddress ip;  // only plain LAN IPs go into the command
+    if (ip.fromString((const char*)(d["ip"] | "")))
+      net::post(!strcmp(c, "roomJoin") ? net::JobType::RoomJoin : net::JobType::RoomLeave, ip.toString().c_str());
   } else if (!strcmp(c, "test")) selftest::command(d.as<JsonVariantConst>());
   else if (!strcmp(c, "streamsNow")) streams::checkNow();
   else if (!strcmp(c, "streamsAuto")) streams::setAuto(d["on"] | true);
@@ -235,6 +264,15 @@ static String backupJson() {
   st["tz"] = state.tz;
   st["tzName"] = state.tzName;
   st["volume"] = state.volume;
+  JsonObject sp = st["speakers"].to<JsonObject>();
+  sp["balance"] = state.balance;
+  sp["channelMode"] = state.channelMode;
+  sp["subCross"] = state.subCross;
+  sp["subPhase180"] = state.subPhase180;
+  sp["subDelay"] = state.subDelay;
+  sp["bassToMains"] = state.bassToMains;
+  sp["roomOutput"] = state.roomOutput;
+  sp["fixedVolume"] = state.fixedVolume;
   JsonObject favs = st["favorites"].to<JsonObject>();
   for (int b = 0; b < philco::BAND_COUNT; b++) {
     JsonArray a = favs[philco::BANDS[b].name].to<JsonArray>();
@@ -295,6 +333,18 @@ static bool applyRestore(const String& body) {
       state.favorites[b].clear();
       for (uint32_t f : a)
         if (state.favorites[b].size() < 8) state.favorites[b].push_back(f);
+    }
+    JsonObject sp = st["speakers"];
+    if (!sp.isNull()) {
+      state.balance = constrain((int)(sp["balance"] | 0), -100, 100);
+      state.channelMode = (sp["channelMode"] | 0) % 4;
+      state.subCross = constrain((int)(sp["subCross"] | 80), 30, 250);
+      state.subPhase180 = sp["subPhase180"] | false;
+      state.subDelay = constrain((int)(sp["subDelay"] | 0), -200, 200);
+      state.bassToMains = sp["bassToMains"] | false;
+      state.roomOutput = sp["roomOutput"] | false;
+      state.fixedVolume = sp["fixedVolume"] | false;
+      cmd::applySpeakerSetup();
     }
     JsonObject al = st["alarm"];
     if (!al.isNull()) {
@@ -466,6 +516,17 @@ void loop(uint32_t now) {
   if (pendingRestart) {
     delay(300);
     ESP.restart();
+  }
+
+  static uint32_t lastRooms = 0;  // multiroom scan results arrive from the network task
+  if (net::roomsSeq() != lastRooms) {
+    lastRooms = net::roomsSeq();
+    touchState(false);
+  }
+  static bool lastRoomsBusy = false;
+  if (net::roomsBusy() != lastRoomsBusy) {
+    lastRoomsBusy = net::roomsBusy();
+    touchState(false);
   }
 
   static uint32_t lastPush = 0;
