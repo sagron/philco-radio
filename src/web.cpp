@@ -16,6 +16,7 @@
 #include "netconfig.h"
 #include "radio.h"
 #include "fw_update.h"
+#include "inputs.h"
 #include "selftest.h"
 #include "sked_update.h"
 #include "stream_health.h"
@@ -78,6 +79,7 @@ static String stateJson() {
   d["netOk"] = state.netOk;
   d["pairing"] = state.pairing;
   d["dialHomed"] = dial::homed();
+  d["frontPanel"] = inputs::ok();  // false until Stage 1.5 (buttons, knobs, pointer, lights)
   d["utcMinute"] = radio::utcMinute();
   d["sleepSet"] = state.sleepSet;
   d["sleepMin"] = state.sleepAt ? (int)(((int32_t)(state.sleepAt - millis()) + 59999) / 60000) : 0;
