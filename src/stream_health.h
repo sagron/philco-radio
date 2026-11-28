@@ -18,7 +18,7 @@ std::string key(const philco::Station& s);  // "" for WiiM presets (not checked)
 
 void begin();
 void loop(uint32_t now);
-void checkNow();
+void checkNow(int band = -1);    // one band (philco::Band), or -1 for every station
 void setAuto(bool on);
 
 String lastGood(const std::string& key);
@@ -26,6 +26,6 @@ void markResult(const std::string& key, bool ok, const String& url);
 
 String json();                    // /api/health: {"<key>": {"s":1,"t":epoch,"url":"..."}}
 uint32_t revision();              // bumps when results change (the app re-fetches)
-void addStatus(JsonObject o);     // auto, running, checked, bad count
+void addStatus(JsonObject o);     // auto, running (and which band), checked, bad count
 
 }  // namespace streams
