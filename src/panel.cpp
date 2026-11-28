@@ -166,7 +166,7 @@ static void turn(int knob, KnobTurn t, int d) {
         if (d > 0) cmd::setPower(true);
         break;
       }
-      cmd::setVolume(state.volume + d * 2);
+      cmd::setVolume(state.volume + d * state.volStep);
       break;
     case KnobTurn::Treble:
       if (state.power) cmd::setTreble(state.treble + d);

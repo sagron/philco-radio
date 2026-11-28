@@ -72,6 +72,7 @@ static String stateJson() {
   for (uint32_t f : state.favorites[static_cast<int>(state.band)]) favs.add(f);
   d["volume"] = state.volume;
   d["muted"] = state.muted;
+  d["volStep"] = state.volStep;
   d["treble"] = state.treble;
   d["bass"] = state.bass;
   d["sub"] = state.subOn;
@@ -273,7 +274,10 @@ static void handleCommand(const char* text) {
   else if (!strcmp(c, "fixedVolume")) cmd::setFixedVolume(d["on"] | false);
   else if (!strcmp(c, "roomScan")) net::post(net::JobType::RoomScan);
   else if (!strcmp(c, "presetScan")) net::post(net::JobType::PresetScan);
-  else if (!strcmp(c, "announce")) {
+  else if (!strcmp(c, "volStep")) {
+    state.volStep = constrain((int)(d["step"] | 1), 1, 10);
+    touchState();
+  } else if (!strcmp(c, "announce")) {
     state.announce = d["on"] | false;
     touchState();
   } else if (!strcmp(c, "announcePower")) {
@@ -438,6 +442,7 @@ static String backupJson() {
   sp["bassToMains"] = state.bassToMains;
   sp["roomOutput"] = state.roomOutput;
   sp["fixedVolume"] = state.fixedVolume;
+  st["volStep"] = state.volStep;
   st["announce"] = state.announce;
   st["announceOnPower"] = state.announceOnPower;
   JsonObject favs = st["favorites"].to<JsonObject>();
@@ -531,6 +536,7 @@ static bool applyRestore(const String& body) {
       state.bassToMains = sp["bassToMains"] | false;
       state.roomOutput = sp["roomOutput"] | false;
       state.fixedVolume = sp["fixedVolume"] | false;
+      if (st["volStep"].is<int>()) state.volStep = constrain((int)st["volStep"], 1, 10);
       state.announce = st["announce"] | false;
       state.announceOnPower = st["announceOnPower"] | false;
       cmd::applySpeakerSetup();

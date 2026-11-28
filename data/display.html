@@ -295,13 +295,14 @@ $('#sbOn').onclick = () => send({ cmd: 'power', on: true });
 $('#bPlay').onclick = () => send({ cmd: 'playPause' });
 $('#bNext').onclick = () => send(S.source === 'RADIO' || S.source === 'INTERNET' ? { cmd: 'next', dir: 1 } : { cmd: 'track', dir: 1 });
 $('#bPrev').onclick = () => send(S.source === 'RADIO' || S.source === 'INTERNET' ? { cmd: 'next', dir: -1 } : { cmd: 'track', dir: -1 });
-// − / + step by 3 (hold to keep going); the mute button shows the level for a moment.
+// − / + step by the radio's volume step setting (hold to keep going); the mute button shows the level for a moment.
 var volShowUntil = 0, volHideT = 0;
 function volStep(d) {
+  d *= S.volStep || 1;
   S.volume = Math.max(0, Math.min(100, S.volume + d)); send({ cmd: 'volume', value: S.volume });
   volShowUntil = Date.now() + 1500; render(); clearTimeout(volHideT); volHideT = setTimeout(render, 1550);
 }
-for (const [id, d] of [['#bVolDn', -3], ['#bVolUp', 3]]) {
+for (const [id, d] of [['#bVolDn', -1], ['#bVolUp', 1]]) {
   let rep = 0;
   const stop = () => { clearTimeout(rep); clearInterval(rep); rep = 0; };
   $(id).onpointerdown = e => { e.preventDefault(); e.stopPropagation(); volStep(d); stop(); rep = setTimeout(() => { rep = setInterval(() => volStep(d), 150); }, 450); };
@@ -457,7 +458,7 @@ function startDemo() {
     { title: 'So What', artist: 'Miles Davis', album: 'Kind of Blue', dur: 562000 },
     { title: 'Take Five', artist: 'The Dave Brubeck Quartet', album: 'Time Out', dur: 324000 },
   ];
-  S = { power: true, source: 'RADIO', band: 'FM', khz: 96900, onStation: true, station: 'WRSA 96.9', volume: 32, muted: false,
+  S = { power: true, source: 'RADIO', band: 'FM', khz: 96900, onStation: true, station: 'WRSA 96.9', volume: 32, muted: false, volStep: 1,
         netOk: true, noInternet: false, pairing: false, np: { ...tracks[0], art: '' } };
   window.demoCmd = o => {
     if (o.cmd === 'power') S.power = o.on;
