@@ -18,5 +18,6 @@ void saveProfile();
 void startPairing();
 void cancelPairing();
 void trackSkip(int dir);
+void setSleep(int minutes);  // 0 cancels
 
 }  // namespace cmd

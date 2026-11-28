@@ -5,7 +5,7 @@
 
 namespace web {
 
-void begin(const char* password);
+void begin(const char* password, bool setupMode);
 void loop(uint32_t now);  // pushes state to all clients when it changes
 
 }  // namespace web

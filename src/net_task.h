@@ -19,6 +19,7 @@ enum class JobType : uint8_t {
   Bass,         // n = -10..10
   Sub,          // n = 0/1
   PairBluetooth,
+  SetHost,      // s = new WiiM IP / host name
 };
 
 struct PlayResult {
@@ -30,6 +31,7 @@ struct PlayResult {
 void begin(const char* wiimHost);
 bool post(JobType type, const char* s = "", int32_t n = 0, const char* s2 = "");
 void setVolume(int v);       // coalesced: only the latest value is sent
+void setHost(const char* host);
 void setPolling(bool on);    // poll WiiM status about every second while powered
 
 WiimStatus lastStatus();     // copy of the most recent poll

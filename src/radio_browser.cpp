@@ -5,21 +5,36 @@
 #include <WiFiClientSecure.h>
 
 #include "config.h"
+#include "url_util.h"
 
 namespace radiobrowser {
 
+static bool fetchFirst(const String& path, String& urlOut, String& nameOut, bool& lastCheckOk);
+
 bool resolve(const String& uuid, String& urlOut, String& nameOut, bool& lastCheckOk) {
   if (uuid.isEmpty()) return false;
+  return fetchFirst("/json/stations/byuuid/" + uuid, urlOut, nameOut, lastCheckOk);
+}
+
+bool searchByName(const String& name, String& urlOut, String& nameOut, bool& lastCheckOk) {
+  if (name.isEmpty()) return false;
+  std::string enc = philco::urlEncode(name.c_str());
+  return fetchFirst(String("/json/stations/byname/") + enc.c_str() +
+                        "?hidebroken=true&order=clickcount&reverse=true&limit=1",
+                    urlOut, nameOut, lastCheckOk);
+}
+
+static bool fetchFirst(const String& path, String& urlOut, String& nameOut, bool& lastCheckOk) {
   WiFiClientSecure tls;
   tls.setInsecure();  // TODO: pin the Radio Browser CA; low risk (public, read-only data)
   HTTPClient http;
   http.setTimeout(5000);
   http.setUserAgent("PhilcoRadio/0.1");
-  String url = String("https://") + RADIO_BROWSER_HOST + "/json/stations/byuuid/" + uuid;
+  String url = String("https://") + RADIO_BROWSER_HOST + path;
   if (!http.begin(tls, url)) return false;
   int code = http.GET();
   if (code != 200) {
-    log_w("Radio Browser %s -> HTTP %d", uuid.c_str(), code);
+    log_w("Radio Browser %s -> HTTP %d", path.c_str(), code);
     http.end();
     return false;
   }

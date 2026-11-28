@@ -11,6 +11,8 @@
 #include "commands.h"
 #include "config.h"
 #include "dial.h"
+#include "net_task.h"
+#include "netconfig.h"
 #include "radio.h"
 
 using philco::Band;
@@ -31,6 +33,7 @@ static QueueHandle_t cmdQueue;
 static SemaphoreHandle_t pendingLock;
 static String pendingStations;
 static volatile bool pendingRestart = false;
+static volatile bool pendingWifiReset = false;
 
 static String newToken() {
   char buf[33];
@@ -67,6 +70,15 @@ static String stateJson() {
   d["pairing"] = state.pairing;
   d["dialHomed"] = dial::homed();
   d["utcMinute"] = radio::utcMinute();
+  d["sleepMin"] = state.sleepAt ? (int)(((int32_t)(state.sleepAt - millis()) + 59999) / 60000) : 0;
+  d["dialPos"] = dial::position();
+  d["wiimHost"] = netcfg::wiimHost();
+  JsonArray cal = d["cal"].to<JsonArray>();
+  for (const auto& p : dial::map().points(state.band)) {
+    JsonArray pt = cal.add<JsonArray>();
+    pt.add(p.khz);
+    pt.add(p.steps);
+  }
   String out;
   serializeJson(d, out);
   return out;
@@ -101,6 +113,26 @@ static void handleCommand(const char* text) {
   else if (!strcmp(c, "pair")) cmd::startPairing();
   else if (!strcmp(c, "cancelPair")) cmd::cancelPairing();
   else if (!strcmp(c, "track")) cmd::trackSkip(d["dir"] | 1);
+  else if (!strcmp(c, "sleep")) cmd::setSleep(d["minutes"] | 0);
+  // Dial calibration
+  else if (!strcmp(c, "jog")) dial::jog(d["steps"] | 0);
+  else if (!strcmp(c, "home")) dial::home();
+  else if (!strcmp(c, "calAdd")) dial::addCalPoint(state.band, d["khz"] | state.currentKhz());
+  else if (!strcmp(c, "calClear")) dial::clearCal(state.band);
+  else if (!strcmp(c, "calSave")) dial::saveCalibration();
+  else if (!strcmp(c, "calBand")) {
+    Band b;
+    if (philco::bandFromName(d["band"] | "", b)) state.band = b;  // pick band without playing
+  }
+  // Settings
+  else if (!strcmp(c, "setWiim")) {
+    String host = d["host"] | "";
+    host.trim();
+    if (!host.isEmpty()) {
+      netcfg::setWiimHost(host);
+      net::setHost(host.c_str());
+    }
+  } else if (!strcmp(c, "wifiReset")) pendingWifiReset = true;
   else if (!strcmp(c, "brightness")) {
     state.brightness = constrain((int)(d["value"] | 180), 10, 255);
     touchState();
@@ -124,11 +156,47 @@ static void onWsEvent(AsyncWebSocket*, AsyncWebSocketClient* client, AwsEventTyp
   }
 }
 
-void begin(const char* password) {
-  uiPassword = password;
-  sessionToken = newToken();
+static void beginSetupMode() {
+  // Captive portal: no password; only the setup page and its two endpoints.
+  server.on("/api/scan", HTTP_GET, [](AsyncWebServerRequest* r) {
+    JsonDocument d;
+    JsonArray a = d.to<JsonArray>();
+    int n = WiFi.scanComplete();
+    for (int i = 0; i < n; i++) a.add(WiFi.SSID(i));
+    if (n == WIFI_SCAN_FAILED) WiFi.scanNetworks(true);
+    String out;
+    serializeJson(d, out);
+    r->send(200, "application/json", out);
+  });
+  server.on("/api/setup", HTTP_POST, [](AsyncWebServerRequest* r) {
+    auto val = [&](const char* k) { return r->hasParam(k, true) ? r->getParam(k, true)->value() : String(); };
+    if (netcfg::save(val("ssid"), val("pass"), val("wiim"), val("ui"))) {
+      r->send(200, "text/html",
+              "<meta name=viewport content='width=device-width'><body style='font:18px Georgia;"
+              "background:#2a1a10;color:#f2e6c9;padding:24px'>Saved. The radio is restarting &mdash; "
+              "rejoin your home WiFi and open <b>http://philco.local</b>.");
+      pendingRestart = true;
+    } else {
+      r->send(400, "text/plain", "WiFi network name is required");
+    }
+  });
+  server.serveStatic("/setup.html", LittleFS, "/setup.html");
+  // Anything else (phones probing for internet) gets the setup page.
+  server.onNotFound([](AsyncWebServerRequest* r) {
+    r->redirect("http://" + WiFi.softAPIP().toString() + "/setup.html");
+  });
+  server.begin();
+}
+
+void begin(const char* password, bool setupMode) {
   cmdQueue = xQueueCreate(16, sizeof(WebCmd));
   pendingLock = xSemaphoreCreateMutex();
+  if (setupMode) {
+    beginSetupMode();
+    return;
+  }
+  uiPassword = password;
+  sessionToken = newToken();
 
   // The WebSocket can't do HTTP basic auth reliably on phones, so the page fetches a
   // session token (behind basic auth) and passes it as ?t= when opening the socket.
@@ -196,8 +264,12 @@ void loop(uint32_t now) {
                   : "{\"type\":\"stationsSaved\",\"ok\":false}");
   }
 
+  if (pendingWifiReset) {
+    netcfg::clearWifi();
+    pendingRestart = true;
+  }
   if (pendingRestart) {
-    delay(200);
+    delay(300);
     ESP.restart();
   }
 

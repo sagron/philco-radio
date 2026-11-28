@@ -33,6 +33,7 @@ void setPower(bool on) {
     power::off();  // mutes + opens sub relay now; outlet waits for the turntable
     dial::park();
     state.pairing = false;
+    state.sleepAt = 0;
   }
   touchState();
 }
@@ -110,6 +111,11 @@ void startPairing() {
 void cancelPairing() {
   state.pairing = false;
   applySourceToAmp();
+  touchState(false);
+}
+
+void setSleep(int minutes) {
+  state.sleepAt = minutes > 0 ? (millis() + (uint32_t)minutes * 60000UL) | 1 : 0;
   touchState(false);
 }
 

@@ -136,11 +136,60 @@
     <div class="np" id="stMsg"></div>
     <audio id="preview" preload="none"></audio>
   </section>
+  <section>
+    <h2>Sleep timer</h2>
+    <div class="row" id="sleepRow">
+      <button data-sleep="15">15 min</button><button data-sleep="30">30</button>
+      <button data-sleep="60">60</button><button data-sleep="0">Off</button>
+    </div>
+    <div class="np" id="sleepMsg"></div>
+  </section>
+
+  <section>
+    <h2>Import shortwave schedule (EiBi)</h2>
+    <p class="np">Download the current season's CSV from eibispace.de (for example <code>sked-b26.csv</code>),
+      then pick it here. Broadcasts on the dial's shortwave range are grouped by station.</p>
+    <div class="row">
+      <input id="eibiFile" type="file" accept=".csv,text/csv" style="flex:1">
+      <select id="eibiLang" style="flex:0 0 110px">
+        <option value="E">English</option><option value="F">French</option><option value="S">Spanish</option>
+        <option value="G">German</option><option value="">All</option>
+      </select>
+    </div>
+    <div class="list" id="eibiList"></div>
+    <div class="row" style="margin-top:8px"><button id="eibiAdd" disabled>Add selected to SW stations</button></div>
+    <div class="np" id="eibiMsg"></div>
+  </section>
+
+  <section>
+    <h2>Dial calibration</h2>
+    <p class="np">For each band, line the pointer up with a printed mark and record it. Three or more marks per band
+      (both ends and the middle) give the best tracking.</p>
+    <div class="tabs" id="calTabs"><button data-cb="AM">AM</button><button data-cb="SW">SW</button><button data-cb="FM">FM</button></div>
+    <div class="row">
+      <button data-jog="-500">◀◀</button><button data-jog="-50">◀</button><button data-jog="-5">‹</button>
+      <button data-jog="5">›</button><button data-jog="50">▶</button><button data-jog="500">▶▶</button>
+    </div>
+    <div class="np" id="calPos"></div>
+    <label>Printed mark this pointer is on (AM/SW kHz, FM MHz)</label>
+    <div class="row"><input id="calKhz" type="number" step="any" style="flex:1"><button id="calAdd" style="flex:0 0 auto">Record</button></div>
+    <div class="list" id="calList"></div>
+    <div class="row" style="margin-top:8px">
+      <button id="calHome">Re-home</button><button id="calClear">Reset band</button><button id="calSave" class="on">Save</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Settings</h2>
+    <label>WiiM Amp Pro IP address</label>
+    <div class="row"><input id="wiimHost" type="text" inputmode="decimal" style="flex:1"><button id="saveWiim" style="flex:0 0 auto">Save</button></div>
+    <div class="row" style="margin-top:10px"><button id="wifiReset">Change WiFi network…</button></div>
+  </section>
 </main>
 
 <script>
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-let S = {}, ws, stations = { stations: [] }, stBand = 'FM', dragging = {};
+let S = {}, ws, stations = { stations: [] }, stBand = 'FM', dragging = {}, fixIdx = -1;
 const RANGE = { AM: [550, 1700, 10], SW: [9300, 15500, 5], FM: [88000, 108000, 100] };
 const fmtF = (b, k) => b === 'FM' ? (k / 1000).toFixed(1) + '<small> MHz</small>'
                      : b === 'SW' ? (k / 1000).toFixed(2) + '<small> MHz</small>' : k + '<small> kHz</small>';
@@ -188,6 +237,11 @@ function render() {
   $('#pair').classList.toggle('on', S.pairing);
   $('#pair').textContent = S.pairing ? 'Pairing… (tap to cancel)' : 'Pair new phone';
   if (!dragging.bright) $('#bright').value = S.brightness;
+  $('#sleepMsg').textContent = S.sleepMin ? `Turning off in ${S.sleepMin} min` : '';
+  $$('[data-cb]').forEach(b => b.classList.toggle('on', b.dataset.cb === S.band));
+  $('#calPos').textContent = `Pointer at step ${S.dialPos}${S.dialHomed ? '' : ' (not homed)'}`;
+  $('#calList').innerHTML = (S.cal || []).map(([k, st]) => `<div class="item"><div>${fmtF(S.band, k).replace(/<[^>]+>/g, '')}<small>step ${st}</small></div></div>`).join('');
+  if (document.activeElement !== $('#wiimHost')) $('#wiimHost').value = S.wiimHost || '';
 }
 
 function slider(id, fn) {
@@ -226,10 +280,15 @@ function renderStations() {
   const list = stations.stations.map((s, i) => ({ s, i })).filter(x => x.s.band === stBand).sort((a, b) => a.s.khz - b.s.khz);
   $('#stList').innerHTML = list.length ? list.map(({ s, i }) => `
     <div class="item"><div>${s.name || '(unnamed)'}<small>${fmtF(s.band, s.khz).replace(/<[^>]+>/g, '')}
-      ${s.windows && s.windows.length ? ' · ' + winText(s.windows) + ' UTC' : ''}${s.preset ? ' · preset ' + s.preset : ''}</small></div>
-      <button data-tune="${s.khz}">Tune</button><button data-del="${i}">✕</button></div>`).join('')
+      ${s.windows && s.windows.length ? ' · ' + winText(s.windows) + ' UTC' : ''}${s.preset ? ' · preset ' + s.preset : ''}${!s.rb && s.rbName ? ' · stream: search "' + s.rbName + '"' : ''}</small></div>
+      ${s.rb ? '' : `<button data-find="${i}">Find stream</button>`}<button data-tune="${s.khz}">Tune</button><button data-del="${i}">✕</button></div>`).join('')
     : '<div class="np">No stations on this band yet.</div>';
   $$('[data-del]').forEach(b => b.onclick = () => { stations.stations.splice(+b.dataset.del, 1); renderStations(); $('#stMsg').textContent = 'Not saved yet.'; });
+  $$('[data-find]').forEach(b => b.onclick = () => {
+    fixIdx = +b.dataset.find; const s = stations.stations[fixIdx];
+    $('#addBox').open = true; $('#q').value = s.rbName || s.name; $('#search').click();
+    $('#stMsg').textContent = `Pick the right stream for "${s.name}" (applies to all its time slots).`;
+  });
   $$('[data-tune]').forEach(b => b.onclick = () => { send({ cmd: 'source', name: stBand }); send({ cmd: 'tune', khz: +b.dataset.tune }); });
 }
 $$('#stTabs button').forEach(b => b.onclick = () => { stBand = b.dataset.b; renderStations(); });
@@ -245,8 +304,15 @@ $('#search').onclick = async () => {
         <button data-prev="${n}">▶</button><button data-pick="${n}">Use</button></div>`).join('') : '<div class="np">Nothing found.</div>';
     $$('[data-prev]').forEach(b => b.onclick = () => { const a = $('#preview'); const u = items[+b.dataset.prev].url_resolved;
       if (a.src === u && !a.paused) a.pause(); else { a.src = u; a.play(); } });
-    $$('[data-pick]').forEach(b => b.onclick = () => { const it = items[+b.dataset.pick];
-      $('#stName').value = it.name.trim(); $('#stRb').value = it.stationuuid; $('#preview').pause(); });
+    $$('[data-pick]').forEach(b => b.onclick = () => { const it = items[+b.dataset.pick]; $('#preview').pause();
+      if (fixIdx >= 0) {  // assign to an existing station (and every slot with the same name)
+        const name = stations.stations[fixIdx].name;
+        stations.stations.forEach(s => { if (s.band === stations.stations[fixIdx].band && s.name === name) { s.rb = it.stationuuid; delete s.rbName; } });
+        fixIdx = -1; $('#results').innerHTML = ''; $('#q').value = ''; $('#addBox').open = false;
+        renderStations(); $('#stMsg').textContent = 'Stream set — tap "Save stations to radio".';
+        return;
+      }
+      $('#stName').value = it.name.trim(); $('#stRb').value = it.stationuuid; });
   } catch (e) { $('#results').innerHTML = '<div class="err">Search failed — is this phone online?</div>'; }
 };
 $('#useDial').onclick = () => { if (S.band) { stBand = S.band; renderStations(); $('#stFreq').value = S.band === 'FM' ? S.khz / 1000 : S.khz; } };
@@ -257,9 +323,10 @@ $('#addSt').onclick = () => {
   const [lo, hi] = RANGE[stBand];
   if (khz < lo || khz > hi) { $('#stMsg').textContent = `${stBand} runs ${lo}–${hi} kHz.`; return; }
   const preset = parseInt($('#stPreset').value) || 0, rb = $('#stRb').value.trim();
-  if (!rb && !preset) { $('#stMsg').textContent = 'Pick a stream from search, or give a WiiM preset number.'; return; }
+  const rbName = rb ? '' : $('#q').value.trim();
+  if (!rb && !preset && !rbName) { $('#stMsg').textContent = 'Pick a stream from search, or give a WiiM preset number.'; return; }
   const windows = $('#stWin').value.split(',').map(x => x.trim()).filter(Boolean).map(x => { const [from, to] = x.split('-').map(y => y.trim()); return { from, to }; });
-  stations.stations.push({ band: stBand, khz, name: $('#stName').value.trim(), rb, preset, windows });
+  stations.stations.push({ band: stBand, khz, name: $('#stName').value.trim(), rb, rbName, preset, windows });
   ['#stName', '#stFreq', '#stWin', '#stRb', '#stPreset', '#q'].forEach(s => $(s).value = '');
   $('#results').innerHTML = ''; renderStations(); $('#stMsg').textContent = 'Added — tap "Save stations to radio".';
 };
@@ -267,6 +334,56 @@ $('#saveSt').onclick = async () => {
   $('#stMsg').textContent = 'Saving…';
   const r = await fetch('/api/stations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(stations) });
   if (!r.ok) $('#stMsg').textContent = 'Save failed (' + r.status + ').';
+};
+
+// ---------- sleep, calibration, settings
+$$('[data-sleep]').forEach(b => b.onclick = () => send({ cmd: 'sleep', minutes: +b.dataset.sleep }));
+$$('[data-cb]').forEach(b => b.onclick = () => send({ cmd: 'calBand', band: b.dataset.cb }));
+$$('[data-jog]').forEach(b => b.onclick = () => send({ cmd: 'jog', steps: +b.dataset.jog }));
+$('#calAdd').onclick = () => { const f = parseFloat($('#calKhz').value); if (!f) return;
+  send({ cmd: 'calAdd', khz: Math.round(S.band === 'FM' ? f * 1000 : f) }); $('#calKhz').value = ''; };
+$('#calHome').onclick = () => send({ cmd: 'home' });
+$('#calClear').onclick = () => confirm(`Reset ${S.band} calibration to defaults?`) && send({ cmd: 'calClear' });
+$('#calSave').onclick = () => send({ cmd: 'calSave' });
+$('#saveWiim').onclick = () => send({ cmd: 'setWiim', host: $('#wiimHost').value.trim() });
+$('#wifiReset').onclick = () => confirm('The radio will restart into its "Philco-Setup" WiFi network so you can pick a new network. Continue?') && send({ cmd: 'wifiReset' });
+
+// ---------- EiBi import
+// CSV columns: kHz;Time(UTC);Days;ITU;Station;Lng;Target;Remarks;P;Start;Stop
+let eibiGroups = [];
+$('#eibiFile').onchange = $('#eibiLang').onchange = () => {
+  const f = $('#eibiFile').files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    const lang = $('#eibiLang').value, [lo, hi] = RANGE.SW, by = {};
+    rd.result.split(/\r?\n/).slice(1).forEach(line => {
+      const c = line.split(';'); if (c.length < 7) return;
+      const khz = Math.round(parseFloat(c[0])), time = (c[1] || '').trim(), station = (c[4] || '').trim();
+      if (!(khz >= lo && khz <= hi) || !station || !/^\d{4}-\d{4}$/.test(time)) return;
+      if (lang && (c[5] || '').trim() !== lang) return;
+      (by[station] = by[station] || []).push({ khz, from: time.slice(0, 2) + ':' + time.slice(2, 4), to: time.slice(5, 7) + ':' + time.slice(7, 9), days: (c[2] || '').trim(), target: (c[6] || '').trim() });
+    });
+    eibiGroups = Object.keys(by).sort().map(name => ({ name, rows: by[name] }));
+    $('#eibiList').innerHTML = eibiGroups.length ? eibiGroups.map((g, i) => `
+      <div class="item"><input type="checkbox" data-eg="${i}" style="width:22px;height:22px">
+        <div>${g.name}<small>${g.rows.length} slot${g.rows.length > 1 ? 's' : ''}: ${g.rows.slice(0, 3).map(r => `${r.khz} ${r.from}-${r.to}`).join(', ')}${g.rows.length > 3 ? '…' : ''}</small></div></div>`).join('')
+      : '<div class="np">No matching broadcasts in the shortwave range.</div>';
+    $('#eibiAdd').disabled = !eibiGroups.length;
+    $('#eibiMsg').textContent = eibiGroups.length ? 'Tick the broadcasters you want. Streams are found by searching each station name.' : '';
+  };
+  rd.readAsText(f, 'ISO-8859-1');
+};
+$('#eibiAdd').onclick = () => {
+  let n = 0;
+  $$('[data-eg]:checked').forEach(cb => {
+    const g = eibiGroups[+cb.dataset.eg];
+    g.rows.forEach(r => {
+      stations.stations.push({ band: 'SW', khz: r.khz, name: g.name, rbName: g.name, windows: [{ from: r.from, to: r.to }] });
+      n++;
+    });
+  });
+  stBand = 'SW'; renderStations();
+  $('#eibiMsg').textContent = n ? `Added ${n} slots. Check the stream names in the Stations list (Find stream), then Save.` : 'Nothing ticked.';
 };
 
 connect();

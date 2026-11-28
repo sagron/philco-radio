@@ -13,6 +13,10 @@ void home();                       // re-home (async)
 bool homed();
 void moveToKhz(philco::Band band, uint32_t khz);
 void park();                       // move to home position (used at power-off)
+void jog(long steps);              // calibration: nudge the pointer
+long position();                   // current step position
+void addCalPoint(philco::Band band, uint32_t khz);  // record current position as khz
+void clearCal(philco::Band band);  // back to defaults for one band
 bool moving();
 philco::DialMap& map();
 void loadCalibration();            // from /calibration.json if present

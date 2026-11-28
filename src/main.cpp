@@ -14,22 +14,21 @@
 #include "inputs.h"
 #include "lights.h"
 #include "net_task.h"
+#include "netconfig.h"
 #include "power.h"
 #include "radio.h"
 #include "web.h"
-
-#if __has_include("secrets.h")
-#include "secrets.h"
-#else
-#warning "include/secrets.h missing — copy secrets.example.h; building with placeholders"
-#include "secrets.example.h"
-#endif
 
 using philco::Band;
 using philco::ButtonEvent;
 
 static bool trebleTurnedWhileHeld = false;
-static uint32_t wifiLostAt = 0;
+static uint32_t bootAt = 0;
+static bool everConnected = false;
+constexpr uint32_t SETUP_PORTAL_AFTER_MS = 45000;
+// Survives a software restart (not a power cycle): asks the next boot for setup mode.
+static RTC_NOINIT_ATTR uint32_t setupRequest;
+constexpr uint32_t SETUP_MAGIC = 0x5E7AB00Cu;
 
 // ---------------------------------------------------------------- front panel
 
@@ -147,7 +146,7 @@ static void startNetwork() {
   WiFi.mode(WIFI_STA);
   WiFi.setHostname(MDNS_NAME);
   WiFi.setAutoReconnect(true);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  if (netcfg::hasWifi()) WiFi.begin(netcfg::ssid().c_str(), netcfg::password().c_str());
 }
 
 static void onWifiUp() {
@@ -158,7 +157,7 @@ static void onWifiUp() {
   MDNS.begin(MDNS_NAME);
   MDNS.addService("http", "tcp", 80);
   ArduinoOTA.setHostname(MDNS_NAME);
-  ArduinoOTA.setPassword(UI_PASSWORD);
+  ArduinoOTA.setPassword(netcfg::uiPassword().c_str());
   ArduinoOTA.onStart([] { dial::park(); });
   ArduinoOTA.begin();
   log_i("Online at http://%s.local (%s)", MDNS_NAME, WiFi.localIP().toString().c_str());
@@ -170,15 +169,20 @@ void setup() {
   if (!LittleFS.begin(true)) log_e("LittleFS mount failed");
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL, 400000);
 
+  netcfg::load();
   stateLoad();
   profilesLoad();
   inputs::begin();
   lights::begin();
   dial::begin();
-  net::begin(WIIM_HOST);
+  net::begin(netcfg::wiimHost().c_str());
   radio::begin();
   startNetwork();
-  web::begin(UI_PASSWORD);
+  bool setup = !netcfg::hasWifi() || setupRequest == SETUP_MAGIC;
+  setupRequest = 0;
+  if (setup) netcfg::startSetupPortal();
+  web::begin(netcfg::uiPassword().c_str(), setup);
+  bootAt = millis();
 
   // Restore the last power state.
   if (state.power) {
@@ -193,12 +197,19 @@ void loop() {
   uint32_t now = millis();
 
   bool up = WiFi.status() == WL_CONNECTED;
-  if (up) {
+  if (netcfg::inSetupPortal()) {
+    netcfg::loopSetupPortal();
+    // The saved network came back while the setup page was open: restart normally.
+    if (up && netcfg::hasWifi()) ESP.restart();
+  } else if (up) {
+    everConnected = true;
     onWifiUp();
-    wifiLostAt = 0;
     ArduinoOTA.handle();
-  } else if (!wifiLostAt) {
-    wifiLostAt = now ? now : 1;
+  } else if (!everConnected && now - bootAt > SETUP_PORTAL_AFTER_MS) {
+    // Never connected since boot (wrong password, new router): offer the setup page.
+    // A later dropout just keeps retrying, so a router reboot doesn't strand the radio.
+    setupRequest = SETUP_MAGIC;
+    ESP.restart();  // the web server comes up in setup mode after the restart
   }
   bool netOk = up && net::lastStatus().valid;
   if (netOk != state.netOk) {
@@ -211,6 +222,7 @@ void loop() {
   handleInputs(ev);
 
   if (state.pairing && now - state.pairingSince > PAIRING_TIMEOUT_MS) cmd::cancelPairing();
+  if (state.sleepAt && (int32_t)(now - state.sleepAt) >= 0) cmd::setPower(false);
 
   radio::update(now);
   followAmp();

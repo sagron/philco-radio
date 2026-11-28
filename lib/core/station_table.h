@@ -21,6 +21,7 @@ struct Station {
   uint32_t khz = 0;
   std::string name;
   std::string rbUuid;   // Radio Browser station UUID (preferred)
+  std::string rbName;   // or: Radio Browser name search, top result by popularity
   std::string url;      // fixed stream URL (fallback)
   uint8_t preset = 0;   // WiiM preset number 1..n for app-only stations (0 = none)
   std::vector<TimeWindow> windows;  // empty = always on air (normal for AM/FM)
