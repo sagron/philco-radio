@@ -44,23 +44,37 @@
   .list .item div { flex: 1; } .list .item small { color: var(--muted); display: block; }
   .list .item button { min-height: 34px; padding: 4px 10px; flex: 0 0 auto; }
   details summary { cursor: pointer; color: var(--muted); font: 14px system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--walnut); }
+  .hpower { min-height: 40px; width: 40px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
+  main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; justify-content: center;
+            background: #1e130b; border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
+  .tabbar button { flex: 1 1 0; max-width: 140px; border: 0; background: none; color: var(--muted); display: flex;
+            flex-direction: column; align-items: center; gap: 2px; font: 12px system-ui, sans-serif; padding: 6px 4px; min-height: 52px; }
+  .tabbar svg { width: 24px; height: 24px; }
+  .tabbar button.on { color: var(--amber); background: none; }
   .tabs { display: flex; gap: 6px; margin-bottom: 8px; } .tabs button { flex: 1; min-height: 36px; padding: 4px; }
 </style>
 </head>
 <body>
 <header>
   <h1>PHILCO</h1>
-  <span id="conn" class="pill">connecting…</span>
+  <div class="row" style="flex-wrap:nowrap">
+    <span id="conn" class="pill">connecting…</span>
+    <button id="hpower" class="hpower" aria-label="Power"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3v8M7 6.3a7 7 0 1 0 10 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </div>
 </header>
 <main>
+  <div class="tab" data-tab="radio" hidden>
+
   <section>
-    <div class="row">
-      <button id="power">Power</button>
-      <button id="mute">Mute</button>
+    <label style="margin-top:0">Volume <span id="volv"></span></label>
+    <div class="row" style="flex-wrap:nowrap">
+      <input id="vol" type="range" min="0" max="100" style="flex:1">
+      <button id="mute" style="flex:0 0 auto">Mute</button>
     </div>
-    <label>Volume <span id="volv"></span></label>
-    <input id="vol" type="range" min="0" max="100">
   </section>
+
 
   <section>
     <h2>Source</h2>
@@ -72,6 +86,7 @@
       <button data-src="BT">Bluetooth</button><button data-src="USB">USB</button><button data-src="NET">Library</button>
     </div>
   </section>
+
 
   <section id="dialSec">
     <h2>Dial</h2>
@@ -91,6 +106,9 @@
       <button data-track="-1">⏮ Previous</button><button data-track="1">Next ⏭</button>
     </div>
   </section>
+  </div>
+  <div class="tab" data-tab="sound" hidden>
+
 
   <section>
     <h2>Sound</h2>
@@ -107,9 +125,19 @@
       <button id="sub">Subwoofer</button>
       <button id="pair">Pair new phone</button>
     </div>
-    <label>Dial light brightness</label>
-    <input id="bright" type="range" min="10" max="255">
   </section>
+
+  <section>
+    <h2>Sleep timer</h2>
+    <div class="row" id="sleepRow">
+      <button data-sleep="15">15 min</button><button data-sleep="30">30</button>
+      <button data-sleep="60">60</button><button data-sleep="0">Off</button>
+    </div>
+    <div class="np" id="sleepMsg"></div>
+  </section>
+  </div>
+  <div class="tab" data-tab="stations" hidden>
+
 
   <section>
     <h2>Stations</h2>
@@ -146,14 +174,7 @@
     <div class="np" id="stMsg"></div>
     <audio id="preview" preload="none"></audio>
   </section>
-  <section>
-    <h2>Sleep timer</h2>
-    <div class="row" id="sleepRow">
-      <button data-sleep="15">15 min</button><button data-sleep="30">30</button>
-      <button data-sleep="60">60</button><button data-sleep="0">Off</button>
-    </div>
-    <div class="np" id="sleepMsg"></div>
-  </section>
+
 
   <section>
     <h2>Import shortwave schedule (EiBi)</h2>
@@ -170,6 +191,9 @@
     <div class="row" style="margin-top:8px"><button id="eibiAdd" disabled>Add selected to SW stations</button></div>
     <div class="np" id="eibiMsg"></div>
   </section>
+  </div>
+  <div class="tab" data-tab="setup" hidden>
+
 
   <section>
     <h2>Dial calibration</h2>
@@ -189,13 +213,23 @@
     </div>
   </section>
 
+
   <section>
     <h2>Settings</h2>
+    <label style="margin-top:0">Dial light brightness</label>
+    <input id="bright" type="range" min="10" max="255">
     <label>WiiM Amp Pro IP address</label>
     <div class="row"><input id="wiimHost" type="text" inputmode="decimal" style="flex:1"><button id="saveWiim" style="flex:0 0 auto">Save</button></div>
     <div class="row" style="margin-top:10px"><button id="wifiReset">Change WiFi network…</button></div>
   </section>
+  </div>
 </main>
+<nav class="tabbar" id="tabbar">
+  <button data-go="radio"><svg viewBox="0 0 24 24"><path d="M4 8h16v11H4z M8 4l8 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="15" cy="13.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 12h3M7 15h3" stroke="currentColor" stroke-width="1.8"/></svg>Radio</button>
+  <button data-go="sound"><svg viewBox="0 0 24 24"><path d="M6 4v16M12 4v16M18 4v16" stroke="currentColor" stroke-width="1.8"/><circle cx="6" cy="14" r="2.2" fill="currentColor"/><circle cx="12" cy="8" r="2.2" fill="currentColor"/><circle cx="18" cy="12" r="2.2" fill="currentColor"/></svg>Sound</button>
+  <button data-go="stations"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M18 15.5v4M16 17.5h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Stations</button>
+  <button data-go="setup"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Setup</button>
+</nav>
 
 <script>
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -293,7 +327,7 @@ async function connect() {
 }
 
 function render() {
-  $('#power').classList.toggle('on', S.power);
+  $('#hpower').classList.toggle('on', S.power);
   $('#mute').classList.toggle('on', S.muted);
   if (!dragging.vol) $('#vol').value = S.volume;
   $('#volv').textContent = S.volume;
@@ -336,7 +370,19 @@ function slider(id, fn) {
   el.addEventListener('change', () => { dragging[id.slice(1)] = false; fn(+el.value); });
 }
 
-$('#power').onclick = () => send({ cmd: 'power', on: !S.power });
+$('#hpower').onclick = () => send({ cmd: 'power', on: !S.power });
+
+// ---------- tabs (remembered in the URL hash, so a home-screen icon reopens the same tab)
+const TABS = ['radio', 'sound', 'stations', 'setup'];
+function showTab(name) {
+  if (!TABS.includes(name)) name = 'radio';
+  $$('.tab').forEach(t => t.hidden = t.dataset.tab !== name);
+  $$('[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === name));
+  window.scrollTo(0, 0);
+}
+$$('[data-go]').forEach(b => b.onclick = () => { if (location.hash !== '#' + b.dataset.go) location.hash = b.dataset.go; else showTab(b.dataset.go); });
+window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+showTab(location.hash.slice(1));
 $('#mute').onclick = () => send({ cmd: 'mute', on: !S.muted });
 slider('#vol', v => send({ cmd: 'volume', value: v }));
 slider('#tune', v => send({ cmd: 'tune', khz: v }));

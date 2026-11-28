@@ -164,8 +164,11 @@ static void onWsEvent(AsyncWebSocket*, AsyncWebSocketClient* client, AwsEventTyp
   }
 }
 
-static void beginSetupMode() {
-  // Captive portal: no password; only the setup page and its two endpoints.
+static String setupUrl() { return "http://" + WiFi.softAPIP().toString() + "/setup.html"; }
+
+// Setup-network routes. Registered first and filtered to the "Philco-Setup" access point,
+// so they're live whenever that network is open and invisible on your home WiFi.
+static void registerSetupRoutes() {
   server.on("/api/scan", HTTP_GET, [](AsyncWebServerRequest* r) {
     JsonDocument d;
     JsonArray a = d.to<JsonArray>();
@@ -175,7 +178,7 @@ static void beginSetupMode() {
     String out;
     serializeJson(d, out);
     r->send(200, "application/json", out);
-  });
+  }).setFilter(ON_AP_FILTER);
   server.on("/api/setup", HTTP_POST, [](AsyncWebServerRequest* r) {
     auto val = [&](const char* k) { return r->hasParam(k, true) ? r->getParam(k, true)->value() : String(); };
     if (netcfg::save(val("ssid"), val("pass"), val("wiim"), val("ui"))) {
@@ -187,22 +190,17 @@ static void beginSetupMode() {
     } else {
       r->send(400, "text/plain", "WiFi network name is required");
     }
-  });
-  server.serveStatic("/setup.html", LittleFS, "/setup.html");
-  // Anything else (phones probing for internet) gets the setup page.
-  server.onNotFound([](AsyncWebServerRequest* r) {
-    r->redirect("http://" + WiFi.softAPIP().toString() + "/setup.html");
-  });
-  server.begin();
+  }).setFilter(ON_AP_FILTER);
+  server.serveStatic("/setup.html", LittleFS, "/setup.html").setFilter(ON_AP_FILTER);
+  // Anything else on the setup network (phones probing for internet) gets the setup page.
+  server.on("/*", HTTP_ANY, [](AsyncWebServerRequest* r) { r->redirect(setupUrl()); })
+      .setFilter(ON_AP_FILTER);
 }
 
-void begin(const char* password, bool setupMode) {
+void begin(const char* password) {
   cmdQueue = xQueueCreate(16, sizeof(WebCmd));
   pendingLock = xSemaphoreCreateMutex();
-  if (setupMode) {
-    beginSetupMode();
-    return;
-  }
+  registerSetupRoutes();
   uiPassword = password;
   sessionToken = newToken();
 

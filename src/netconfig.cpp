@@ -77,6 +77,15 @@ void startSetupPortal() {
   log_w("Setup network 'Philco-Setup' at %s", WiFi.softAPIP().toString().c_str());
 }
 
+void stopSetupPortal() {
+  if (!portal) return;
+  portal = false;
+  dns.stop();
+  WiFi.softAPdisconnect(true);
+  WiFi.mode(WIFI_STA);
+  log_i("Home network back; setup network closed");
+}
+
 bool inSetupPortal() { return portal; }
 
 void loopSetupPortal() {

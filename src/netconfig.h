@@ -22,7 +22,8 @@ void clearWifi();  // next boot opens the setup network
 bool hasWifi();
 
 // Setup (access point) mode
-void startSetupPortal();
+void startSetupPortal();  // opens "Philco-Setup" alongside the home-network retries
+void stopSetupPortal();   // home network is back: close it
 bool inSetupPortal();
 void loopSetupPortal();  // DNS for the captive portal
 
