@@ -236,7 +236,58 @@ static void testEibi() {
   CHECK(formatHHMM(0) == "00:00" && formatHHMM(1440) == "24:00" && formatHHMM(605) == "10:05");
 }
 
+static void testDays() {
+  // bit 0 = Sunday
+  CHECK(parseDays("") == ALL_DAYS);
+  CHECK(parseDays("Mo-Fr") == 0x3E);
+  CHECK(parseDays("Sa") == 0x40 && parseDays("Su") == 0x01);
+  CHECK(parseDays("Sa,Su") == 0x41 && parseDays("Sa/Su") == 0x41 && parseDays("Sa-Su") == 0x41);
+  CHECK(parseDays("Fr-Su") == 0x61);
+  CHECK(parseDays("Fr-Mo") == 0x63);       // wraps through the weekend
+  CHECK(parseDays("Mo,We,Fr") == 0x2A);
+  CHECK(parseDays("Mo,We-Fr") == 0x3A);
+  CHECK(parseDays("1245") == 0x36);        // Mo Tu Th Fr
+  CHECK(parseDays("67") == 0x41);          // Sa Su
+  CHECK(parseDays("7") == 0x01);
+  CHECK(parseDays("1-5") == 0x3E);
+  CHECK(parseDays("mon-fri") == 0x3E && parseDays("Saturday") == 0x40);
+  CHECK(parseDays("irr") == ALL_DAYS && parseDays("Ram") == ALL_DAYS && parseDays("alt") == ALL_DAYS);
+  CHECK(parseDays("Mox") == ALL_DAYS);
+  CHECK(formatDays(ALL_DAYS) == "" && formatDays(0x3E) == "Mo-Fr" && formatDays(0x41) == "Sa,Su");
+  CHECK(formatDays(0x61) == "Fr-Su" && formatDays(0x3A) == "Mo,We-Fr" && formatDays(0x2A) == "Mo,We,Fr");
+  for (int m = 1; m < 128; m++) CHECK(parseDays(formatDays((uint8_t)m)) == m);  // round trip
+
+  // Days are the UTC day the slot starts on.
+  TimeWindow sat{1380, 60, parseDays("Sa")};   // Sa 23:00-01:00
+  CHECK(sat.contains(1400, 6));    // Sat 23:20
+  CHECK(sat.contains(30, 0));      // Sun 00:30: continuation of Saturday's slot
+  CHECK(!sat.contains(30, 6));     // Sat 00:30: that would be Friday's slot
+  CHECK(!sat.contains(1400, 0));   // Sun 23:20
+  CHECK(sat.contains(30, -1));     // weekday unknown: ignore days
+  TimeWindow wk{1080, 1140, parseDays("Mo-Fr")};
+  CHECK(wk.contains(1100, 5) && !wk.contains(1100, 6) && !wk.contains(1100, 0));
+  TimeWindow allSun{0, 0, parseDays("Su")};    // 0000-2400 Sundays
+  CHECK(allSun.contains(700, 0) && !allSun.contains(700, 1));
+  TimeWindow sunMid{1380, 60, parseDays("Su")};  // Sun 23:00 -> Mon 01:00 (wraps Sat->Sun at index 0)
+  CHECK(sunMid.contains(30, 1) && !sunMid.contains(30, 0));
+
+  StationTable t;
+  Station a; a.band = Band::SW; a.khz = 9410; a.name = "Weekday"; a.windows.push_back({1080, 1140, 0x3E});
+  Station b; b.band = Band::SW; b.khz = 9410; b.name = "Weekend"; b.windows.push_back({1080, 1140, 0x41});
+  t.stations = {a, b};
+  CHECK(t.find(Band::SW, 9410, 1100, 3)->name == "Weekday");
+  CHECK(t.find(Band::SW, 9410, 1100, 0)->name == "Weekend");
+  CHECK(t.next(Band::SW, 9000, 1100, +1, 6)->name == "Weekend");
+
+  // Collector keeps same-time slots that differ only by days
+  EibiCollector col({{"X", ""}}, 2300, 26100);
+  col.feed("9410;1800-1900;Mo-Fr;G;X;E;Af");
+  col.feed("9410;1800-1900;Sa,Su;G;X;E;Af");
+  CHECK(col.rows(0).size() == 2);
+}
+
 int main() {
+  testDays();
   testEibi();
   testParse();
   testWindows();
