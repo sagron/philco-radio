@@ -1201,7 +1201,7 @@ const defaultControls = () => ({ keyCount: 6, drawerPhono: true,
 // Which end of the key row Phono sat at isn't documented; key 1 is the usual guess.
 const originalControls = () => ({ keyCount: 6, drawerPhono: true,
   keys: [['radioPhono', 'bluetooth'], ...Array(5).fill(['none', 'storeStation']), ['none', 'none'], ['none', 'none']].map(([tap, hold]) => ({ tap, hold })),
-  knobs: [{ turn: 'treble', tap: 'power', hold: 'none', heldTurn: 'none' }, { turn: 'volume', tap: 'mute', hold: 'pair', heldTurn: 'none' },
+  knobs: [{ turn: 'treble', tap: 'power', hold: 'none', heldTurn: 'none', offAtMin: true }, { turn: 'volume', tap: 'mute', hold: 'pair', heldTurn: 'none' },
     { turn: 'band', tap: 'internet', hold: 'music', heldTurn: 'none' }, { turn: 'tune', tap: 'nextStation', hold: 'favorite', heldTurn: 'none' }] });
 let ctlRevSeen = null;
 async function loadControls() {
@@ -1227,7 +1227,8 @@ function renderControls() {
     <div class="row" style="flex-wrap:nowrap"><span class="np" style="width:38px">Turn</span><select data-turn="${i}" style="flex:1">${Object.entries(TURN_LABELS).map(([v, l]) => `<option value="${v}" ${k.turn === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div class="row" style="flex-wrap:nowrap;margin-top:4px"><span class="np" style="width:38px">Push</span>${actSelect(`knobs.${i}.tap`, k.tap)}</div>
     <div class="row" style="flex-wrap:nowrap;margin-top:4px"><span class="np" style="width:38px">Hold</span>${k.heldTurn === 'profile' ? '<span class="np">— (push and turn picks a sound profile)</span>' : actSelect(`knobs.${i}.hold`, k.hold)}</div>
-    <label style="margin-top:4px"><input type="checkbox" data-held="${i}" ${k.heldTurn === 'profile' ? 'checked' : ''}> Push and turn picks a sound profile</label></div>`).join('');
+    <label style="margin-top:4px"><input type="checkbox" data-held="${i}" ${k.heldTurn === 'profile' ? 'checked' : ''}> Push and turn picks a sound profile</label>
+    ${['volume', 'treble', 'bass'].includes(k.turn) ? `<label style="margin-top:4px"><input type="checkbox" data-offmin="${i}" ${k.offAtMin ? 'checked' : ''}> Turning past the minimum switches off, turning up switches on (like the original off-on-tone knob)</label>` : ''}</div>`).join('');
   $('#ctlDrawer').textContent = c.drawerPhono ? 'On' : 'Off'; $('#ctlDrawer').classList.toggle('on', c.drawerPhono);
   const setPath = (path, v) => { const [grp, i, f] = path.split('.'); c[grp][+i][f] = v; };
   const getPath = path => { const [grp, i, f] = path.split('.'); return c[grp][+i][f]; };
@@ -1237,7 +1238,8 @@ function renderControls() {
   $$('[data-act]').forEach(el => el.onchange = () => { const p = el.dataset.act;
     setPath(p, el.value === 'station' ? `station:${S.band || 'FM'}:${S.band ? S.khz : ''}` : el.value); renderControls(); dirty(); });
   $$('[data-stb],[data-stk]').forEach(el => el.onchange = () => { const p = el.dataset.stb || el.dataset.stk; setPath(p, stationVal(p)); if (el.dataset.stb) renderControls(); dirty(); });
-  $$('[data-turn]').forEach(el => el.onchange = () => { c.knobs[+el.dataset.turn].turn = el.value; dirty(); });
+  $$('[data-turn]').forEach(el => el.onchange = () => { const k = c.knobs[+el.dataset.turn]; k.turn = el.value; if (!['volume', 'treble', 'bass'].includes(k.turn)) delete k.offAtMin; renderControls(); dirty(); });
+  $$('[data-offmin]').forEach(el => el.onchange = () => { const k = c.knobs[+el.dataset.offmin]; if (el.checked) k.offAtMin = true; else delete k.offAtMin; dirty(); });
   $$('[data-held]').forEach(el => el.onchange = () => { const k = c.knobs[+el.dataset.held]; k.heldTurn = el.checked ? 'profile' : 'none'; if (el.checked) k.hold = 'none'; renderControls(); dirty(); });
 }
 $('#ctlKeyCount').onchange = () => { controls.keyCount = +$('#ctlKeyCount').value; renderControls(); $('#ctlMsg').textContent = 'Not saved yet.'; };
@@ -1250,7 +1252,7 @@ $('#ctlOriginal').onclick = () => {
   // Keep any stations already stored on keys 2-6.
   const keep = controls ? controls.keys.slice(1, 6).map(k => k.tap.startsWith('station:') ? k.tap : 'none') : [];
   controls = originalControls(); keep.forEach((t, i) => { controls.keys[i + 1].tap = t; }); renderControls();
-  $('#ctlLayoutNote').textContent = 'As Philco built it: key 1 Radio ⇄ Phono (hold for Bluetooth); keys 2–6 are station presets — tune a station, then hold a key 1.5 s to store it there. Knobs as labelled on the set: upper left off-on-tone (push = power), lower left volume, upper right band selector (AM → SW → FM; push = Internet stations), lower right tuning.';
+  $('#ctlLayoutNote').textContent = 'As Philco built it: key 1 Radio ⇄ Phono (hold for Bluetooth); keys 2–6 are station presets — tune a station, then hold a key 1.5 s to store it there. Knobs as labelled on the set: upper left off-on-tone (turn all the way down and one more click to switch off, turn up to switch on; push also toggles power), lower left volume, upper right band selector (AM → SW → FM; push = Internet stations), lower right tuning.';
   $('#ctlMsg').textContent = 'Original layout loaded — tap Save to use it.'; };
 $('#ctlSave').onclick = async () => {
   const bad = [...controls.keys.slice(0, controls.keyCount).flatMap(k => [k.tap, k.hold]), ...controls.knobs.flatMap(k => [k.tap, k.hold])].find(a => /^station:[A-Z]+:$/.test(a));

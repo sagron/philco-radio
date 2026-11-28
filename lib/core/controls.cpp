@@ -93,6 +93,18 @@ bool parseHeldTurn(const std::string& s, HeldTurn& out) {
 }
 const char* heldTurnName(HeldTurn t) { return (int)t < (int)HeldTurn::COUNT ? HELD_NAMES[(int)t] : "none"; }
 
+MinTurn minTurn(int value, int minimum, int dir, int& clicksPast) {
+  if (dir > 0 || value > minimum) {
+    clicksPast = 0;
+    return MinTurn::Adjust;
+  }
+  if (++clicksPast >= 2) {
+    clicksPast = 0;
+    return MinTurn::Off;
+  }
+  return MinTurn::Wait;
+}
+
 uint32_t holdMsFor(Action a) {
   if (a == Action::Restart) return 10000;
   if (a == Action::Pair) return 3000;

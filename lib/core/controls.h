@@ -55,7 +55,16 @@ struct KnobConfig {
   KnobTurn turn = KnobTurn::None;
   Binding tap, hold;
   HeldTurn heldTurn = HeldTurn::None;
+  // Like the original OFF-ON-TONE control: turning past the minimum switches the radio off,
+  // and turning up from off switches it on (volume, treble or bass knobs).
+  bool offAtMin = false;
 };
+
+// Turn-to-off: given the knob's value, its minimum, the click direction and how many clicks
+// have already gone past the minimum, what happens? (Two clicks past it, so a slightly
+// over-eager turn to "all the way down" doesn't switch the radio off.)
+enum class MinTurn : uint8_t { Adjust, Wait, Off };
+MinTurn minTurn(int value, int minimum, int dir, int& clicksPast);
 
 constexpr int MAX_KEYS = 8;   // MCP23017 pins 0-7
 constexpr int KNOBS = 4;      // upper left, lower left, upper right, lower right
