@@ -68,6 +68,7 @@ void run(const Binding& b) {
     case Action::Bluetooth: cmd::selectSource(Source::Bluetooth); break;
     case Action::Usb: cmd::selectSource(Source::Usb); break;
     case Action::Network: cmd::selectSource(Source::Network); break;
+    case Action::Internet: wake(); radio::playInternet(state.internetIdx); break;
     case Action::Music: cmd::selectSource(Source::Usb); break;  // TODO(bench): network library if no drive
     case Action::Favorite:
       if (state.source == Source::Radio) radio::toggleFavorite();
@@ -77,10 +78,12 @@ void run(const Binding& b) {
       break;
     case Action::NextStation:
       if (state.source == Source::Radio) radio::nextStation(+1);
+      else if (state.source == Source::Internet && !radio::table().internet.empty()) radio::stepInternet(+1, true);
       else if (state.source != Source::Phono) cmd::trackSkip(+1);
       break;
     case Action::PrevStation:
       if (state.source == Source::Radio) radio::nextStation(-1);
+      else if (state.source == Source::Internet && !radio::table().internet.empty()) radio::stepInternet(-1, true);
       else if (state.source != Source::Phono) cmd::trackSkip(-1);
       break;
     case Action::Mute: cmd::setMute(!state.muted); break;
@@ -119,6 +122,7 @@ static void turn(KnobTurn t, int d) {
     case KnobTurn::Tune:
       if (!state.power) break;
       if (state.source == Source::Radio) radio::tuneBy(d);
+      else if (state.source == Source::Internet && !radio::table().internet.empty()) radio::stepInternet(d > 0 ? 1 : -1, false);
       else if (state.source != Source::Phono) cmd::trackSkip(d);
       break;
     default: break;

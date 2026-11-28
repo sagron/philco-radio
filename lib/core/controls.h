@@ -24,6 +24,7 @@ enum class Action : uint8_t {
   Bluetooth,
   Usb,
   Network,       // network music library (DLNA)
+  Internet,      // Internet tab stations (last one played)
   Music,         // USB if a drive is in, otherwise the network library
   Favorite,      // save / remove the current station as a favorite
   NextFavorite,

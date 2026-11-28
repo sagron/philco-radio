@@ -64,6 +64,7 @@ struct AppState {
   // Live (not saved)
   bool onStation = false;
   String stationName;
+  uint8_t internetIdx = 0;      // last station picked on the Internet tab
   String nowPlaying;
   bool streamError = false;
   bool streamFallback = false;  // playing a backup stream (the usual one failed)

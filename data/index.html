@@ -92,10 +92,15 @@
       <button data-src="PHONO">Phono</button>
     </div>
     <div class="row" style="margin-top:8px" id="sources">
-      <button data-src="BT">Bluetooth</button><button data-src="USB">USB</button><button data-src="NET">Library</button>
+      <button data-src="BT">Bluetooth</button><button data-src="USB">USB</button><button data-src="NET">Library</button><button data-src="INTERNET">Internet</button>
     </div>
   </section>
 
+
+  <section id="netSec" hidden>
+    <h2>Internet stations</h2>
+    <div class="list" id="netQuick"></div>
+  </section>
 
   <section id="dialSec">
     <h2>Dial</h2>
@@ -185,7 +190,7 @@
   <section>
     <h2>Stations</h2>
     <div class="tabs" id="stTabs">
-      <button data-b="AM">AM</button><button data-b="SW">SW</button><button data-b="FM">FM</button>
+      <button data-b="AM">AM</button><button data-b="SW">SW</button><button data-b="FM">FM</button><button data-b="INTERNET">Internet</button>
     </div>
     <div class="list"><div class="item"><div>Streams<small id="strStatus">Not checked yet</small></div><button id="strNow">Check</button></div></div>
     <div class="list" id="stList"></div>
@@ -205,14 +210,16 @@
       <div class="row"><input id="q" type="text" style="flex:1"><button id="search" style="flex:0 0 auto">Search</button></div>
       <div class="list" id="results"></div>
       <label>Name</label><input id="stName" type="text">
-      <label>Frequency (AM/SW in kHz, FM in MHz)</label><input id="stFreq" type="number" step="any">
-      <label>On air (UTC, SW only), e.g. 20:00-22:00 Mo-Fr; 23:00-01:00 Sa,Su; 18:00-19:00 1.Sa (no days = daily)</label><input id="stWin" type="text">
+      <div class="dialOnly"><label>Frequency (AM/SW in kHz, FM in MHz)</label><input id="stFreq" type="number" step="any"></div>
+      <div class="swOnly"><label>On air (UTC), e.g. 20:00-22:00 Mo-Fr; 23:00-01:00 Sa,Su; 18:00-19:00 1.Sa (no days = daily)</label><input id="stWin" type="text"></div>
       <label>Radio Browser ID</label><input id="stRb" type="text">
-      <label>…or WiiM preset (for services you're signed in to on the WiiM, and app-only stations)</label>
-      <div class="row"><input id="stPreset" type="number" min="0" style="flex:0 0 90px" placeholder="number"><button id="presetPick" style="flex:1">Pick from WiiM presets</button></div>
-      <div class="list" id="presetList" hidden></div>
+      <div class="netOnly">
+        <label>…or WiiM preset — for SiriusXM, Pandora and other services you're signed in to on the WiiM</label>
+        <div class="row"><input id="stPreset" type="number" min="0" style="flex:0 0 90px" placeholder="number"><button id="presetPick" style="flex:1">Pick from WiiM presets</button></div>
+        <div class="list" id="presetList" hidden></div>
+      </div>
       <div class="row" style="margin-top:10px">
-        <button id="useDial">Use dial frequency</button>
+        <button id="useDial" class="dialOnly">Use dial frequency</button>
         <button id="addSt" class="on">Add</button>
       </div>
     </details>
@@ -358,8 +365,17 @@
     <div class="list"><div class="item"><div>Weekly stream check<small>While the radio is off; dead streams are flagged in the station list</small></div><button id="strAuto">On</button></div></div>
     <label>Dial light brightness</label>
     <input id="bright" type="range" min="10" max="255">
-    <label>WiiM Amp Pro IP address</label>
-    <div class="row"><input id="wiimHost" type="text" inputmode="decimal" style="flex:1"><button id="saveWiim" style="flex:0 0 auto">Save</button></div>
+    <div class="list" style="margin-top:12px"><div class="item"><div>Amp (WiiM)<small id="ampInfo">—</small></div><button id="ampFind">Find</button></div></div>
+    <div class="list" id="ampList" hidden></div>
+    <details style="margin-top:8px">
+      <summary>Address and other networks</summary>
+      <div class="np">The radio finds the amp by itself, even after DHCP gives it a new address. To follow it onto another VLAN or subnet, list that subnet below (your router must allow the radio to reach it). A DHCP reservation for the amp, or its host name, works too.</div>
+      <label>Amp address or host name (blank = find automatically)</label>
+      <div class="row"><input id="wiimHost" type="text" autocapitalize="off" spellcheck="false" placeholder="automatic" style="flex:1"><button id="saveWiim" style="flex:0 0 auto">Save</button></div>
+      <label>Other subnets to search, e.g. 192.168.20.0/24 (up to /22 each)</label>
+      <div class="row"><input id="wiimNets" type="text" autocapitalize="off" spellcheck="false" style="flex:1"><button id="saveNets" style="flex:0 0 auto">Save</button></div>
+      <div class="np" id="netsMsg"></div>
+    </details>
     <div class="row" style="margin-top:10px"><button id="wifiReset">Change WiFi network…</button></div>
     <h2 style="margin-top:18px">Accessibility</h2>
     <div class="list">
@@ -403,6 +419,10 @@ const demoStations = { stations: [
   { band: 'SW', khz: 15140, name: 'Example Pacific Service', rb: 'demo' },
   { band: 'SW', khz: 13650, name: 'Example Holiday Special', rb: 'demo', windows: [{ from: '20:00', to: '22:00', dateFrom: '2026-12-24', dateTo: '2026-12-26' }] },
   { band: 'SW', khz: 12050, name: 'Example Ramadan Service', rb: 'demo', windows: [{ from: '02:00', to: '04:00', days: 'Ram' }] },
+], internet: [
+  { name: 'Example Jazz Stream', rb: 'demo' },
+  { name: 'Example Satellite Comedy (demo)', preset: 4, src: 'SiriusXM' },
+  { name: 'Example Lo-fi Beats', rb: 'demo-dead' },
 ] };
 function startDemo() {
   const RANGE_SNAP = { AM: 5, SW: 5, FM: 100 };
@@ -414,7 +434,7 @@ function startDemo() {
   let settle, pairT, sleepAt = 0, prof = 0;
   S = { type: 'state', power: true, source: 'RADIO', band: 'FM', khz: 97300, volume: 30, muted: false, treble: -2, bass: 2, sub: true,
         profile: 0, profileModified: false, profiles: profiles.map(p => p[0]), brightness: 180, onStation: false, station: '', nowPlaying: '',
-        streamError: false, netOk: true, pairing: false, dialHomed: true, sleepMin: 0, sleepSet: 0, dialPos: 6000, wiimHost: '192.168.1.50', favorites: [], stRev: 0,
+        streamError: false, netOk: true, pairing: false, dialHomed: true, sleepMin: 0, sleepSet: 0, dialPos: 6000, wiimHost: '', ampHost: '192.168.1.50', ampName: 'WiiM Amp Pro', ampHow: 'found automatically (mDNS)', ampBusy: false, wiimSubnets: '', amps: [], internetIdx: 0, favorites: [], stRev: 0,
         sked: { auto: true, season: 'b26', checked: Math.round(Date.now() / 1000) - 3 * 3600, status: 'Schedule b26: 1 broadcaster updated, 1 no longer listed', running: false },
         streams: { auto: true, running: false, progress: 0, total: 0, checked: Math.round(Date.now() / 1000) - 2 * 86400, bad: 1, rev: 1 },
         fw: { version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
@@ -443,15 +463,19 @@ function startDemo() {
   const next = dir => { const list = stations.stations.filter(s => s.band === S.band && onAir(s)).map(s => s.khz).sort((a, b) => a - b);
     if (!list.length) return; const cur = khz[S.band]; let n = dir > 0 ? list.find(k => k > cur) : [...list].reverse().find(k => k < cur);
     if (n === undefined) n = dir > 0 ? list[0] : list[list.length - 1]; khz[S.band] = n; lookup(); };
+  const netPick = i => { const l = stations.internet || []; if (!l.length) return; S.internetIdx = (i % l.length + l.length) % l.length;
+    const s = l[S.internetIdx]; S.station = s.name; S.streamError = s.rb === 'demo-dead'; S.nowPlaying = S.streamError ? '' : s.name + ' — demo track'; };
   const R = { AM: [550, 1700, 10], SW: [9300, 15500, 5], FM: [88000, 108000, 100] };
   const mod = () => { S.profileModified = true; };
   ws = { readyState: 1, send(txt) { const m = JSON.parse(txt), c = m.cmd;
     if (c === 'power') { S.power = m.on; if (!m.on) { sleepAt = 0; S.pairing = false; } }
     else if (c === 'volume') S.volume = Math.max(0, Math.min(100, m.value));
     else if (c === 'mute') S.muted = m.on;
-    else if (c === 'source') { S.power = true; if (R[m.name]) { S.source = 'RADIO'; S.band = m.name; tuned(); } else { S.source = m.name; S.nowPlaying = { BT: 'Phone — Demo Artist — Demo Song', USB: 'USB drive — Track 1' }[m.name] || ''; } }
+    else if (c === 'source') { S.power = true; if (R[m.name]) { S.source = 'RADIO'; S.band = m.name; tuned(); } else { S.source = m.name; if (m.name === 'INTERNET') { netPick(S.internetIdx || 0); } else S.nowPlaying = { BT: 'Phone — Demo Artist — Demo Song', USB: 'USB drive — Track 1' }[m.name] || ''; } }
     else if (c === 'tune') { const [lo, hi] = R[S.band]; khz[S.band] = Math.max(lo, Math.min(hi, m.khz)); tuned(); }
+    else if (c === 'next' && S.source === 'INTERNET') netPick(S.internetIdx + m.dir);
     else if (c === 'next') next(m.dir);
+    else if (c === 'playInternet') { S.power = true; S.source = 'INTERNET'; netPick(m.i); }
     else if (c === 'favorite') { const f = favs[S.band], i = f.indexOf(khz[S.band]); i >= 0 ? f.splice(i, 1) : f.push(khz[S.band]); }
     else if (c === 'treble') { S.treble = m.value; mod(); } else if (c === 'bass') { S.bass = m.value; mod(); } else if (c === 'sub') { S.sub = m.on; mod(); }
     else if (c === 'profile') { prof = m.index; const p = profiles[prof]; S.profile = prof; S.treble = p[1]; S.bass = p[2]; S.sub = p[3]; S.profileModified = false; }
@@ -464,7 +488,10 @@ function startDemo() {
     else if (c === 'jog') { S.dialPos += m.steps; render(); return; }
     else if (c === 'calAdd') { const p = cal[S.band].filter(x => x[0] !== m.khz); p.push([m.khz, S.dialPos]); p.sort((a, b) => a[0] - b[0]); cal[S.band] = p; }
     else if (c === 'calClear') cal[S.band] = [[R[S.band][0], 600], [R[S.band][1], 11400]];
-    else if (c === 'setWiim') S.wiimHost = m.host;
+    else if (c === 'setWiim') { S.wiimHost = m.host; if (m.host) { S.ampHost = m.host; S.ampHow = 'set by you'; } }
+    else if (c === 'setSubnets') S.wiimSubnets = m.list;
+    else if (c === 'ampFind') { S.ampBusy = true; setTimeout(() => { S.ampBusy = false; S.amps = [{ ip: '192.168.1.50', name: 'WiiM Amp Pro', mine: true },
+      { ip: '192.168.20.31', name: 'Kitchen WiiM Mini (demo)', mine: false }]; sync(); }, 1500); }
     else if (c === 'setZip') S.zip = m.zip;
     else if (c === 'skedAuto') S.sked.auto = m.on;
     else if (c === 'skedNow') { S.sked.running = true; setTimeout(() => { Object.assign(S.sked, { running: false, checked: Math.round(Date.now() / 1000), status: 'Schedule b26 unchanged' }); sync(); }, 2500); }
@@ -561,7 +588,8 @@ function render() {
   const t = $('#tune'); t.min = lo; t.max = hi; t.step = step;
   if (!dragging.tune) t.value = S.khz;
   $('#freq').innerHTML = radio ? fmtF(S.band, S.khz) : ({ PHONO: 'Phono', BT: 'Bluetooth', USB: 'USB', NET: 'Library', INTERNET: 'Internet' }[S.source] || '');
-  $('#station').textContent = radio ? (S.onStation ? S.station : '· · · static · · ·') : '';
+  $('#station').textContent = radio ? (S.onStation ? S.station : '· · · static · · ·') : S.source === 'INTERNET' ? (S.station || '') : '';
+  renderQuickNet();
   $('#np').textContent = S.nowPlaying || '';
   $('#err').textContent = !S.power ? '' : !S.netOk ? 'Amp not reachable' : S.noInternet ? 'No internet — static until it\'s back' :
     S.streamError ? 'No working stream for this station' : '';
@@ -593,6 +621,8 @@ function render() {
   $('#calPos').textContent = S.frontPanel === false ? 'Front panel not fitted yet — dial calibration comes with Stage 1.5.' : `Pointer at step ${S.dialPos}${S.dialHomed ? '' : ' (not homed)'}`;
   $('#calList').innerHTML = (S.cal || []).map(([k, st]) => `<div class="item"><div>${fmtF(S.band, k).replace(/<[^>]+>/g, '')}<small>step ${st}</small></div></div>`).join('');
   if (document.activeElement !== $('#wiimHost')) $('#wiimHost').value = S.wiimHost || '';
+  if (document.activeElement !== $('#wiimNets')) $('#wiimNets').value = S.wiimSubnets || '';
+  renderAmp();
   if (document.activeElement !== $('#zip') && !$('#zip').value) $('#zip').value = S.zip || '';
 }
 
@@ -637,6 +667,7 @@ async function loadStations() {
   stations = DEMO ? JSON.parse(JSON.stringify(demoStations)) : await (await fetch('/api/stations')).json();
   stSaved = JSON.stringify(stations);
   stations.stations = stations.stations || [];
+  stations.internet = stations.internet || [];
   renderStations();
 }
 // ---------- schedule rules (same as lib/core/calendar.cpp, station_table.cpp and eibi.cpp)
@@ -773,16 +804,47 @@ async function loadHealth() {
 const stKey = s => s.preset ? '' : s.rb ? s.rb : s.rbName ? 'name:' + s.rbName : (s.url || '');
 const stDirty = () => JSON.stringify(stations) !== stSaved;
 function winText(w) { return (w || []).map(x => `${x.from}-${x.to}${x.days ? ' ' + x.days : ''}${x.dateFrom || x.dateTo ? ` (${x.dateFrom ? fmtDate(x.dateFrom) : ''}–${x.dateTo ? fmtDate(x.dateTo) : ''})` : ''}`).join('; '); }
+const isNet = () => stBand === 'INTERNET';
+// Stations on the tab being shown (the Internet tab has its own list, in play order).
+const tabStations = () => isNet() ? stations.internet : stations.stations.filter(s => s.band === stBand);
+function netSub(s) {
+  const bad = (health[stKey(s)] || {}).s === 2;
+  return (s.preset ? 'WiiM preset ' + s.preset + (s.src ? ' · ' + esc(s.src) : '') : !s.rb && s.rbName ? 'stream: search "' + esc(s.rbName) + '"' : 'Internet stream') +
+    (bad ? ' · <b style="color:var(--bad)">stream not working</b>' : '');
+}
+function renderNetList() {
+  const n = stations.internet.length;
+  $('#stList').innerHTML = n ? stations.internet.map((s, i) => `
+    <div class="item"><div>${esc(s.name || '(unnamed)')}<small>${netSub(s)}</small></div>
+      ${s.preset || (s.rb && (health[stKey(s)] || {}).s !== 2) ? '' : `<button data-find="${i}">Find stream</button>`}<button data-netplay="${i}">Play</button>${i ? `<button data-up="${i}" aria-label="Move up">↑</button>` : ''}<button data-ndel="${i}">✕</button></div>`).join('')
+    : '<div class="np">No Internet stations yet. They play from the Internet source button, and the tuning knob steps through them in this order. Add streams below, or WiiM presets for services you\'re signed in to.</div>';
+  $$('[data-ndel]').forEach(b => b.onclick = () => { stations.internet.splice(+b.dataset.ndel, 1); renderStations(); $('#stMsg').textContent = 'Not saved yet.'; });
+  $$('[data-up]').forEach(b => b.onclick = () => { const i = +b.dataset.up; stations.internet.splice(i - 1, 0, ...stations.internet.splice(i, 1)); renderStations(); $('#stMsg').textContent = 'Not saved yet.'; });
+  $$('[data-netplay]').forEach(b => b.onclick = () => {
+    if (stDirty()) { $('#stMsg').textContent = 'Save stations to radio first, then Play.'; return; }
+    send({ cmd: 'playInternet', i: +b.dataset.netplay }); });
+  $$('[data-find]').forEach(b => b.onclick = () => {
+    fixIdx = +b.dataset.find; const s = stations.internet[fixIdx];
+    $('#addBox').open = true; $('#q').value = s.rbName || s.name; $('#search').click();
+    $('#stMsg').textContent = `Pick the right stream for "${s.name}".`;
+  });
+}
 function renderStations() {
   $$('#stTabs button').forEach(b => b.classList.toggle('on', b.dataset.b === stBand));
-  $$('.swOnly').forEach(x => x.hidden = stBand !== 'SW');
-  renderStreamStatus();  // schedule tools are for shortwave only
+  $$('.swOnly').forEach(x => x.hidden = stBand !== 'SW');  // schedule tools are for shortwave only
+  $$('.dialOnly').forEach(x => x.hidden = isNet());
+  $$('.netOnly').forEach(x => x.hidden = !isNet());
+  $('#localBox').hidden = isNet();
+  renderStreamStatus();
+  renderQuickNet();
+  if (isNet()) { renderNetList(); return; }
   const list = stations.stations.map((s, i) => ({ s, i })).filter(x => x.s.band === stBand).sort((a, b) => a.s.khz - b.s.khz);
   $('#stList').innerHTML = list.length ? list.map(({ s, i }) => `
     <div class="item"><div>${esc(s.name || '(unnamed)')}<small>${fmtF(s.band, s.khz).replace(/<[^>]+>/g, '')}
       ${s.windows && s.windows.length ? ' · ' + winText(s.windows) + ' UTC' : ''}${s.preset ? ' · preset ' + s.preset : ''}${!s.rb && s.rbName ? ' · stream: search "' + esc(s.rbName) + '"' : ''}${s.stale ? ' · <b>no longer in the EiBi schedule</b>' : ''}${(health[stKey(s)] || {}).s === 2 ? ' · <b style="color:var(--bad)">stream not working</b>' : ''}</small></div>
       ${s.rb && (health[stKey(s)] || {}).s !== 2 ? '' : `<button data-find="${i}">Find stream</button>`}<button data-tune="${s.khz}">Tune</button><button data-del="${i}">✕</button></div>`).join('')
     : '<div class="np">No stations on this band yet.</div>';
+  // Older lists may have WiiM presets on a dial frequency: still shown and still played.
   $$('[data-del]').forEach(b => b.onclick = () => { stations.stations.splice(+b.dataset.del, 1); renderStations(); $('#stMsg').textContent = 'Not saved yet.'; });
   $$('[data-find]').forEach(b => b.onclick = () => {
     fixIdx = +b.dataset.find; const s = stations.stations[fixIdx];
@@ -805,6 +867,12 @@ $('#search').onclick = async () => {
     $$('[data-prev]').forEach(b => b.onclick = () => { const a = $('#preview'); const u = items[+b.dataset.prev].url_resolved;
       if (a.src === u && !a.paused) a.pause(); else { a.src = u; a.play(); } });
     $$('[data-pick]').forEach(b => b.onclick = () => { const it = items[+b.dataset.pick]; $('#preview').pause();
+      if (fixIdx >= 0 && isNet()) {
+        Object.assign(stations.internet[fixIdx], { rb: it.stationuuid }); delete stations.internet[fixIdx].rbName;
+        fixIdx = -1; $('#results').innerHTML = ''; $('#q').value = ''; $('#addBox').open = false;
+        renderStations(); $('#stMsg').textContent = 'Stream set — tap "Save stations to radio".';
+        return;
+      }
       if (fixIdx >= 0) {  // assign to an existing station (and every slot with the same name)
         const name = stations.stations[fixIdx].name;
         stations.stations.forEach(s => { if (s.band === stations.stations[fixIdx].band && s.name === name) { s.rb = it.stationuuid; delete s.rbName; } });
@@ -816,21 +884,33 @@ $('#search').onclick = async () => {
   } catch (e) { $('#results').innerHTML = '<div class="err">Search failed — is this phone online?</div>'; }
 };
 $('#useDial').onclick = () => { if (S.band) { stBand = S.band; renderStations(); $('#stFreq').value = S.band === 'FM' ? S.khz / 1000 : S.khz; } };
+function addNet() {
+  const preset = parseInt($('#stPreset').value) || 0, rb = $('#stRb').value.trim();
+  const rbName = rb || preset ? '' : $('#q').value.trim();
+  const name = $('#stName').value.trim() || rbName;
+  if (!rb && !preset && !rbName) { $('#stMsg').textContent = 'Pick a stream from search, or a WiiM preset.'; return; }
+  if (!name) { $('#stMsg').textContent = 'Give it a name.'; return; }
+  const s = { name }; if (preset) { s.preset = preset; if (presetSrc) s.src = presetSrc; } else if (rb) s.rb = rb; else s.rbName = rbName;
+  stations.internet.push(s); presetSrc = '';
+  ['#stName', '#stRb', '#stPreset', '#q'].forEach(x => $(x).value = '');
+  $('#results').innerHTML = ''; renderStations(); $('#stMsg').textContent = 'Added — tap "Save stations to radio".';
+}
 $('#addSt').onclick = () => {
+  if (isNet()) return addNet();
   const f = parseFloat($('#stFreq').value);
   if (!f) { $('#stMsg').textContent = 'Enter a frequency.'; return; }
   const khz = Math.round(stBand === 'FM' ? f * 1000 : f);
   const [lo, hi] = RANGE[stBand];
   if (khz < lo || khz > hi) { $('#stMsg').textContent = `${stBand} runs ${lo}–${hi} kHz.`; return; }
-  const preset = parseInt($('#stPreset').value) || 0, rb = $('#stRb').value.trim();
+  const preset = 0, rb = $('#stRb').value.trim();
   const rbName = rb ? '' : $('#q').value.trim();
-  if (!rb && !preset && !rbName) { $('#stMsg').textContent = 'Pick a stream from search, or give a WiiM preset number.'; return; }
+  if (!rb && !rbName) { $('#stMsg').textContent = 'Pick a stream from search (WiiM presets go on the Internet tab).'; return; }
   // "20:00-22:00 Mo-Fr; 23:00-01:00 Sa,Su" (a comma before a time also separates windows)
   const windows = $('#stWin').value.split(/;|,(?=\s*\d{1,2}:)/).map(x => x.trim()).filter(Boolean).map(x => {
     const m = x.match(/^(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})\s*(.*)$/); if (!m) return null;
     const days = m[3].trim(), w = { from: m[1].padStart(5, '0'), to: m[2].padStart(5, '0') };
     if (days) w.days = days; return w; }).filter(Boolean);
-  stations.stations.push({ band: stBand, khz, name: $('#stName').value.trim(), rb, rbName, preset, windows });
+  stations.stations.push({ band: stBand, khz, name: $('#stName').value.trim(), rb, rbName, windows });
   ['#stName', '#stFreq', '#stWin', '#stRb', '#stPreset', '#q'].forEach(s => $(s).value = '');
   $('#results').innerHTML = ''; renderStations(); $('#stMsg').textContent = 'Added — tap "Save stations to radio".';
 };
@@ -970,7 +1050,7 @@ $('#bkFile').onchange = async () => {
   if (j.app !== 'philco-radio') { $('#bkMsg').textContent = 'That file isn\'t a Philco backup.'; return; }
   const when = j.created ? new Date(j.created * 1000).toLocaleString() : 'an unknown date';
   if (!confirm(`Restore the backup from ${when}? It replaces the stations, calibration, sound profiles and settings on the radio.`)) return;
-  if (DEMO) { if (j.stations) { demoStations.stations = j.stations.stations || []; loadStations(); } $('#bkMsg').textContent = 'Restored (demo).'; return; }
+  if (DEMO) { if (j.stations) { demoStations.stations = j.stations.stations || []; demoStations.internet = j.stations.internet || []; loadStations(); } $('#bkMsg').textContent = 'Restored (demo).'; return; }
   const r = await fetch('/api/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(j) });
   $('#bkMsg').textContent = r.ok ? 'Restoring…' : 'The radio rejected the file.';
   $('#bkFile').value = '';
@@ -981,10 +1061,10 @@ function renderStreamStatus() {
   const st = S.streams; if (!st) return;
   $('#strAuto').textContent = st.auto ? 'On' : 'Off'; $('#strAuto').classList.toggle('on', st.auto);
   const running = st.running && (!st.band || st.band === stBand);
-  const keys = [...new Set(stations.stations.filter(s => s.band === stBand).map(stKey).filter(Boolean))];
+  const keys = [...new Set(tabStations().map(stKey).filter(Boolean))];
   const bad = keys.filter(k => (health[k] || {}).s === 2).length;
   const checked = Math.max(0, ...keys.map(k => (health[k] || {}).t || 0));
-  $('#strStatus').textContent = running ? `Checking ${st.progress + 1} of ${st.total}…` : !keys.length ? 'No streams on this band' :
+  $('#strStatus').textContent = running ? `Checking ${st.progress + 1} of ${st.total}…` : !keys.length ? (isNet() ? 'No streams to check (WiiM presets are played by the WiiM)' : 'No streams on this band') :
     !checked ? 'Not checked yet' : (bad ? `${bad} of ${keys.length} not working` : `All ${keys.length} working`) + ' · checked ' + ago(checked);
   $('#strNow').disabled = st.running || !keys.length; $('#strNow').textContent = running ? 'Checking…' : 'Check';
 }
@@ -1031,11 +1111,11 @@ $('#roomScan').onclick = () => send({ cmd: 'roomScan' });
 // ---------- Setup: Controls (front-panel map, saved on the radio as /controls.json)
 const KNOB_NAMES = ['Upper-left knob', 'Lower-left knob', 'Upper-right knob', 'Lower-right knob'];
 const ACTIONS = [['none', '—'], ['power', 'Power on/off'], ['am', 'AM'], ['sw', 'Shortwave'], ['fm', 'FM'], ['amfm', 'AM ⇄ FM'],
-  ['bands', 'Next band (AM → SW → FM)'], ['phono', 'Phono'], ['bluetooth', 'Bluetooth'], ['usb', 'USB music'], ['network', 'Network library'],
+  ['bands', 'Next band (AM → SW → FM)'], ['phono', 'Phono'], ['bluetooth', 'Bluetooth'], ['usb', 'USB music'], ['network', 'Network library'], ['internet', 'Internet stations'],
   ['music', 'My music'], ['favorite', 'Save / remove favorite'], ['nextFavorite', 'Next favorite'], ['nextStation', 'Next station'],
   ['prevStation', 'Previous station'], ['mute', 'Mute'], ['pair', 'Pair a phone (3 s hold)'], ['sleep', 'Sleep timer (15/30/60/off)'],
   ['resetTreble', 'Reset treble'], ['resetBass', 'Reset bass'], ['restart', 'Restart controller (10 s hold)'], ['station', 'A station…']];
-const TURN_LABELS = { none: '—', volume: 'Volume', treble: 'Treble', bass: 'Bass', tune: 'Tuning / track skip' };
+const TURN_LABELS = { none: '—', volume: 'Volume', treble: 'Treble', bass: 'Bass', tune: 'Tuning / Internet station / track skip' };
 const actLabel = a => { if (a.startsWith('station:')) { const [, b, k] = a.split(':'); return fmtF(b, +k).replace(/<[^>]+>/g, ''); }
   return (ACTIONS.find(x => x[0] === a) || ['', a])[1]; };
 let controls = null;
@@ -1123,21 +1203,30 @@ $('#anncFile').onchange = async () => {
 };
 
 
+// ---------- Radio tab: Internet stations to pick from (shown while the Internet source is on)
+function renderQuickNet() {
+  const on = S.power && S.source === 'INTERNET', list = stations.internet || [];
+  $('#netSec').hidden = !on || !list.length;
+  if ($('#netSec').hidden) return;
+  $('#netQuick').innerHTML = list.map((s, i) => `<div class="item"><div>${esc(s.name)}<small>${s.preset ? 'WiiM preset ' + s.preset + (s.src ? ' · ' + esc(s.src) : '') : 'Internet stream'}</small></div>
+    <button data-qnet="${i}" class="${S.internetIdx === i ? 'on' : ''}">${S.internetIdx === i ? 'Playing' : 'Play'}</button></div>`).join('');
+  $$('[data-qnet]').forEach(b => b.onclick = () => send({ cmd: 'playInternet', i: +b.dataset.qnet }));
+}
+
 // ---------- Station editor: pick one of the WiiM's saved presets
-let presetPicking = false;
+let presetPicking = false, presetSrc = '';
 function renderPresets() {
   if (!presetPicking) return;
   const list = S.wiimPresets || [];
   $('#presetList').hidden = false;
   $('#presetList').innerHTML = S.presetsBusy ? '<div class="np">Reading the WiiM\'s presets…</div>' : list.length
-    ? list.map(p => `<div class="item"><div>${p.n} · ${esc(p.name)}<small>${esc(p.src || 'WiiM preset')}</small></div><button data-preset="${p.n}">Use</button></div>`).join('')
+    ? list.map(p => { const have = stations.internet.some(s => s.preset === p.n);
+      return `<div class="item"><div>${p.n} · ${esc(p.name)}<small>${esc(p.src || 'WiiM preset')}${have ? ' · on your list' : ''}</small></div><button data-preset="${p.n}" ${have ? 'disabled' : ''}>Add</button></div>`; }).join('')
     : '<div class="np">No presets found. Save favourites as presets in the WiiM Home app once, then try again.</div>';
   $$('[data-preset]').forEach(b => b.onclick = () => {
     const p = list.find(x => x.n === +b.dataset.preset);
-    $('#stPreset').value = p.n; $('#stRb').value = '';
-    if (!$('#stName').value) $('#stName').value = p.name;
-    presetPicking = false; $('#presetList').hidden = true;
-    $('#stMsg').textContent = `Preset ${p.n} (${p.name}) chosen — set the frequency and tap Add.`;
+    $('#stPreset').value = p.n; $('#stRb').value = ''; $('#stName').value = p.name; presetSrc = p.src || '';
+    addNet(); renderPresets();
   });
 }
 $('#presetPick').onclick = () => { presetPicking = !presetPicking; $('#presetList').hidden = !presetPicking; if (presetPicking) { send({ cmd: 'presetScan' }); renderPresets(); } };
@@ -1145,6 +1234,34 @@ $('#presetPick').onclick = () => { presetPicking = !presetPicking; $('#presetLis
 $('#skedAuto').onclick = () => send({ cmd: 'skedAuto', on: !S.sked.auto });
 $('#skedNow').onclick = () => send({ cmd: 'skedNow' });
 $('#saveWiim').onclick = () => send({ cmd: 'setWiim', host: $('#wiimHost').value.trim() });
+
+// ---------- Settings: finding the amp (DHCP, other VLANs)
+let ampPicking = false;
+// Same rules as lib/core/subnets.cpp: a.b.c.d or a.b.c.d/22..32, separated by commas/spaces.
+function subnetsOk(t) {
+  return t.split(/[,; \n]+/).filter(Boolean).every(x => {
+    const m = x.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?:\/(\d{1,2}))?$/);
+    return m && m.slice(1, 5).every(n => +n <= 255) && (m[5] === undefined || (+m[5] >= 22 && +m[5] <= 32));
+  });
+}
+function renderAmp() {
+  $('#ampInfo').textContent = S.ampBusy ? 'Looking for the amp…' : !S.netOk && S.power ? `Not answering at ${S.ampHost || '—'} — looking for it automatically` :
+    `${S.ampName || 'WiiM'} · ${S.ampHost || '—'}${S.ampHow ? ' · ' + S.ampHow : ''}`;
+  $('#ampFind').disabled = !!S.ampBusy;
+  if (!ampPicking) { $('#ampList').hidden = true; return; }
+  const list = S.amps || [];
+  $('#ampList').hidden = false;
+  $('#ampList').innerHTML = S.ampBusy ? '<div class="np">Searching this network and the subnets in Settings… (up to a minute)</div>' : list.length
+    ? list.map((a, i) => `<div class="item"><div>${esc(a.name || 'LinkPlay player')}<small>${esc(a.ip)}${a.mine ? ' · this radio\'s amp' : ''}</small></div><button data-amp="${i}" ${a.ip === S.ampHost ? 'disabled' : ''}>${a.ip === S.ampHost ? 'In use' : 'Use'}</button></div>`).join('')
+    : '<div class="np">No WiiM found. If it\'s on another VLAN, add that subnet under "Address and other networks".</div>';
+  $$('[data-amp]').forEach(b => b.onclick = () => { send({ cmd: 'setWiim', host: list[+b.dataset.amp].ip }); ampPicking = false; renderAmp(); });
+}
+$('#ampFind').onclick = () => { ampPicking = true; send({ cmd: 'ampFind' }); renderAmp(); };
+$('#saveNets').onclick = () => {
+  const t = $('#wiimNets').value.trim();
+  if (!subnetsOk(t)) { $('#netsMsg').textContent = 'Use a.b.c.d/24 style entries (from /22 to /32), separated by commas.'; return; }
+  send({ cmd: 'setSubnets', list: t }); $('#netsMsg').textContent = 'Saved.';
+};
 $('#wifiReset').onclick = () => confirm('The radio will restart into its "Philco-Setup" WiFi network so you can pick a new network. Continue?') && send({ cmd: 'wifiReset' });
 
 // ---------- local stations by ZIP code

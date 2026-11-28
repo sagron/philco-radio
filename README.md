@@ -262,3 +262,22 @@ homing/positioning, dial lights, web app with live sync and station editor, OTA.
 Waiting on the bench check: WiiM treble/bass/sub commands (stubs log for now), Bluetooth
 pairing command, `mode` numbers, `status` strings used by the stream fallback, USB-present detection for Phono-hold. Also needed on the
 bench: INA219 threshold and LED zone counts.
+
+### Internet stations
+
+The **Internet** tab under Stations holds streams with no spot on the dial: Radio Browser
+streams and WiiM presets (the way to get SiriusXM, Pandora and other signed-in services in).
+**Pick from WiiM presets** lists what's saved on the WiiM and adds it in one tap. Play them
+from the **Internet** source button; the tuning knob, the station keys and ◀ ▶ step through
+the list in the order you set, and a front-panel key can be mapped to "Internet stations".
+
+### Finding the amp
+
+The radio finds the WiiM by itself, so a DHCP address change doesn't matter. It remembers the
+amp's uuid on first contact and looks in this order: the saved address (an IP or a DNS host
+name), mDNS (`_linkplay._tcp`), then a quick search of its own subnet plus any subnets listed
+under Setup → Settings → Amp → "Address and other networks" (port 443 probe, then
+`getStatusEx`). mDNS only crosses VLANs if the router repeats it; the subnet search works
+across routed VLANs as long as the firewall lets the radio reach the amp on TCP 443. This
+runs at boot and whenever the amp stops answering for 15 s. A DHCP reservation still makes
+it instant.

@@ -6,7 +6,7 @@ namespace philco {
 
 static const char* const ACTION_NAMES[] = {
     "none",     "power",        "restart",     "am",          "sw",   "fm",    "amfm",
-    "bands",    "phono",        "bluetooth",   "usb",         "network", "music", "favorite",
+    "bands",    "phono",        "bluetooth",   "usb",         "network", "internet", "music", "favorite",
     "nextFavorite", "nextStation", "prevStation", "mute",     "pair", "sleep", "resetTreble",
     "resetBass", "station"};
 static_assert(sizeof ACTION_NAMES / sizeof ACTION_NAMES[0] == (size_t)Action::COUNT, "action names");
@@ -111,6 +111,7 @@ bool actionWakes(Action a) {
     case Action::Bluetooth:
     case Action::Usb:
     case Action::Network:
+    case Action::Internet:
     case Action::Music:
     case Action::Station:
     case Action::Pair:

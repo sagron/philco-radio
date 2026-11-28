@@ -186,6 +186,8 @@ static int apply(const EibiCollector& col, int& stale) {
   String before = radio::stationsJson();
   if (deserializeJson(doc, before)) return -1;
   JsonDocument out;
+  for (JsonPair kv : doc.as<JsonObject>())  // keep everything else (the Internet tab, …)
+    if (strcmp(kv.key().c_str(), "stations")) out[kv.key()] = kv.value();
   JsonArray arr = out["stations"].to<JsonArray>();
   std::vector<JsonObject> templ(col.keys().size());
   auto keyOf = [&](JsonObject o) -> int {

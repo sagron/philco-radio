@@ -4,6 +4,8 @@
 #include <Preferences.h>
 #include <WiFi.h>
 
+#include <mutex>
+
 #if __has_include("secrets.h")
 #include "secrets.h"
 #else
@@ -12,8 +14,9 @@
 
 namespace netcfg {
 
-static String s_ssid, s_pass, s_wiim, s_ui;
+static String s_ssid, s_pass, s_wiim, s_ui, s_wiimId, s_subnets;
 static bool portal = false;
+static std::mutex mu;  // the net task updates the WiiM fields while the web server reads them
 static DNSServer dns;
 
 static bool isPlaceholder(const char* v) { return !v || !*v || strncmp(v, "your-", 5) == 0; }
@@ -23,14 +26,27 @@ void load() {
   p.begin("net", true);
   s_ssid = p.getString("ssid", isPlaceholder(WIFI_SSID) ? "" : WIFI_SSID);
   s_pass = p.getString("pass", isPlaceholder(WIFI_SSID) ? "" : WIFI_PASSWORD);
-  s_wiim = p.getString("wiim", WIIM_HOST);
+  s_wiim = p.getString("wiim", isPlaceholder(WIIM_HOST) ? "" : WIIM_HOST);
+  s_wiimId = p.getString("wiimId", "");
+  s_subnets = p.getString("subnets", "");
   s_ui = p.getString("ui", UI_PASSWORD);
   p.end();
 }
 
 String ssid() { return s_ssid; }
 String password() { return s_pass; }
-String wiimHost() { return s_wiim; }
+String wiimHost() {
+  std::lock_guard<std::mutex> l(mu);
+  return s_wiim;
+}
+String wiimId() {
+  std::lock_guard<std::mutex> l(mu);
+  return s_wiimId;
+}
+String wiimSubnets() {
+  std::lock_guard<std::mutex> l(mu);
+  return s_subnets;
+}
 String uiPassword() { return s_ui; }
 bool hasWifi() { return !s_ssid.isEmpty(); }
 
@@ -52,7 +68,25 @@ void setWiimHost(const String& host) {
   p.begin("net", false);
   p.putString("wiim", host);
   p.end();
+  std::lock_guard<std::mutex> l(mu);
   s_wiim = host;
+}
+
+static void putStr(const char* key, const String& v) {
+  Preferences p;
+  p.begin("net", false);
+  p.putString(key, v);
+  p.end();
+}
+void setWiimId(const String& id) {
+  putStr("wiimId", id);
+  std::lock_guard<std::mutex> l(mu);
+  s_wiimId = id;
+}
+void setWiimSubnets(const String& list) {
+  putStr("subnets", list);
+  std::lock_guard<std::mutex> l(mu);
+  s_subnets = list;
 }
 
 void clearWifi() {

@@ -21,6 +21,8 @@ void nextStation(int dir);               // tune knob press / app buttons
 void toggleFavorite();                   // band button hold
 void nextFavorite();                     // band button tap while that band is active
 void update(uint32_t now);               // settle timer, stream switching, result handling
+void playInternet(int idx);              // Internet tab: play that entry (selects the source)
+void stepInternet(int dir, bool now);    // next/previous Internet entry (now = skip the settle wait)
 void resume();                           // replay current station (after power-on / source change)
 
 const philco::StationTable& table();

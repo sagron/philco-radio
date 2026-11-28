@@ -1,5 +1,7 @@
 #include "radio.h"
 
+#include "commands.h"
+
 #include <ArduinoJson.h>
 #include <LittleFS.h>
 #include <WiFi.h>
@@ -28,7 +30,9 @@ static bool staticPlaying = false;
 static uint32_t lastPlaySeq = 0;
 static uint32_t lastDetentAt = 0;
 static uint32_t rev = 0;
-static std::string playingKey;  // stream_health key of the station sent to the WiiM
+static std::string playingKey;
+static bool netPending = false;  // Internet source: play state.internetIdx once netAt passes
+static uint32_t netAt = 0;  // stream_health key of the station sent to the WiiM
 
 uint32_t revision() { return rev; }
 
@@ -65,20 +69,31 @@ static void updateStaticLevel() {
   fx::setStaticGain(philco::staticGain(nearestOnAir(), philco::bandInfo(state.band).snapKhz));
 }
 
+static void parseStream(JsonObject o, Station& s) {
+  s.name = (const char*)(o["name"] | "");
+  s.rbUuid = (const char*)(o["rb"] | "");
+  s.rbName = (const char*)(o["rbName"] | "");
+  s.url = (const char*)(o["url"] | "");
+  s.preset = o["preset"] | 0;
+}
+static bool hasStream(const Station& s) { return !(s.rbUuid.empty() && s.rbName.empty() && s.url.empty() && s.preset == 0); }
+
 static bool parseStations(JsonDocument& doc, StationTable& out) {
   JsonArray arr = doc["stations"];
   if (arr.isNull()) return false;
   out.stations.clear();
+  out.internet.clear();
+  for (JsonObject o : doc["internet"].as<JsonArray>()) {
+    Station s;
+    parseStream(o, s);
+    if (hasStream(s) && out.internet.size() < 100) out.internet.push_back(std::move(s));
+  }
   for (JsonObject o : arr) {
     Station s;
     if (!philco::bandFromName(o["band"] | "", s.band)) continue;
     s.khz = o["khz"] | 0;
     if (s.khz < philco::bandInfo(s.band).minKhz || s.khz > philco::bandInfo(s.band).maxKhz) continue;
-    s.name = (const char*)(o["name"] | "");
-    s.rbUuid = (const char*)(o["rb"] | "");
-    s.rbName = (const char*)(o["rbName"] | "");
-    s.url = (const char*)(o["url"] | "");
-    s.preset = o["preset"] | 0;
+    parseStream(o, s);
     for (JsonObject w : o["windows"].as<JsonArray>()) {
       int a = philco::parseHHMM(w["from"] | ""), b = philco::parseHHMM(w["to"] | "");
       if (a < 0 || b < 0) continue;
@@ -88,7 +103,7 @@ static bool parseStations(JsonDocument& doc, StationTable& out) {
       tw.dateTo = philco::parseIsoDate(w["dateTo"] | "");
       s.windows.push_back(tw);
     }
-    if (s.rbUuid.empty() && s.rbName.empty() && s.url.empty() && s.preset == 0) continue;
+    if (!hasStream(s)) continue;
     out.stations.push_back(std::move(s));
   }
   return true;
@@ -204,6 +219,35 @@ void nextFavorite() {
 
 static String staticUrl() { return "http://" + WiFi.localIP().toString() + "/static.wav"; }
 
+static void play(const Station* s);
+static void handlePlayResult();
+
+// ---- Internet tab (no dial frequency; the tune knob and station keys step through the list)
+static void pickInternet(int idx, bool now) {
+  int n = (int)stations.internet.size();
+  if (!n) return;
+  state.internetIdx = (uint8_t)(((idx % n) + n) % n);
+  const Station& s = stations.internet[state.internetIdx];
+  if (playing) fx::dip();
+  state.stationName = s.name.c_str();
+  state.onStation = true;
+  netPending = true;
+  netAt = now ? millis() - TUNE_SETTLE_MS : millis();
+  touchState();
+}
+
+void playInternet(int idx) {
+  if (stations.internet.empty()) return;
+  if (state.source != Source::Internet) {
+    state.internetIdx = (uint8_t)idx;
+    cmd::selectSource(Source::Internet);  // announces, then resume() starts it
+  } else {
+    pickInternet(idx, true);
+  }
+}
+
+void stepInternet(int dir, bool now) { pickInternet((int)state.internetIdx + dir, now); }
+
 static void play(const Station* s) {
   playing = s;
   staticPlaying = false;
@@ -232,6 +276,11 @@ static void playStatic() {
 void resume() {
   playing = nullptr;
   staticPlaying = false;
+  netPending = false;
+  if (state.source == Source::Internet) {
+    pickInternet(state.internetIdx, true);  // nothing saved: just follow whatever the WiiM plays
+    return;
+  }
   settled = false;
   lastTuneAt = millis() - TUNE_SETTLE_MS;
 }
@@ -242,9 +291,21 @@ void update(uint32_t now) {
   if (inetDown != state.noInternet) {
     state.noInternet = inetDown;
     touchState(false);
-    if (!inetDown && state.power && state.source == Source::Radio) resume();  // back: retune
+    if (!inetDown && state.power && (state.source == Source::Radio || state.source == Source::Internet)) resume();
   }
-  if (!state.power || state.source != Source::Radio) return;
+  if (!state.power) return;
+  if (state.source == Source::Internet) {
+    if (netPending && now - netAt >= TUNE_SETTLE_MS && state.internetIdx < stations.internet.size()) {
+      netPending = false;
+      const Station* s = &stations.internet[state.internetIdx];
+      if (state.noInternet) playStatic();
+      else if (s != playing) play(s);
+      touchState();
+    }
+    handlePlayResult();
+    return;
+  }
+  if (state.source != Source::Radio) return;
 
   if (!settled && now - lastTuneAt >= TUNE_SETTLE_MS) {
     settled = true;
@@ -276,6 +337,10 @@ void update(uint32_t now) {
     }
   }
 
+  handlePlayResult();
+}
+
+static void handlePlayResult() {
   net::PlayResult r = net::lastPlay();
   if (r.seq != lastPlaySeq) {
     lastPlaySeq = r.seq;
