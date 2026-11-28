@@ -418,8 +418,10 @@ button for it.
 - A visualizer below: spectrum bars, an analog VU meter or the radio's dial with its pointer.
   Tap it to switch. It is fed ~20 times a second from the music input (PCM1808); without it,
   or when nothing is playing through the radio's amp, the bars breathe softly.
-- On touch screens: power, previous/next (stations on the radio, tracks elsewhere),
-  play/pause (mute for live radio), volume and Radio / Phono / Bluetooth. Add `?controls=0`
+- Controls: on touch screens they're shown (tap the artwork to hide or show them); elsewhere
+  they appear for 10 s when the mouse moves. In Radio mode there's a tuning row (‹ › steps,
+  hold to repeat, plus AM / FM / SW). Also: power, previous/next (stations on the radio, tracks elsewhere),
+  play/pause (mute for live radio), volume and Radio / Internet / Phono / Bluetooth. Add `?controls=0`
   to hide them, `?controls=1` to force them on, `?viz=vu` to pick the starting visualizer.
 - With the radio off it dims to a slowly drifting clock to spare the screen.
 - Browsers only keep the screen awake on secure pages, so use the tablet's own setting
