@@ -49,6 +49,9 @@ struct LocalFrequency {
 std::vector<LocalFrequency> pickLocal(const std::vector<FccRecord>& recs, double lat, double lon, float maxKmFm,
                                       float maxKmAm);
 
+// "WXYZ", "KAB", "WXYZ-FM" -> true (US broadcast call sign); base gets "WXYZ".
+bool usCallSign(const std::string& s, std::string* base = nullptr);
+
 // Degrees -> degrees / minutes / seconds (seconds rounded), for the FCC query URL.
 void toDms(double deg, int& d, int& m, int& s);
 

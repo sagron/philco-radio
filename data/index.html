@@ -134,6 +134,7 @@
       <button id="fav">☆ Favorite</button>
       <button data-next="1">Station ▶</button>
     </div>
+    <div class="row" id="localFixRow" style="margin-top:8px" hidden><button id="localFix">Wrong or no stream? Pick the right one</button></div>
     <div id="altBox" hidden>
       <div class="np" style="margin-top:12px">Also on this frequency in your area (picking one adds it to your stations, so it always plays here):</div>
       <div class="list" id="altList"></div>
@@ -1424,8 +1425,21 @@ $('#findLocal').onclick = () => {
 $('#localAuto').onclick = () => send({ cmd: 'localAuto', on: !S.local.auto });
 $('#localNow').onclick = () => send({ cmd: 'localNow' });
 
+// Radio page: the local station's stream was found by call sign; if it's wrong, pick one.
+// The station goes into your list (so the choice sticks) and the stream search opens.
+$('#localFix').onclick = () => {
+  const x = localAt(S.band, S.khz); if (!x) return;
+  const p = x.picks[0];
+  stations.stations.push({ band: S.band, khz: S.khz, name: pickName(p), rbName: p.call });
+  fixIdx = stations.stations.length - 1;
+  stBand = S.band; location.hash = 'stations'; showTab('stations'); renderStations();
+  $('#addBox').open = true; $('#q').value = p.call; $('#search').click();
+  $('#stMsg').textContent = `Pick the right stream for ${p.call}, then tap "Save stations to radio".`;
+  $('#addBox').scrollIntoView({ behavior: 'smooth' });
+};
 // Radio page: what's playing is the automatic local pick; offer the others on this frequency.
 function renderLocalAlts(radio) {
+  $('#localFixRow').hidden = !(radio && S.onStation && S.localStation);
   const x = radio && S.onStation && S.localStation ? localAt(S.band, S.khz) : null;
   $('#altBox').hidden = !x || x.picks.length < 2;
   if ($('#altBox').hidden) return;

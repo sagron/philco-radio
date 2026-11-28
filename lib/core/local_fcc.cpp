@@ -148,6 +148,20 @@ std::vector<LocalFrequency> pickLocal(const std::vector<FccRecord>& recs, double
   return out;
 }
 
+bool usCallSign(const std::string& s, std::string* base) {
+  size_t dash = s.find('-');
+  std::string b = s.substr(0, dash);
+  if (b.size() < 3 || b.size() > 4 || (b[0] != 'K' && b[0] != 'W')) return false;
+  for (char c : b)
+    if (c < 'A' || c > 'Z') return false;
+  if (dash != std::string::npos) {
+    std::string suf = s.substr(dash + 1);
+    if (suf != "FM" && suf != "AM" && suf != "LP" && suf != "HD" && suf != "LD") return false;
+  }
+  if (base) *base = b;
+  return true;
+}
+
 void toDms(double deg, int& d, int& m, int& s) {
   deg = fabs(deg);
   long total = lround(deg * 3600);
