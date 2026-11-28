@@ -872,6 +872,7 @@ $('#fwInstall').onclick = () => { if (confirm(`Install ${S.fw.latest}? The radio
 
 // Backup
 $('#bkDown').onclick = async () => {
+  if (DEMO) { $('#bkMsg').textContent = 'On the radio this downloads philco-backup-<date>.json (the demo page can\'t save files).'; return; }
   const body = DEMO ? JSON.stringify({ app: 'philco-radio', format: 1, firmware: S.fw.version, created: Math.round(Date.now() / 1000), stations,
     settings: { zip: S.zip || '', brightness: S.brightness, tz: S.alarm.tz, tzName: S.alarm.tzName } }, null, 1) : await (await fetch('/api/backup')).text();
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
