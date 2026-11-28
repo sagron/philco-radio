@@ -6,6 +6,7 @@
 #include <LittleFS.h>
 #include <WiFi.h>
 #include <esp_random.h>
+#include <time.h>
 
 #include "app_state.h"
 #include "commands.h"
@@ -14,7 +15,11 @@
 #include "net_task.h"
 #include "netconfig.h"
 #include "radio.h"
+#include "fw_update.h"
+#include "selftest.h"
 #include "sked_update.h"
+#include "stream_health.h"
+#include "wake.h"
 
 using philco::Band;
 
@@ -33,6 +38,7 @@ struct WebCmd {
 static QueueHandle_t cmdQueue;
 static SemaphoreHandle_t pendingLock;
 static String pendingStations;
+static String pendingRestore;
 static volatile bool pendingRestart = false;
 static volatile bool pendingWifiReset = false;
 
@@ -67,6 +73,8 @@ static String stateJson() {
   d["station"] = state.stationName;
   d["nowPlaying"] = state.nowPlaying;
   d["streamError"] = state.streamError;
+  d["streamFallback"] = state.streamFallback;
+  d["noInternet"] = state.noInternet;
   d["netOk"] = state.netOk;
   d["pairing"] = state.pairing;
   d["dialHomed"] = dial::homed();
@@ -78,6 +86,10 @@ static String stateJson() {
   d["zip"] = state.zip;
   d["stRev"] = radio::revision();
   sked::addStatus(d["sked"].to<JsonObject>());
+  streams::addStatus(d["streams"].to<JsonObject>());
+  fwupdate::addStatus(d["fw"].to<JsonObject>());
+  wake::addStatus(d["alarm"].to<JsonObject>());
+  if (selftest::active()) selftest::addStatus(d["test"].to<JsonObject>());
   JsonArray cal = d["cal"].to<JsonArray>();
   for (const auto& p : dial::map().points(state.band)) {
     JsonArray pt = cal.add<JsonArray>();
@@ -144,6 +156,32 @@ static void handleCommand(const char* text) {
       state.zip = z;
       touchState();
     }
+  } else if (!strcmp(c, "test")) selftest::command(d.as<JsonVariantConst>());
+  else if (!strcmp(c, "streamsNow")) streams::checkNow();
+  else if (!strcmp(c, "streamsAuto")) streams::setAuto(d["on"] | true);
+  else if (!strcmp(c, "fwCheck")) fwupdate::checkNow();
+  else if (!strcmp(c, "fwInstall")) fwupdate::install();
+  else if (!strcmp(c, "setTz")) {
+    String tz = d["tz"] | "", name = d["name"] | "";
+    if (tz.length() > 0 && tz.length() < 64 && name.length() < 48) {
+      state.tz = tz;
+      state.tzName = name.isEmpty() ? tz : name;
+      wake::applyTimeZone();
+      touchState();
+    }
+  } else if (!strcmp(c, "setAlarm")) {
+    if (d["on"].is<bool>()) state.alarmOn = d["on"];
+    if (d["minute"].is<int>()) state.alarmMinute = constrain((int)d["minute"], 0, 1439);
+    if (d["days"].is<int>()) state.alarmDays = (int)d["days"] & 0x7F;
+    Band b;
+    if (philco::bandFromName(d["band"] | "", b)) state.alarmBand = static_cast<uint8_t>(b);
+    if (d["khz"].is<uint32_t>()) {
+      uint32_t k = d["khz"];
+      state.alarmKhz = k ? philco::clampToBand(static_cast<Band>(state.alarmBand), k) : 0;
+    }
+    if (d["volume"].is<int>()) state.alarmVolume = constrain((int)d["volume"], 1, 100);
+    if (d["ramp"].is<int>()) state.alarmRampSec = constrain((int)d["ramp"], 0, 600);
+    touchState();
   } else if (!strcmp(c, "skedNow")) sked::updateNow();
   else if (!strcmp(c, "skedAuto")) sked::setAuto(d["on"] | true);
   else if (!strcmp(c, "wifiReset")) pendingWifiReset = true;
@@ -168,6 +206,107 @@ static void onWsEvent(AsyncWebSocket*, AsyncWebSocketClient* client, AwsEventTyp
       xQueueSend(cmdQueue, &c, 0);
     }
   }
+}
+
+static String readFile(const char* path) {
+  File f = LittleFS.open(path, "r");
+  if (!f) return "";
+  String s = f.readString();
+  f.close();
+  return s;
+}
+
+static String backupJson() {
+  JsonDocument d;
+  d["app"] = "philco-radio";
+  d["format"] = 1;
+  d["firmware"] = FW_VERSION;
+  d["created"] = (uint32_t)time(nullptr);
+  for (const char* f : {"stations", "calibration", "profiles"}) {
+    JsonDocument part;
+    String text = readFile((String("/") + f + ".json").c_str());
+    if (!text.isEmpty() && !deserializeJson(part, text)) d[f] = part;
+  }
+  JsonObject st = d["settings"].to<JsonObject>();
+  st["zip"] = state.zip;
+  st["brightness"] = state.brightness;
+  st["tz"] = state.tz;
+  st["tzName"] = state.tzName;
+  st["volume"] = state.volume;
+  JsonObject favs = st["favorites"].to<JsonObject>();
+  for (int b = 0; b < philco::BAND_COUNT; b++) {
+    JsonArray a = favs[philco::BANDS[b].name].to<JsonArray>();
+    for (uint32_t f : state.favorites[b]) a.add(f);
+  }
+  JsonObject al = st["alarm"].to<JsonObject>();
+  al["on"] = state.alarmOn;
+  al["minute"] = state.alarmMinute;
+  al["days"] = state.alarmDays;
+  al["band"] = state.alarmBand;
+  al["khz"] = state.alarmKhz;
+  al["volume"] = state.alarmVolume;
+  al["ramp"] = state.alarmRampSec;
+  String out;
+  serializeJson(d, out);
+  return out;
+}
+
+static bool writeJson(const char* path, JsonVariantConst v) {
+  File f = LittleFS.open(path, "w");
+  if (!f) return false;
+  serializeJson(v, f);
+  f.close();
+  return true;
+}
+
+// Main loop: apply a backup file.
+static bool applyRestore(const String& body) {
+  JsonDocument d;
+  if (deserializeJson(d, body) || d["app"] != "philco-radio") return false;
+  bool ok = true;
+  if (d["stations"].is<JsonObject>()) {
+    String st;
+    serializeJson(d["stations"], st);
+    ok &= radio::saveStations(st);
+  }
+  if (d["calibration"].is<JsonObject>()) {
+    ok &= writeJson("/calibration.json", d["calibration"]);
+    dial::loadCalibration();
+  }
+  if (d["profiles"].is<JsonObject>()) {
+    ok &= writeJson("/profiles.json", d["profiles"]);
+    profilesLoad();
+    if (state.profile >= profiles.size()) state.profile = 0;
+  }
+  JsonObject st = d["settings"];
+  if (!st.isNull()) {
+    if (st["zip"].is<const char*>()) state.zip = (const char*)st["zip"];
+    if (st["brightness"].is<int>()) state.brightness = constrain((int)st["brightness"], 10, 255);
+    if (st["tz"].is<const char*>()) {
+      state.tz = (const char*)st["tz"];
+      state.tzName = (const char*)(st["tzName"] | st["tz"]);
+      wake::applyTimeZone();
+    }
+    for (int b = 0; b < philco::BAND_COUNT; b++) {
+      JsonArray a = st["favorites"][philco::BANDS[b].name];
+      if (a.isNull()) continue;
+      state.favorites[b].clear();
+      for (uint32_t f : a)
+        if (state.favorites[b].size() < 8) state.favorites[b].push_back(f);
+    }
+    JsonObject al = st["alarm"];
+    if (!al.isNull()) {
+      state.alarmOn = al["on"] | false;
+      state.alarmMinute = (al["minute"] | 420) % 1440;
+      state.alarmDays = (al["days"] | 0x3E) & 0x7F;
+      state.alarmBand = (al["band"] | 2) % philco::BAND_COUNT;
+      state.alarmKhz = al["khz"] | 0;
+      state.alarmVolume = constrain((int)(al["volume"] | 20), 1, 100);
+      state.alarmRampSec = constrain((int)(al["ramp"] | 60), 0, 600);
+    }
+  }
+  touchState();
+  return ok;
 }
 
 static String setupUrl() { return "http://" + WiFi.softAPIP().toString() + "/setup.html"; }
@@ -240,9 +379,39 @@ void begin(const char* password) {
         r->send(202, "application/json", "{\"ok\":true}");
       });
   saveHandler->setMethod(HTTP_POST);
-  saveHandler->setMaxContentLength(32768);
+  saveHandler->setMaxContentLength(98304);  // a big EiBi import is tens of kB
   saveHandler->setAuthentication("philco", uiPassword.c_str());
   server.addHandler(saveHandler);
+
+  server.on("/api/health", HTTP_GET, [](AsyncWebServerRequest* r) {
+    r->send(200, "application/json", streams::json());
+  }).setAuthentication("philco", uiPassword.c_str());
+
+  // Backup: everything you set up, in one file. Restore takes the same file.
+  server.on("/api/backup", HTTP_GET, [](AsyncWebServerRequest* r) {
+    String body = backupJson();
+    AsyncWebServerResponse* res = r->beginResponse(200, "application/json", body);
+    res->addHeader("Content-Disposition", "attachment; filename=\"philco-backup.json\"");
+    r->send(res);
+  }).setAuthentication("philco", uiPassword.c_str());
+
+  auto* restoreHandler = new AsyncCallbackJsonWebHandler(
+      "/api/restore", [](AsyncWebServerRequest* r, JsonVariant& json) {
+        if (json["app"] != "philco-radio") {
+          r->send(400, "application/json", "{\"ok\":false,\"error\":\"Not a Philco backup file\"}");
+          return;
+        }
+        String body;
+        serializeJson(json, body);
+        xSemaphoreTake(pendingLock, portMAX_DELAY);
+        pendingRestore = body;
+        xSemaphoreGive(pendingLock);
+        r->send(202, "application/json", "{\"ok\":true}");
+      });
+  restoreHandler->setMethod(HTTP_POST);
+  restoreHandler->setMaxContentLength(98304);
+  restoreHandler->setAuthentication("philco", uiPassword.c_str());
+  server.addHandler(restoreHandler);
 
   server.on("/api/restart", HTTP_POST, [](AsyncWebServerRequest* r) {
     pendingRestart = true;
@@ -270,6 +439,18 @@ void loop(uint32_t now) {
     pendingStations = "";
   }
   xSemaphoreGive(pendingLock);
+  String restoreBody;
+  xSemaphoreTake(pendingLock, portMAX_DELAY);
+  if (!pendingRestore.isEmpty()) {
+    restoreBody = pendingRestore;
+    pendingRestore = "";
+  }
+  xSemaphoreGive(pendingLock);
+  if (!restoreBody.isEmpty()) {
+    bool ok = applyRestore(restoreBody);
+    ws.textAll(ok ? "{\"type\":\"restored\",\"ok\":true}" : "{\"type\":\"restored\",\"ok\":false}");
+  }
+
   if (!stationsBody.isEmpty()) {
     bool ok = radio::saveStations(stationsBody);
     ws.textAll(ok ? "{\"type\":\"stationsSaved\",\"ok\":true}"

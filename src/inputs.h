@@ -20,6 +20,7 @@ struct InputEvents {
 namespace inputs {
 
 bool begin();                       // false if the MCP23017 isn't found
+bool ok();                          // MCP23017 answered at startup
 void poll(uint32_t now, InputEvents& ev);
 bool isDown(Btn b);
 bool homeSwitchClosed();            // read live from the MCP (used while homing)

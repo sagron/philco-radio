@@ -4,6 +4,7 @@
 
 #include "app_state.h"
 #include "config.h"
+#include "selftest.h"
 
 using philco::Band;
 
@@ -52,6 +53,26 @@ void render(uint32_t now) {
   float bright = state.brightness / 255.0f;
   strip.clear();
 
+  if (selftest::active()) {  // test patterns at full brightness
+    using selftest::Leds;
+    switch (selftest::leds()) {
+      case Leds::Off: break;
+      case Leds::White: fill(0, LED_COUNT, WARM); break;
+      case Leds::Red: fill(0, LED_COUNT, RgbwColor(255, 0, 0, 0)); break;
+      case Leds::Green: fill(0, LED_COUNT, RgbwColor(0, 255, 0, 0)); break;
+      case Leds::Blue: fill(0, LED_COUNT, RgbwColor(0, 0, 255, 0)); break;
+      case Leds::SwZone: fill(LED_SW_FIRST, LED_SW_COUNT, WARM); break;
+      case Leds::AmZone: fill(LED_AM_FIRST, LED_AM_COUNT, WARM); break;
+      case Leds::Chase: {  // one LED at a time, first to last: checks count and order
+        uint16_t i = (now / 150) % LED_COUNT;
+        fill(i, 1, RgbwColor(255, 60, 0, 120));
+        break;
+      }
+    }
+    strip.show();
+    return;
+  }
+
   if (!state.power) {
     strip.show();
     return;
@@ -69,7 +90,14 @@ void render(uint32_t now) {
 
   if (state.source == Source::Radio) {
     float k = bright * (state.onStation ? 1.0f : 0.8f) * boost;
-    if (!state.netOk) {
+    if (state.netOk && state.noInternet) {
+      // Internet down: a weak, wavering glow, like a station fading out.
+      k = bright * (0.25f + 0.1f * pulse(now, 2300) + 0.05f * pulse(now, 700));
+      RgbwColor c = scale(state.band == Band::FM ? FM_TINT : WARM, k);
+      if (state.band == Band::AM) fill(LED_AM_FIRST, LED_AM_COUNT, c);
+      else if (state.band == Band::SW) fill(LED_SW_FIRST, LED_SW_COUNT, c);
+      else fill(0, LED_COUNT, c);
+    } else if (!state.netOk) {
       k = bright * (0.1f + 0.5f * pulse(now, 3000));
       RgbwColor c = scale(AMBER, k);
       if (state.band == Band::AM) fill(LED_AM_FIRST, LED_AM_COUNT, c);

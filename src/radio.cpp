@@ -8,7 +8,10 @@
 #include "app_state.h"
 #include "config.h"
 #include "dial.h"
+#include "audio_fx.h"
+#include "extras.h"
 #include "net_task.h"
+#include "stream_health.h"
 
 using philco::Band;
 using philco::Station;
@@ -24,6 +27,7 @@ static bool staticPlaying = false;
 static uint32_t lastPlaySeq = 0;
 static uint32_t lastDetentAt = 0;
 static uint32_t rev = 0;
+static std::string playingKey;  // stream_health key of the station sent to the WiiM
 
 uint32_t revision() { return rev; }
 
@@ -42,6 +46,23 @@ int32_t utcDay() {
 }
 
 const StationTable& table() { return stations; }
+
+// Distance to the nearest station on air on this band, or -1 if none.
+static long nearestOnAir() {
+  long best = -1;
+  int m = utcMinute();
+  int32_t d = utcDay();
+  for (const auto& s : stations.stations) {
+    if (s.band != state.band || !s.onAirAt(m, d)) continue;
+    long dist = labs((long)s.khz - (long)state.currentKhz());
+    if (best < 0 || dist < best) best = dist;
+  }
+  return best;
+}
+
+static void updateStaticLevel() {
+  fx::setStaticGain(philco::staticGain(nearestOnAir(), philco::bandInfo(state.band).snapKhz));
+}
 
 static bool parseStations(JsonDocument& doc, StationTable& out) {
   JsonArray arr = doc["stations"];
@@ -110,6 +131,8 @@ String stationsJson() {
 void begin() { loadStations(); }
 
 static void markTuned() {
+  if (playing) fx::dip();                    // drifting off the station
+  else if (staticPlaying) updateStaticLevel();  // static follows the pointer
   lastTuneAt = millis();
   settled = false;
   state.onStation = false;
@@ -183,15 +206,24 @@ static void play(const Station* s) {
   playing = s;
   staticPlaying = false;
   state.streamError = false;
-  // "name:<text>" asks the network task to search Radio Browser instead of using a UUID.
-  std::string key = !s->rbUuid.empty() ? s->rbUuid : (s->rbName.empty() ? "" : "name:" + s->rbName);
-  net::post(net::JobType::PlayStation, key.c_str(), s->preset, s->url.c_str());
+  state.streamFallback = false;
+  playingKey = streams::key(*s);
+  net::PlayRequest r;
+  r.preset = s->preset;
+  r.url = s->url.c_str();
+  r.lastGood = streams::lastGood(playingKey);
+  r.rbUuid = s->rbUuid.c_str();
+  r.searchName = (s->rbName.empty() ? s->name : s->rbName).c_str();
+  fx::muteForStart();  // starts quiet, fades in once the WiiM reports it's playing
+  net::play(r);
 }
 
 static void playStatic() {
+  updateStaticLevel();
   if (staticPlaying) return;
   staticPlaying = true;
   playing = nullptr;
+  playingKey.clear();
   net::post(net::JobType::PlayUrl, staticUrl().c_str());
 }
 
@@ -203,6 +235,13 @@ void resume() {
 }
 
 void update(uint32_t now) {
+  // Internet down (WiFi fine): the WiiM can still play the static clip from this radio.
+  bool inetDown = !net::internetOk();
+  if (inetDown != state.noInternet) {
+    state.noInternet = inetDown;
+    touchState(false);
+    if (!inetDown && state.power && state.source == Source::Radio) resume();  // back: retune
+  }
   if (!state.power || state.source != Source::Radio) return;
 
   if (!settled && now - lastTuneAt >= TUNE_SETTLE_MS) {
@@ -215,7 +254,8 @@ void update(uint32_t now) {
       }
       state.onStation = true;
       state.stationName = s->name.c_str();
-      if (s != playing) play(s);
+      if (state.noInternet) playStatic();
+      else if (s != playing) play(s);
     } else {
       playStatic();
     }
@@ -237,7 +277,13 @@ void update(uint32_t now) {
   net::PlayResult r = net::lastPlay();
   if (r.seq != lastPlaySeq) {
     lastPlaySeq = r.seq;
-    if (!r.ok) {
+    if (playing && r.ok) {
+      fx::fadeIn(1500);
+      state.streamFallback = r.fallback;
+      streams::markResult(playingKey, true, r.url);
+    } else if (playing) {
+      // Only blame the station if the internet is up (the check runs right after a failure).
+      if (net::internetOk()) streams::markResult(playingKey, false, "");
       state.streamError = true;
       playStatic();  // dead stream: static, and the app shows the error
     }

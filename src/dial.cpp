@@ -81,6 +81,11 @@ void moveToKhz(Band band, uint32_t khz) {
   targetChanged = true;
 }
 
+void moveToStep(long steps) {
+  target = constrain(steps, 0L, DIAL_TRAVEL_STEPS);
+  targetChanged = true;
+}
+
 void jog(long steps) {
   target = target + steps;
   targetChanged = true;

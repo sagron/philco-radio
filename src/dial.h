@@ -14,6 +14,7 @@ bool homed();
 void moveToKhz(philco::Band band, uint32_t khz);
 void park();                       // move to home position (used at power-off)
 void jog(long steps);              // calibration: nudge the pointer
+void moveToStep(long steps);       // self-test: absolute position (0..DIAL_TRAVEL_STEPS)
 long position();                   // current step position
 void addCalPoint(philco::Band band, uint32_t khz);  // record current position as khz
 void clearCal(philco::Band band);  // back to defaults for one band

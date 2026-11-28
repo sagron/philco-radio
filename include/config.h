@@ -71,7 +71,6 @@ constexpr uint32_t FOSI_SETTLE_MS = 2500;     // Fosi power-on to sub relay clos
 constexpr uint32_t WIIM_POLL_MS = 1000;
 constexpr uint32_t PAIRING_TIMEOUT_MS = 120000;
 constexpr uint32_t BUTTON_DEBOUNCE_MS = 25;
-constexpr uint32_t STATION_HEALTH_CHECK_MS = 7UL * 24 * 3600 * 1000;
 
 // Turntable running detection (INA219 on its DC lead). Calibrate on the bench.
 constexpr float TURNTABLE_RUNNING_MA = 120.0f;
@@ -83,3 +82,11 @@ constexpr const char* NTP_SERVER = "pool.ntp.org";
 constexpr const char* RADIO_BROWSER_HOST = "de1.api.radio-browser.info";
 // Shortwave schedule files (sked-b26.csv etc.), checked daily by sked_update.
 constexpr const char* EIBI_BASE_URL = "http://www.eibispace.de/dx/";
+// Firmware updates: latest GitHub release of this repo (assets firmware.bin, littlefs.bin).
+constexpr const char* FW_RELEASES_API = "https://api.github.com/repos/sagron/philco-radio/releases/latest";
+// Internet check (a tiny "204 No Content" page). WiFi can be up while the internet is down.
+constexpr const char* INTERNET_CHECK_URL = "http://connectivitycheck.gstatic.com/generate_204";
+
+#ifndef FW_VERSION
+#define FW_VERSION "dev"
+#endif
