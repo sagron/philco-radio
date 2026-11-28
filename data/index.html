@@ -147,8 +147,8 @@
   </section>
 
   <section>
-    <h2>Subwoofer setup</h2>
-    <label style="margin-top:0">Crossover <span id="xoV"></span></label>
+    <details id="subSetup"><summary><h2 style="display:inline;margin:0">Subwoofer setup</h2> <span class="np" id="subSum"></span></summary>
+    <label>Crossover <span id="xoV"></span></label>
     <input id="subCross" type="range" min="30" max="250" step="5">
     <p class="np">Below this the sub plays and the main speakers stop. Start around 80 Hz; raise it if the small speakers strain.</p>
     <label>Phase</label>
@@ -157,20 +157,25 @@
     <label>Delay <span id="sdV"></span></label>
     <input id="subDelay" type="range" min="-50" max="50" step="1">
     <div class="list"><div class="item"><div>Bass to main speakers too<small>Off: the main speakers skip the deep bass (cleaner, louder before strain)</small></div><button id="bassMains">Off</button></div></div>
+    </details>
   </section>
 
   <section>
     <h2>Room audio system</h2>
-    <p class="np">To play through a 5.1/7.1 receiver, connect the WiiM's <b>USB audio out</b> to a USB-to-optical adapter or a USB DAC,
-      and that to a receiver input. The WiiM sends stereo; use the receiver's surround mode (Dolby Surround, DTS Neural:X…) to spread it to every speaker.</p>
-    <label>Sound comes out of</label>
-    <div class="row"><button data-out="0">Philco speakers</button><button data-out="1">Room system</button></div>
-    <div class="list" style="margin-top:6px"><div class="item"><div>Fixed volume on the room system<small>Sends full level and lets the receiver's volume control loudness</small></div><button id="fixedVol">Off</button></div></div>
-    <p class="np" style="margin-top:6px">If the room system has its own subwoofer, switch the Philco's Subwoofer off and let the receiver handle bass.</p>
-    <label>Play in other rooms too (WiiM speakers)</label>
+    <div class="list"><div class="item"><div>Play through a room system<small id="roomSum">Off — sound comes from the Philco's speakers</small></div><button id="roomOut">Off</button></div></div>
+    <div id="roomOff" class="np" style="margin-top:6px">For a 5.1/7.1 receiver: connect the WiiM's USB audio out to a USB-to-optical adapter or USB DAC, then turn this on.</div>
+    <div id="roomPanel" hidden>
+      <div class="list"><div class="item"><div>Fixed volume<small>Sends full level and lets the receiver's volume control loudness</small></div><button id="fixedVol">Off</button></div></div>
+      <p class="np" style="margin-top:6px">The WiiM sends stereo over USB; use the receiver's surround mode (Dolby Surround, DTS Neural:X…) to spread it to every speaker.
+        If the room system has its own subwoofer, switch the Philco's Subwoofer off and let the receiver handle bass.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Other rooms</h2>
     <div class="list" id="roomList"></div>
     <div class="row" style="margin-top:6px"><button id="roomScan">Find WiiM speakers</button></div>
-    <p class="np" style="margin-top:6px">Grouped speakers play the Philco's radio, records and Bluetooth in sync. A WiiM streamer connected to the room receiver works too.</p>
+    <p class="np" style="margin-top:6px">Grouped WiiM speakers play the Philco's radio, records and Bluetooth in sync.</p>
   </section>
 
   </div>
@@ -957,7 +962,10 @@ function renderSpeakers() {
   $$('[data-phase]').forEach(x => x.classList.toggle('on', +x.dataset.phase === S.subPhase));
   if (!dragging.subDelay) $('#subDelay').value = S.subDelay; const d = +$('#subDelay').value; $('#sdV').textContent = d === 0 ? '0 ms' : (d > 0 ? `+${d} ms` : `${d} ms`);
   $('#bassMains').textContent = S.bassMains ? 'On' : 'Off'; $('#bassMains').classList.toggle('on', S.bassMains);
-  $$('[data-out]').forEach(x => x.classList.toggle('on', +x.dataset.out === (S.roomOutput ? 1 : 0)));
+  $('#roomOut').textContent = S.roomOutput ? 'On' : 'Off'; $('#roomOut').classList.toggle('on', S.roomOutput);
+  $('#roomPanel').hidden = !S.roomOutput; $('#roomOff').hidden = S.roomOutput;
+  $('#roomSum').textContent = S.roomOutput ? 'On — sound goes out the WiiM\'s USB audio out' + (S.fixedVolume ? ', fixed volume' : '') : 'Off — sound comes from the Philco\'s speakers';
+  $('#subSum').textContent = `· ${S.subCross} Hz${S.subPhase ? ', 180°' : ''}${S.subDelay ? `, ${S.subDelay > 0 ? '+' : ''}${S.subDelay} ms` : ''}`;
   $('#fixedVol').textContent = S.fixedVolume ? 'On' : 'Off'; $('#fixedVol').classList.toggle('on', S.fixedVolume);
   const fixed = S.roomOutput && S.fixedVolume;
   $('#vol').disabled = fixed; if (fixed) $('#volv').textContent = 'receiver';
@@ -975,7 +983,7 @@ slider('#subCross', v => send({ cmd: 'subCross', value: v }));
 $$('[data-phase]').forEach(x => x.onclick = () => send({ cmd: 'subPhase', value: +x.dataset.phase }));
 slider('#subDelay', v => send({ cmd: 'subDelay', value: v }));
 $('#bassMains').onclick = () => send({ cmd: 'bassMains', on: !S.bassMains });
-$$('[data-out]').forEach(x => x.onclick = () => send({ cmd: 'roomOutput', on: x.dataset.out === '1' }));
+$('#roomOut').onclick = () => send({ cmd: 'roomOutput', on: !S.roomOutput });
 $('#fixedVol').onclick = () => send({ cmd: 'fixedVolume', on: !S.fixedVolume });
 $('#roomScan').onclick = () => send({ cmd: 'roomScan' });
 
