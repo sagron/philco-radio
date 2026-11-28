@@ -23,6 +23,7 @@
 #include "radio.h"
 #include "selftest.h"
 #include "sked_update.h"
+#include "local_stations.h"
 #include "stream_health.h"
 #include "wake.h"
 #include "web.h"
@@ -121,6 +122,7 @@ void setup() {
   net::begin(netcfg::wiimHost().c_str());
   radio::begin();
   sked::begin();
+  local::begin();
   streams::begin();
   fwupdate::begin();
   wake::begin();
@@ -171,6 +173,7 @@ void loop() {
 
   radio::update(now);
   sked::loop(now);
+  local::loop(now);
   streams::loop(now);
   fwupdate::loop(now);
   wake::loop(now);

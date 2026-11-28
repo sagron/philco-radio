@@ -64,6 +64,7 @@ struct AppState {
   // Live (not saved)
   bool onStation = false;
   String stationName;
+  bool localStation = false;    // playing the automatic local station for this frequency
   uint8_t internetIdx = 0;      // last station picked on the Internet tab
   String nowPlaying;
   bool streamError = false;

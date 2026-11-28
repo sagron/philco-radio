@@ -16,6 +16,7 @@
 #include "netconfig.h"
 #include "panel.h"
 #include "radio.h"
+#include "local_stations.h"
 #include "subnets.h"
 #include "announce.h"
 #include "fw_update.h"
@@ -100,6 +101,8 @@ static String stateJson() {
   }
   d["onStation"] = state.onStation;
   d["station"] = state.stationName;
+  d["localStation"] = state.localStation;
+  local::addStatus(d["local"].to<JsonObject>());
   d["internetIdx"] = state.internetIdx;
   d["nowPlaying"] = state.nowPlaying;
   d["streamError"] = state.streamError;
@@ -210,6 +213,7 @@ static void handleCommand(const char* text) {
     z.trim();
     if (z.length() <= 10) {
       state.zip = z;
+      local::setZip(z);
       touchState();
     }
   } else if (!strcmp(c, "balance")) cmd::setBalance(d["value"] | 0);
@@ -267,6 +271,8 @@ static void handleCommand(const char* text) {
     touchState();
   } else if (!strcmp(c, "skedNow")) sked::updateNow();
   else if (!strcmp(c, "skedAuto")) sked::setAuto(d["on"] | true);
+  else if (!strcmp(c, "localNow")) local::updateNow();
+  else if (!strcmp(c, "localAuto")) local::setAuto(d["on"] | true);
   else if (!strcmp(c, "wifiReset")) pendingWifiReset = true;
   else if (!strcmp(c, "brightness")) {
     state.brightness = constrain((int)(d["value"] | 180), 10, 255);
@@ -494,6 +500,9 @@ void begin(const char* password) {
 
   server.on("/api/health", HTTP_GET, [](AsyncWebServerRequest* r) {
     r->send(200, "application/json", streams::json());
+  }).setAuthentication("philco", uiPassword.c_str());
+  server.on("/api/local", HTTP_GET, [](AsyncWebServerRequest* r) {
+    r->send(200, "application/json", local::json());
   }).setAuthentication("philco", uiPassword.c_str());
 
   // Backup: everything you set up, in one file. Restore takes the same file.

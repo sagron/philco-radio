@@ -1,0 +1,159 @@
+#include "local_fcc.h"
+
+#include <ctype.h>
+#include <math.h>
+#include <stdlib.h>
+
+#include <algorithm>
+#include <map>
+
+namespace philco {
+
+static std::string trim(const std::string& s) {
+  size_t a = s.find_first_not_of(" \t\r\n"), b = s.find_last_not_of(" \t\r\n");
+  return a == std::string::npos ? "" : s.substr(a, b - a + 1);
+}
+
+static bool isNumber(const std::string& s) {
+  if (s.empty()) return false;
+  char* end;
+  strtod(s.c_str(), &end);
+  return *end == 0;
+}
+
+bool parseFccLine(const std::string& line, FccRecord& out) {
+  std::vector<std::string> f;
+  size_t start = 0;
+  for (;;) {
+    size_t bar = line.find('|', start);
+    f.push_back(trim(line.substr(start, bar == std::string::npos ? std::string::npos : bar - start)));
+    if (bar == std::string::npos) break;
+    start = bar + 1;
+  }
+  if (f.size() < 12) return false;
+  FccRecord r;
+  // Call sign, then frequency with its unit ("97.3  MHz" / "1010  kHz").
+  size_t i = 0;
+  while (i < f.size() && f[i].empty()) i++;
+  if (i + 2 >= f.size()) return false;
+  r.call = f[i];
+  if (r.call.size() < 3 || r.call.size() > 12) return false;
+  for (char c : r.call)
+    if (!isalnum((unsigned char)c) && c != '-') return false;
+  const std::string& fq = f[i + 1];
+  char* end;
+  double v = strtod(fq.c_str(), &end);
+  if (end == fq.c_str()) return false;
+  std::string unit = trim(end);
+  if (unit == "MHz") {
+    r.band = Band::FM;
+    r.khz = (uint32_t)lround(v * 1000);
+  } else if (unit == "kHz") {
+    r.band = Band::AM;
+    r.khz = (uint32_t)lround(v);
+  } else {
+    return false;
+  }
+  const BandInfo& bi = bandInfo(r.band);
+  if (r.khz < bi.minKhz || r.khz > bi.maxKhz) return false;
+  r.service = f[i + 2];
+  for (size_t k = i + 3; k < f.size(); k++) {
+    const std::string& x = f[k];
+    if (r.status.empty() && (x == "LIC" || x == "CP" || x == "APP" || x == "STA" || x == "CP MOD")) {
+      r.status = x;
+      if (k + 2 < f.size() && f[k + 2].size() == 2 && isupper((unsigned char)f[k + 2][0]) && isupper((unsigned char)f[k + 2][1])) {
+        r.city = f[k + 1];
+        r.state = f[k + 2];
+      }
+    } else if (r.hours.empty() && (x == "Daytime" || x == "Nighttime" || x == "Unlimited")) {
+      r.hours = x;
+    } else if (r.kw == 0 && x.size() > 2 && x.compare(x.size() - 2, 2, "kW") == 0) {
+      r.kw = (float)atof(x.c_str());
+    } else if (!r.hasPos && (x == "N" || x == "S") && k + 7 < f.size() && (f[k + 4] == "W" || f[k + 4] == "E") &&
+               isNumber(f[k + 1]) && isNumber(f[k + 2]) && isNumber(f[k + 3]) && isNumber(f[k + 5]) &&
+               isNumber(f[k + 6]) && isNumber(f[k + 7])) {
+      double la = atof(f[k + 1].c_str()) + atof(f[k + 2].c_str()) / 60 + atof(f[k + 3].c_str()) / 3600;
+      double lo = atof(f[k + 5].c_str()) + atof(f[k + 6].c_str()) / 60 + atof(f[k + 7].c_str()) / 3600;
+      r.lat = x == "S" ? -la : la;
+      r.lon = f[k + 4] == "W" ? -lo : lo;
+      r.hasPos = true;
+      k += 7;
+    }
+  }
+  if (!r.hasPos) return false;
+  out = r;
+  return true;
+}
+
+double distanceKm(double lat1, double lon1, double lat2, double lon2) {
+  const double R = 6371.0, p = M_PI / 180;
+  double h = pow(sin((lat2 - lat1) * p / 2), 2) + cos(lat1 * p) * cos(lat2 * p) * pow(sin((lon2 - lon1) * p / 2), 2);
+  return 2 * R * asin(sqrt(h));
+}
+
+static float score(const LocalPick& p) {
+  float km = std::max(p.km, 1.0f);
+  float kw = p.kw > 0 ? p.kw : 0.1f;  // power missing: treat as a small station
+  return kw / (km * km);
+}
+
+std::vector<LocalFrequency> pickLocal(const std::vector<FccRecord>& recs, double lat, double lon, float maxKmFm,
+                                      float maxKmAm) {
+  // One entry per call sign (AM stations have separate day and night records): keep the
+  // night/unlimited record if there is one, since that's the weaker, limiting case.
+  std::map<std::string, LocalPick> byCall;
+  std::map<std::string, std::pair<Band, uint32_t>> freqOf;
+  std::map<std::string, bool> hasNight;
+  for (const auto& r : recs) {
+    if (r.status != "LIC" || r.service == "FB") continue;
+    float km = (float)distanceKm(lat, lon, r.lat, r.lon);
+    if (km > (r.band == Band::FM ? maxKmFm : maxKmAm)) continue;
+    std::string key = r.call + "@" + std::to_string(r.khz);
+    bool night = r.hours != "Daytime";
+    auto it = byCall.find(key);
+    if (it != byCall.end()) {
+      if (hasNight[key] && !night) continue;               // keep the night record
+      if (hasNight[key] == night && r.kw <= it->second.kw) continue;
+    }
+    LocalPick p;
+    p.call = r.call;
+    p.city = r.city;
+    p.state = r.state;
+    p.service = r.service;
+    p.kw = r.kw;
+    p.km = km;
+    byCall[key] = p;
+    freqOf[key] = {r.band, r.khz};
+    hasNight[key] = hasNight[key] || night;
+  }
+  std::map<std::pair<int, uint32_t>, LocalFrequency> groups;
+  for (auto& kv : byCall) {
+    auto bf = freqOf[kv.first];
+    kv.second.daytimeOnly = bf.first == Band::AM && !hasNight[kv.first];
+    auto& g = groups[{(int)bf.first, bf.second}];
+    g.band = bf.first;
+    g.khz = bf.second;
+    g.picks.push_back(kv.second);
+  }
+  std::vector<LocalFrequency> out;
+  for (auto& kv : groups) {
+    auto& p = kv.second.picks;
+    std::sort(p.begin(), p.end(), [](const LocalPick& a, const LocalPick& b) {
+      if (a.daytimeOnly != b.daytimeOnly) return !a.daytimeOnly;  // full-time stations first
+      return score(a) > score(b);
+    });
+    if (p.size() > 3) p.resize(3);
+    out.push_back(kv.second);
+  }
+  return out;
+}
+
+void toDms(double deg, int& d, int& m, int& s) {
+  deg = fabs(deg);
+  long total = lround(deg * 3600);
+  d = (int)(total / 3600);
+  m = (int)(total / 60 % 60);
+  s = (int)(total % 60);
+}
+
+}  // namespace philco

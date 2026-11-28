@@ -134,6 +134,10 @@
       <button id="fav">☆ Favorite</button>
       <button data-next="1">Station ▶</button>
     </div>
+    <div id="altBox" hidden>
+      <div class="np" style="margin-top:12px">Also on this frequency in your area (picking one adds it to your stations, so it always plays here):</div>
+      <div class="list" id="altList"></div>
+    </div>
     <div id="favBox" hidden>
       <div class="np" style="margin-top:12px">Favorites on <span id="favBand"></span> — tap to tune. On the radio, tap this band's button again to step through them.</div>
       <div class="favs" id="favList"></div>
@@ -217,14 +221,17 @@
     <div class="list"><div class="item"><div>Streams<small id="strStatus">Not checked yet</small></div><button id="strNow">Check</button></div></div>
     <div class="list" id="stList"></div>
     <details style="margin-top:10px" id="localBox">
-      <summary>Find local stations by ZIP code</summary>
+      <summary>Local stations (by ZIP code)</summary>
+      <div class="np" style="margin-top:6px">Tune to any frequency and the radio plays the local station there — the FCC's list of stations near your ZIP code. Where two share a frequency, the strongest for your area plays and the others are offered. A station you add yourself always wins.</div>
       <div class="row" style="margin-top:8px">
         <input id="zip" type="text" inputmode="numeric" maxlength="5" placeholder="ZIP code" style="flex:1">
-        <button id="findLocal" style="flex:0 0 auto">Find</button>
+        <button id="findLocal" style="flex:0 0 auto">Save</button>
       </div>
-      <div class="np" id="localMsg"></div>
+      <div class="list" style="margin-top:8px">
+        <div class="item"><div>Tune to local stations automatically<small id="localStatus">—</small></div><button id="localAuto">On</button></div>
+      </div>
+      <div class="row" style="margin-top:8px"><button id="localNow">Update now</button></div>
       <div class="list" id="localList"></div>
-      <div class="row" style="margin-top:8px"><button id="localAdd" disabled>Add ticked stations</button></div>
     </details>
     <details style="margin-top:10px" id="addBox">
       <summary>Add a station</summary>
@@ -446,6 +453,16 @@ const demoStations = { stations: [
   { name: 'Example Satellite Comedy (demo)', preset: 4, src: 'SiriusXM' },
   { name: 'Example Lo-fi Beats', rb: 'demo-dead' },
 ] };
+// Demo: what /api/local returns once a ZIP code is set (made-up call signs).
+const DEMO_LOCAL = { zip: '06103', place: 'Hartford, CT', stations: [
+  { band: 'FM', khz: 93700, picks: [{ call: 'WXMP', city: 'Hartford', st: 'CT', km: 4, kw: 50 }] },
+  { band: 'FM', khz: 99100, picks: [{ call: 'WXQB', city: 'Hartford', st: 'CT', km: 6, kw: 20 }, { call: 'WXQN', city: 'New London', st: 'CT', km: 68, kw: 3 }, { call: 'W256XX', city: 'Middletown', st: 'CT', km: 24, kw: 0.25, svc: 'FX' }] },
+  { band: 'FM', khz: 106900, picks: [{ call: 'WXRC', city: 'Springfield', st: 'MA', km: 38, kw: 6 }] },
+  { band: 'AM', khz: 840, picks: [{ call: 'WXAL', city: 'Bristol', st: 'CT', km: 22, kw: 5 }, { call: 'WXAD', city: 'Waterbury', st: 'CT', km: 45, kw: 1, day: true }] },
+  { band: 'AM', khz: 1290, picks: [{ call: 'WXHC', city: 'Hartford', st: 'CT', km: 3, kw: 5 }] },
+] };
+let demoLocalOn = false;
+const demoLocal = () => demoLocalOn ? JSON.parse(JSON.stringify(DEMO_LOCAL)) : { stations: [] };
 function startDemo() {
   const RANGE_SNAP = { AM: 5, SW: 5, FM: 100 };
   const utc = () => { const d = new Date(); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
@@ -461,7 +478,7 @@ function startDemo() {
         streams: { auto: true, running: false, progress: 0, total: 0, checked: Math.round(Date.now() / 1000) - 2 * 86400, bad: 1, rev: 1 },
         fw: { version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
         alarm: { on: false, minute: 420, days: 0x3E, band: 'FM', khz: 0, volume: 20, ramp: 60, tz: 'UTC0', tzName: 'UTC' },
-        announce: { on: false, onPower: false, custom: [] }, wiimPresets: [], presetsBusy: false, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
+        announce: { on: false, onPower: false, custom: [] }, wiimPresets: [], presetsBusy: false, localStation: false, local: { auto: true, zip: '', place: '', updated: 0, count: 0, running: false, status: 'Set your ZIP code to find local stations', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
   health = { 'demo-dead': { s: 2, t: Math.round(Date.now() / 1000) - 2 * 86400 }, 'demo': { s: 1, t: Math.round(Date.now() / 1000) - 2 * 86400 } };
   const counts = { knobs: [0, 0, 0, 0], presses: Array(12).fill(0), drawerChanges: 0 };
   let testSim;
@@ -477,12 +494,16 @@ function startDemo() {
   const lookup = () => {
     const near = stations.stations.filter(s => s.band === S.band && onAir(s) && Math.abs(s.khz - khz[S.band]) <= RANGE_SNAP[S.band])
       .sort((a, b) => Math.abs(a.khz - khz[S.band]) - Math.abs(b.khz - khz[S.band]))[0];
+    const loc = !near && S.local.auto && demoLocalOn && S.band !== 'SW' ? DEMO_LOCAL.stations.find(x => x.band === S.band && Math.abs(x.khz - khz[S.band]) <= RANGE_SNAP[S.band]) : null;
+    S.localStation = !!loc;
     if (near) { khz[S.band] = near.khz; S.onStation = true; S.station = near.name; S.nowPlaying = 'Demo stream — nothing actually plays'; }
+    else if (loc) { khz[S.band] = loc.khz; S.onStation = true; S.station = pickName(loc.picks[0]); S.nowPlaying = 'Demo stream'; }
     else { S.onStation = false; S.station = ''; S.nowPlaying = ''; }
     sync();
   };
   const tuned = () => { S.onStation = false; S.station = ''; S.nowPlaying = ''; clearTimeout(settle); settle = setTimeout(lookup, 500); sync(); };
-  const next = dir => { const list = stations.stations.filter(s => s.band === S.band && onAir(s)).map(s => s.khz).sort((a, b) => a - b);
+  const next = dir => { const list = [...new Set([...stations.stations.filter(s => s.band === S.band && onAir(s)).map(s => s.khz),
+      ...(S.local.auto && demoLocalOn ? DEMO_LOCAL.stations.filter(x => x.band === S.band).map(x => x.khz) : [])])].sort((a, b) => a - b);
     if (!list.length) return; const cur = khz[S.band]; let n = dir > 0 ? list.find(k => k > cur) : [...list].reverse().find(k => k < cur);
     if (n === undefined) n = dir > 0 ? list[0] : list[list.length - 1]; khz[S.band] = n; lookup(); };
   const netPick = i => { const l = stations.internet || []; if (!l.length) return; S.internetIdx = (i % l.length + l.length) % l.length;
@@ -516,7 +537,10 @@ function startDemo() {
     else if (c === 'setSubnets') S.wiimSubnets = m.list;
     else if (c === 'ampFind') { S.ampBusy = true; setTimeout(() => { S.ampBusy = false; S.amps = [{ ip: '192.168.1.50', name: 'WiiM Amp Pro', mine: true },
       { ip: '192.168.20.31', name: 'Kitchen WiiM Mini (demo)', mine: false }]; sync(); }, 1500); }
-    else if (c === 'setZip') S.zip = m.zip;
+    else if (c === 'setZip' || c === 'localNow') { if (m.zip) S.zip = m.zip; S.local.zip = S.zip; S.local.running = true; sync();
+      setTimeout(() => { demoLocalOn = true; Object.assign(S.local, { running: false, place: DEMO_LOCAL.place, count: DEMO_LOCAL.stations.length, updated: Math.round(Date.now() / 1000),
+        status: DEMO_LOCAL.stations.length + ' frequencies with local stations near ' + DEMO_LOCAL.place, rev: S.local.rev + 1 }); sync(); }, 1200); }
+    else if (c === 'localAuto') { S.local.auto = m.on; tuned(); }
     else if (c === 'skedAuto') S.sked.auto = m.on;
     else if (c === 'skedNow') { S.sked.running = true; setTimeout(() => { Object.assign(S.sked, { running: false, checked: Math.round(Date.now() / 1000), status: 'Schedule b26 unchanged' }); sync(); }, 2500); }
     else if (c === 'test') {
@@ -599,6 +623,7 @@ async function connect() {
 }
 
 function render() {
+  if (S.local && S.local.rev !== localRev) { localRev = S.local.rev; loadLocal(); }
   $('#hpower').classList.toggle('on', S.power);
   $('#mute').classList.toggle('on', S.muted);
   if (!dragging.vol) $('#vol').value = S.volume;
@@ -617,6 +642,10 @@ function render() {
   $('#np').textContent = S.nowPlaying || '';
   $('#err').textContent = !S.power ? '' : !S.netOk ? 'Amp not reachable' : S.noInternet ? 'No internet — static until it\'s back' :
     S.streamError ? 'No working stream for this station' : '';
+  if (radio && S.onStation && S.localStation && !S.streamError && !S.noInternet) {
+    const x = localAt(S.band, S.khz), p = x && x.picks[0];
+    $('#np').textContent = (S.nowPlaying ? S.nowPlaying + ' · ' : '') + 'local station' + (p && p.km != null ? ` (${p.km} km)` : '');
+  }
   if (radio && S.onStation && S.streamFallback && !S.streamError && !S.noInternet) $('#np').textContent = (S.nowPlaying ? S.nowPlaying + ' · ' : '') + 'backup stream (the usual one failed)';
   $('#fav').textContent = (S.favorites || []).includes(S.khz) ? '★ Favorite' : '☆ Favorite';
   // Favorites are per dial band; Internet stations have their own list, other sources have no stations.
@@ -624,6 +653,7 @@ function render() {
   if (radio) renderScale();
   $('#stationRow').hidden = !S.power || !(radio || (S.source === 'INTERNET' && (stations.internet || []).length));
   renderFavs(radio);
+  renderLocalAlts(radio);
   const sel = $('#profile');
   if (sel.options.length !== (S.profiles || []).length) sel.innerHTML = S.profiles.map((p, i) => `<option value="${i}">${p}</option>`).join('');
   sel.value = S.profile;
@@ -652,7 +682,7 @@ function render() {
   if (document.activeElement !== $('#wiimHost')) $('#wiimHost').value = S.wiimHost || '';
   if (document.activeElement !== $('#wiimNets')) $('#wiimNets').value = S.wiimSubnets || '';
   renderAmp();
-  if (document.activeElement !== $('#zip') && !$('#zip').value) $('#zip').value = S.zip || '';
+  renderLocal();
 }
 
 function slider(id, fn) {
@@ -866,6 +896,7 @@ function renderStations() {
   $('#localBox').hidden = isNet();
   renderStreamStatus();
   renderQuickNet();
+  renderLocal();
   if (isNet()) { renderNetList(); return; }
   const list = stations.stations.map((s, i) => ({ s, i })).filter(x => x.s.band === stBand).sort((a, b) => a.s.khz - b.s.khz);
   $('#stList').innerHTML = list.length ? list.map(({ s, i }) => `
@@ -943,13 +974,15 @@ $('#addSt').onclick = () => {
   ['#stName', '#stFreq', '#stWin', '#stRb', '#stPreset', '#q'].forEach(s => $(s).value = '');
   $('#results').innerHTML = ''; renderStations(); $('#stMsg').textContent = 'Added — tap "Save stations to radio".';
 };
-$('#saveSt').onclick = async () => {
-  if (DEMO) { stSaved = JSON.stringify(stations); $('#stMsg').textContent = 'Saved (demo — kept in this page only).'; return; }
+async function saveStationsNow() {
+  if (DEMO) { stSaved = JSON.stringify(stations); demoStations.stations = JSON.parse(JSON.stringify(stations.stations)); renderStations(); $('#stMsg').textContent = 'Saved (demo — kept in this page only).'; return; }
   $('#stMsg').textContent = 'Saving…';
   const r = await fetch('/api/stations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(stations) });
   if (!r.ok) $('#stMsg').textContent = 'Save failed (' + r.status + ').';
   else stSaved = JSON.stringify(stations);
-};
+  renderStations();
+}
+$('#saveSt').onclick = saveStationsNow;
 
 // ---------- sleep, calibration, settings
 $$('[data-sleep]').forEach(b => b.onclick = () => send({ cmd: 'sleep', minutes: +b.dataset.sleep }));
@@ -1235,12 +1268,13 @@ $('#anncFile').onchange = async () => {
 // ---------- Radio tab: manual tuning (slider with a dial scale, fine-tune steps, typed frequency)
 let scaleKey = '';
 function renderScale() {
-  const [lo, hi] = RANGE[S.band], key = S.band + stSaved;
+  const [lo, hi] = RANGE[S.band], key = S.band + stSaved + localRev + (S.local && S.local.auto);
   if (key === scaleKey) return; scaleKey = key;
   const marks = { AM: [600, 800, 1000, 1200, 1400, 1600], SW: [9500, 10500, 11500, 12500, 13500, 14500, 15500], FM: [88000, 92000, 96000, 100000, 104000, 108000] }[S.band] || [];
   const pos = k => ((k - lo) / (hi - lo) * 100).toFixed(2) + '%';
   const lbl = k => S.band === 'FM' ? k / 1000 : S.band === 'SW' ? (k / 1000).toFixed(1) : k;
-  const dots = [...new Set(stations.stations.filter(s => s.band === S.band).map(s => s.khz))];
+  const dots = [...new Set([...stations.stations.filter(s => s.band === S.band).map(s => s.khz),
+    ...(S.local && S.local.auto ? localData.stations.filter(x => x.band === S.band).map(x => x.khz) : [])])];
   $('#scale').innerHTML = dots.map(k => `<i style="left:${pos(k)}" title="${k}"></i>`).join('') + marks.map(k => `<span style="left:${pos(k)}">${lbl(k)}</span>`).join('');
 }
 // One step per tap; hold to keep tuning (like turning the knob).
@@ -1349,71 +1383,55 @@ $('#saveNets').onclick = () => {
 };
 $('#wifiReset').onclick = () => confirm('The radio will restart into its "Philco-Setup" WiFi network so you can pick a new network. Continue?') && send({ cmd: 'wifiReset' });
 
-// ---------- local stations by ZIP code
-// ZIP -> coordinates and state (Zippopotam.us), then Radio Browser stations in that state,
-// sorted by distance. Frequencies come from the station name or tags when they're listed;
-// anything without one gets an empty box to fill in.
-let localFound = [];
-function parseFreq(text) {
-  const t = ' ' + text + ' ';
-  const fm = t.match(/(?:^|[^\d.])(8[89]|9\d|10[0-7])\.(\d)(?!\d)/);
-  if (fm) return { band: 'FM', khz: +fm[1] * 1000 + +fm[2] * 100 };
-  const am = t.match(/(?:\bam\s*|[^\d.])(5[4-9]0|[6-9]\d0|1[0-6]\d0|1700)(?!\d)\s*(?:am|khz)?/i);
-  if (am && /\bam\b|khz/i.test(t)) return { band: 'AM', khz: +am[1] };
-  return null;
+// ---------- Local stations (FCC list near your ZIP code, kept on the radio as /local.json)
+let localData = { stations: [] }, localRev = null;
+async function loadLocal() {
+  try { localData = DEMO ? demoLocal() : await (await fetch('/api/local')).json(); } catch (e) { localData = { stations: [] }; }
+  localData.stations = localData.stations || [];
+  renderLocal(); render();
 }
-function km(a, b, c, d) {
-  const r = x => x * Math.PI / 180, R = 6371;
-  const h = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
+const localAt = (band, khz) => localData.stations.find(x => x.band === band && x.khz === khz);
+const pickName = p => p.call + (p.city ? ` · ${p.city}, ${p.st}` : '');
+const pickInfo = p => [p.km != null ? p.km + ' km' : '', p.kw ? (p.kw < 1 ? Math.round(p.kw * 1000) + ' W' : p.kw + ' kW') : '',
+  p.svc === 'FX' ? 'translator' : p.svc === 'FL' ? 'low power' : '', p.day ? 'daytime only' : ''].filter(Boolean).join(' · ');
+// Pin a local station: it goes into your own list (so it wins on that frequency) and is saved now.
+async function pinLocal(band, khz, p) {
+  stations.stations = stations.stations.filter(x => !(x.band === band && x.khz === khz && x.auto));
+  stations.stations.push({ band, khz, name: pickName(p), rbName: p.call });
+  await saveStationsNow();
+  if (S.source === 'RADIO' && S.band === band && S.khz === khz) send({ cmd: 'tune', khz });  // replay with the new pick
 }
-$('#findLocal').onclick = async () => {
+function renderLocal() {
+  const L = S.local; if (!L) return;
+  $('#localAuto').textContent = L.auto ? 'On' : 'Off'; $('#localAuto').classList.toggle('on', L.auto);
+  $('#localStatus').textContent = L.running ? 'Looking up stations…' : !L.zip ? 'Set your ZIP code first' :
+    (L.status || '') + (L.updated ? ' · updated ' + ago(L.updated) : '');
+  $('#localNow').disabled = L.running || !L.zip;
+  if (document.activeElement !== $('#zip') && !$('#zip').value) $('#zip').value = L.zip || S.zip || '';
+  if (isNet() || stBand === 'SW') { $('#localList').innerHTML = ''; return; }
+  const mine = new Set(stations.stations.filter(x => x.band === stBand).map(x => x.khz));
+  const list = localData.stations.filter(x => x.band === stBand);
+  $('#localList').innerHTML = list.length ? list.map(x => { const p = x.picks[0], more = x.picks.length - 1;
+    return `<div class="item"><div>${fmtF(x.band, x.khz).replace(/<[^>]+>/g, '')} · ${esc(pickName(p))}<small>${esc(pickInfo(p))}${more ? ` · ${more} more on this frequency` : ''}${mine.has(x.khz) ? ' · <b>your station plays here</b>' : ''}</small></div>
+      <button data-ltune="${x.khz}">Tune</button></div>`; }).join('') : (localData.stations.length ? '<div class="np">No local stations on this band.</div>' : '');
+  $$('[data-ltune]').forEach(b => b.onclick = () => { send({ cmd: 'source', name: stBand }); send({ cmd: 'tune', khz: +b.dataset.ltune }); });
+}
+$('#findLocal').onclick = () => {
   const zip = $('#zip').value.trim();
-  if (!/^\d{5}$/.test(zip)) { $('#localMsg').textContent = 'Enter a 5-digit ZIP code.'; return; }
+  if (!/^\d{5}$/.test(zip)) { $('#localStatus').textContent = 'Enter a 5-digit ZIP code.'; return; }
   send({ cmd: 'setZip', zip });
-  $('#localMsg').textContent = 'Looking up ' + zip + '…'; $('#localList').innerHTML = '';
-  try {
-    const z = await (await fetch('https://api.zippopotam.us/us/' + zip)).json();
-    const p = z.places && z.places[0]; if (!p) throw new Error('zip');
-    const lat = +p.latitude, lon = +p.longitude;
-    $('#localMsg').textContent = `Finding stations near ${p['place name']}, ${p['state abbreviation']}…`;
-    const url = `https://de1.api.radio-browser.info/json/stations/search?countrycode=US&state=${encodeURIComponent(p.state)}` +
-                `&hidebroken=true&order=clickcount&reverse=true&limit=400`;
-    const list = await (await fetch(url)).json();
-    const have = new Set(stations.stations.map(s => s.rb).filter(Boolean));
-    const seen = new Set();
-    localFound = list.filter(s => !have.has(s.stationuuid)).map(s => {
-      const f = parseFreq(`${s.name} ${s.tags || ''}`);
-      const d = s.geo_lat != null && s.geo_long != null ? km(lat, lon, +s.geo_lat, +s.geo_long) : null;
-      return { uuid: s.stationuuid, name: s.name.trim(), f, d, city: s.state };
-    }).filter(s => { const k = s.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return s.d === null || s.d < 150; })
-      .sort((a, b) => (a.d ?? 9999) - (b.d ?? 9999) || (b.f ? 1 : 0) - (a.f ? 1 : 0)).slice(0, 80);
-    $('#localMsg').textContent = localFound.length
-      ? `${localFound.length} stations. Ticked ones are within 80 km with a frequency in their listing — check them, fill in any blanks, then add.`
-      : 'No stations found for that area.';
-    $('#localList').innerHTML = localFound.map((s, i) => `
-      <div class="item"><input type="checkbox" data-li="${i}" ${s.f && s.d !== null && s.d < 80 ? 'checked' : ''} style="width:22px;height:22px">
-        <div>${esc(s.name)}<small>${s.d === null ? 'distance unknown' : Math.round(s.d) + ' km'}</small></div>
-        <input type="text" data-lf="${i}" value="${s.f ? (s.f.band === 'FM' ? (s.f.khz / 1000).toFixed(1) : s.f.khz) : ''}"
-          placeholder="freq" inputmode="decimal" style="width:76px;flex:0 0 auto"></div>`).join('');
-    $('#localAdd').disabled = !localFound.length;
-  } catch (e) {
-    $('#localMsg').textContent = DEMO ? 'The demo page can\'t reach the internet — this works in the app on the radio.'
-                                      : 'Lookup failed — check the ZIP code and that this phone is online.';
-  }
 };
-$('#localAdd').onclick = () => {
-  let n = 0, skipped = 0;
-  $$('[data-li]:checked').forEach(cb => {
-    const s = localFound[+cb.dataset.li], v = parseFloat($(`[data-lf="${cb.dataset.li}"]`).value);
-    if (!v) { skipped++; return; }
-    const band = v < 200 ? 'FM' : 'AM', khz = Math.round(band === 'FM' ? v * 1000 : v), [lo, hi] = RANGE[band];
-    if (khz < lo || khz > hi) { skipped++; return; }
-    stations.stations.push({ band, khz, name: s.name, rb: s.uuid }); n++;
-  });
-  renderStations();
-  $('#localMsg').textContent = `Added ${n} station${n === 1 ? '' : 's'}${skipped ? `, skipped ${skipped} without a valid frequency` : ''}. Tap "Save stations to radio".`;
-};
+$('#localAuto').onclick = () => send({ cmd: 'localAuto', on: !S.local.auto });
+$('#localNow').onclick = () => send({ cmd: 'localNow' });
+
+// Radio page: what's playing is the automatic local pick; offer the others on this frequency.
+function renderLocalAlts(radio) {
+  const x = radio && S.onStation && S.localStation ? localAt(S.band, S.khz) : null;
+  $('#altBox').hidden = !x || x.picks.length < 2;
+  if ($('#altBox').hidden) return;
+  $('#altList').innerHTML = x.picks.slice(1).map((p, i) => `<div class="item"><div>${esc(pickName(p))}<small>${esc(pickInfo(p))}</small></div><button data-alt="${i + 1}">Play this one</button></div>`).join('');
+  $$('[data-alt]').forEach(b => b.onclick = () => pinLocal(S.band, S.khz, x.picks[+b.dataset.alt]));
+}
 
 // ---------- EiBi import
 // CSV columns: kHz;Time(UTC);Days;ITU;Station;Lng;Target;Remarks;P;Start;Stop
