@@ -18,9 +18,10 @@
     const css = document.createElement('style');
     css.textContent = `
 #plib { position: fixed; inset: 0; z-index: 40; display: none; background: #000b; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-#plib.open { display: flex; align-items: flex-end; justify-content: center; }
-#plib .pl-sheet { width: min(100%, 900px); height: min(92%, 900px); background: var(--walnut, #2a1a10); color: var(--cream, #f2e6c9);
-  border: 1px solid var(--line, #4a3322); border-bottom: 0; border-radius: 18px 18px 0 0; display: flex; flex-direction: column; overflow: hidden;
+#plib.open { display: flex; align-items: center; justify-content: center; padding: 3vmin; }
+@media (orientation: portrait) and (max-width: 600px) { #plib.open { align-items: flex-end; padding: 0; } #plib .pl-sheet { border-radius: 18px 18px 0 0 !important; border-bottom: 0 !important; height: 92% !important; } }
+#plib .pl-sheet { width: min(100%, 900px, 70vw + 200px); height: min(100%, 900px); background: var(--walnut, #2a1a10); color: var(--cream, #f2e6c9);
+  border: 1px solid var(--line, #4a3322); border-radius: 18px; display: flex; flex-direction: column; overflow: hidden;
   box-shadow: 0 -10px 40px #000a; animation: plibUp .25s ease; }
 @keyframes plibUp { from { transform: translateY(40px); opacity: 0; } }
 #plib * { box-sizing: border-box; }
