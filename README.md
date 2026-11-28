@@ -366,5 +366,8 @@ Setup → Settings.
 
 LED counts are set in the app (Setup → Settings → LED layout): shortwave scale, broadcast
 scale and drawer, in that order along the strip, up to 300 in all. Count them with Hardware
-test → LEDs → one by one. `include/config.h` only holds the defaults (20 / 20 / 8).
+test → LEDs → one by one, which should run left to right across each part. Any part can be
+marked Reversed, for a strip that runs right to left — handy for a serpentine run from the
+end of one scale back along the next, so no jumper wire is needed. `include/config.h` only
+holds the defaults (20 / 20 / 8, none reversed).
 
