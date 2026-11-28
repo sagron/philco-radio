@@ -16,6 +16,7 @@
 #include "netconfig.h"
 #include "panel.h"
 #include "radio.h"
+#include "subnets.h"
 #include "announce.h"
 #include "fw_update.h"
 #include "inputs.h"
@@ -99,6 +100,7 @@ static String stateJson() {
   }
   d["onStation"] = state.onStation;
   d["station"] = state.stationName;
+  d["internetIdx"] = state.internetIdx;
   d["nowPlaying"] = state.nowPlaying;
   d["streamError"] = state.streamError;
   d["streamFallback"] = state.streamFallback;
@@ -112,6 +114,18 @@ static String stateJson() {
   d["sleepMin"] = state.sleepAt ? (int)(((int32_t)(state.sleepAt - millis()) + 59999) / 60000) : 0;
   d["dialPos"] = dial::position();
   d["wiimHost"] = netcfg::wiimHost();
+  d["ampHost"] = net::ampHost();
+  d["ampName"] = net::ampName();
+  d["ampHow"] = net::ampHow();
+  d["ampBusy"] = net::ampBusy();
+  d["wiimSubnets"] = netcfg::wiimSubnets();
+  JsonArray ac = d["amps"].to<JsonArray>();
+  for (const auto& a : net::ampCandidates()) {
+    JsonObject o = ac.add<JsonObject>();
+    o["ip"] = a.ip;
+    o["name"] = a.name;
+    o["mine"] = !a.id.isEmpty() && a.id == netcfg::wiimId();
+  }
   d["zip"] = state.zip;
   d["stRev"] = radio::revision();
   sked::addStatus(d["sked"].to<JsonObject>());
@@ -150,7 +164,10 @@ static void handleCommand(const char* text) {
     }
   } else if (!strcmp(c, "tune")) radio::tuneTo(d["khz"] | state.currentKhz());
   else if (!strcmp(c, "step")) radio::tuneBy(d["dir"] | 1);
-  else if (!strcmp(c, "next")) radio::nextStation(d["dir"] | 1);
+  else if (!strcmp(c, "next")) {
+    if (state.source == Source::Internet) radio::stepInternet(d["dir"] | 1, true);
+    else radio::nextStation(d["dir"] | 1);
+  } else if (!strcmp(c, "playInternet")) radio::playInternet(d["i"] | 0);
   else if (!strcmp(c, "favorite")) radio::toggleFavorite();
   else if (!strcmp(c, "treble")) cmd::setTreble(d["value"] | 0);
   else if (!strcmp(c, "bass")) cmd::setBass(d["value"] | 0);
@@ -159,7 +176,10 @@ static void handleCommand(const char* text) {
   else if (!strcmp(c, "saveProfile")) cmd::saveProfile();
   else if (!strcmp(c, "pair")) cmd::startPairing();
   else if (!strcmp(c, "cancelPair")) cmd::cancelPairing();
-  else if (!strcmp(c, "track")) cmd::trackSkip(d["dir"] | 1);
+  else if (!strcmp(c, "track")) {
+    if (state.source == Source::Internet && !radio::table().internet.empty()) radio::stepInternet(d["dir"] | 1, true);
+    else cmd::trackSkip(d["dir"] | 1);
+  }
   else if (!strcmp(c, "sleep")) cmd::setSleep(d["minutes"] | 0);
   // Dial calibration
   else if (!strcmp(c, "jog")) dial::jog(d["steps"] | 0);
@@ -175,10 +195,15 @@ static void handleCommand(const char* text) {
   else if (!strcmp(c, "setWiim")) {
     String host = d["host"] | "";
     host.trim();
-    if (!host.isEmpty()) {
-      netcfg::setWiimHost(host);
-      net::setHost(host.c_str());
-    }
+    netcfg::setWiimHost(host);  // empty = find it automatically
+    if (!host.isEmpty()) net::setHost(host.c_str());
+    else net::post(net::JobType::AmpFind);
+  } else if (!strcmp(c, "ampFind")) net::post(net::JobType::AmpFind);
+  else if (!strcmp(c, "setSubnets")) {
+    String list = d["list"] | "";
+    std::vector<philco::Subnet> chk;
+    if (philco::parseSubnets(list.c_str(), chk)) netcfg::setWiimSubnets(list);
+    touchState(false);
   } else if (!strcmp(c, "setZip")) {
     String z = d["zip"] | "";
     z.trim();
@@ -212,7 +237,8 @@ static void handleCommand(const char* text) {
   } else if (!strcmp(c, "test")) selftest::command(d.as<JsonVariantConst>());
   else if (!strcmp(c, "streamsNow")) {
     Band b;
-    streams::checkNow(philco::bandFromName(d["band"] | "", b) ? static_cast<int>(b) : -1);
+    const char* bn = d["band"] | "";
+    streams::checkNow(!strcmp(bn, "INTERNET") ? streams::INTERNET : philco::bandFromName(bn, b) ? static_cast<int>(b) : -1);
   }
   else if (!strcmp(c, "streamsAuto")) streams::setAuto(d["on"] | true);
   else if (!strcmp(c, "fwCheck")) fwupdate::checkNow();
@@ -633,6 +659,11 @@ void loop(uint32_t now) {
   static uint32_t lastRooms = 0;  // multiroom scan results arrive from the network task
   if (net::roomsSeq() != lastRooms) {
     lastRooms = net::roomsSeq();
+    touchState(false);
+  }
+  static uint32_t lastAmp = 0;
+  if (net::ampSeq() != lastAmp) {
+    lastAmp = net::ampSeq();
     touchState(false);
   }
   static uint32_t lastPresets = 0;

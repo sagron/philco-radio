@@ -8,6 +8,7 @@
 #include "controls.h"
 #include "power_seq.h"
 #include "station_table.h"
+#include "subnets.h"
 #include "tap_hold.h"
 #include "url_util.h"
 
@@ -472,10 +473,29 @@ static void testControls() {
   HeldTurn h;
   CHECK(parseHeldTurn("profile", h) && h == HeldTurn::Profile && !parseHeldTurn("y", h));
   CHECK(holdMsFor(Action::Restart) == 10000 && holdMsFor(Action::Pair) == 3000 && holdMsFor(Action::Music) == 1500);
-  CHECK(actionWakes(Action::BandAM) && actionWakes(Action::Station) && !actionWakes(Action::Mute) && !actionWakes(Action::NextStation));
+  CHECK(actionWakes(Action::BandAM) && actionWakes(Action::Station) && actionWakes(Action::Internet) && !actionWakes(Action::Mute) && !actionWakes(Action::NextStation));
+}
+
+static void testSubnets() {
+  uint32_t ip;
+  CHECK(parseIPv4("192.168.20.7", ip) && ip == 0xC0A81407 && formatIPv4(ip) == "192.168.20.7");
+  CHECK(!parseIPv4("192.168.20", ip) && !parseIPv4("192.168.20.256", ip) && !parseIPv4("1.2.3.4.5", ip) && !parseIPv4("a.b.c.d", ip) && !parseIPv4("1..2.3", ip));
+  std::vector<Subnet> v;
+  CHECK(parseSubnets("192.168.20.0/24, 10.0.30.15;10.1.0.9/22", v) && v.size() == 3);
+  CHECK(v[0].net == 0xC0A81400 && v[0].first() == 0xC0A81401 && v[0].last() == 0xC0A814FE && v[0].size() == 254);
+  CHECK(v[1].prefix == 32 && v[1].first() == v[1].last() && v[1].size() == 1);
+  CHECK(v[2].net == 0x0A010000 && v[2].size() == 1022);
+  std::vector<Subnet> w;
+  CHECK(!parseSubnets("10.0.0.0/16", w) && !parseSubnets("192.168.1.0/", w) && !parseSubnets("192.168.1.0/24, nope", w) && w.empty());
+  CHECK(parseSubnets("  ", w) && w.empty());
+  Subnet o = ownSubnet(0xC0A80142, 0xFFFFFF00);
+  CHECK(o.prefix == 24 && o.net == 0xC0A80100);
+  o = ownSubnet(0x0A0A0505, 0xFFFF0000);  // a /16 home network: only the /24 around us
+  CHECK(o.prefix == 24 && o.net == 0x0A0A0500);
 }
 
 int main() {
+  testSubnets();
   testControls();
   testFeatures();
   testCalendar();

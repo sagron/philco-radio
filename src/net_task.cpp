@@ -1,6 +1,8 @@
 #include "net_task.h"
 
 #include <ESPmDNS.h>
+#include <lwip/sockets.h>
+#include <fcntl.h>
 #include <HTTPClient.h>
 #include <Preferences.h>
 #include <WiFi.h>
@@ -11,6 +13,8 @@
 #include <ArduinoJson.h>
 
 #include "radio_browser.h"
+#include "netconfig.h"
+#include "subnets.h"
 
 namespace net {
 
@@ -39,6 +43,177 @@ static std::atomic<bool> inetCheckSoon{true};
 static std::vector<Room> roomList;
 static std::atomic<uint32_t> roomSeq{0};
 static std::atomic<bool> roomBusy{false};
+static std::vector<AmpCandidate> ampList;
+static String ampHostNow, ampNameNow;
+static const char* ampHowNow = "saved address";
+static std::atomic<uint32_t> ampSeqN{0};
+static std::atomic<bool> ampBusyN{false};
+static std::atomic<bool> ampCheckSoon{true};  // at boot: confirm the saved address
+static uint32_t ampBadSince = 0, lastAmpFind = 0;
+
+static bool isIp(const String& h) {
+  uint32_t ip;
+  return philco::parseIPv4(h.c_str(), ip);
+}
+
+// getStatusEx -> uuid (MAC as a fallback) and DeviceName. VERIFY field names on the Amp Pro.
+static bool identify(const String& host, AmpCandidate& out) {
+  String st;
+  if (!WiimClient::commandTo(host, "getStatusEx", &st)) return false;
+  JsonDocument d;
+  if (deserializeJson(d, st)) return false;  // something else answering on 443 (a printer, the router…)
+  out.ip = host;
+  out.id = (const char*)(d["uuid"] | (const char*)(d["MAC"] | ""));
+  out.name = (const char*)(d["DeviceName"] | (const char*)(d["ssid"] | ""));
+  return !out.id.isEmpty() || !out.name.isEmpty();
+}
+
+static void useAmp(const AmpCandidate& c, const char* how) {
+  String saved = netcfg::wiimHost();
+  // A host name in Settings stays (DNS will follow the amp); an IP is replaced by the new one.
+  if (saved.isEmpty() || (isIp(saved) && saved != c.ip)) netcfg::setWiimHost(c.ip);
+  if (!c.id.isEmpty() && c.id != netcfg::wiimId()) netcfg::setWiimId(c.id);
+  Guard g;
+  wiim.begin(c.ip.c_str());
+  ampHostNow = c.ip;
+  ampNameNow = c.name;
+  ampHowNow = how;
+  ampBadSince = 0;
+}
+
+static void mdnsFind(std::vector<AmpCandidate>& out) {
+  int n = MDNS.queryService("linkplay", "tcp");
+  for (int i = 0; i < n && i < 16; i++) {
+    String ip = MDNS.address(i).toString();
+    if (ip == "0.0.0.0") continue;
+    bool dup = false;
+    for (const auto& c : out) dup |= c.ip == ip;
+    AmpCandidate c;
+    if (!dup && identify(ip, c)) out.push_back(c);
+  }
+}
+
+// Which hosts in `s` accept a TCP connection on 443? Non-blocking connects, a few at a time
+// (the socket pool is small), ~200 ms each round: about 7 s for a /24.
+static void sweep(const philco::Subnet& s, std::vector<String>& open) {
+  constexpr int BATCH = 6;
+  uint32_t self = (uint32_t)WiFi.localIP();  // network byte order
+  for (uint32_t a = s.first(); a <= s.last() && a >= s.first();) {
+    int fds[BATCH];
+    uint32_t addrs[BATCH];
+    int n = 0;
+    for (; n < BATCH && a <= s.last() && a >= s.first(); a++) {
+      if (htonl(a) == self) continue;
+      int fd = socket(AF_INET, SOCK_STREAM, 0);
+      if (fd < 0) break;
+      fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) | O_NONBLOCK);
+      sockaddr_in sa{};
+      sa.sin_family = AF_INET;
+      sa.sin_port = htons(443);
+      sa.sin_addr.s_addr = htonl(a);
+      connect(fd, (sockaddr*)&sa, sizeof sa);
+      fds[n] = fd;
+      addrs[n++] = a;
+    }
+    if (!n) {
+      vTaskDelay(pdMS_TO_TICKS(50));  // no sockets free right now
+      continue;
+    }
+    uint32_t until = millis() + 200;
+    bool done[BATCH] = {};
+    int left = n;
+    while (left && (int32_t)(until - millis()) > 0) {
+      fd_set w;
+      FD_ZERO(&w);
+      int maxfd = -1;
+      for (int i = 0; i < n; i++)
+        if (!done[i]) {
+          FD_SET(fds[i], &w);
+          maxfd = std::max(maxfd, fds[i]);
+        }
+      timeval tv{0, 20000};
+      if (select(maxfd + 1, nullptr, &w, nullptr, &tv) <= 0) continue;
+      for (int i = 0; i < n; i++)
+        if (!done[i] && FD_ISSET(fds[i], &w)) {
+          done[i] = true;
+          left--;
+          int err = 1;
+          socklen_t len = sizeof err;
+          getsockopt(fds[i], SOL_SOCKET, SO_ERROR, &err, &len);
+          if (!err) open.push_back(philco::formatIPv4(addrs[i]).c_str());
+        }
+    }
+    for (int i = 0; i < n; i++) close(fds[i]);
+  }
+}
+
+static std::vector<philco::Subnet> searchList() {
+  std::vector<philco::Subnet> list;
+  philco::parseSubnets(netcfg::wiimSubnets().c_str(), list);  // checked when saved
+  list.push_back(philco::ownSubnet(ntohl((uint32_t)WiFi.localIP()), ntohl((uint32_t)WiFi.subnetMask())));
+  return list;
+}
+
+// Every player we can reach. stopAtId: return as soon as that uuid turns up.
+static std::vector<AmpCandidate> findAll(const String& stopAtId, const char** how) {
+  std::vector<AmpCandidate> found;
+  mdnsFind(found);
+  *how = "found automatically (mDNS)";
+  for (const auto& c : found)
+    if (!stopAtId.isEmpty() && c.id == stopAtId) return found;
+  *how = "found automatically (subnet search)";
+  for (const auto& s : searchList()) {
+    std::vector<String> open;
+    sweep(s, open);
+    for (const auto& ip : open) {
+      bool dup = false;
+      for (const auto& c : found) dup |= c.ip == ip;
+      AmpCandidate c;
+      if (dup || !identify(ip, c)) continue;
+      found.push_back(c);
+      if (!stopAtId.isEmpty() && c.id == stopAtId) return found;
+    }
+  }
+  return found;
+}
+
+static void publishCandidates(const std::vector<AmpCandidate>& found) {
+  {
+    Guard g;
+    ampList = found;
+  }
+  ampSeqN++;
+}
+
+// Is the amp where we left it? If not, look for it.
+static void ensureAmp() {
+  ampBusyN = true;
+  ampSeqN++;
+  String saved = netcfg::wiimHost(), id = netcfg::wiimId();
+  AmpCandidate c;
+  bool sameAmp = false;
+  if (!saved.isEmpty() && identify(saved, c)) sameAmp = id.isEmpty() || c.id.isEmpty() || c.id == id;
+  if (sameAmp) {
+    useAmp(c, "saved address");
+  } else {
+    const char* how = "";
+    auto found = findAll(id, &how);
+    const AmpCandidate* pick = nullptr;
+    for (const auto& f : found)
+      if (!id.isEmpty() && f.id == id) pick = &f;
+    if (!pick && id.isEmpty() && found.size() == 1) pick = &found[0];  // first setup, only one WiiM
+    if (pick) {
+      log_i("WiiM %s at %s (%s)", pick->name.c_str(), pick->ip.c_str(), how);
+      useAmp(*pick, how);
+    } else {
+      log_w("WiiM not found (%u players seen)", (unsigned)found.size());
+    }
+    publishCandidates(found);
+  }
+  ampBusyN = false;
+  ampSeqN++;
+}
+
 static std::vector<WiimPreset> presetList;
 static std::atomic<uint32_t> presetSeq{0};
 static std::atomic<bool> presetBusy{false};
@@ -249,9 +424,37 @@ static void runJob(const Job& j) {
     case JobType::Bass: wiim.setBass((int8_t)j.n); break;
     case JobType::Sub: wiim.setSubEnabled(j.n != 0); break;
     case JobType::PairBluetooth: wiim.startBluetoothPairing(); break;
-    case JobType::SetHost: wiim.begin(j.s); break;
+    case JobType::SetHost: {
+      {
+        Guard g;
+        wiim.begin(j.s);
+      }
+      AmpCandidate c;
+      if (identify(j.s, c)) {  // learn the new amp's uuid (it's the one we follow from now on)
+        if (!c.id.isEmpty()) netcfg::setWiimId(c.id);
+        Guard g;
+        ampHostNow = j.s;
+        ampNameNow = c.name;
+        ampHowNow = "set by you";
+      } else {
+        Guard g;
+        ampHostNow = j.s;
+        ampHowNow = "set by you (not answering)";
+      }
+      ampSeqN++;
+      break;
+    }
     case JobType::Raw: wiim.command(j.s); break;
     case JobType::PresetScan: scanPresets(); break;
+    case JobType::AmpFind: {
+      ampBusyN = true;
+      ampSeqN++;
+      const char* how = "";
+      publishCandidates(findAll("", &how));
+      ampBusyN = false;
+      ampSeqN++;
+      break;
+    }
     case JobType::Announce: {
       // Play the clip and hold the queue until it ends, so the station or input that
       // follows doesn't cut it off. VERIFY the status strings on the bench.
@@ -335,8 +538,17 @@ static void task(void*) {
       lastPoll = millis();
       WiimStatus s;
       wiim.getStatus(s);
+      if (s.valid) ampBadSince = 0;
+      else if (!ampBadSince) ampBadSince = millis();
       Guard g;
       status = s;
+    }
+
+    // Amp gone quiet for 15 s (new DHCP lease, moved to another VLAN…): go and find it.
+    if (ampCheckSoon || (ampBadSince && millis() - ampBadSince > 15000 && (!lastAmpFind || millis() - lastAmpFind > 60000))) {
+      ampCheckSoon = false;
+      lastAmpFind = millis();
+      ensureAmp();
     }
   }
 }
@@ -359,6 +571,7 @@ bool post(JobType type, const char* s, int32_t n) {
   }
   if (type == JobType::RoomScan || type == JobType::RoomJoin || type == JobType::RoomLeave) roomBusy = true;
   if (type == JobType::PresetScan) presetBusy = true;
+  if (type == JobType::AmpFind) ampBusyN = true;
   return xQueueSend(queue, &j, 0) == pdTRUE;
 }
 
@@ -376,6 +589,21 @@ void setPolling(bool on) { polling = on; }
 bool internetOk() { return inetOk; }
 uint32_t roomsSeq() { return roomSeq; }
 bool roomsBusy() { return roomBusy; }
+String ampHost() {
+  Guard g;
+  return ampHostNow.isEmpty() ? wiim.host() : ampHostNow;
+}
+String ampName() {
+  Guard g;
+  return ampNameNow;
+}
+const char* ampHow() { return ampHowNow; }
+std::vector<AmpCandidate> ampCandidates() {
+  Guard g;
+  return ampList;
+}
+uint32_t ampSeq() { return ampSeqN; }
+bool ampBusy() { return ampBusyN; }
 uint32_t presetsSeq() { return presetSeq; }
 bool presetsBusy() { return presetBusy; }
 std::vector<WiimPreset> presets() {

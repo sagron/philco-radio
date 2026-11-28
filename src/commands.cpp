@@ -16,7 +16,7 @@ static void applySourceToAmp() {
     case Source::Bluetooth: net::post(net::JobType::SwitchMode, "bluetooth"); break;
     case Source::Usb: net::post(net::JobType::SwitchMode, "udisk"); break;
     case Source::Network: net::post(net::JobType::SwitchMode, "wifi"); break;  // DLNA renderer
-    case Source::Internet: break;  // started from the WiiM app; we just follow along
+    case Source::Internet: radio::resume(); break;  // last Internet-tab station (none saved: follow the WiiM app)
   }
 }
 

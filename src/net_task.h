@@ -29,6 +29,7 @@ enum class JobType : uint8_t {
   RoomLeave,    // s = IP of a player to remove
   Announce,     // s = clip URL; plays it and waits for it to finish before the next job
   PresetScan,   // read the WiiM's saved presets (set up in the WiiM Home app)
+  AmpFind,      // list every WiiM/LinkPlay player we can reach (mDNS, then a subnet search)
 };
 
 // Another WiiM/LinkPlay player found on the network.
@@ -37,6 +38,25 @@ struct WiimPreset {
   int number = 0;
   String name, source;
 };
+
+// A player found by AmpFind.
+struct AmpCandidate {
+  String ip, name, id;
+};
+
+// Finding the amp. DHCP can move it, and it may be on another VLAN:
+//  1. the saved address (IP or host name; names are looked up in DNS every time),
+//  2. mDNS (_linkplay._tcp) — crosses VLANs only if the router repeats mDNS,
+//  3. a quick search of our own subnet plus any subnets listed in Settings
+//     (port 443 probe, then getStatusEx), which works across routed VLANs.
+// It's matched by the uuid learned on first contact, so another WiiM in the house is never
+// picked by mistake. Runs at boot and whenever the amp stops answering for 15 s.
+String ampHost();                   // address in use now
+String ampName();                   // the WiiM's own name, once it has answered
+std::vector<AmpCandidate> ampCandidates();
+uint32_t ampSeq();
+bool ampBusy();
+const char* ampHow();               // how the address was found (for the app)
 
 struct Room {
   String name, ip;

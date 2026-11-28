@@ -12,11 +12,15 @@ namespace netcfg {
 void load();
 String ssid();
 String password();
-String wiimHost();
+String wiimHost();     // IP or host name; empty = find it automatically
+String wiimId();       // the WiiM's own uuid, learned on first contact (follows it to a new address)
+String wiimSubnets();  // other subnets/VLANs to search, e.g. "192.168.20.0/24"
 String uiPassword();
 
 bool save(const String& ssid, const String& pass, const String& wiim, const String& uiPass);
 void setWiimHost(const String& host);
+void setWiimId(const String& id);
+void setWiimSubnets(const String& list);
 void clearWifi();  // next boot opens the setup network
 
 bool hasWifi();

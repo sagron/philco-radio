@@ -73,6 +73,7 @@ void stateLoad() {
   state.roomOutput = prefs.getBool("roomOut", false);
   state.fixedVolume = prefs.getBool("fixVol", false);
   state.announce = prefs.getBool("annc", false);
+  state.internetIdx = prefs.getUChar("netIdx", 0);
   state.announceOnPower = prefs.getBool("anncPwr", false);
   state.zip = prefs.getString("zip", "");
   state.tz = prefs.getString("tz", "UTC0");
@@ -92,6 +93,7 @@ static void stateSave() {
   prefs.putBool("power", state.power);
   prefs.putUChar("source", static_cast<uint8_t>(state.source));
   prefs.putUChar("band", static_cast<uint8_t>(state.band));
+  prefs.putUChar("netIdx", state.internetIdx);
   for (int b = 0; b < BAND_COUNT; b++) {
     char key[8];
     snprintf(key, sizeof key, "khz%d", b);

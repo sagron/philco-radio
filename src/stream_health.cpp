@@ -94,6 +94,7 @@ static void save() {
   // Forget stations that are no longer in the list.
   std::map<std::string, bool> live;
   for (const auto& s : radio::table().stations) live[key(s)] = true;
+  for (const auto& s : radio::table().internet) live[key(s)] = true;
   for (auto it = entries.begin(); it != entries.end();) it = live.count(it->first) ? std::next(it) : entries.erase(it);
   File f = LittleFS.open("/health.json", "w");
   if (!f) return;
@@ -187,8 +188,13 @@ static void start(int band) {
   runningBand = band;
   job = new std::vector<Probe>();
   std::map<std::string, bool> seen;
-  for (const auto& s : radio::table().stations) {
-    if (band >= 0 && static_cast<int>(s.band) != band) continue;
+  std::vector<const philco::Station*> pick;
+  for (const auto& s : radio::table().stations)
+    if (band < 0 || static_cast<int>(s.band) == band) pick.push_back(&s);
+  for (const auto& s : radio::table().internet)
+    if (band < 0 || band == INTERNET) pick.push_back(&s);
+  for (const philco::Station* sp : pick) {
+    const auto& s = *sp;
     std::string k = key(s);
     if (k.empty() || seen[k]) continue;
     seen[k] = true;
@@ -287,13 +293,15 @@ void addStatus(JsonObject o) {
   o["running"] = running.load();
   o["progress"] = running ? (int)progress : 0;
   o["total"] = running && job ? (int)job->size() : 0;
-  if (running && runningBand >= 0) o["band"] = philco::bandInfo(static_cast<philco::Band>(runningBand)).name;
+  if (running && runningBand == INTERNET) o["band"] = "INTERNET";
+  else if (running && runningBand >= 0) o["band"] = philco::bandInfo(static_cast<philco::Band>(runningBand)).name;
   o["checked"] = lastRun;
   int bad = 0;
-  for (const auto& s : radio::table().stations) {
-    auto it = entries.find(key(s));
-    if (it != entries.end() && it->second.health == Bad) bad++;
-  }
+  for (const auto* list : {&radio::table().stations, &radio::table().internet})
+    for (const auto& s : *list) {
+      auto it = entries.find(key(s));
+      if (it != entries.end() && it->second.health == Bad) bad++;
+    }
   o["bad"] = bad;
   o["rev"] = rev;
 }

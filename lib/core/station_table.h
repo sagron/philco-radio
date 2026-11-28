@@ -44,6 +44,7 @@ int parseHHMM(const std::string& s);
 class StationTable {
  public:
   std::vector<Station> stations;
+  std::vector<Station> internet;  // Internet tab: streams and WiiM presets with no dial spot
 
   // Nearest station on `band` within the band's snap distance of `khz` that is on air
   // at `utcMinute` (pass -1 if the time is unknown: windows are then ignored).
