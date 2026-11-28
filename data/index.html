@@ -219,7 +219,7 @@
   </section>
 
 
-  <section>
+  <section id="swUpd" class="swOnly">
     <h2>Shortwave schedule updates</h2>
     <p class="np">Broadcasters added from EiBi stay current on their own: once a day, while the radio is off, it checks
       eibispace.de for a newer schedule and updates their frequencies and times. The streams you picked are kept.</p>
@@ -227,7 +227,7 @@
     <div class="row" style="margin-top:8px"><button id="skedNow">Check now</button></div>
   </section>
 
-  <section>
+  <section id="swImp" class="swOnly">
     <h2>Import shortwave schedule (EiBi)</h2>
     <p class="np">Download the current season's CSV from eibispace.de (for example <code>sked-b26.csv</code>),
       then pick it here. Broadcasts on the dial's shortwave range are grouped by station. You only need to do this
@@ -744,6 +744,7 @@ const stDirty = () => JSON.stringify(stations) !== stSaved;
 function winText(w) { return (w || []).map(x => `${x.from}-${x.to}${x.days ? ' ' + x.days : ''}${x.dateFrom || x.dateTo ? ` (${x.dateFrom ? fmtDate(x.dateFrom) : ''}–${x.dateTo ? fmtDate(x.dateTo) : ''})` : ''}`).join('; '); }
 function renderStations() {
   $$('#stTabs button').forEach(b => b.classList.toggle('on', b.dataset.b === stBand));
+  $$('.swOnly').forEach(x => x.hidden = stBand !== 'SW');  // schedule tools are for shortwave only
   const list = stations.stations.map((s, i) => ({ s, i })).filter(x => x.s.band === stBand).sort((a, b) => a.s.khz - b.s.khz);
   $('#stList').innerHTML = list.length ? list.map(({ s, i }) => `
     <div class="item"><div>${esc(s.name || '(unnamed)')}<small>${fmtF(s.band, s.khz).replace(/<[^>]+>/g, '')}
