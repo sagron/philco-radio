@@ -89,10 +89,11 @@
   header > * { flex-shrink: 0; }
   header .brk { display: none; }
   @media (orientation: portrait) {
-    /* Narrow screens: power, brand, volume and clock on top; the source and bands on a second line. */
+    /* Narrow screens: power, brand, settings and clock on top; the source, bands and volume on a second line. */
     header .brk { display: block; flex-basis: 100%; order: 10; }
     header .srcwrap { order: 11; }
-    header #bands { order: 12; } #prog { margin-left: auto; margin-right: auto; width: 80vw; } }
+    header #bands { order: 12; }
+    header #volCtl { order: 13; margin-left: auto; margin-right: 0; }  /* volume follows the source line */ #prog { margin-left: auto; margin-right: auto; width: 80vw; } }
   #album { font-size: clamp(14px, 2.8vmin, 36px); color: var(--dim); margin-top: .8vmin; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   #vizwrap { position: relative; height: 18vh; min-height: 70px; }
