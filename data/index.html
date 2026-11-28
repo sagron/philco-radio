@@ -220,10 +220,18 @@
 
 
   <section>
+    <h2>Shortwave schedule updates</h2>
+    <p class="np">Broadcasters added from EiBi stay current on their own: once a day, while the radio is off, it checks
+      eibispace.de for a newer schedule and updates their frequencies and times. The streams you picked are kept.</p>
+    <div class="list"><div class="item"><div>Automatic updates<small id="skedStatus">Not checked yet</small></div><button id="skedAuto">On</button></div></div>
+    <div class="row" style="margin-top:8px"><button id="skedNow">Check now</button></div>
+  </section>
+
+  <section>
     <h2>Import shortwave schedule (EiBi)</h2>
     <p class="np">Download the current season's CSV from eibispace.de (for example <code>sked-b26.csv</code>),
       then pick it here. Broadcasts on the dial's shortwave range are grouped by station. You only need to do this
-      once: the radio keeps the broadcasters you pick up to date (see below).</p>
+      once: the radio keeps the broadcasters you pick up to date (see above).</p>
     <div class="row">
       <input id="eibiFile" type="file" accept=".csv,text/csv" style="flex:1">
       <select id="eibiLang" style="flex:0 0 110px">
@@ -234,14 +242,6 @@
     <div class="list" id="eibiList"></div>
     <div class="row" style="margin-top:8px"><button id="eibiAdd" disabled>Add selected to SW stations</button></div>
     <div class="np" id="eibiMsg"></div>
-  </section>
-
-  <section>
-    <h2>Shortwave schedule updates</h2>
-    <p class="np">Broadcasters added from EiBi stay current on their own: once a day, while the radio is off, it checks
-      eibispace.de for a newer schedule and updates their frequencies and times. The streams you picked are kept.</p>
-    <div class="list"><div class="item"><div>Automatic updates<small id="skedStatus">Not checked yet</small></div><button id="skedAuto">On</button></div></div>
-    <div class="row" style="margin-top:8px"><button id="skedNow">Check now</button></div>
   </section>
 
   <section>
