@@ -329,7 +329,7 @@ Setup → Controls offers two starting layouts (loaded into the editor; Save app
 - **Modern (default):** Power, AM, SW, FM, Phono, Bluetooth; volume, treble, bass, tuning.
 - **Original 1946:** the 46-1209 as Philco built it. Key 1 Radio ⇄ Phono (hold: Bluetooth);
   keys 2–6 station presets: tune a station, then hold a key 1.5 s to store it there (the dial
-  flashes). Knobs: volume, tone (push: power, as the original tone control carried the on/off
-  switch), band selector (one band per click, AM → SW → FM; push: Internet stations), tuning.
-  Knob positions are a best guess.
+  flashes). Knobs, as labelled on the set: upper left OFF-ON-TONE (turn: treble; push: power),
+  lower left VOLUME, upper right PB / BC / SW band selector (one band per click,
+  AM → SW → FM; push: Internet stations), lower right DIAL TUNING.
 

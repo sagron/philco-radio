@@ -1196,11 +1196,12 @@ const defaultControls = () => ({ keyCount: 6, drawerPhono: true,
   knobs: [{ turn: 'volume', tap: 'mute', hold: 'pair', heldTurn: 'none' }, { turn: 'treble', tap: 'resetTreble', hold: 'none', heldTurn: 'profile' },
     { turn: 'bass', tap: 'resetBass', hold: 'none', heldTurn: 'none' }, { turn: 'tune', tap: 'nextStation', hold: 'none', heldTurn: 'none' }] });
 // The 46-1209 as Philco built it: key 1 Radio/Phono, keys 2-6 station presets (hold a key to
-// store the station on the dial), and volume, tone with the power switch, band selector, tuning.
-// Which knob sat where is a best guess; swap them below if yours differ.
+// store the station on the dial). Knobs as labelled on the set: upper left OFF-ON-TONE, lower
+// left VOLUME, upper right PB / BC / SW (band selector), lower right DIAL TUNING.
+// Which end of the key row Phono sat at isn't documented; key 1 is the usual guess.
 const originalControls = () => ({ keyCount: 6, drawerPhono: true,
   keys: [['radioPhono', 'bluetooth'], ...Array(5).fill(['none', 'storeStation']), ['none', 'none'], ['none', 'none']].map(([tap, hold]) => ({ tap, hold })),
-  knobs: [{ turn: 'volume', tap: 'mute', hold: 'pair', heldTurn: 'none' }, { turn: 'treble', tap: 'power', hold: 'none', heldTurn: 'none' },
+  knobs: [{ turn: 'treble', tap: 'power', hold: 'none', heldTurn: 'none' }, { turn: 'volume', tap: 'mute', hold: 'pair', heldTurn: 'none' },
     { turn: 'band', tap: 'internet', hold: 'music', heldTurn: 'none' }, { turn: 'tune', tap: 'nextStation', hold: 'favorite', heldTurn: 'none' }] });
 let ctlRevSeen = null;
 async function loadControls() {
@@ -1249,7 +1250,7 @@ $('#ctlOriginal').onclick = () => {
   // Keep any stations already stored on keys 2-6.
   const keep = controls ? controls.keys.slice(1, 6).map(k => k.tap.startsWith('station:') ? k.tap : 'none') : [];
   controls = originalControls(); keep.forEach((t, i) => { controls.keys[i + 1].tap = t; }); renderControls();
-  $('#ctlLayoutNote').textContent = 'As Philco built it: key 1 Radio ⇄ Phono (hold for Bluetooth); keys 2–6 are station presets — tune a station, then hold a key 1.5 s to store it there. Knobs: volume, tone (push = power), band selector (AM → SW → FM; push = Internet stations), tuning.';
+  $('#ctlLayoutNote').textContent = 'As Philco built it: key 1 Radio ⇄ Phono (hold for Bluetooth); keys 2–6 are station presets — tune a station, then hold a key 1.5 s to store it there. Knobs as labelled on the set: upper left off-on-tone (push = power), lower left volume, upper right band selector (AM → SW → FM; push = Internet stations), lower right tuning.';
   $('#ctlMsg').textContent = 'Original layout loaded — tap Save to use it.'; };
 $('#ctlSave').onclick = async () => {
   const bad = [...controls.keys.slice(0, controls.keyCount).flatMap(k => [k.tap, k.hold]), ...controls.knobs.flatMap(k => [k.tap, k.hold])].find(a => /^station:[A-Z]+:$/.test(a));
