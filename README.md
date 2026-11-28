@@ -427,7 +427,7 @@ button for it.
   mode the artwork tile has tune (‹ ›, hold to repeat) and seek (⏮ ⏭) buttons along its bottom.
   Smaller previous / play-pause / next buttons sit centered under the track progress (stations on Internet radio, tracks on
   Bluetooth, USB and the library, none on Phono). Volume is at the top right beside the clock: − mute + (hold − or + to keep
-  going; the mute button shows the level while it changes). All controls are always shown; add
+  going, faster the longer you hold; the mute button shows the level while it changes). All controls are always shown; add
   `?controls=0` to hide them (a look-only display), `?viz=vu` to pick the starting visualizer.
 - With the radio off it dims to a slowly drifting clock to spare the screen.
 - Browsers only keep the screen awake on secure pages, so use the tablet's own setting
