@@ -29,7 +29,14 @@
   .row > button { flex: 1 1 0; }
   input[type=range] { width: 100%; accent-color: var(--amber); height: 32px; }
   .dial { text-align: center; padding: 8px 0 4px; }
-  .freq { font-size: 44px; letter-spacing: .05em; color: var(--amber); }
+  .freq { font-size: 44px; letter-spacing: .05em; color: var(--amber); cursor: pointer; }
+  .freq input { font: inherit; color: inherit; background: none; border: 0; border-bottom: 1px solid var(--amber); width: 5.5ch; text-align: center; padding: 0; }
+  .tuneRow { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+  .tuneRow button { flex: 0 0 48px; min-height: 48px; padding: 0; font-size: 22px; }
+  .tuneWrap { flex: 1; min-width: 0; }
+  .scale { position: relative; height: 26px; margin: 0 8px; font: 11px system-ui, sans-serif; color: var(--muted); }
+  .scale span { position: absolute; top: 8px; transform: translateX(-50%); }
+  .scale i { position: absolute; top: 0; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--muted); opacity: .7; }
   .freq small { font-size: 18px; color: var(--muted); }
   .station { min-height: 24px; font-style: italic; }
   .np { font: 13px system-ui, sans-serif; color: var(--muted); min-height: 18px; }
@@ -112,12 +119,16 @@
   <section id="dialSec">
     <h2>Dial</h2>
     <div class="dial">
-      <div class="freq" id="freq">—</div>
+      <div class="freq" id="freq" title="Tap to type a frequency">—</div>
       <div class="station" id="station"></div>
       <div class="np" id="np"></div>
       <div class="err" id="err"></div>
     </div>
-    <input id="tune" type="range">
+    <div class="tuneRow" id="tuneRow">
+      <button id="tuneDown" aria-label="Tune down one step">‹</button>
+      <div class="tuneWrap"><input id="tune" type="range" aria-label="Tuning"><div class="scale" id="scale"></div></div>
+      <button id="tuneUp" aria-label="Tune up one step">›</button>
+    </div>
     <div class="row" id="stationRow">
       <button data-next="-1">◀ Station</button>
       <button id="fav">☆ Favorite</button>
@@ -483,6 +494,7 @@ function startDemo() {
     else if (c === 'volume') S.volume = Math.max(0, Math.min(100, m.value));
     else if (c === 'mute') S.muted = m.on;
     else if (c === 'source') { S.power = true; if (R[m.name]) { S.source = 'RADIO'; S.band = m.name; tuned(); } else { S.source = m.name; if (m.name === 'INTERNET') { netPick(S.internetIdx || 0); } else S.nowPlaying = { BT: 'Phone — Demo Artist — Demo Song', USB: 'USB drive — Track 1' }[m.name] || ''; } }
+    else if (c === 'step') { const [lo, hi, st] = R[S.band]; khz[S.band] = Math.max(lo, Math.min(hi, khz[S.band] + m.dir * st)); tuned(); }
     else if (c === 'tune') { const [lo, hi] = R[S.band]; khz[S.band] = Math.max(lo, Math.min(hi, m.khz)); tuned(); }
     else if (c === 'next' && S.source === 'INTERNET') netPick(S.internetIdx + m.dir);
     else if (c === 'next') next(m.dir);
@@ -599,7 +611,7 @@ function render() {
   const [lo, hi, step] = RANGE[S.band];
   const t = $('#tune'); t.min = lo; t.max = hi; t.step = step;
   if (!dragging.tune) t.value = S.khz;
-  $('#freq').innerHTML = radio ? fmtF(S.band, S.khz) : ({ PHONO: 'Phono', BT: 'Bluetooth', USB: 'USB', NET: 'Library', INTERNET: 'Internet' }[S.source] || '');
+  if (!$('#freq input')) $('#freq').innerHTML = radio ? fmtF(S.band, S.khz) : ({ PHONO: 'Phono', BT: 'Bluetooth', USB: 'USB', NET: 'Library', INTERNET: 'Internet' }[S.source] || '');
   $('#station').textContent = radio ? (S.onStation ? S.station : '· · · static · · ·') : S.source === 'INTERNET' ? (S.station || '') : '';
   renderQuickNet();
   $('#np').textContent = S.nowPlaying || '';
@@ -608,7 +620,8 @@ function render() {
   if (radio && S.onStation && S.streamFallback && !S.streamError && !S.noInternet) $('#np').textContent = (S.nowPlaying ? S.nowPlaying + ' · ' : '') + 'backup stream (the usual one failed)';
   $('#fav').textContent = (S.favorites || []).includes(S.khz) ? '★ Favorite' : '☆ Favorite';
   // Favorites are per dial band; Internet stations have their own list, other sources have no stations.
-  $('#fav').hidden = !radio; $('#tune').hidden = !radio;
+  $('#fav').hidden = !radio; $('#tuneRow').hidden = !radio;
+  if (radio) renderScale();
   $('#stationRow').hidden = !S.power || !(radio || (S.source === 'INTERNET' && (stations.internet || []).length));
   renderFavs(radio);
   const sel = $('#profile');
@@ -1218,6 +1231,42 @@ $('#anncFile').onchange = async () => {
   if (!r.ok) alert('The radio didn\'t accept that file.');
 };
 
+
+// ---------- Radio tab: manual tuning (slider with a dial scale, fine-tune steps, typed frequency)
+let scaleKey = '';
+function renderScale() {
+  const [lo, hi] = RANGE[S.band], key = S.band + stSaved;
+  if (key === scaleKey) return; scaleKey = key;
+  const marks = { AM: [600, 800, 1000, 1200, 1400, 1600], SW: [9500, 10500, 11500, 12500, 13500, 14500, 15500], FM: [88000, 92000, 96000, 100000, 104000, 108000] }[S.band] || [];
+  const pos = k => ((k - lo) / (hi - lo) * 100).toFixed(2) + '%';
+  const lbl = k => S.band === 'FM' ? k / 1000 : S.band === 'SW' ? (k / 1000).toFixed(1) : k;
+  const dots = [...new Set(stations.stations.filter(s => s.band === S.band).map(s => s.khz))];
+  $('#scale').innerHTML = dots.map(k => `<i style="left:${pos(k)}" title="${k}"></i>`).join('') + marks.map(k => `<span style="left:${pos(k)}">${lbl(k)}</span>`).join('');
+}
+// One step per tap; hold to keep tuning (like turning the knob).
+function stepper(id, dir) {
+  const b = $(id); let t = null, n = 0;
+  const go = () => { send({ cmd: 'step', dir }); n++; t = setTimeout(go, n < 4 ? 250 : 90); };
+  const stop = () => { clearTimeout(t); t = null; };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); n = 0; go(); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
+  b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); send({ cmd: 'step', dir }); } });
+}
+stepper('#tuneDown', -1); stepper('#tuneUp', 1);
+// Tap the frequency to type one (kHz for AM/SW, MHz for FM).
+$('#freq').onclick = () => {
+  if (S.source !== 'RADIO' || $('#freq input')) return;
+  const cur = S.band === 'FM' ? (S.khz / 1000).toFixed(1) : S.khz;
+  $('#freq').innerHTML = `<input type="number" inputmode="decimal" step="any" value="${cur}">`;
+  const i = $('#freq input'); i.focus(); i.select();
+  let done = false;
+  const finish = ok => { if (done) return; done = true;
+    const f = parseFloat(i.value);
+    if (ok && f) { const [lo, hi] = RANGE[S.band]; send({ cmd: 'tune', khz: Math.max(lo, Math.min(hi, Math.round(S.band === 'FM' ? f * 1000 : f))) }); }
+    $('#freq').innerHTML = fmtF(S.band, S.khz); };
+  i.onkeydown = e => { if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') finish(false); };
+  i.onblur = () => finish(true);
+};
 
 // ---------- Radio tab: favorites for the band on the dial
 function onAirNow(s) {

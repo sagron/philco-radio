@@ -289,3 +289,9 @@ by holding a band button. The Radio page lists the current band's favorites (wit
 name) to tap and tune or ✕ to remove; on the cabinet, tapping a band's button while on that
 band steps through them. The button and list only show for AM/SW/FM, since Internet stations
 have their own list.
+
+### Tuning from the app
+
+The Radio page tunes like the dial: drag the slider (its scale shows the band, with a dot for
+each saved station), tap ‹ › for one step (10 kHz AM, 5 kHz SW, 0.1 MHz FM; hold to keep
+going), or tap the frequency and type one. ◀ ▶ Station jump between stations.
