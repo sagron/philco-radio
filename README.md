@@ -420,8 +420,9 @@ button for it.
   or when nothing is playing through the radio's amp, the bars breathe softly.
 - Controls: on touch screens they're shown (tap the artwork to hide or show them); elsewhere
   they appear for 10 s when the mouse moves. In Radio mode there's a tuning row (‹ › steps,
-  hold to repeat, plus AM / FM / SW). Also: power, previous/next (stations on the radio, tracks elsewhere),
-  play/pause (mute for live radio) and volume. Tap the source name in the header (e.g. "Radio ▾")
+  hold to repeat, plus AM / FM / SW). Below that: previous/next (stations on the radio, tracks
+  elsewhere, none on Phono), play/pause where the source can pause (Bluetooth, USB, library), and a
+  line with mute and volume. Power sits at the top left and asks before turning the radio off. Tap the source name in the header (e.g. "Radio ▾")
   to pick Radio, Internet radio, Phono, Bluetooth, USB or Network library. Add `?controls=0`
   to hide them, `?controls=1` to force them on, `?viz=vu` to pick the starting visualizer.
 - With the radio off it dims to a slowly drifting clock to spare the screen.
