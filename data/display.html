@@ -467,7 +467,7 @@ function startDemo() {
     else if (o.cmd === 'seek') { S.np.pos = o.sec * 1000; }
     else if (o.cmd === 'mute') S.muted = o.on;
     else if (o.cmd === 'source' && ['AM', 'FM', 'SW'].includes(o.name)) { S.source = 'RADIO'; S.band = o.name; S.khz = { AM: 1380, FM: 96900, SW: 9580 }[o.name]; S.station = { AM: 'WRAB 1380', FM: 'WRSA 96.9', SW: 'Radio Australia' }[o.name]; S.onStation = true; S.np = { ...tracks[ti], art: '' }; }
-    else if (o.cmd === 'step') { const st = { AM: 10, FM: 200, SW: 5 }[S.band]; S.khz += o.dir * st; S.onStation = false; S.station = ''; S.np = {}; }
+    else if (o.cmd === 'step') { const st = { AM: 10, FM: 100, SW: 5 }[S.band]; S.khz += o.dir * st; S.onStation = false; S.station = ''; S.np = {}; }
     else if (o.cmd === 'source') { S.source = o.name; S.np = o.name === 'RADIO' ? { ...tracks[ti], art: '' } : ['BT', 'USB', 'NET'].includes(o.name) ? { ...songs[si], art: '', pos: 42000, playing: true } : o.name === 'INTERNET' ? { title: 'Smooth Jazz', artist: 'Internet radio', art: '' } : {}; if (o.name === 'INTERNET') S.station = 'SomaFM Groove Salad'; }
     else if (o.cmd === 'track' && S.np.dur) { si = (si + songs.length + o.dir) % songs.length; S.np = { ...songs[si], art: '', pos: 0, playing: true }; }
     else if (o.cmd === 'next' || o.cmd === 'track') { ti = (ti + 1) % tracks.length; S.khz = S.khz === 96900 ? 92700 : 96900; S.station = S.khz === 96900 ? 'WRSA 96.9' : 'WAFN 92.7'; S.np = { ...tracks[ti], art: '' }; }
