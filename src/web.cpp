@@ -76,6 +76,8 @@ static String stateJson() {
   JsonArray pr = d["profiles"].to<JsonArray>();
   for (const auto& p : profiles) pr.add(p.name);
   d["brightness"] = state.brightness;
+  d["drawerLight"] = state.drawerLight;
+  d["drawerBright"] = state.drawerBright;
   d["balance"] = state.balance;
   d["channelMode"] = state.channelMode;
   d["subCross"] = state.subCross;
@@ -278,7 +280,13 @@ static void handleCommand(const char* text) {
   else if (!strcmp(c, "localNow")) local::updateNow();
   else if (!strcmp(c, "localAuto")) local::setAuto(d["on"] | true);
   else if (!strcmp(c, "wifiReset")) pendingWifiReset = true;
-  else if (!strcmp(c, "brightness")) {
+  else if (!strcmp(c, "drawerLight")) {
+    state.drawerLight = d["on"] | true;
+    touchState();
+  } else if (!strcmp(c, "drawerBright")) {
+    state.drawerBright = constrain((int)(d["value"] | 160), 10, 255);
+    touchState();
+  } else if (!strcmp(c, "brightness")) {
     state.brightness = constrain((int)(d["value"] | 180), 10, 255);
     touchState();
   }
@@ -323,6 +331,8 @@ static String backupJson() {
   JsonObject st = d["settings"].to<JsonObject>();
   st["zip"] = state.zip;
   st["brightness"] = state.brightness;
+  st["drawerLight"] = state.drawerLight;
+  st["drawerBright"] = state.drawerBright;
   st["tz"] = state.tz;
   st["tzName"] = state.tzName;
   st["volume"] = state.volume;
@@ -387,6 +397,8 @@ static bool applyRestore(const String& body) {
   if (!st.isNull()) {
     if (st["zip"].is<const char*>()) state.zip = (const char*)st["zip"];
     if (st["brightness"].is<int>()) state.brightness = constrain((int)st["brightness"], 10, 255);
+    if (st["drawerLight"].is<bool>()) state.drawerLight = st["drawerLight"];
+    if (st["drawerBright"].is<int>()) state.drawerBright = constrain((int)st["drawerBright"], 10, 255);
     if (st["tz"].is<const char*>()) {
       state.tz = (const char*)st["tz"];
       state.tzName = (const char*)(st["tzName"] | st["tz"]);

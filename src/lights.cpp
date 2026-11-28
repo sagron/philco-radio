@@ -1,5 +1,7 @@
 #include "lights.h"
 
+#include "inputs.h"
+
 #include <Adafruit_NeoPixel.h>
 
 #include "app_state.h"
@@ -47,6 +49,24 @@ void begin() {
   strip.show();
 }
 
+// Phono drawer light, like the original's lamp switched by the compartment door: fades up
+// when the drawer opens (radio on or off), down when it closes. Left open with the radio
+// off, it goes out after 10 minutes.
+static void drawDrawer(uint32_t now) {
+  static float level = 0;
+  static uint32_t last = 0, openedAt = 0;
+  static bool wasOpen = false;
+  bool open = inputs::drawerOpen();
+  if (open && !wasOpen) openedAt = now;
+  wasOpen = open;
+  bool want = open && state.drawerLight && (state.power || now - openedAt < 10UL * 60 * 1000);
+  float dt = (now - last) / 1000.0f;
+  last = now;
+  level += (want ? 1 : -1) * dt / (want ? 0.4f : 1.2f);  // up in 0.4 s, down in 1.2 s
+  level = level < 0 ? 0 : level > 1 ? 1 : level;
+  if (level > 0) fill(LED_DRAWER_FIRST, LED_DRAWER_COUNT, scale(WARM, level * state.drawerBright / 255.0f));
+}
+
 void render(uint32_t now) {
   if (now - lastFrame < 20) return;
   lastFrame = now;
@@ -74,12 +94,14 @@ void render(uint32_t now) {
   }
 
   if (!state.power) {
+    drawDrawer(now);
     strip.show();
     return;
   }
 
   if (state.pairing) {
-    fill(0, LED_COUNT, scale(BLUE, bright * (0.15f + 0.85f * pulse(now, 1500))));
+    fill(0, DIAL_LED_COUNT, scale(BLUE, bright * (0.15f + 0.85f * pulse(now, 1500))));
+    drawDrawer(now);
     strip.show();
     return;
   }
@@ -96,24 +118,25 @@ void render(uint32_t now) {
       RgbwColor c = scale(state.band == Band::FM ? FM_TINT : WARM, k);
       if (state.band == Band::AM) fill(LED_AM_FIRST, LED_AM_COUNT, c);
       else if (state.band == Band::SW) fill(LED_SW_FIRST, LED_SW_COUNT, c);
-      else fill(0, LED_COUNT, c);
+      else fill(0, DIAL_LED_COUNT, c);
     } else if (!state.netOk) {
       k = bright * (0.1f + 0.5f * pulse(now, 3000));
       RgbwColor c = scale(AMBER, k);
       if (state.band == Band::AM) fill(LED_AM_FIRST, LED_AM_COUNT, c);
       else if (state.band == Band::SW) fill(LED_SW_FIRST, LED_SW_COUNT, c);
-      else fill(0, LED_COUNT, c);
+      else fill(0, DIAL_LED_COUNT, c);
     } else if (state.band == Band::AM) {
       fill(LED_AM_FIRST, LED_AM_COUNT, scale(WARM, k));
     } else if (state.band == Band::SW) {
       fill(LED_SW_FIRST, LED_SW_COUNT, scale(WARM, k));
     } else {
-      fill(0, LED_COUNT, scale(FM_TINT, k));
+      fill(0, DIAL_LED_COUNT, scale(FM_TINT, k));
     }
   } else {
     // Phono, Bluetooth, USB, network library, other internet radio: dimmed glow.
-    fill(0, LED_COUNT, scale(DIM, bright * boost * 2.0f));
+    fill(0, DIAL_LED_COUNT, scale(DIM, bright * boost * 2.0f));
   }
+  drawDrawer(now);
   strip.show();
 }
 

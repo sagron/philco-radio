@@ -59,7 +59,11 @@ constexpr float DIAL_ACCEL = 4000.0f;       // steps/s^2
 constexpr float DIAL_HOME_SPEED = 1200.0f;  // steps/s while seeking the home switch
 
 // LED strip layout behind the dial glass
-constexpr uint16_t LED_COUNT = 40;
+// The phono drawer light is the rest of the same strip, chained after the dial (data out of
+// the last dial LED -> a 3-wire lead with slack at the drawer hinge -> the drawer segment).
+constexpr uint16_t DIAL_LED_COUNT = 40;
+constexpr uint16_t LED_DRAWER_FIRST = DIAL_LED_COUNT, LED_DRAWER_COUNT = 8;
+constexpr uint16_t LED_COUNT = DIAL_LED_COUNT + LED_DRAWER_COUNT;
 constexpr uint16_t LED_SW_FIRST = 0, LED_SW_COUNT = 20;   // top scale
 constexpr uint16_t LED_AM_FIRST = 20, LED_AM_COUNT = 20;  // bottom scale
 

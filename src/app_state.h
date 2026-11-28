@@ -34,6 +34,8 @@ struct AppState {
   uint8_t profile = 0;
   bool profileModified = false;
   uint8_t brightness = 180;  // dial lights 0..255
+  bool drawerLight = true;   // phono drawer light when the drawer is open
+  uint8_t drawerBright = 160;
 
   // Speaker setup (sent to the WiiM)
   int8_t balance = 0;        // -100 (left) .. +100 (right)

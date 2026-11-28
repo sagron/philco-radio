@@ -356,3 +356,11 @@ four). The controllers sit on the main I2C bus at 0x30–0x33, set by two strap 
   VERIFY on the bench: pole pairs, sensor SPI mode, GPIO8 with the
   bus pull-ups.
 
+### Phono drawer light
+
+Like the original's lamp switched by the phono compartment door: the last 8 LEDs of the
+SK6812 strip go in the drawer, chained after the 40 dial LEDs (data out of the last dial
+LED, then a 3-wire lead with slack at the hinge). Opening the drawer fades it up, closing
+fades it down; with the radio off it goes out after 10 minutes. On/off and brightness in
+Setup → Settings. Change `LED_DRAWER_COUNT` in `include/config.h` to match what you fit.
+
