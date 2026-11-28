@@ -96,7 +96,7 @@
 
   /* Volume: − mute + at the top right, beside the clock. While changing it the mute button shows the level. */
   #volCtl { display: none; gap: 1vmin; margin-right: 2vmin; }
-  body.ctl #volCtl { display: inline-flex; }
+  body:not(.noctl) #volCtl { display: inline-flex; }
   #volCtl button { appearance: none; border: 1px solid var(--line); background: #2a1a10cc; color: var(--cream); border-radius: 99px; font: inherit;
     letter-spacing: 0; min-width: 7vmin; height: 7vmin; font-size: 3.2vmin; display: flex; align-items: center; justify-content: center; padding: 0 1.5vmin;
     cursor: pointer; touch-action: none; font-variant-numeric: tabular-nums; }
@@ -114,7 +114,7 @@
   @media (orientation: portrait) { #trans { margin-left: auto; margin-right: auto; width: 80vw; } }
   #bPower { display: none; appearance: none; border: 1px solid var(--line); background: #2a1a10cc; color: var(--cream); border-radius: 99px;
     width: 7vmin; height: 7vmin; font-size: 3.2vmin; align-items: center; justify-content: center; cursor: pointer; padding: 0; margin-right: .5vmin; }
-  body.ctl #bPower { display: flex; }
+  body:not(.noctl) #bPower { display: flex; }  /* power and volume stay put; only ?controls=0 hides them */
   #bPower:active { background: var(--amber); color: var(--walnut); }
   #confirm { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; background: #000a; }
   #confirm.open { display: flex; }
@@ -197,6 +197,7 @@ function pokeCtl() {  // non-touch: reveal for a while
   if (ctlMode) return;
   showCtl(true); clearTimeout(ctlTimer); ctlTimer = setTimeout(() => showCtl(false), 10000);
 }
+document.body.classList.toggle('noctl', ctlMode === '0');
 if (ctlMode) showCtl(ctlMode !== '0');
 else if (touch) showCtl(!ctlHidden);
 else { addEventListener('mousemove', pokeCtl); addEventListener('click', pokeCtl); }
