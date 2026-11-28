@@ -1,6 +1,6 @@
 // Haptic knob controller: one ESP32-C3 SuperMini behind each front-panel knob.
 //
-//   2804 gimbal BLDC motor (hollow shaft) ── SimpleFOC Mini driver ── this board ── I2C ── main ESP32
+//   GM4108H-120T gimbal BLDC motor (hollow shaft) ── SimpleFOC Mini driver ── this board ── I2C ── main ESP32
 //   MT6701 angle sensor (SSI) ──────────────────────────────────┘
 //
 // It runs the motor from the shared haptic logic (lib/core/haptic.*): clicks, end stops,
@@ -59,9 +59,9 @@ class MT6701Sensor : public Sensor {
 };
 
 // ---- motor
-constexpr int POLE_PAIRS = 7;          // 2804 gimbal motor (planned), 12N14P
+constexpr int POLE_PAIRS = 11;         // iFlight GM4108H-120T: 24N22P, 11.1 ohm
 constexpr float SUPPLY_V = 12.0f;
-constexpr float TORQUE_V = 4.0f;       // volts at full haptic torque (raise for firmer stops)
+constexpr float TORQUE_V = 6.0f;       // volts at full haptic torque: ~0.54 A in a 4108 (raise for firmer stops)
 
 static BLDCMotor motor(POLE_PAIRS);
 static BLDCDriver3PWM driver(PIN_PWM_A, PIN_PWM_B, PIN_PWM_C, PIN_EN);

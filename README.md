@@ -336,7 +336,8 @@ Setup → Controls offers two starting layouts (loaded into the editor; Save app
 
 ### Haptic knobs (Stage 1.5 option)
 
-Each knob can be a 2804 gimbal motor (hollow shaft, 12N14P) with an MT6701 angle sensor, a SimpleFOC Mini driver
+Each knob can be an iFlight GM4108H-120T gimbal motor (hollow shaft, 24N22P = 11 pole pairs,
+47 mm across) with an MT6701 angle sensor, a SimpleFOC Mini driver
 and an ESP32-C3 SuperMini (`src/knob/`, built with `pio run -e knob`, same image on all
 four). The controllers sit on the main I2C bus at 0x30–0x33, set by two strap pins
 (GPIO20/21 to GND for bits 0/1: upper-left 0, lower-left 1, upper-right 2, lower-right 3).
