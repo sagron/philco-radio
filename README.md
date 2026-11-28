@@ -415,6 +415,10 @@ button for it.
 - Shows the source, station and frequency, track, artist, album and artwork (from the WiiM's
   `getMetaInfo`, fetched when the track changes — VERIFY on the bench). With no artwork it
   shows the frequency or a source icon.
+- On Bluetooth, USB and the network library, a progress bar under the track shows elapsed and
+  remaining time; tap or drag it to seek. It comes from the WiiM's `curpos`/`totlen` and
+  `setPlayerCmd:seek` (VERIFY on the bench — Bluetooth phones may not report a length, and then
+  the bar stays hidden).
 - A visualizer below: spectrum bars, an analog VU meter or the radio's dial with its pointer.
   Tap it to switch. It is fed ~20 times a second from the music input (PCM1808); without it,
   or when nothing is playing through the radio's amp, the bars breathe softly.

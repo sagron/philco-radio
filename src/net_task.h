@@ -31,6 +31,7 @@ enum class JobType : uint8_t {
   Announce,     // s = clip URL; plays it and waits for it to finish before the next job
   PresetScan,   // read the WiiM's saved presets (set up in the WiiM Home app)
   AmpFind,      // list every WiiM/LinkPlay player we can reach (mDNS, then a subnet search)
+  Seek,         // n = position in the track, seconds
 };
 
 // Another WiiM/LinkPlay player found on the network.

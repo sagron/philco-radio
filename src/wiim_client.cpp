@@ -60,6 +60,8 @@ bool WiimClient::getStatus(WiimStatus& out) {
   out.status = (const char*)(doc["status"] | "");
   out.title = philco::hexDecode(doc["Title"] | "").c_str();
   out.artist = philco::hexDecode(doc["Artist"] | "").c_str();
+  out.posMs = (uint32_t)max(0, num(doc["curpos"]));
+  out.durMs = (uint32_t)max(0, num(doc["totlen"]));
   out.valid = true;
   return true;
 }
@@ -78,6 +80,7 @@ bool WiimClient::getMeta(WiimStatus& out) {
 }
 
 bool WiimClient::playPause() { return command("setPlayerCmd:onepause"); }
+bool WiimClient::seek(uint32_t sec) { return command("setPlayerCmd:seek:" + String(sec)); }
 
 bool WiimClient::setTreble(int8_t v) {
   // No treble command is known for WiiM amps (they offer graphic/parametric EQ instead).

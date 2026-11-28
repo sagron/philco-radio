@@ -138,6 +138,9 @@ static String stateJson() {
   np["artist"] = state.npArtist;
   np["album"] = state.npAlbum;
   np["art"] = state.npArt;
+  np["pos"] = state.npPosMs;
+  np["dur"] = state.npDurMs;
+  np["playing"] = state.npPlaying;
   d["streamError"] = state.streamError;
   d["streamFallback"] = state.streamFallback;
   d["noInternet"] = state.noInternet;
@@ -221,6 +224,8 @@ static void handleCommand(const char* text) {
     else net::post(net::JobType::PlayPause);
   } else if (!strcmp(c, "musicWanted")) {
     musicWantedAt = millis();  // a display wants visualizer frames for the next 6 s
+  } else if (!strcmp(c, "seek")) {
+    if (state.source != Source::Phono && state.source != Source::Radio) net::post(net::JobType::Seek, "", d["sec"] | 0);
   } else if (!strcmp(c, "track")) {
     if (state.source == Source::Phono) {}  // nothing to skip on a record
     else if (state.source == Source::Internet && !radio::table().internet.empty()) radio::stepInternet(d["dir"] | 1, true);

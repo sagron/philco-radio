@@ -72,6 +72,15 @@
   #title { font-family: Georgia, "Times New Roman", serif; font-size: clamp(28px, 7vmin, 96px); line-height: 1.05; margin: 0;
     display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   #artist { font-size: clamp(18px, 4vmin, 52px); color: var(--cream); opacity: .85; margin-top: 1.5vmin; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Track progress, for sources that play tracks (Bluetooth, USB, library). Tap to seek. */
+  #prog { display: none; align-items: center; gap: 1.5vmin; margin-top: 2.5vmin; max-width: 70vmin; font-size: clamp(12px, 2.2vmin, 28px);
+    color: var(--dim); font-variant-numeric: tabular-nums; }
+  #prog.show { display: flex; }
+  #progBar { flex: 1; height: 1vmin; min-height: 4px; border-radius: 99px; background: #ffffff1c; position: relative; cursor: pointer; touch-action: none; }
+  #progBar::before { content: ''; position: absolute; inset: -2vmin 0; }  /* a taller tap target */
+  #progFill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--amber); width: 0; }
+  #progFill::after { content: ''; position: absolute; right: -1vmin; top: 50%; width: 2vmin; height: 2vmin; margin-top: -1vmin; border-radius: 50%; background: var(--glow); box-shadow: 0 0 1.5vmin #e8a33c90; }
+  @media (orientation: portrait) { #prog { margin-left: auto; margin-right: auto; width: 80vw; } }
   #album { font-size: clamp(14px, 2.8vmin, 36px); color: var(--dim); margin-top: .8vmin; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   #vizwrap { position: relative; height: 18vh; min-height: 70px; }
@@ -150,6 +159,7 @@
       <h1 id="title">—</h1>
       <div id="artist"></div>
       <div id="album"></div>
+      <div id="prog"><span id="progPos">0:00</span><div id="progBar"><div id="progFill"></div></div><span id="progDur">0:00</span></div>
     </div>
   </main>
   <div id="vizwrap"><canvas id="viz"></canvas><div id="vizNote"></div></div>
@@ -243,12 +253,39 @@ function render() {
   // Radio and records can't pause (mute is on the volume line); a record has no tracks to skip.
   const live = radio || S.source === 'INTERNET' || S.source === 'PHONO';
   $('#bPlay').hidden = live;
+  $('#bPlay').textContent = S.np && S.np.dur && !S.np.playing ? '▶' : S.np && S.np.dur ? '⏸' : '⏯';
   $('#bPrev').hidden = $('#bNext').hidden = S.source === 'PHONO' || radio;  // radio seeks from the artwork tile
   $('#bMute').textContent = S.muted ? '🔇' : '🔊';
   $('#bMute').classList.toggle('on', !!S.muted);
   $('#bMute').title = S.muted ? 'Unmute' : 'Mute';
   $$('[data-src]').forEach(b => b.classList.toggle('on', b.dataset.src === S.source));
+  drawProgress();
   $$('[data-band]').forEach(b => b.classList.toggle('on', b.dataset.band === S.band));
+}
+
+// ---------- track progress (the radio sends position + length; the clock runs here between updates)
+let npAt = 0, seekDrag = null;
+const fmtT = ms => { const t = Math.max(0, Math.round(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = String(t % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`; };
+function trackPos() { const n = S && S.np; if (!n || !n.dur) return 0; return Math.min(n.dur, (n.pos || 0) + (n.playing ? performance.now() - npAt : 0)); }
+function drawProgress() {
+  const n = S && S.np, show = !!(S && S.power && ['BT', 'USB', 'NET'].includes(S.source) && n && n.dur > 0);
+  $('#prog').classList.toggle('show', show);
+  if (!show) return;
+  const pos = seekDrag != null ? seekDrag * n.dur : trackPos();
+  $('#progFill').style.width = (100 * pos / n.dur).toFixed(2) + '%';
+  $('#progPos').textContent = fmtT(pos);
+  $('#progDur').textContent = '−' + fmtT(n.dur - pos);
+}
+setInterval(drawProgress, 250);
+{
+  const bar = $('#progBar'), frac = e => { const r = bar.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+  bar.onpointerdown = e => { e.stopPropagation(); bar.setPointerCapture(e.pointerId); seekDrag = frac(e); drawProgress(); };
+  bar.onpointermove = e => { if (seekDrag != null) { seekDrag = frac(e); drawProgress(); } };
+  bar.onpointerup = e => { if (seekDrag == null) return; const sec = Math.round(seekDrag * S.np.dur / 1000); seekDrag = null;
+    S.np.pos = sec * 1000; npAt = performance.now(); send({ cmd: 'seek', sec }); drawProgress(); };
+  bar.onpointercancel = () => { seekDrag = null; drawProgress(); };
+  bar.onclick = e => e.stopPropagation();
 }
 
 // ---------- controls
@@ -397,7 +434,7 @@ async function connect() {
     ws.onclose = () => { $('#warn').textContent = 'Reconnecting to the radio…'; $('#warn').style.display = ''; setTimeout(connect, 2000); };
     ws.onmessage = e => {
       const m = JSON.parse(e.data);
-      if (m.type === 'state') { S = m; render(); }
+      if (m.type === 'state') { S = m; npAt = performance.now(); render(); }
       else if (m.type === 'music') M = m;
     };
   } catch (e) { setTimeout(connect, 3000); }
@@ -411,18 +448,26 @@ function startDemo() {
     { title: 'In the Mood', artist: 'Glenn Miller & His Orchestra', album: 'The Essential Glenn Miller' },
     { title: 'Take the "A" Train', artist: 'Duke Ellington', album: 'Jazz Classics' },
   ];
-  let ti = 0;
+  let ti = 0, si = 0;
+  const songs = [
+    { title: 'Blue in Green', artist: 'Miles Davis', album: 'Kind of Blue', dur: 337000 },
+    { title: 'So What', artist: 'Miles Davis', album: 'Kind of Blue', dur: 562000 },
+    { title: 'Take Five', artist: 'The Dave Brubeck Quartet', album: 'Time Out', dur: 324000 },
+  ];
   S = { power: true, source: 'RADIO', band: 'FM', khz: 96900, onStation: true, station: 'WRSA 96.9', volume: 32, muted: false,
         netOk: true, noInternet: false, pairing: false, np: { ...tracks[0], art: '' } };
   window.demoCmd = o => {
     if (o.cmd === 'power') S.power = o.on;
     else if (o.cmd === 'volume') S.volume = o.value;
-    else if (o.cmd === 'playPause') S.paused = !S.paused;
+    else if (o.cmd === 'playPause') { if (S.np.dur) { S.np.pos = trackPos(); S.np.playing = !S.np.playing; } }
+    else if (o.cmd === 'seek') { S.np.pos = o.sec * 1000; }
     else if (o.cmd === 'mute') S.muted = o.on;
     else if (o.cmd === 'source' && ['AM', 'FM', 'SW'].includes(o.name)) { S.source = 'RADIO'; S.band = o.name; S.khz = { AM: 1380, FM: 96900, SW: 9580 }[o.name]; S.station = { AM: 'WRAB 1380', FM: 'WRSA 96.9', SW: 'Radio Australia' }[o.name]; S.onStation = true; S.np = { ...tracks[ti], art: '' }; }
     else if (o.cmd === 'step') { const st = { AM: 10, FM: 200, SW: 5 }[S.band]; S.khz += o.dir * st; S.onStation = false; S.station = ''; S.np = {}; }
-    else if (o.cmd === 'source') { S.source = o.name; S.np = o.name === 'RADIO' ? { ...tracks[ti], art: '' } : o.name === 'BT' ? { title: 'Blue in Green', artist: 'Miles Davis', album: 'Kind of Blue', art: '' } : o.name === 'INTERNET' ? { title: 'Smooth Jazz', artist: 'Internet radio', art: '' } : {}; if (o.name === 'INTERNET') S.station = 'SomaFM Groove Salad'; }
+    else if (o.cmd === 'source') { S.source = o.name; S.np = o.name === 'RADIO' ? { ...tracks[ti], art: '' } : ['BT', 'USB', 'NET'].includes(o.name) ? { ...songs[si], art: '', pos: 42000, playing: true } : o.name === 'INTERNET' ? { title: 'Smooth Jazz', artist: 'Internet radio', art: '' } : {}; if (o.name === 'INTERNET') S.station = 'SomaFM Groove Salad'; }
+    else if (o.cmd === 'track' && S.np.dur) { si = (si + songs.length + o.dir) % songs.length; S.np = { ...songs[si], art: '', pos: 0, playing: true }; }
     else if (o.cmd === 'next' || o.cmd === 'track') { ti = (ti + 1) % tracks.length; S.khz = S.khz === 96900 ? 92700 : 96900; S.station = S.khz === 96900 ? 'WRSA 96.9' : 'WAFN 92.7'; S.np = { ...tracks[ti], art: '' }; }
+    npAt = performance.now();
     render();
   };
   render();

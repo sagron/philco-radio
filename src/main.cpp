@@ -85,6 +85,20 @@ static void followAmp() {
     state.npArt = s.art;
     touchState(false);
   }
+
+  // Track progress. Displays run the clock between updates, so only send a new status when
+  // playback starts/stops, the length changes, or the position jumps (a seek, a new track).
+  static uint32_t posAt = 0;
+  bool playing = s.status == "play";
+  uint32_t expect = state.npPosMs + (state.npPlaying ? millis() - posAt : 0);
+  bool jumped = s.posMs + 2500 < expect || s.posMs > expect + 2500;
+  if (playing != state.npPlaying || s.durMs != state.npDurMs || jumped) {
+    state.npPlaying = playing;
+    state.npDurMs = s.durMs;
+    state.npPosMs = s.posMs;
+    posAt = millis();
+    touchState(false);
+  }
 }
 
 // ---------------------------------------------------------------- setup / loop
