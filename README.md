@@ -281,3 +281,11 @@ under Setup → Settings → Amp → "Address and other networks" (port 443 prob
 across routed VLANs as long as the firewall lets the radio reach the amp on TCP 443. This
 runs at boot and whenever the amp stops answering for 15 s. A DHCP reservation still makes
 it instant.
+
+### Favorites
+
+Favorites are frequencies, up to 8 per band. Save one with ☆ Favorite on the Radio page or
+by holding a band button. The Radio page lists the current band's favorites (with the station
+name) to tap and tune or ✕ to remove; on the cabinet, tapping a band's button while on that
+band steps through them. The button and list only show for AM/SW/FM, since Internet stations
+have their own list.

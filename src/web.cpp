@@ -169,6 +169,7 @@ static void handleCommand(const char* text) {
     else radio::nextStation(d["dir"] | 1);
   } else if (!strcmp(c, "playInternet")) radio::playInternet(d["i"] | 0);
   else if (!strcmp(c, "favorite")) radio::toggleFavorite();
+  else if (!strcmp(c, "favRemove")) radio::removeFavorite(d["khz"] | 0);
   else if (!strcmp(c, "treble")) cmd::setTreble(d["value"] | 0);
   else if (!strcmp(c, "bass")) cmd::setBass(d["value"] | 0);
   else if (!strcmp(c, "sub")) cmd::setSub(d["on"] | true);

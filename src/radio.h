@@ -19,6 +19,7 @@ void tuneBy(int detents);                // tuning knob
 void tuneTo(uint32_t khz);               // app slider
 void nextStation(int dir);               // tune knob press / app buttons
 void toggleFavorite();                   // band button hold
+void removeFavorite(uint32_t khz);       // app: ✕ on a favorite (current band)
 void nextFavorite();                     // band button tap while that band is active
 void update(uint32_t now);               // settle timer, stream switching, result handling
 void playInternet(int idx);              // Internet tab: play that entry (selects the source)
