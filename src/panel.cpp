@@ -133,6 +133,30 @@ void run(const Binding& b, int key) {
   }
 }
 
+static int clicksPast[KNOB_COUNT] = {0};
+
+// Turn-to-off knobs (like the original OFF-ON-TONE control). Returns true if it handled the click.
+static bool offAtMinTurn(int i, KnobTurn t, int d) {
+  int value, minimum;
+  switch (t) {
+    case KnobTurn::Volume: value = state.volume; minimum = 0; break;
+    case KnobTurn::Treble: value = state.treble; minimum = -10; break;
+    case KnobTurn::Bass: value = state.bass; minimum = -10; break;
+    default: return false;
+  }
+  if (!state.power) {
+    if (d > 0) cmd::setPower(true);  // the first click up switches it on, like the old switch
+    clicksPast[i] = 0;
+    return true;
+  }
+  switch (philco::minTurn(value, minimum, d, clicksPast[i])) {
+    case philco::MinTurn::Adjust: return false;
+    case philco::MinTurn::Wait: return true;
+    case philco::MinTurn::Off: cmd::setPower(false); return true;
+  }
+  return false;
+}
+
 static void turn(KnobTurn t, int d) {
   switch (t) {
     case KnobTurn::Volume:
@@ -179,7 +203,7 @@ void handle(const InputEvents& ev) {
         int n = (int)profiles.size();
         if (state.power && n) cmd::selectProfile(((int)state.profile + (d > 0 ? 1 : -1) + n) % n);
       } else {
-        turn(kc.turn, d);
+        if (!(kc.offAtMin && offAtMinTurn(i, kc.turn, d))) turn(kc.turn, d);
       }
     }
     ButtonEvent e = ev.btn[pushBtn(i)];
@@ -210,6 +234,7 @@ void toJson(JsonObject o) {
     x["tap"] = philco::formatBinding(cm.knob[i].tap);
     x["hold"] = philco::formatBinding(cm.knob[i].hold);
     x["heldTurn"] = philco::heldTurnName(cm.knob[i].heldTurn);
+    if (cm.knob[i].offAtMin) x["offAtMin"] = true;
   }
   o["drawerPhono"] = cm.drawerOpensPhono;
 }
@@ -234,6 +259,7 @@ static bool parse(JsonVariantConst v, ControlMap& out) {
     if (!philco::parseBinding((const char*)(knobs[i]["tap"] | "none"), kc.tap)) return false;
     if (!philco::parseBinding((const char*)(knobs[i]["hold"] | "none"), kc.hold)) return false;
     if (!philco::parseHeldTurn((const char*)(knobs[i]["heldTurn"] | "none"), kc.heldTurn)) return false;
+    kc.offAtMin = knobs[i]["offAtMin"] | false;
   }
   out.drawerOpensPhono = v["drawerPhono"] | true;
   return true;

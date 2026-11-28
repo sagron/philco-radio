@@ -473,6 +473,11 @@ static void testControls() {
   CHECK(parseKnobTurn("band", t) && t == KnobTurn::Band && std::string(knobTurnName(KnobTurn::Band)) == "band");
   CHECK(parseBinding("radioPhono", b) && b.action == Action::RadioPhono && parseBinding("storeStation", b) && b.action == Action::StoreStation);
   CHECK(actionWakes(Action::RadioPhono) && !actionWakes(Action::StoreStation));
+  int past = 0;
+  CHECK(minTurn(-5, -10, -1, past) == MinTurn::Adjust && past == 0);
+  CHECK(minTurn(-10, -10, -1, past) == MinTurn::Wait && past == 1);
+  CHECK(minTurn(-10, -10, -1, past) == MinTurn::Off && past == 0);
+  CHECK(minTurn(-10, -10, -1, past) == MinTurn::Wait && minTurn(-10, -10, 1, past) == MinTurn::Adjust && past == 0);
   CHECK(parseKnobTurn("tune", t) && t == KnobTurn::Tune && std::string(knobTurnName(KnobTurn::Bass)) == "bass" && !parseKnobTurn("x", t));
   HeldTurn h;
   CHECK(parseHeldTurn("profile", h) && h == HeldTurn::Profile && !parseHeldTurn("y", h));
