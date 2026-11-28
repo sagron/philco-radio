@@ -202,6 +202,16 @@ void toggleFavorite() {
   touchState();
 }
 
+void removeFavorite(uint32_t khz) {
+  auto& favs = state.favorites[static_cast<int>(state.band)];
+  for (auto it = favs.begin(); it != favs.end(); ++it)
+    if (*it == khz) {
+      favs.erase(it);
+      touchState();
+      return;
+    }
+}
+
 void nextFavorite() {
   auto& favs = state.favorites[static_cast<int>(state.band)];
   if (favs.empty()) {

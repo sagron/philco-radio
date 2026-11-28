@@ -55,6 +55,13 @@
   .tabbar button.on { color: var(--amber); background: none; }
   .tabs { display: flex; gap: 6px; margin-bottom: 8px; } .tabs button { flex: 1; min-height: 36px; padding: 4px; }
   .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; font: 13px system-ui, sans-serif; }
+  .favs { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; margin-top: 6px; }
+  .fav { display: flex; border: 1px solid var(--line); border-radius: 10px; background: #1e130b; overflow: hidden; }
+  .fav.on { border-color: var(--amber); }
+  .fav button { border: 0; border-radius: 0; background: none; min-height: 44px; }
+  .fav .favTune { flex: 1; text-align: left; padding: 6px 10px; font-size: 15px; }
+  .fav .favTune small { display: block; color: var(--muted); font: 11px system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
+  .fav .favX { flex: 0 0 40px; color: var(--muted); padding: 0; }
   .chip { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: #1e130b; }
   .chip b { display: block; font-weight: normal; color: var(--muted); font-size: 11px; }
   .chip.lit { background: var(--amber); color: var(--walnut); border-color: var(--amber); } .chip.lit b { color: var(--walnut); }
@@ -111,10 +118,14 @@
       <div class="err" id="err"></div>
     </div>
     <input id="tune" type="range">
-    <div class="row">
+    <div class="row" id="stationRow">
       <button data-next="-1">◀ Station</button>
       <button id="fav">☆ Favorite</button>
       <button data-next="1">Station ▶</button>
+    </div>
+    <div id="favBox" hidden>
+      <div class="np" style="margin-top:12px">Favorites on <span id="favBand"></span> — tap to tune. On the radio, tap this band's button again to step through them.</div>
+      <div class="favs" id="favList"></div>
     </div>
     <div class="row" id="trackRow" style="margin-top:8px; display:none">
       <button data-track="-1">⏮ Previous</button><button data-track="1">Next ⏭</button>
@@ -430,7 +441,7 @@ function startDemo() {
   const hm = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
   const onAir = s => !s.windows || !s.windows.length || s.windows.some(w => winOn(w, utc(), Math.floor(Date.now() / 864e5)));
   const profiles = [['Vintage', -2, 2, true], ['Music', 1, 2, true], ['Voice/News', 2, -3, false], ['Late night', -1, -4, false], ['Phono', 0, 0, true]];
-  const khz = { AM: 1010, SW: 9410, FM: 97300 }, favs = { AM: [], SW: [], FM: [97300] }, cal = { AM: [[550, 600], [1700, 11400]], SW: [[9300, 600], [15500, 11400]], FM: [[88000, 600], [108000, 11400]] };
+  const khz = { AM: 1010, SW: 9410, FM: 97300 }, favs = { AM: [1010], SW: [], FM: [89900, 97300] }, cal = { AM: [[550, 600], [1700, 11400]], SW: [[9300, 600], [15500, 11400]], FM: [[88000, 600], [108000, 11400]] };
   let settle, pairT, sleepAt = 0, prof = 0;
   S = { type: 'state', power: true, source: 'RADIO', band: 'FM', khz: 97300, volume: 30, muted: false, treble: -2, bass: 2, sub: true,
         profile: 0, profileModified: false, profiles: profiles.map(p => p[0]), brightness: 180, onStation: false, station: '', nowPlaying: '',
@@ -476,6 +487,7 @@ function startDemo() {
     else if (c === 'next' && S.source === 'INTERNET') netPick(S.internetIdx + m.dir);
     else if (c === 'next') next(m.dir);
     else if (c === 'playInternet') { S.power = true; S.source = 'INTERNET'; netPick(m.i); }
+    else if (c === 'favRemove') { const f = favs[S.band], i = f.indexOf(m.khz); if (i >= 0) f.splice(i, 1); }
     else if (c === 'favorite') { const f = favs[S.band], i = f.indexOf(khz[S.band]); i >= 0 ? f.splice(i, 1) : f.push(khz[S.band]); }
     else if (c === 'treble') { S.treble = m.value; mod(); } else if (c === 'bass') { S.bass = m.value; mod(); } else if (c === 'sub') { S.sub = m.on; mod(); }
     else if (c === 'profile') { prof = m.index; const p = profiles[prof]; S.profile = prof; S.treble = p[1]; S.bass = p[2]; S.sub = p[3]; S.profileModified = false; }
@@ -595,6 +607,10 @@ function render() {
     S.streamError ? 'No working stream for this station' : '';
   if (radio && S.onStation && S.streamFallback && !S.streamError && !S.noInternet) $('#np').textContent = (S.nowPlaying ? S.nowPlaying + ' · ' : '') + 'backup stream (the usual one failed)';
   $('#fav').textContent = (S.favorites || []).includes(S.khz) ? '★ Favorite' : '☆ Favorite';
+  // Favorites are per dial band; Internet stations have their own list, other sources have no stations.
+  $('#fav').hidden = !radio; $('#tune').hidden = !radio;
+  $('#stationRow').hidden = !S.power || !(radio || (S.source === 'INTERNET' && (stations.internet || []).length));
+  renderFavs(radio);
   const sel = $('#profile');
   if (sel.options.length !== (S.profiles || []).length) sel.innerHTML = S.profiles.map((p, i) => `<option value="${i}">${p}</option>`).join('');
   sel.value = S.profile;
@@ -1202,6 +1218,26 @@ $('#anncFile').onchange = async () => {
   if (!r.ok) alert('The radio didn\'t accept that file.');
 };
 
+
+// ---------- Radio tab: favorites for the band on the dial
+function onAirNow(s) {
+  const d = new Date();
+  return !s.windows || !s.windows.length || s.windows.some(w => winOn(w, d.getUTCHours() * 60 + d.getUTCMinutes(), Math.floor(d / 864e5)));
+}
+function favName(khz) {
+  const s = (stations.stations || []).find(x => x.band === S.band && x.khz === khz && (S.band !== 'SW' || onAirNow(x)))
+    || (stations.stations || []).find(x => x.band === S.band && x.khz === khz);
+  return s ? s.name : '';
+}
+function renderFavs(radio) {
+  const favs = S.favorites || [];
+  $('#favBox').hidden = !S.power || !radio || !favs.length;
+  if ($('#favBox').hidden) return;
+  $('#favBand').textContent = { AM: 'AM', SW: 'shortwave', FM: 'FM' }[S.band] || S.band;
+  $('#favList').innerHTML = favs.map(k => `<span class="fav${k === S.khz ? ' on' : ''}"><button class="favTune" data-favtune="${k}">${fmtF(S.band, k).replace(/<[^>]+>/g, '')}${favName(k) ? '<small>' + esc(favName(k)) + '</small>' : ''}</button><button class="favX" data-favdel="${k}" aria-label="Remove favorite">✕</button></span>`).join('');
+  $$('[data-favtune]').forEach(b => b.onclick = () => send({ cmd: 'tune', khz: +b.dataset.favtune }));
+  $$('[data-favdel]').forEach(b => b.onclick = () => send({ cmd: 'favRemove', khz: +b.dataset.favdel }));
+}
 
 // ---------- Radio tab: Internet stations to pick from (shown while the Internet source is on)
 function renderQuickNet() {
