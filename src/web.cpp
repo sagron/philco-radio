@@ -86,10 +86,11 @@ static String stateJson() {
   leds["am"] = state.ledAm;
   leds["drawer"] = state.ledDrawer;
   leds["rev"] = state.ledRev;
-  JsonArray fxa = leds["fx"].to<JsonArray>(), amt = leds["fxAmt"].to<JsonArray>();
+  JsonArray fxa = leds["fx"].to<JsonArray>(), amt = leds["fxAmt"].to<JsonArray>(), spd = leds["fxSpeed"].to<JsonArray>();
   for (int m = 0; m < 7; m++) {
     fxa.add(philco::lightFxName((philco::LightFx)state.ledFx[m]));
     amt.add(state.ledFxAmt[m]);
+    spd.add(state.ledFxSpeed[m]);
   }
   leds["music"] = music::features().present;  // the line-in ADC is fitted
   JsonArray lc = leds["colors"].to<JsonArray>();
@@ -326,12 +327,14 @@ static void handleCommand(const char* text) {
     if (m >= 0 && m < 7) {
       if (philco::lightFxFromName(d["fx"] | "", f)) state.ledFx[m] = (uint8_t)f;
       if (d["amount"].is<int>()) state.ledFxAmt[m] = constrain((int)d["amount"], 0, 100);
+      if (d["speed"].is<int>()) state.ledFxSpeed[m] = constrain((int)d["speed"], 0, 100);
       touchState();
     }
   } else if (!strcmp(c, "ledColorsReset")) {
     memcpy(state.ledColor, LED_COLOR_DEFAULTS, sizeof(state.ledColor));
     memset(state.ledFx, 0, sizeof(state.ledFx));
     memset(state.ledFxAmt, 60, sizeof(state.ledFxAmt));
+    memset(state.ledFxSpeed, 50, sizeof(state.ledFxSpeed));
     touchState();
   } else if (!strcmp(c, "drawerLight")) {
     state.drawerLight = d["on"] | true;
@@ -390,10 +393,12 @@ static String backupJson() {
   st["ledAm"] = state.ledAm;
   st["ledDrawer"] = state.ledDrawer;
   st["ledRev"] = state.ledRev;
-  JsonArray bfx = st["ledFx"].to<JsonArray>(), bamt = st["ledFxAmt"].to<JsonArray>();
+  JsonArray bfx = st["ledFx"].to<JsonArray>(), bamt = st["ledFxAmt"].to<JsonArray>(),
+            bspd = st["ledFxSpeed"].to<JsonArray>();
   for (int m = 0; m < 7; m++) {
     bfx.add(philco::lightFxName((philco::LightFx)state.ledFx[m]));
     bamt.add(state.ledFxAmt[m]);
+    bspd.add(state.ledFxSpeed[m]);
   }
   JsonArray bc = st["ledColor"].to<JsonArray>();
   for (auto& m : state.ledColor) {
@@ -470,6 +475,7 @@ static bool applyRestore(const String& body) {
       philco::LightFx f;
       if (philco::lightFxFromName(st["ledFx"][m] | "", f)) state.ledFx[m] = (uint8_t)f;
       if (st["ledFxAmt"][m].is<int>()) state.ledFxAmt[m] = constrain((int)st["ledFxAmt"][m], 0, 100);
+      if (st["ledFxSpeed"][m].is<int>()) state.ledFxSpeed[m] = constrain((int)st["ledFxSpeed"][m], 0, 100);
     }
     if (st["ledColor"].is<JsonArrayConst>() && st["ledColor"].size() == 7)
       for (int m = 0; m < 7; m++)

@@ -5,8 +5,10 @@
 
 namespace philco {
 
-static const char* const NAMES[] = {"steady", "breathe", "flicker", "drift",
-                                    "musicLevel", "musicBeat", "musicVu", "musicSpectrum"};
+static const char* const NAMES[] = {"steady",     "breathe",    "flicker",   "drift",         "rainbow",
+                                    "colorCycle", "wave",       "scanner",   "chase",         "twinkle",
+                                    "musicLevel", "musicBeat",  "musicVu",   "musicSpectrum", "musicRainbow"};
+static_assert(sizeof(NAMES) / sizeof(NAMES[0]) == (int)LightFx::Count, "a name for every effect");
 
 const char* lightFxName(LightFx f) {
   return f < LightFx::Count ? NAMES[(int)f] : "steady";
@@ -38,21 +40,24 @@ static float noise(float t, uint32_t seed) {
   return hash(i * 2654435761u + seed) * (1 - u) + hash((i + 1) * 2654435761u + seed) * u;
 }
 
-static float breathe(uint32_t now, float period) {
-  float ph = std::fmod(now / 1000.0f, period) / period;
+static float breathe(float t, float period) {
+  float ph = std::fmod(t, period) / period;
   return 0.5f - 0.5f * std::cos(ph * 2 * float(M_PI));  // 0..1..0
 }
 
-void renderFx(LightFx fx, float amount, uint32_t now, const MusicFeatures& m, FxState& st,
+void renderFx(LightFx fx, float amount, float speed, uint32_t now, const MusicFeatures& m, FxState& st,
               uint16_t n, FxPixel* out) {
   amount = clamp01(amount);
   float dt = st.lastMs ? (now - st.lastMs) / 1000.0f : 0;
+  if (dt > 1) dt = 0;  // long gap (first frame, or effect just picked): don't jump
   st.lastMs = now;
+  st.t += dt * std::pow(4.0f, (clamp01(speed) - 0.5f) * 2);  // speed changes never make it jump
+  const float t = st.t;
   for (uint16_t i = 0; i < n; i++) out[i] = FxPixel();
   if (!n) return;
 
   if (lightFxIsMusic(fx) && !m.active) {  // no sound to follow: breathe gently instead
-    float k = 1 - 0.5f * amount * breathe(now, 5.0f);
+    float k = 1 - 0.5f * amount * breathe(t, 5.0f);
     for (uint16_t i = 0; i < n; i++) out[i].k = k;
     return;
   }
@@ -62,19 +67,62 @@ void renderFx(LightFx fx, float amount, uint32_t now, const MusicFeatures& m, Fx
     case LightFx::Count:
       break;
     case LightFx::Breathe: {
-      float k = 1 - amount * breathe(now, 4.0f);
+      float k = 1 - amount * breathe(t, 4.0f);
       for (uint16_t i = 0; i < n; i++) out[i].k = k;
       break;
     }
     case LightFx::Flicker:  // each LED wavers a little on its own, like old bulbs
       for (uint16_t i = 0; i < n; i++) {
-        float v = 0.6f * noise(now / 90.0f, i * 7919u) + 0.4f * noise(now / 23.0f, i * 104729u + 1);
+        float v = 0.6f * noise(t * 11.1f, i * 7919u) + 0.4f * noise(t * 43.5f, i * 104729u + 1);
         out[i].k = 1 - amount * 0.6f * v;
       }
       break;
     case LightFx::Drift: {  // the color wanders slowly around the chosen one
-      float h = amount * 180 * std::sin(now / 1000.0f * 2 * float(M_PI) / 60.0f);
+      float h = amount * 180 * std::sin(t * 2 * float(M_PI) / 60.0f);
       for (uint16_t i = 0; i < n; i++) out[i].hueShift = h;
+      break;
+    }
+    case LightFx::Rainbow:  // one full rainbow across the scale, scrolling left to right
+      for (uint16_t i = 0; i < n; i++) out[i].hue = std::fmod(360.0f - std::fmod(t * 36, 360.0f) + 360.0f * i / n, 360.0f);
+      break;
+    case LightFx::ColorCycle: {  // the whole scale moves through the colors together
+      float h = std::fmod(t * 12, 360.0f);
+      for (uint16_t i = 0; i < n; i++) out[i].hue = h;
+      break;
+    }
+    case LightFx::Wave:  // a soft band of light rolls left to right
+      for (uint16_t i = 0; i < n; i++)
+        out[i].k = 1 - amount * 0.5f * (1 + std::sin(2 * float(M_PI) * ((float)i / n - t / 3)));
+      break;
+    case LightFx::Scanner: {  // a glowing dot sweeps back and forth with a short tail
+      float ph = std::fmod(t / 2.5f, 1.0f), p = (ph < 0.5f ? ph * 2 : 2 - ph * 2) * (n - 1);
+      for (uint16_t i = 0; i < n; i++) {
+        float d = std::fabs(i - p);
+        out[i].k = (1 - amount) + amount * std::exp(-d * d / 2.0f);
+      }
+      break;
+    }
+    case LightFx::Chase: {  // marquee lights: every third LED, stepping along
+      int step = (int)(t * 4);
+      for (uint16_t i = 0; i < n; i++) out[i].k = (i + 3 - step % 3) % 3 == 0 ? 1 : 1 - amount;
+      break;
+    }
+    case LightFx::Twinkle:  // LEDs sparkle at random and fade
+      for (uint16_t i = 0; i < n; i++) {
+        float cyc = t / 1.6f + hash(i * 31u + 7);  // each LED on its own clock
+        uint32_t c = (uint32_t)cyc;
+        float ph = cyc - c, spark = hash(c * 2654435761u + i) < 0.35f ? std::exp(-ph * 5) : 0;
+        out[i].k = (1 - amount) * 0.4f + (1 - (1 - amount) * 0.4f) * spark + (1 - amount) * 0.6f;
+      }
+      break;
+    case LightFx::MusicRainbow: {  // a rainbow that steps on each beat and glows with the music
+      if (m.beats != st.lastBeats) st.beatHue += 40;
+      st.lastBeats = m.beats;
+      float k = (1 - amount) + amount * m.level;
+      for (uint16_t i = 0; i < n; i++) {
+        out[i].hue = std::fmod(st.beatHue + 360.0f * i / n, 360.0f);
+        out[i].k = k;
+      }
       break;
     }
     case LightFx::MusicLevel: {
@@ -104,6 +152,11 @@ void renderFx(LightFx fx, float amount, uint32_t now, const MusicFeatures& m, Fx
       break;
     }
   }
+}
+
+void hueColor(float deg, uint8_t& r, uint8_t& g, uint8_t& b) {
+  r = 255, g = 0, b = 0;
+  hueRotate(r, g, b, deg);
 }
 
 void hueRotate(uint8_t& r, uint8_t& g, uint8_t& b, float deg) {

@@ -77,6 +77,8 @@ void stateLoad() {
   if (prefs.getBytesLength("ledFx") == sizeof(state.ledFx)) prefs.getBytes("ledFx", state.ledFx, sizeof(state.ledFx));
   if (prefs.getBytesLength("ledFxAmt") == sizeof(state.ledFxAmt))
     prefs.getBytes("ledFxAmt", state.ledFxAmt, sizeof(state.ledFxAmt));
+  if (prefs.getBytesLength("ledFxSpd") == sizeof(state.ledFxSpeed))
+    prefs.getBytes("ledFxSpd", state.ledFxSpeed, sizeof(state.ledFxSpeed));
   for (auto& f : state.ledFx) if (f >= (uint8_t)philco::LightFx::Count) f = 0;
   if (prefs.getBytesLength("ledColor") == sizeof(state.ledColor))
     prefs.getBytes("ledColor", state.ledColor, sizeof(state.ledColor));
@@ -138,6 +140,7 @@ static void stateSave() {
   prefs.putBytes("ledColor", state.ledColor, sizeof(state.ledColor));
   prefs.putBytes("ledFx", state.ledFx, sizeof(state.ledFx));
   prefs.putBytes("ledFxAmt", state.ledFxAmt, sizeof(state.ledFxAmt));
+  prefs.putBytes("ledFxSpd", state.ledFxSpeed, sizeof(state.ledFxSpeed));
   prefs.putChar("bal", state.balance);
   prefs.putUChar("chMode", state.channelMode);
   prefs.putUChar("subX", state.subCross);

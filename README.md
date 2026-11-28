@@ -378,9 +378,13 @@ immediately, are saved and go in backups; Reset all colors restores the defaults
 FM a little amber, other sources a dim glow). Pairing blue and the offline amber stay fixed. Radio off is a mode like the others: its dial
 color is black by default, so the dial goes dark, but any color keeps it glowing in standby.
 
-Each mode also has a **dial effect** with a strength slider (the cabinet light stays steady):
-steady, breathe, old bulb flicker, color drift (needs a color, not just warm white), and four
-music effects — loudness, beat pulse, VU meter and spectrum (low notes left, high right). With
+Each mode also has a **dial effect** with strength and speed sliders (the cabinet light stays steady):
+steady, breathe, old bulb flicker, color drift (needs a color, not just warm white), scrolling
+rainbow, color cycle, wave, scanner, marquee chase and twinkle, and five music effects —
+loudness, beat pulse, VU meter, spectrum (low notes left, high right) and a rainbow that steps
+on each beat. Timed effects also have a speed slider. For the rainbows, strength blends from
+the mode's color to full color. Moving effects run left to right, so a scale that runs
+backwards needs Reversed ticked in LED layout. With
 FM, where both scales light, each scale runs the effect on its own.
 
 Music effects need the ESP32 to hear the audio, which the WiiM doesn't report, so a PCM1808

@@ -50,6 +50,7 @@ struct AppState {
   uint32_t ledColor[7][2];  // set from LED_COLOR_DEFAULTS at start-up
   uint8_t ledFx[7] = {};      // dial effect per mode (philco::LightFx), same modes as ledColor
   uint8_t ledFxAmt[7] = {60, 60, 60, 60, 60, 60, 60};  // effect strength, 0..100
+  uint8_t ledFxSpeed[7] = {50, 50, 50, 50, 50, 50, 50};  // effect speed, 0..100 (50 normal)
   uint8_t ledRev = 0;  // bit 0 shortwave, 1 broadcast, 2 drawer: zone runs right to left
 
   // Speaker setup (sent to the WiiM)

@@ -433,9 +433,12 @@
       </div>
       <label>Dial effect<select id="lcFx">
         <option value="steady">Steady</option><option value="breathe">Breathe</option><option value="flicker">Old bulb flicker</option><option value="drift">Color drift (needs a color)</option>
-        <option value="musicLevel">Music: loudness</option><option value="musicBeat">Music: beat pulse</option><option value="musicVu">Music: VU meter</option><option value="musicSpectrum">Music: spectrum (low left, high right)</option>
+        <option value="rainbow">Scrolling rainbow</option><option value="colorCycle">Color cycle</option><option value="wave">Wave</option><option value="scanner">Scanner</option><option value="chase">Marquee chase</option><option value="twinkle">Twinkle</option>
+        <option value="musicLevel">Music: loudness</option><option value="musicBeat">Music: beat pulse</option><option value="musicVu">Music: VU meter</option><option value="musicSpectrum">Music: spectrum (low left, high right)</option><option value="musicRainbow">Music: rainbow that steps on the beat</option>
       </select></label>
       <label id="lcAmtLbl">Effect strength</label><input id="lcAmt" type="range" min="0" max="100">
+      <label id="lcSpdLbl">Effect speed</label><input id="lcSpd" type="range" min="0" max="100">
+      <div class="np" id="lcFxNote"></div>
       <div id="lcMusic" hidden>
         <div class="np" id="lcMusicMsg"></div>
         <div id="lcBars" style="display:flex;gap:3px;align-items:flex-end;height:40px;margin-top:4px"></div>
@@ -534,7 +537,7 @@ function startDemo() {
         streams: { auto: true, running: false, progress: 0, total: 0, checked: Math.round(Date.now() / 1000) - 2 * 86400, bad: 1, rev: 1 },
         fw: { version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
         alarm: { on: false, minute: 420, days: 0x3E, band: 'FM', khz: 0, volume: 20, ramp: 60, tz: 'UTC0', tzName: 'UTC' },
-        announce: { on: false, onPower: false, custom: [] }, wiimPresets: [], presetsBusy: false, drawerLight: true, drawerBright: 160, leds: { sw: 20, am: 20, drawer: 8, rev: 0, max: 300, colors: LC_DEF.map(p => p.slice()), fx: Array(7).fill('steady'), fxAmt: Array(7).fill(60), music: true }, knobs: [{ h: true, pos: 0, ok: true }, { h: true, pos: 15, ok: true }, { h: true, pos: 2, ok: true }, { h: true, pos: 93, ok: true }], localStation: false, local: { auto: true, zip: '', place: '', updated: 0, count: 0, running: false, status: 'Set your ZIP code to find local stations', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
+        announce: { on: false, onPower: false, custom: [] }, wiimPresets: [], presetsBusy: false, drawerLight: true, drawerBright: 160, leds: { sw: 20, am: 20, drawer: 8, rev: 0, max: 300, colors: LC_DEF.map(p => p.slice()), fx: Array(7).fill('steady'), fxAmt: Array(7).fill(60), fxSpeed: Array(7).fill(50), music: true }, knobs: [{ h: true, pos: 0, ok: true }, { h: true, pos: 15, ok: true }, { h: true, pos: 2, ok: true }, { h: true, pos: 93, ok: true }], localStation: false, local: { auto: true, zip: '', place: '', updated: 0, count: 0, running: false, status: 'Set your ZIP code to find local stations', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
   health = { 'demo-dead': { s: 2, t: Math.round(Date.now() / 1000) - 2 * 86400 }, 'demo': { s: 1, t: Math.round(Date.now() / 1000) - 2 * 86400 } };
   const counts = { knobs: [0, 0, 0, 0], presses: Array(12).fill(0), drawerChanges: 0 };
   let testSim;
@@ -588,8 +591,8 @@ function startDemo() {
     else if (c === 'drawerLight') S.drawerLight = m.on;
     else if (c === 'ledLayout') S.leds = { ...S.leds, sw: m.sw, am: m.am, drawer: m.drawer, rev: m.rev || 0 };
     else if (c === 'ledColor') S.leds.colors[m.mode] = [m.dial, m.cabinet];
-    else if (c === 'ledColorsReset') Object.assign(S.leds, { colors: LC_DEF.map(p => p.slice()), fx: Array(7).fill('steady'), fxAmt: Array(7).fill(60) });
-    else if (c === 'ledFx') { if (m.fx) S.leds.fx[m.mode] = m.fx; if (m.amount != null) S.leds.fxAmt[m.mode] = m.amount; }
+    else if (c === 'ledColorsReset') Object.assign(S.leds, { colors: LC_DEF.map(p => p.slice()), fx: Array(7).fill('steady'), fxAmt: Array(7).fill(60), fxSpeed: Array(7).fill(50) });
+    else if (c === 'ledFx') { if (m.fx) S.leds.fx[m.mode] = m.fx; if (m.amount != null) S.leds.fxAmt[m.mode] = m.amount; if (m.speed != null) S.leds.fxSpeed[m.mode] = m.speed; }
     else if (c === 'drawerBright') S.drawerBright = m.value;
     else if (c === 'calBand') S.band = m.band;
     else if (c === 'jog') { S.dialPos += m.steps; render(); return; }
@@ -797,7 +800,7 @@ function lcShow() {
   if (Date.now() - lcBusy < 1500) return;  // don't fight the user mid-drag
   $('#lcDial').value = lcHex(c[0]); $('#lcDialW').value = c[0] & 255;
   $('#lcCab').value = lcHex(c[1]); $('#lcCabW').value = c[1] & 255;
-  if (S.leds.fx) { $('#lcFx').value = S.leds.fx[m]; $('#lcAmt').value = S.leds.fxAmt[m]; }
+  if (S.leds.fx) { $('#lcFx').value = S.leds.fx[m]; $('#lcAmt').value = S.leds.fxAmt[m]; $('#lcSpd').value = (S.leds.fxSpeed || [])[m] ?? 50; }
   lcFxShow();
 }
 // Music meter: polls /api/music while a music effect is picked and the section is open.
@@ -805,6 +808,12 @@ let lcPoll = null;
 function lcFxShow() {
   const fx = $('#lcFx').value, music = fx.startsWith('music');
   $('#lcAmt').hidden = $('#lcAmtLbl').hidden = fx === 'steady';
+  const timed = !['steady', 'musicLevel', 'musicBeat', 'musicVu', 'musicSpectrum', 'musicRainbow'].includes(fx);
+  $('#lcSpd').hidden = $('#lcSpdLbl').hidden = !timed;
+  $('#lcFxNote').textContent = { rainbow: 'Strength blends from this mode\'s color (low) to full rainbow (high).', colorCycle: 'Strength blends from this mode\'s color (low) to full color (high).',
+    musicRainbow: 'Strength sets how much the brightness follows the music.', drift: 'Turns the hue of the dial color; pure warm white has no hue to turn.',
+    wave: '', scanner: '', chase: '', twinkle: '' }[fx] || '';
+  if (['rainbow', 'wave', 'scanner', 'chase', 'musicVu', 'musicSpectrum'].includes(fx)) $('#lcFxNote').textContent += ' Moves left to right: if it runs backwards, tick Reversed for that scale in LED layout.';
   $('#lcMusic').hidden = !music;
   const want = music && $('#lcFx').closest('details').open;
   if (want && !lcPoll) lcPoll = setInterval(lcMeter, 200);
@@ -830,6 +839,7 @@ $('#lcMode').onchange = () => { lcBusy = 0; lcShow(); };
 $('#lcFx').onchange = () => { lcBusy = Date.now(); const m = +$('#lcMode').value; S.leds.fx[m] = $('#lcFx').value; send({ cmd: 'ledFx', mode: m, fx: $('#lcFx').value }); lcFxShow(); };
 $('#lcAmt').oninput = () => { lcBusy = Date.now(); const m = +$('#lcMode').value; S.leds.fxAmt[m] = +$('#lcAmt').value; send({ cmd: 'ledFx', mode: m, amount: +$('#lcAmt').value }); };
 $('#lcFx').closest('details').addEventListener('toggle', lcFxShow);
+$('#lcSpd').oninput = () => { lcBusy = Date.now(); const m = +$('#lcMode').value; S.leds.fxSpeed[m] = +$('#lcSpd').value; send({ cmd: 'ledFx', mode: m, speed: +$('#lcSpd').value }); };
 $('#lcReset').onclick = () => { if (confirm('Put every mode back to the default colors?')) { lcBusy = 0; send({ cmd: 'ledColorsReset' }); } };
 $('#ledSave').onclick = () => {
   const v = ['#ledSw', '#ledAm', '#ledDrawer'].map(id => parseInt($(id).value, 10));

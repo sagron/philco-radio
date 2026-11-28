@@ -730,23 +730,23 @@ static void testLightFx() {
   MusicFeatures m;
   FxState st;
   FxPixel px[16];
-  renderFx(LightFx::Steady, 1, 1000, m, st, 10, px);
+  renderFx(LightFx::Steady, 1, 0.5f, 1000, m, st, 10, px);
   CHECK(px[0].k == 1 && px[9].hueShift == 0);
-  renderFx(LightFx::Breathe, 1, 2000, m, st, 10, px);  // mid-breath: fully dipped
-  CHECK(px[3].k < 0.05f);
-  renderFx(LightFx::MusicVu, 1, 3000, m, st, 10, px);  // no sound: gentle breathe, never dark
+  renderFx(LightFx::Breathe, 1, 0.5f, 2000, m, st, 10, px);  // a second in: a quarter of the way, half dipped
+  CHECK(std::fabs(px[3].k - 0.5f) < 0.01f);
+  renderFx(LightFx::MusicVu, 1, 0.5f, 3000, m, st, 10, px);  // no sound: gentle breathe, never dark
   CHECK(px[0].k >= 0.5f && px[9].k == px[0].k);
   m.present = m.active = true;
   m.level = 0.45f;
-  renderFx(LightFx::MusicVu, 1, 3020, m, st, 10, px);  // fills 4.5 of 10 from the left
+  renderFx(LightFx::MusicVu, 1, 0.5f, 3020, m, st, 10, px);  // fills 4.5 of 10 from the left
   CHECK(px[0].k == 1 && px[3].k == 1 && px[4].k > 0.4f && px[4].k < 0.6f && px[5].k == 0);
   for (int b = 0; b < MUSIC_BANDS; b++) m.bands[b] = b == 0 ? 1.0f : 0.0f;
-  renderFx(LightFx::MusicSpectrum, 1, 3040, m, st, 16, px);
+  renderFx(LightFx::MusicSpectrum, 1, 0.5f, 3040, m, st, 16, px);
   CHECK(px[0].k == 1 && px[1].k == 1 && px[2].k == 0 && px[15].k == 0);
   m.beats = 1;
-  renderFx(LightFx::MusicBeat, 1, 3060, m, st, 4, px);
+  renderFx(LightFx::MusicBeat, 1, 0.5f, 3060, m, st, 4, px);
   CHECK(px[0].k > 0.95f);
-  renderFx(LightFx::MusicBeat, 1, 3660, m, st, 4, px);  // decays after the beat
+  renderFx(LightFx::MusicBeat, 1, 0.5f, 3660, m, st, 4, px);  // decays after the beat
   CHECK(px[0].k < 0.1f);
   uint8_t r = 255, g = 0, b = 0;
   hueRotate(r, g, b, 120);
@@ -754,8 +754,29 @@ static void testLightFx() {
   r = g = b = 0;
   hueRotate(r, g, b, 90);  // warm white only: nothing to turn
   CHECK(r == 0 && g == 0 && b == 0);
+  {  // rainbow: a full turn of colors across the scale, moving along over time
+    FxState rs;
+    MusicFeatures q;
+    renderFx(LightFx::Rainbow, 1, 0.5f, 100, q, rs, 12, px);
+    CHECK(px[0].hue >= 0 && std::fabs(std::fmod(px[6].hue - px[0].hue + 360, 360.0f) - 180) < 1);
+    float h0 = px[0].hue;
+    renderFx(LightFx::Rainbow, 1, 0.5f, 600, q, rs, 12, px);  // half a second later: moved 18 degrees
+    CHECK(std::fabs(std::fmod(h0 - px[0].hue + 360, 360.0f) - 18) < 1);
+    FxState fast;  // speed at the top end runs 4x
+    renderFx(LightFx::Rainbow, 1, 1.0f, 100, q, fast, 12, px);
+    h0 = px[0].hue;
+    renderFx(LightFx::Rainbow, 1, 1.0f, 600, q, fast, 12, px);
+    CHECK(std::fabs(std::fmod(h0 - px[0].hue + 360, 360.0f) - 72) < 1);
+    renderFx(LightFx::Scanner, 1, 0.5f, 700, q, rs, 12, px);  // one bright spot, the rest dark
+    int lit = 0;
+    for (int i = 0; i < 12; i++) lit += px[i].k > 0.5f;
+    CHECK(lit >= 1 && lit <= 3);
+  }
+  r = g = b = 0;
+  hueColor(240, r, g, b);
+  CHECK(r == 0 && g == 0 && b == 255);
   LightFx f;
-  CHECK(lightFxFromName("musicSpectrum", f) && f == LightFx::MusicSpectrum && !lightFxFromName("x", f));
+  CHECK(lightFxFromName("rainbow", f) && f == LightFx::Rainbow && lightFxFromName("musicSpectrum", f) && f == LightFx::MusicSpectrum && !lightFxFromName("x", f));
 }
 
 int main() {
