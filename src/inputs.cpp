@@ -1,9 +1,9 @@
 #include "inputs.h"
 
 #include <Adafruit_MCP23X17.h>
-#include <ESP32Encoder.h>
 
 #include "config.h"
+#include "quad_encoder.h"
 
 using philco::ButtonEvent;
 using philco::TapHold;
@@ -12,8 +12,8 @@ namespace inputs {
 
 static Adafruit_MCP23X17 mcp;
 static bool mcpOk = false;
-static ESP32Encoder enc[KNOB_COUNT];
-static int64_t lastCount[KNOB_COUNT];
+static QuadEncoder enc[KNOB_COUNT];
+static int32_t lastCount[KNOB_COUNT];
 static volatile uint16_t lastGpio = 0xFFFF;  // all released (pulled up)
 
 static const uint8_t BTN_PINS[BTN_COUNT] = {MCP_BTN_POWER,    MCP_BTN_AM,        MCP_BTN_SW,
@@ -36,16 +36,13 @@ static TapHold drawer(0, 0, 50);
 static bool drawerWasOpen = false;
 
 bool begin() {
-  ESP32Encoder::useInternalWeakPullResistors = puType::up;
   const int pins[KNOB_COUNT][2] = {{PIN_ENC_VOL_A, PIN_ENC_VOL_B},
                                    {PIN_ENC_TREB_A, PIN_ENC_TREB_B},
                                    {PIN_ENC_BASS_A, PIN_ENC_BASS_B},
                                    {PIN_ENC_TUNE_A, PIN_ENC_TUNE_B}};
   for (int i = 0; i < KNOB_COUNT; i++) {
-    enc[i].attachFullQuad(pins[i][0], pins[i][1]);
-    enc[i].setFilter(1023);  // glitch filter for noisy old wiring
-    enc[i].clearCount();
-    lastCount[i] = 0;
+    enc[i].begin(pins[i][0], pins[i][1]);
+    lastCount[i] = enc[i].count();
   }
 
   mcpOk = mcp.begin_I2C(MCP23017_ADDR, &Wire);
@@ -58,10 +55,10 @@ bool begin() {
 }
 
 void poll(uint32_t now, InputEvents& ev) {
-  // EC11 encoders give 4 counts per detent in full-quad mode.
+  // EC11 encoders give 4 counts per detent.
   for (int i = 0; i < KNOB_COUNT; i++) {
-    int64_t c = enc[i].getCount();
-    int64_t d = (c - lastCount[i]) / 4;
+    int32_t c = enc[i].count();
+    int32_t d = (c - lastCount[i]) / 4;
     if (d != 0) {
       lastCount[i] += d * 4;
       ev.knob[i] = (int)d;
