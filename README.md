@@ -336,7 +336,7 @@ Setup → Controls offers two starting layouts (loaded into the editor; Save app
 
 ### Haptic knobs (Stage 1.5 option)
 
-Each knob can be a small gimbal motor with an MT6701 angle sensor, a SimpleFOC Mini driver
+Each knob can be a 2804 gimbal motor (hollow shaft, 12N14P) with an MT6701 angle sensor, a SimpleFOC Mini driver
 and an ESP32-C3 SuperMini (`src/knob/`, built with `pio run -e knob`, same image on all
 four). The controllers sit on the main I2C bus at 0x30–0x33, set by two strap pins
 (GPIO20/21 to GND for bits 0/1: upper-left 0, lower-left 1, upper-right 2, lower-right 3).
@@ -351,6 +351,7 @@ four). The controllers sit on the main I2C bus at 0x30–0x33, set by two strap 
 - Haptics stay on in standby. Unplugged, the knobs spin freely and re-sync at power-up.
 - A knob with no controller falls back to its EC11 encoder.
 - Pins on the C3: PWM 0/1/3, driver enable 10, MT6701 SSI CLK 6 / DO 5 / CS 7, I2C SDA 8 /
-  SCL 9, push switch 4. VERIFY on the bench: pole pairs, sensor SPI mode, GPIO8 with the
+  SCL 9, push switch 4. `TORQUE_V` in `src/knob/main.cpp` sets how firm the stops are.
+  VERIFY on the bench: pole pairs, sensor SPI mode, GPIO8 with the
   bus pull-ups.
 
