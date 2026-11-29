@@ -1,6 +1,6 @@
 # Philco Radio Refit — Controller Firmware
 
-ESP32-S3 firmware for a 1946 Philco 46-1209 radio-phonograph console rebuilt with modern
+ESP32-P4 firmware (Waveshare ESP32-P4-WIFI6-DEV-KIT; the ESP32-S3 N16R8 still builds as a spare) for a 1946 Philco 46-1209 radio-phonograph console rebuilt with modern
 hardware: WiiM Amp Pro, Fosi TP-02 sub amp, AT-LP70X turntable, the original pushbuttons
 and knobs, a motor-driven dial pointer and RGBW dial lights.
 
@@ -39,6 +39,14 @@ ESP32 pins (interrupt-driven).
 
 ## Pin map (`include/config.h`)
 
+**ESP32-P4 (main board, env `philco`)**: I2C 7 / 8, MCP23017 INT 46, stepper STEP / DIR / EN
+20 / 21 / 22, LED data 23, I2S 3 / 4 / 5 / 6, IoT relay 32, sub relay 33, Si4732 reset 47, input
+relay 48. The encoders move to the MCP23017 side (their direct pins are off). **Every P4 pin is
+marked VERIFY** — check them against the Waveshare header pinout on the bench before wiring; pins
+14–19 and 54 belong to the onboard Wi-Fi chip and must stay free.
+
+The table below is the ESP32-S3 map (env `philco-s3`, spare board):
+
 | Function | Pin |
 |---|---|
 | I2C SDA / SCL (MCP23017 0x20, INA219 0x40, AS5600 0x36) | GPIO 8 / 9 |
@@ -63,12 +71,14 @@ Tune), B4 drawer switch, B5 home switch. All wired switch-to-ground (internal pu
    Without it, the radio starts its own WiFi network **Philco-Setup**: join it from your phone
    and the setup page opens (WiFi, WiiM IP, app password). Give the WiiM a DHCP reservation in
    your router. If the saved WiFi never connects within 45 s of boot, the setup network opens again.
-3. Plug the ESP32-S3 into the **USB** port (native USB, not UART) and flash both parts:
+3. Plug the board into its **USB** port and flash both parts (`-e philco-s3` for the spare S3):
    ```
    pio run -t upload        # firmware
    pio run -t uploadfs      # web app + data files
    ```
-4. Open `http://music.local` (user `philco`, your UI password). The name is yours to change
+4. Open `https://music.local`. The first visit asks you to create the admin account (see
+   *Accounts, profiles and HTTPS* below); the browser warns about the self-signed certificate
+   until you trust it or install your own. The name is yours to change
    in the app (Setup → Name on the network), e.g. `philco` for `http://philco.local`. On Android, use the IP from the
    serial monitor if `.local` doesn't resolve. "Add to Home Screen" makes it an app.
 5. Later updates over WiFi: `pio run -e philco-ota -t upload`.
@@ -431,6 +441,36 @@ laptops on the **main** network, visitors on an isolated **guest** network.
 - **WiiM Home app** from the main network also needs mDNS repeated (it finds the amp that way).
 - The radio itself needs the internet (time, station streams lookup, updates).
 
+## Accounts, profiles and HTTPS
+
+Nothing is public: the app and the display need a sign-in, and guests need the passcode in the QR.
+Everything is served over HTTPS on port 443; port 80 only redirects (and stays open on the
+radio's own loopback and for the WiiM fetching playlists, which can't do HTTPS).
+
+- **First run**: the first visit asks for a name and password; that account is the admin.
+- **Admins** change settings, stations, accounts, guest access, the network name and firmware.
+  **Members** use the radio (sources, stations, volume, library, their own favorites). Add
+  people in the app's **Setup → People → Accounts**; you can also reset passwords and change roles
+  there. The last admin can't be removed.
+- **Profiles**: each account can have several (up to 8), e.g. you and the kids. On each screen,
+  tap the name chip (top of the app or the display) to pick one or more. Favorites from all picked
+  profiles show up together; starring a station saves it to the first one. Display settings
+  (theme, clock, visualizers and screensaver) belong to the first picked profile and follow it to
+  any screen; the guest Wi-Fi code stays on that screen.
+- Sign-ins last 60 days per device (*Sign out* in the profile sheet ends it). Five wrong passwords
+  pause sign-in for 30 s. Passwords are stored salted and hashed (PBKDF2-SHA256).
+- **Certificate**: out of the box the radio makes its own (self-signed, for `music.local`, the
+  short name and its IP). Browsers warn once per device until you trust it. For no warnings, use
+  a name on your own domain and a real certificate (e.g. Let's Encrypt with a DNS challenge, from
+  any computer or your router): paste the chain and key in **Setup → People → HTTPS certificate**,
+  or push renewals with a token (*Push token…*, shown once):
+  ```
+  curl -X PUT https://music.yourdomain.com/api/tls \
+       -H "Authorization: Bearer $PHILCO_TLS_TOKEN" -H "Content-Type: application/json" \
+       -d "$(jq -n --rawfile cert fullchain.pem --rawfile key privkey.pem '{cert:$cert,key:$key}')"
+  ```
+  Point the name at the radio's fixed IP in your local DNS. *Back to self-signed* undoes it.
+
 ## Guests (no app, no password)
 
 Guests scan a QR code and get a remote in their phone's browser: the **QR button** at the top of
@@ -450,8 +490,9 @@ later limit guests to QR-code holders), which loads the display page in guest mo
 - Optional Wi-Fi code: in the display's ⚙ Settings → Guests, enter your (guest) network and the QR
   sheet shows a second code that joins the phone to the Wi-Fi first. It's saved on that screen only.
 - **Guests on an isolated guest network**: allow just the radio. In the router (or firewall), add a
-  rule from the guest network/VLAN to the radio's fixed IP, **TCP port 80** only — the page, the
-  library, station lists and the live WebSocket (`/wsg`) all use that one port; allow the replies
+  rule from the guest network/VLAN to the radio's fixed IP, **TCP ports 443 and 80** only (80 just
+  redirects to HTTPS) — the page, the library, station lists and the live WebSocket (`/wsg`) all
+  use them; allow the replies
   (established/related). Nothing else is needed: guests never talk to the WiiM or the media server,
   the radio does that for them. Keep the radio's OTA port (3232) and everything else blocked.
   `music.local` doesn't cross networks (mDNS stays on one subnet), so guests use the QR code or the
