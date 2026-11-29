@@ -421,6 +421,11 @@ marked Reversed, for a strip that runs right to left — handy for a serpentine 
 end of one scale back along the next, so no jumper wire is needed. `include/config.h` only
 holds the defaults (20 / 20 / 8 / 0, none reversed; 0 back-wall LEDs means it isn't fitted).
 
+**The strip on this build:** one SK6812 RGBW strip, 1 m at 144 LEDs/m (144 LEDs). Set LED layout
+to about **29 / 29 / 8 / 78** (each dial scale ~20 cm, the drawer 8, the back-wall glow the
+remaining ~54 cm), then confirm with *one by one*. At full white all 144 could draw ~8–11 A; the
+3.5 A budget below covers it.
+
 The strip is kept within a power budget (`LED_BUDGET_MA` in `include/config.h`, 3500 mA by
 default, sized for the 12 A 5 V rail): a frame that would draw more — rainbows or white with
 every channel at full, say — is dimmed evenly instead of overloading the supply or the strip's
