@@ -807,19 +807,29 @@ _RB = None
 
 
 def radio_browser(log):
-    """The whole Radio Browser directory in one download, grouped by country."""
+    """The whole Radio Browser directory, in pages of 10,000 (one huge request gets a 502 from
+    their proxy), grouped by country. Tries each mirror in turn."""
     global _RB
     if _RB is None:
-        _RB = {}
-        try:
-            allst = json.loads(get("https://de1.api.radio-browser.info/json/stations?hidebroken=false&limit=1000000",
-                                   timeout=600))
-            for r in allst:
-                _RB.setdefault((r.get("countrycode") or "").upper(), []).append(r)
-            log(f"Radio Browser: {len(allst)} streams in {len(_RB)} countries")
-        except Exception as ex:  # noqa: BLE001
-            log(f"Radio Browser: the whole directory didn't come ({ex}); country by country instead")
-            _RB = False
+        _RB = False
+        for host in ("de1", "nl1", "at1", "de2", "fi1"):
+            try:
+                allst, offset = [], 0
+                while True:
+                    page = json.loads(get(f"https://{host}.api.radio-browser.info/json/stations?hidebroken=false"
+                                          f"&order=stationuuid&limit=10000&offset={offset}", timeout=120, tries=2))
+                    allst += page
+                    offset += len(page)
+                    if len(page) < 10000:
+                        break
+                groups = {}
+                for r in allst:
+                    groups.setdefault((r.get("countrycode") or "").upper(), []).append(r)
+                _RB = groups
+                log(f"Radio Browser ({host}): {len(allst)} streams in {len(groups)} countries, {offset // 10000 + 1} pages")
+                break
+            except Exception as ex:  # noqa: BLE001
+                log(f"Radio Browser ({host}): {ex}")
     return _RB
 
 
@@ -845,7 +855,7 @@ def radio_browser_country(cc, log):
     if cc in _RB_CC:
         return _RB_CC[cc]
     got = None
-    for host in ("de1", "de2", "fi1", "at1"):  # the directory has several mirrors
+    for host in ("de1", "nl1", "at1"):  # the directory has several mirrors
         try:
             got = json.loads(get(f"https://{host}.api.radio-browser.info/json/stations/bycountrycodeexact/{cc}"
                                  "?hidebroken=false&limit=100000", timeout=180, tries=1))
