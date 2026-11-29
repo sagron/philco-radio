@@ -510,6 +510,11 @@ def main():
     except Exception:  # noqa: BLE001
         pass
     failed = []
+    if only:  # a partial rebuild keeps every list it isn't rebuilding
+        for cc, meta in old.items():
+            rebuilding = cc in only or (meta.get("community") and "WD" in only)
+            if not rebuilding and os.path.exists(os.path.join(outdir, f"{cc}.txt")):
+                index["countries"][cc] = meta
     for cc, fn in BUILDERS.items():
         if only and cc not in only:
             continue
