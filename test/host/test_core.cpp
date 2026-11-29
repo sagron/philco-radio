@@ -864,6 +864,7 @@ static void testLinkProto() {
   CHECK(commandAllowed(Role::Guest, "volume") && !commandAllowed(Role::Guest, "favorite"));
   // The content location is anyone's; the radio's own location stays the admin's.
   CHECK(commandAllowed(Role::Guest, "setPlace") && commandAllowed(Role::Member, "setPlace"));
+  CHECK(commandAllowed(Role::Guest, "prefetchPlace"));
   CHECK(!commandAllowed(Role::Guest, "setLocation") && !commandAllowed(Role::Member, "setLocation"));
   CHECK(!commandAllowed(Role::Member, "setTz") && commandAllowed(Role::Admin, "setTz"));
   CHECK(commandAllowed(Role::Member, "favorite") && !commandAllowed(Role::Member, "wifiReset"));

@@ -386,6 +386,9 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
     // Fixed location by coordinates: {lat, lon, from: "phone"|"coords"} ("Use my location"
     // sends the phone's, or typed in by hand).
     if (local::setCoords(d["lat"] | 0.0, d["lon"] | 0.0, d["from"] | "coords")) touchState();
+  } else if (!strcmp(c, "prefetchPlace")) {
+    // A favourite was saved (or a screen lists its favourites): look its stations up ahead of time.
+    local::prefetch(d["lat"] | 0.0, d["lon"] | 0.0, d["label"] | "", d["cc"] | "");
   } else if (!strcmp(c, "setPlace")) {
     // The content location, from any screen (guests too): {lat, lon, label, cc}, or {follow:true}
     // to go back to the radio's own location. Only what's offered changes; the radio's own

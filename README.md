@@ -407,8 +407,9 @@ are offered for everyone listening, while the radio's own location, time zone an
 the admin's settings. When a place is picked, the radio's own weather shows under the clock,
 and the clock keeps the radio's time. Favourites and the default are saved with each profile's
 display settings (guests: in that browser); a profile's default is picked when it starts using a
-screen. Searches are cached per place (the 8 most recent, up to a month each), so going back to
-a favourite is instant. °F or °C: Display settings → Screen (automatic is °F in the US).
+screen. Searches are cached per place (the 8 most recent, up to a month each), and each saved
+favourite is looked up in the background as soon as it's saved (and refreshed before its month
+is up), so picking a favourite is instant even the first time. °F or °C: Display settings → Screen (automatic is °F in the US).
 
 Order on each frequency:
 1. A station in your own list always plays.
