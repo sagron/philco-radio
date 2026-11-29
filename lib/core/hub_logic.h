@@ -1,0 +1,34 @@
+#pragma once
+// Pure helpers for the home hub (accounts, profiles, sessions), tested on the host.
+#include <stdint.h>
+
+#include <string>
+#include <vector>
+
+namespace philco {
+
+// Value of cookie `name` in a Cookie header ("a=1; psess=abc; b=2"), "" if absent.
+std::string cookieValue(const std::string& header, const char* name);
+
+// Account and profile names people type: 1–32 characters, no control characters or quotes.
+bool validName(const std::string& s);
+// Passwords: at least 6 characters.
+bool validPassword(const std::string& s);
+
+// Several profiles active on one screen: their favorite frequencies on a band, merged in the
+// order the profiles were picked, without duplicates.
+std::vector<uint32_t> mergeFavorites(const std::vector<std::vector<uint32_t>>& lists);
+// Add or remove khz in list (favorites are capped at `cap`); returns true if it's now in the list.
+bool toggleFavorite(std::vector<uint32_t>& list, uint32_t khz, size_t cap = 12);
+
+// "a, b" style lowercase hex of bytes.
+std::string toHex(const uint8_t* p, size_t n);
+// Constant-time comparison of two equal-length strings (false if lengths differ).
+bool sameSecret(const std::string& a, const std::string& b);
+
+// Strip a query string: "/api/lib?x=1" → "/api/lib".
+std::string pathOnly(const std::string& uri);
+// Value of a query parameter (undecoded except %XX and +), "" if absent.
+std::string queryParam(const std::string& uri, const char* key);
+
+}  // namespace philco

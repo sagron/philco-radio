@@ -1,0 +1,673 @@
+#include "secure.h"
+
+#if !defined(PHILCO_SECURE)
+
+namespace secure {
+void begin() {}
+bool running() { return false; }
+size_t clientCount() { return 0; }
+void broadcastState(const String&) {}
+void broadcastMusic(const char*) {}
+bool shouldRedirect(const String&, bool) { return false; }
+String httpsUrl(const String& u) { return u; }
+}  // namespace secure
+
+#else
+
+#include <ArduinoJson.h>
+#include <ESPmDNS.h>
+#include <HTTPClient.h>
+#include <LittleFS.h>
+#include <Preferences.h>
+#include <WiFi.h>
+#include <esp_https_server.h>
+#include <lwip/sockets.h>
+#include <mbedtls/sha256.h>
+
+#include <map>
+#include <string>
+#include <vector>
+
+#include "accounts.h"
+#include "app_state.h"
+#include "bands.h"
+#include "hub_logic.h"
+#include "link_proto.h"
+#include "netconfig.h"
+#include "tls.h"
+#include "web.h"
+
+namespace secure {
+
+using philco::Role;
+
+static httpd_handle_t srv = nullptr;
+static SemaphoreHandle_t cmu;  // clients
+struct Client {
+  std::string token;  // raw session token (kept in RAM only)
+};
+static std::map<int, Client> clients;
+static volatile bool restartWanted = false;
+
+bool running() { return srv != nullptr; }
+size_t clientCount() {
+  if (!srv) return 0;
+  xSemaphoreTake(cmu, portMAX_DELAY);
+  size_t n = clients.size();
+  xSemaphoreGive(cmu);
+  return n;
+}
+
+// ------------------------------------------------------------------ helpers
+
+static const char* statusText(int code) {
+  switch (code) {
+    case 200: return "200 OK";
+    case 201: return "201 Created";
+    case 202: return "202 Accepted";
+    case 204: return "204 No Content";
+    case 302: return "302 Found";
+    case 400: return "400 Bad Request";
+    case 401: return "401 Unauthorized";
+    case 403: return "403 Forbidden";
+    case 404: return "404 Not Found";
+    case 409: return "409 Conflict";
+    case 413: return "413 Payload Too Large";
+    case 429: return "429 Too Many Requests";
+    case 502: return "502 Bad Gateway";
+    case 503: return "503 Service Unavailable";
+    case 504: return "504 Gateway Timeout";
+    default: return code < 400 ? "200 OK" : "500 Internal Server Error";
+  }
+}
+
+static esp_err_t send(httpd_req_t* r, int code, const char* type, const String& body) {
+  httpd_resp_set_status(r, statusText(code));
+  httpd_resp_set_type(r, type);
+  httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+  return httpd_resp_send(r, body.c_str(), body.length());
+}
+static esp_err_t sendJson(httpd_req_t* r, int code, const String& json) { return send(r, code, "application/json", json); }
+static esp_err_t sendErr(httpd_req_t* r, int code, const String& msg) {
+  JsonDocument d;
+  d["error"] = msg;
+  String out;
+  serializeJson(d, out);
+  return sendJson(r, code, out);
+}
+
+static std::string header(httpd_req_t* r, const char* name) {
+  size_t n = httpd_req_get_hdr_value_len(r, name);
+  if (!n) return "";
+  std::string v(n + 1, '\0');
+  httpd_req_get_hdr_value_str(r, name, &v[0], n + 1);
+  v.resize(n);
+  return v;
+}
+
+static bool readBody(httpd_req_t* r, String& out, size_t max = 131072) {
+  if (r->content_len > max) return false;
+  out = "";
+  out.reserve(r->content_len);
+  char buf[1024];
+  size_t left = r->content_len;
+  while (left) {
+    int n = httpd_req_recv(r, buf, left < sizeof buf ? left : sizeof buf);
+    if (n == HTTPD_SOCK_ERR_TIMEOUT) continue;
+    if (n <= 0) return false;
+    out.concat(buf, n);
+    left -= n;
+  }
+  return true;
+}
+
+static std::string clientIp(httpd_req_t* r) {
+  int fd = httpd_req_to_sockfd(r);
+  struct sockaddr_in6 a;
+  socklen_t len = sizeof a;
+  if (getpeername(fd, (struct sockaddr*)&a, &len) != 0) return "?";
+  char buf[48];
+  if (a.sin6_family == AF_INET) inet_ntop(AF_INET, &((struct sockaddr_in*)&a)->sin_addr, buf, sizeof buf);
+  else inet_ntop(AF_INET6, &a.sin6_addr, buf, sizeof buf);
+  return buf;
+}
+
+static std::string tokenOf(httpd_req_t* r) { return philco::cookieValue(header(r, "Cookie"), "psess"); }
+
+static bool sessionOf(httpd_req_t* r, accounts::Session& s, std::string* tok = nullptr) {
+  std::string t = tokenOf(r);
+  if (t.empty() || !accounts::session(t, s)) return false;
+  if (s.account.empty() && !state.guestOn) return false;  // guest access turned off
+  if (tok) *tok = t;
+  return true;
+}
+
+static esp_err_t setCookieAndJson(httpd_req_t* r, const std::string& tok, uint32_t hours, const String& json) {
+  std::string c = "psess=" + tok + "; Path=/; Max-Age=" + std::to_string(hours * 3600) + "; HttpOnly; Secure; SameSite=Lax";
+  httpd_resp_set_hdr(r, "Set-Cookie", c.c_str());
+  return sendJson(r, 200, json);  // c stays alive until the response is sent
+}
+
+// A few wrong passwords from one address → wait a bit.
+static std::map<std::string, std::pair<int, uint32_t>> fails;
+static bool throttled(const std::string& ip) {
+  auto it = fails.find(ip);
+  return it != fails.end() && it->second.first >= 5 && millis() < it->second.second;
+}
+static void noteFail(const std::string& ip) {
+  auto& f = fails[ip];
+  if (millis() > f.second) f.first = 0;
+  f.first++;
+  f.second = millis() + 30000;
+  if (fails.size() > 64) fails.erase(fails.begin());
+}
+
+static String meJson(const accounts::Session& s) {
+  JsonDocument d;
+  d["signedIn"] = true;
+  d["guest"] = s.account.empty();
+  JsonDocument p;
+  deserializeJson(p, accounts::personalJson(s));
+  for (JsonPair kv : p.as<JsonObject>()) d[kv.key()] = kv.value();
+  d["host"] = netcfg::hostName() + ".local";
+  String out;
+  serializeJson(d, out);
+  return out;
+}
+
+static JsonDocument bodyJson(httpd_req_t* r, bool& ok) {
+  JsonDocument d;
+  String b;
+  ok = readBody(r, b, 16384) && !deserializeJson(d, b);
+  return d;
+}
+
+// ------------------------------------------------------------------ sign-in
+
+static esp_err_t hMe(httpd_req_t* r) {
+  accounts::Session s;
+  if (sessionOf(r, s)) return sendJson(r, 200, meJson(s));
+  JsonDocument d;
+  d["signedIn"] = false;
+  d["login"] = true;
+  d["setup"] = accounts::needsSetup();
+  String out;
+  serializeJson(d, out);
+  return sendJson(r, 401, out);
+}
+
+static esp_err_t hToken(httpd_req_t* r) {  // older pages ask for a WebSocket token first
+  accounts::Session s;
+  if (sessionOf(r, s)) return sendJson(r, 200, "{\"token\":\"tls\"}");
+  return sendJson(r, 401, "{\"login\":true}");
+}
+
+static esp_err_t hLogin(httpd_req_t* r) {
+  std::string ip = clientIp(r);
+  if (throttled(ip)) return sendErr(r, 429, "Too many tries — wait 30 seconds.");
+  bool ok;
+  JsonDocument d = bodyJson(r, ok);
+  if (!ok) return sendErr(r, 400, "Bad request.");
+  std::string name = (const char*)(d["name"] | ""), pw = (const char*)(d["password"] | "");
+  if (!accounts::checkPassword(name, pw)) {
+    noteFail(ip);
+    return sendErr(r, 401, "That name and password don't match.");
+  }
+  fails.erase(ip);
+  std::string tok = accounts::startSession(name, accounts::roleOf(name), 60 * 24);
+  accounts::Session s;
+  accounts::session(tok, s);
+  return setCookieAndJson(r, tok, 60 * 24, meJson(s));
+}
+
+static esp_err_t hSetup(httpd_req_t* r) {  // the very first account (becomes the admin)
+  if (!accounts::needsSetup()) return sendErr(r, 409, "Accounts are already set up — sign in.");
+  bool ok;
+  JsonDocument d = bodyJson(r, ok);
+  if (!ok) return sendErr(r, 400, "Bad request.");
+  std::string name = (const char*)(d["name"] | ""), pw = (const char*)(d["password"] | ""), err;
+  if (!accounts::create(name, pw, Role::Admin, err)) return sendErr(r, 400, err.c_str());
+  std::string tok = accounts::startSession(name, Role::Admin, 60 * 24);
+  accounts::Session s;
+  accounts::session(tok, s);
+  return setCookieAndJson(r, tok, 60 * 24, meJson(s));
+}
+
+static esp_err_t hLogout(httpd_req_t* r) {
+  std::string t = tokenOf(r);
+  if (!t.empty()) accounts::endSession(t);
+  httpd_resp_set_hdr(r, "Set-Cookie", "psess=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax");
+  return sendJson(r, 200, "{\"ok\":true}");
+}
+
+// Guests: the QR code's link carries the passcode (state.guestKey).
+static bool guestOk(const std::string& k) {
+  if (!state.guestOn) return false;
+  return state.guestOpen || (!k.empty() && philco::sameSecret(k, state.guestKey.c_str()));
+}
+static esp_err_t guestSession(httpd_req_t* r, bool redirect) {
+  std::string uri = r->uri, k = philco::queryParam(uri, "k");
+  if (!guestOk(k)) return sendErr(r, 403, state.guestOn ? "This guest link has expired." : "Guest access is off.");
+  std::string tok = accounts::startSession("", Role::Guest, 12);
+  std::string c = "psess=" + tok + "; Path=/; Max-Age=43200; HttpOnly; Secure; SameSite=Lax";
+  httpd_resp_set_hdr(r, "Set-Cookie", c.c_str());
+  if (redirect) {
+    httpd_resp_set_status(r, "302 Found");
+    httpd_resp_set_hdr(r, "Location", "/display.html?guest=1");
+    return httpd_resp_send(r, nullptr, 0);
+  }
+  return sendJson(r, 200, "{\"token\":\"tls\"}");
+}
+static esp_err_t hGuestPage(httpd_req_t* r) { return guestSession(r, true); }
+static esp_err_t hGuestApi(httpd_req_t* r) { return guestSession(r, false); }
+
+// ------------------------------------------------------------------ accounts and profiles
+
+static bool requireAccount(httpd_req_t* r, accounts::Session& s, std::string* tok = nullptr) {
+  if (!sessionOf(r, s, tok)) return sendErr(r, 401, "Sign in first."), false;
+  if (s.account.empty()) return sendErr(r, 403, "Guests can't do that."), false;
+  return true;
+}
+static bool requireAdmin(httpd_req_t* r, accounts::Session& s) {
+  if (!requireAccount(r, s)) return false;
+  if (s.role != Role::Admin) return sendErr(r, 403, "Only an admin can do that."), false;
+  return true;
+}
+
+static esp_err_t hAccounts(httpd_req_t* r) {
+  accounts::Session s;
+  if (!requireAccount(r, s)) return ESP_OK;
+  std::string err;
+  if (r->method == HTTP_GET) {
+    if (s.role != Role::Admin) return sendErr(r, 403, "Only an admin can see accounts.");
+    JsonDocument d;
+    accounts::listJson(d.to<JsonArray>());
+    String out;
+    serializeJson(d, out);
+    return sendJson(r, 200, out);
+  }
+  bool ok;
+  JsonDocument d = bodyJson(r, ok);
+  if (!ok) return sendErr(r, 400, "Bad request.");
+  std::string action = (const char*)(d["action"] | ""), name = (const char*)(d["name"] | "");
+  if (action == "password") {  // your own, or anyone's if you're an admin
+    if (name.empty()) name = s.account;
+    if (name != s.account && s.role != Role::Admin) return sendErr(r, 403, "Only an admin can change someone else's password.");
+    if (name == s.account && s.role != Role::Admin && !accounts::checkPassword(name, (const char*)(d["old"] | "")))
+      return sendErr(r, 401, "Your current password isn't right.");
+    if (!accounts::setPassword(name, (const char*)(d["password"] | ""), err)) return sendErr(r, 400, err.c_str());
+    if (name != s.account) accounts::endSessionsOf(name);  // their screens sign in again
+    return sendJson(r, 200, "{\"ok\":true}");
+  }
+  if (s.role != Role::Admin) return sendErr(r, 403, "Only an admin can manage accounts.");
+  Role role = Role::Member;
+  philco::roleFromName(d["role"] | "member", role);
+  if (action == "create") ok = accounts::create(name, (const char*)(d["password"] | ""), role, err);
+  else if (action == "role") ok = accounts::setRole(name, role, err);
+  else if (action == "remove") ok = name != s.account ? accounts::remove(name, err) : (err = "You can't remove yourself.", false);
+  else return sendErr(r, 400, "Unknown action.");
+  return ok ? sendJson(r, 200, "{\"ok\":true}") : sendErr(r, 400, err.c_str());
+}
+
+static esp_err_t hProfiles(httpd_req_t* r) {
+  accounts::Session s;
+  std::string tok;
+  if (!requireAccount(r, s, &tok)) return ESP_OK;
+  if (r->method == HTTP_GET) return sendJson(r, 200, accounts::personalJson(s));
+  bool ok;
+  JsonDocument d = bodyJson(r, ok);
+  if (!ok) return sendErr(r, 400, "Bad request.");
+  std::string action = (const char*)(d["action"] | ""), err, id = (const char*)(d["id"] | "");
+  if (action == "add") ok = accounts::addProfile(s.account, (const char*)(d["name"] | ""), id, err);
+  else if (action == "rename") ok = accounts::renameProfile(s.account, id, (const char*)(d["name"] | ""), (const char*)(d["color"] | ""), err);
+  else if (action == "remove") ok = accounts::removeProfile(s.account, id, err);
+  else if (action == "active") {
+    std::vector<std::string> ids;
+    for (JsonVariant v : d["ids"].as<JsonArray>()) ids.push_back((const char*)(v | ""));
+    ok = accounts::setActiveProfiles(tok, ids, err);
+  } else return sendErr(r, 400, "Unknown action.");
+  if (!ok) return sendErr(r, 400, err.c_str());
+  accounts::session(tok, s);
+  touchState(false);  // screens pick up the new names and favorites
+  return sendJson(r, 200, meJson(s));
+}
+
+static esp_err_t hPrefs(httpd_req_t* r) {  // display settings of the screen's first profile
+  accounts::Session s;
+  if (!requireAccount(r, s)) return ESP_OK;
+  if (s.profiles.empty()) return sendErr(r, 404, "No profile picked.");
+  if (r->method == HTTP_GET) return sendJson(r, 200, accounts::prefs(s.profiles[0]));
+  String b;
+  if (!readBody(r, b, 8192)) return sendErr(r, 413, "Too big.");
+  return accounts::setPrefs(s.profiles[0], b) ? sendJson(r, 200, "{\"ok\":true}") : sendErr(r, 400, "Not valid settings.");
+}
+
+// ------------------------------------------------------------------ certificate
+
+static std::string tlsTokenHash() {
+  Preferences p;
+  p.begin("secure", true);
+  String h = p.getString("tlstok", "");
+  p.end();
+  return h.c_str();
+}
+static std::string sha256Hex(const std::string& s) {
+  uint8_t out[32];
+  mbedtls_sha256((const unsigned char*)s.data(), s.size(), out, 0);
+  return philco::toHex(out, 32);
+}
+
+static esp_err_t hTls(httpd_req_t* r) {
+  accounts::Session s;
+  bool admin = sessionOf(r, s) && s.role == Role::Admin;
+  // A renewal script on another machine may push with "Authorization: Bearer <token>".
+  std::string auth = header(r, "Authorization");
+  bool bearer = auth.rfind("Bearer ", 0) == 0 && !tlsTokenHash().empty() &&
+                philco::sameSecret(sha256Hex(auth.substr(7)), tlsTokenHash());
+  if (!admin && !bearer) return sendErr(r, 403, "Only an admin can change the certificate.");
+  if (r->method == HTTP_GET) return sendJson(r, 200, tls::infoJson());
+  if (r->method == HTTP_DELETE) {
+    tls::removeUploaded();
+    restartWanted = true;
+    return sendJson(r, 200, "{\"ok\":true,\"restarting\":true}");
+  }
+  String b;
+  if (!readBody(r, b, 32768)) return sendErr(r, 413, "Too big.");
+  JsonDocument d;
+  if (deserializeJson(d, b)) return sendErr(r, 400, "Send {\"cert\":\"<PEM chain>\",\"key\":\"<PEM key>\"}.");
+  if (d["action"] == "token") {  // admin makes a push token for a renewal script
+    if (!admin) return sendErr(r, 403, "Only an admin can make a push token.");
+    uint8_t raw[24];
+    esp_fill_random(raw, sizeof raw);
+    std::string tok = philco::toHex(raw, sizeof raw);
+    Preferences p;
+    p.begin("secure", false);
+    p.putString("tlstok", sha256Hex(tok).c_str());
+    p.end();
+    return sendJson(r, 200, String("{\"token\":\"") + tok.c_str() + "\"}");
+  }
+  String err;
+  if (!tls::install(d["cert"] | "", d["key"] | "", err)) return sendErr(r, 400, err);
+  restartWanted = true;
+  return sendJson(r, 200, "{\"ok\":true,\"restarting\":true}");
+}
+
+// ------------------------------------------------------------------ /api passthrough + files
+
+// Everything else under /api is the radio's own API on port 80, reached over loopback with
+// the caller's role checked: members and admins with the radio's password, guests with the
+// guest session (only the library and station list).
+static esp_err_t proxyApi(httpd_req_t* r) {
+  accounts::Session s;
+  if (!sessionOf(r, s)) return sendJson(r, 401, "{\"login\":true}");
+  const char* method = r->method == HTTP_GET ? "GET" : r->method == HTTP_POST ? "POST" : r->method == HTTP_PUT ? "PUT" : "DELETE";
+  std::string uri = r->uri, path = philco::pathOnly(uri);
+  if (!philco::requestAllowed(s.role, method, path.c_str())) return sendErr(r, 403, "Not allowed for your account.");
+  String body;
+  if (r->content_len && !readBody(r, body)) return sendErr(r, 413, "Too big.");
+  if (s.role == Role::Guest) uri += std::string(uri.find('?') == std::string::npos ? "?" : "&") + "t=" + web::guestToken().c_str();
+  HTTPClient http;
+  http.setTimeout(20000);
+  http.begin(String("http://127.0.0.1") + uri.c_str());
+  if (s.role != Role::Guest) http.setAuthorization("philco", web::password().c_str());
+  std::string ct = header(r, "Content-Type");
+  if (!ct.empty()) http.addHeader("Content-Type", ct.c_str());
+  const char* keep[] = {"Content-Type"};
+  http.collectHeaders(keep, 1);
+  int code = http.sendRequest(method, body);
+  String type = http.header("Content-Type");
+  String out = code > 0 ? http.getString() : String("{\"error\":\"the radio didn't answer\"}");
+  http.end();
+  return send(r, code > 0 ? code : 502, type.length() ? type.c_str() : "application/json", out);
+}
+
+static const char* mimeOf(const std::string& p) {
+  auto ends = [&](const char* e) { return p.size() >= strlen(e) && p.compare(p.size() - strlen(e), strlen(e), e) == 0; };
+  if (ends(".html")) return "text/html; charset=utf-8";
+  if (ends(".js")) return "application/javascript";
+  if (ends(".json")) return "application/json";
+  if (ends(".svg")) return "image/svg+xml";
+  if (ends(".css")) return "text/css";
+  if (ends(".wav")) return "audio/wav";
+  if (ends(".mp3")) return "audio/mpeg";
+  if (ends(".png")) return "image/png";
+  return "application/octet-stream";
+}
+
+static esp_err_t serveFile(httpd_req_t* r) {
+  std::string path = philco::pathOnly(r->uri);
+  if (path == "/") path = "/index.html";
+  if (path.find("..") != std::string::npos || path == "/stations.json" || path.rfind("/tls", 0) == 0 ||
+      path.rfind("/profiles", 0) == 0 || path == "/accounts.json" || path == "/sessions.json" || path == "/setup.html")
+    return sendErr(r, 404, "Not found.");
+  File f = LittleFS.open(path.c_str(), "r");
+  if (!f || f.isDirectory()) return sendErr(r, 404, "Not found.");
+  httpd_resp_set_type(r, mimeOf(path));
+  httpd_resp_set_hdr(r, "Cache-Control", "no-cache");
+  static char buf[4096];
+  size_t n;
+  while ((n = f.read((uint8_t*)buf, sizeof buf)) > 0)
+    if (httpd_resp_send_chunk(r, buf, n) != ESP_OK) {
+      f.close();
+      return ESP_FAIL;
+    }
+  f.close();
+  return httpd_resp_send_chunk(r, nullptr, 0);
+}
+
+static esp_err_t hAny(httpd_req_t* r) {
+  std::string path = philco::pathOnly(r->uri);
+  if (path.rfind("/api/", 0) == 0) return proxyApi(r);
+  if (r->method != HTTP_GET) return sendErr(r, 404, "Not found.");
+  return serveFile(r);
+}
+
+// ------------------------------------------------------------------ WebSocket
+
+static void handleWsCommand(const accounts::Session& s, const std::string& text) {
+  JsonDocument d;
+  if (deserializeJson(d, text)) return;
+  const char* c = d["cmd"] | "";
+  // Favorites belong to the screen's first profile; guests and the house list use the radio's.
+  if (!s.account.empty() && !s.profiles.empty() && (!strcmp(c, "favorite") || !strcmp(c, "favRemove"))) {
+    const char* band = philco::bandInfo(state.band).name;
+    uint32_t khz = !strcmp(c, "favRemove") ? (uint32_t)(d["khz"] | 0) : state.currentKhz();
+    bool isFav = false;
+    for (uint32_t k : accounts::favorites(s.profiles[0], band)) isFav |= k == khz;
+    if (!strcmp(c, "favorite") || isFav) accounts::toggleFavorite(s.profiles[0], band, khz);
+    touchState(false);
+    return;
+  }
+  web::enqueueCommand(text.c_str(), (uint8_t)s.role);
+}
+
+static esp_err_t hWs(httpd_req_t* r) {
+  int fd = httpd_req_to_sockfd(r);
+  if (r->method == HTTP_GET) {  // handshake done: only signed-in screens and guests stay
+    accounts::Session s;
+    std::string tok;
+    if (!sessionOf(r, s, &tok)) return ESP_FAIL;
+    xSemaphoreTake(cmu, portMAX_DELAY);
+    clients[fd] = {tok};
+    xSemaphoreGive(cmu);
+    touchState(false);  // a full state push for the newcomer
+    return ESP_OK;
+  }
+  httpd_ws_frame_t f = {};
+  f.type = HTTPD_WS_TYPE_TEXT;
+  if (httpd_ws_recv_frame(r, &f, 0) != ESP_OK) return ESP_FAIL;
+  if (f.type != HTTPD_WS_TYPE_TEXT || f.len == 0 || f.len > 1024) return ESP_OK;
+  std::string text(f.len, '\0');
+  f.payload = (uint8_t*)&text[0];
+  if (httpd_ws_recv_frame(r, &f, f.len) != ESP_OK) return ESP_FAIL;
+  std::string tok;
+  xSemaphoreTake(cmu, portMAX_DELAY);
+  auto it = clients.find(fd);
+  if (it != clients.end()) tok = it->second.token;
+  xSemaphoreGive(cmu);
+  accounts::Session s;
+  if (tok.empty() || !accounts::session(tok, s)) return ESP_FAIL;
+  if (s.account.empty() && !state.guestOn) return ESP_FAIL;
+  handleWsCommand(s, text);
+  return ESP_OK;
+}
+
+struct Out {
+  int fd;
+  std::string data;
+};
+static void sendWork(void* arg) {
+  Out* o = (Out*)arg;
+  httpd_ws_frame_t f = {};
+  f.type = HTTPD_WS_TYPE_TEXT;
+  f.payload = (uint8_t*)o->data.data();
+  f.len = o->data.size();
+  httpd_ws_send_frame_async(srv, o->fd, &f);
+  delete o;
+}
+
+// Live clients only (a closed socket is dropped here).
+static std::vector<std::pair<int, std::string>> liveClients() {
+  std::vector<std::pair<int, std::string>> v;
+  xSemaphoreTake(cmu, portMAX_DELAY);
+  for (auto it = clients.begin(); it != clients.end();) {
+    if (httpd_ws_get_fd_info(srv, it->first) != HTTPD_WS_CLIENT_WEBSOCKET) {
+      it = clients.erase(it);
+      continue;
+    }
+    v.push_back({it->first, it->second.token});
+    ++it;
+  }
+  xSemaphoreGive(cmu);
+  return v;
+}
+
+void broadcastState(const String& js) {
+  if (!srv || js.length() < 2) return;
+  std::map<std::string, String> cache;  // one personal part per signed-in screen setup
+  for (auto& c : liveClients()) {
+    accounts::Session s;
+    if (!accounts::session(c.second, s) || (s.account.empty() && !state.guestOn)) {
+      httpd_sess_trigger_close(srv, c.first);
+      continue;
+    }
+    std::string key = s.account + "|";
+    for (auto& p : s.profiles) key += p + ",";
+    if (!cache.count(key)) cache[key] = accounts::personalJson(s);
+    Out* o = new Out{c.first, std::string(js.c_str(), js.length() - 1) + ",\"my\":" + cache[key].c_str() + "}"};
+    if (httpd_queue_work(srv, sendWork, o) != ESP_OK) delete o;
+  }
+}
+
+void broadcastMusic(const char* js) {
+  if (!srv) return;
+  for (auto& c : liveClients()) {
+    Out* o = new Out{c.first, js};
+    if (httpd_queue_work(srv, sendWork, o) != ESP_OK) delete o;
+  }
+}
+
+// ------------------------------------------------------------------ server
+
+bool shouldRedirect(const String& url, bool loopback) {
+  if (!srv || loopback || netcfg::inSetupPortal()) return false;
+  // The WiiM fetches these from port 80 (it may not trust our certificate).
+  return !(url.startsWith("/api/lib/queue.m3u") || url.startsWith("/static.wav") || url.startsWith("/announce/") ||
+           url.startsWith("/generate_204") || url.startsWith("/hotspot-detect"));
+}
+
+String httpsUrl(const String& hostHeader) {
+  String h = hostHeader;
+  int colon = h.indexOf(':');
+  if (colon > 0) h = h.substring(0, colon);
+  if (h.isEmpty()) h = netcfg::hostName() + ".local";
+  return "https://" + h;
+}
+
+static void reg(const char* uri, httpd_method_t m, esp_err_t (*fn)(httpd_req_t*), bool ws = false) {
+  httpd_uri_t u = {};
+  u.uri = uri;
+  u.method = m;
+  u.handler = fn;
+  u.is_websocket = ws;
+  httpd_register_uri_handler(srv, &u);
+}
+
+static bool start() {
+  httpd_ssl_config_t c = HTTPD_SSL_CONFIG_DEFAULT();
+  c.servercert = (const uint8_t*)tls::certPem().c_str();
+  c.servercert_len = tls::certPem().length() + 1;
+  c.prvtkey_pem = (const uint8_t*)tls::keyPem().c_str();
+  c.prvtkey_len = tls::keyPem().length() + 1;
+  c.httpd.max_uri_handlers = 40;
+  c.httpd.max_open_sockets = 8;
+  c.httpd.lru_purge_enable = true;
+  c.httpd.stack_size = 16384;
+  c.httpd.ctrl_port = 32770;
+  c.httpd.uri_match_fn = httpd_uri_match_wildcard;
+  if (httpd_ssl_start(&srv, &c) != ESP_OK) {
+    srv = nullptr;
+    log_e("secure: HTTPS server didn't start");
+    return false;
+  }
+  reg("/api/me", HTTP_GET, hMe);
+  reg("/api/token", HTTP_GET, hToken);
+  reg("/api/login", HTTP_POST, hLogin);
+  reg("/api/logout", HTTP_POST, hLogout);
+  reg("/api/first-account", HTTP_POST, hSetup);
+  reg("/api/guest", HTTP_GET, hGuestApi);
+  reg("/guest", HTTP_GET, hGuestPage);
+  reg("/api/accounts", HTTP_GET, hAccounts);
+  reg("/api/accounts", HTTP_POST, hAccounts);
+  reg("/api/profiles", HTTP_GET, hProfiles);
+  reg("/api/profiles", HTTP_POST, hProfiles);
+  reg("/api/me/prefs", HTTP_GET, hPrefs);
+  reg("/api/me/prefs", HTTP_PUT, hPrefs);
+  reg("/api/tls", HTTP_GET, hTls);
+  reg("/api/tls", HTTP_PUT, hTls);
+  reg("/api/tls", HTTP_POST, hTls);
+  reg("/api/tls", HTTP_DELETE, hTls);
+  reg("/ws", HTTP_GET, hWs, true);
+  reg("/wsg", HTTP_GET, hWs, true);
+  reg("/*", HTTP_GET, hAny);
+  reg("/*", HTTP_POST, hAny);
+  reg("/*", HTTP_PUT, hAny);
+  reg("/*", HTTP_DELETE, hAny);
+  MDNS.addService("https", "tcp", 443);
+  log_i("secure: HTTPS on port 443");
+  return true;
+}
+
+static void restartTask(void*) {  // a new certificate: restart the server with it
+  for (;;) {
+    vTaskDelay(pdMS_TO_TICKS(1000));
+    if (!restartWanted) continue;
+    restartWanted = false;
+    vTaskDelay(pdMS_TO_TICKS(500));  // let the response go out
+    if (srv) httpd_ssl_stop(srv);
+    srv = nullptr;
+    xSemaphoreTake(cmu, portMAX_DELAY);
+    clients.clear();
+    xSemaphoreGive(cmu);
+    tls::ensure(netcfg::hostName(), WiFi.localIP().toString());
+    start();
+  }
+}
+
+void begin() {
+  static bool started = false;
+  if (started) return;
+  started = true;
+  cmu = xSemaphoreCreateMutex();
+  accounts::load();
+  if (!tls::ensure(netcfg::hostName(), WiFi.localIP().toString())) {
+    log_e("secure: no certificate, HTTPS off");
+    return;
+  }
+  start();
+  xTaskCreate(restartTask, "tlsrestart", 4096, nullptr, 1, nullptr);
+}
+
+}  // namespace secure
+
+#endif  // PHILCO_SECURE

@@ -19,7 +19,7 @@
 #include "lights.h"
 #include "music_in.h"
 #include "library.h"
-#include "hub_link.h"
+#include "secure/secure.h"
 #include "net_task.h"
 #include "panel.h"
 #include "netconfig.h"
@@ -125,6 +125,7 @@ static void onWifiUp() {
   // configTime() resets TZ to UTC; the alarm needs local time.
   wake::applyTimeZone();
   ArduinoOTA.begin();
+  secure::begin();  // HTTPS front end (ESP32-P4 build; no-op on the S3)
   log_i("Online at http://%s.local (%s)", netcfg::hostName().c_str(), WiFi.localIP().toString().c_str());
 }
 
@@ -143,7 +144,6 @@ void setup() {
   lights::begin();
   music::begin();
   library::begin();
-  hub::begin();
   dial::begin();
   net::begin(netcfg::wiimHost().c_str());
   radio::begin();

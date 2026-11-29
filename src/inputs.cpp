@@ -39,6 +39,7 @@ bool begin() {
                                    {PIN_ENC_BASS_A, PIN_ENC_BASS_B},
                                    {PIN_ENC_TUNE_A, PIN_ENC_TUNE_B}};
   for (int i = 0; i < KNOB_COUNT; i++) {
+    if (pins[i][0] < 0) continue;  // no EC11 wired for this knob (haptic knobs only)
     enc[i].begin(pins[i][0], pins[i][1]);
     lastCount[i] = enc[i].count();
   }

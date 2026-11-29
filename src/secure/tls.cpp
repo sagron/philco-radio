@@ -1,0 +1,167 @@
+#define MBEDTLS_ALLOW_PRIVATE_ACCESS  // certificate fields (subject, dates) for the info page
+#include "tls.h"
+
+#include <ArduinoJson.h>
+#include <LittleFS.h>
+#include <mbedtls/ctr_drbg.h>
+#include <mbedtls/ecp.h>
+#include <mbedtls/entropy.h>
+#include <mbedtls/pk.h>
+#include <mbedtls/x509_crt.h>
+#include <mbedtls/x509_csr.h>
+
+namespace tls {
+
+static String cert, key;
+const String& certPem() { return cert; }
+const String& keyPem() { return key; }
+
+static String readFile(const char* p) {
+  File f = LittleFS.open(p, "r");
+  if (!f) return "";
+  String s = f.readString();
+  f.close();
+  return s;
+}
+static bool writeFile(const char* p, const String& s) {
+  File f = LittleFS.open(p, "w");
+  if (!f) return false;
+  size_t n = f.print(s);
+  f.close();
+  return n == s.length();
+}
+
+static bool makeSelfSigned(const String& host, const String& ip) {
+  mbedtls_pk_context pk;
+  mbedtls_entropy_context ent;
+  mbedtls_ctr_drbg_context drbg;
+  mbedtls_x509write_cert crt;
+  mbedtls_pk_init(&pk);
+  mbedtls_entropy_init(&ent);
+  mbedtls_ctr_drbg_init(&drbg);
+  mbedtls_x509write_crt_init(&crt);
+  bool ok = false;
+  static unsigned char buf[4096];
+  do {
+    const char* pers = "philco-hub";
+    if (mbedtls_ctr_drbg_seed(&drbg, mbedtls_entropy_func, &ent, (const unsigned char*)pers, strlen(pers))) break;
+    if (mbedtls_pk_setup(&pk, mbedtls_pk_info_from_type(MBEDTLS_PK_ECKEY))) break;
+    if (mbedtls_ecp_gen_key(MBEDTLS_ECP_DP_SECP256R1, mbedtls_pk_ec(pk), mbedtls_ctr_drbg_random, &drbg)) break;
+    String subject = "CN=" + host + ".local,O=Philco radio";
+    mbedtls_x509write_crt_set_version(&crt, MBEDTLS_X509_CRT_VERSION_3);
+    mbedtls_x509write_crt_set_md_alg(&crt, MBEDTLS_MD_SHA256);
+    mbedtls_x509write_crt_set_subject_key(&crt, &pk);
+    mbedtls_x509write_crt_set_issuer_key(&crt, &pk);
+    if (mbedtls_x509write_crt_set_subject_name(&crt, subject.c_str())) break;
+    if (mbedtls_x509write_crt_set_issuer_name(&crt, subject.c_str())) break;
+    unsigned char serial[8];
+    mbedtls_ctr_drbg_random(&drbg, serial, sizeof serial);
+    serial[0] &= 0x7f;
+    if (mbedtls_x509write_crt_set_serial_raw(&crt, serial, sizeof serial)) break;
+    if (mbedtls_x509write_crt_set_validity(&crt, "20260101000000", "20360101000000")) break;
+    mbedtls_x509write_crt_set_basic_constraints(&crt, 0, -1);
+    // Names the certificate is for: <host>.local, <host>, and the IP.
+    String dns1 = host + ".local", dns2 = host;
+    mbedtls_x509_san_list n1{}, n2{}, n3{};
+    n1.node.type = MBEDTLS_X509_SAN_DNS_NAME;
+    n1.node.san.unstructured_name.p = (unsigned char*)dns1.c_str();
+    n1.node.san.unstructured_name.len = dns1.length();
+    n1.next = &n2;
+    n2.node.type = MBEDTLS_X509_SAN_DNS_NAME;
+    n2.node.san.unstructured_name.p = (unsigned char*)dns2.c_str();
+    n2.node.san.unstructured_name.len = dns2.length();
+    IPAddress a;
+    unsigned char ipb[4];
+    if (a.fromString(ip)) {
+      for (int i = 0; i < 4; i++) ipb[i] = a[i];
+      n3.node.type = MBEDTLS_X509_SAN_IP_ADDRESS;
+      n3.node.san.unstructured_name.p = ipb;
+      n3.node.san.unstructured_name.len = 4;
+      n2.next = &n3;
+    }
+    if (mbedtls_x509write_crt_set_subject_alternative_name(&crt, &n1)) break;
+    memset(buf, 0, sizeof buf);
+    if (mbedtls_x509write_crt_pem(&crt, buf, sizeof buf, mbedtls_ctr_drbg_random, &drbg)) break;
+    cert = (const char*)buf;
+    memset(buf, 0, sizeof buf);
+    if (mbedtls_pk_write_key_pem(&pk, buf, sizeof buf)) break;
+    key = (const char*)buf;
+    LittleFS.mkdir("/tls");
+    ok = writeFile("/tls/cert.pem", cert) && writeFile("/tls/key.pem", key);
+    writeFile("/tls/self", "1");
+  } while (false);
+  mbedtls_x509write_crt_free(&crt);
+  mbedtls_pk_free(&pk);
+  mbedtls_ctr_drbg_free(&drbg);
+  mbedtls_entropy_free(&ent);
+  if (ok) log_i("tls: made a self-signed certificate for %s.local", host.c_str());
+  return ok;
+}
+
+bool ensure(const String& host, const String& ip) {
+  cert = readFile("/tls/cert.pem");
+  key = readFile("/tls/key.pem");
+  if (cert.length() && key.length()) return true;
+  return makeSelfSigned(host, ip);
+}
+
+bool install(const String& chain, const String& k, String& err) {
+  mbedtls_x509_crt c;
+  mbedtls_pk_context pk;
+  mbedtls_x509_crt_init(&c);
+  mbedtls_pk_init(&pk);
+  mbedtls_entropy_context ent;
+  mbedtls_ctr_drbg_context drbg;
+  mbedtls_entropy_init(&ent);
+  mbedtls_ctr_drbg_init(&drbg);
+  mbedtls_ctr_drbg_seed(&drbg, mbedtls_entropy_func, &ent, nullptr, 0);
+  bool ok = false;
+  if (mbedtls_x509_crt_parse(&c, (const unsigned char*)chain.c_str(), chain.length() + 1)) err = "The certificate isn't valid PEM.";
+  else if (mbedtls_pk_parse_key(&pk, (const unsigned char*)k.c_str(), k.length() + 1, nullptr, 0, mbedtls_ctr_drbg_random, &drbg))
+    err = "The private key isn't valid PEM (or is password-protected).";
+  else if (mbedtls_pk_check_pair(&c.pk, &pk, mbedtls_ctr_drbg_random, &drbg)) err = "The key doesn't match the certificate.";
+  else {
+    LittleFS.mkdir("/tls");
+    ok = writeFile("/tls/cert.pem", chain) && writeFile("/tls/key.pem", k);
+    LittleFS.remove("/tls/self");
+    if (ok) {
+      cert = chain;
+      key = k;
+    } else err = "Couldn't save it.";
+  }
+  mbedtls_x509_crt_free(&c);
+  mbedtls_pk_free(&pk);
+  mbedtls_ctr_drbg_free(&drbg);
+  mbedtls_entropy_free(&ent);
+  return ok;
+}
+
+bool removeUploaded() {
+  LittleFS.remove("/tls/cert.pem");
+  LittleFS.remove("/tls/key.pem");
+  LittleFS.remove("/tls/self");
+  cert = key = "";
+  return true;
+}
+
+String infoJson() {
+  JsonDocument d;
+  d["selfSigned"] = LittleFS.exists("/tls/self");
+  mbedtls_x509_crt c;
+  mbedtls_x509_crt_init(&c);
+  if (!mbedtls_x509_crt_parse(&c, (const unsigned char*)cert.c_str(), cert.length() + 1)) {
+    char b[256];
+    if (mbedtls_x509_dn_gets(b, sizeof b, &c.subject) > 0) d["subject"] = b;
+    if (mbedtls_x509_dn_gets(b, sizeof b, &c.issuer) > 0) d["issuer"] = b;
+    snprintf(b, sizeof b, "%04d-%02d-%02d", c.valid_to.year, c.valid_to.mon, c.valid_to.day);
+    d["expires"] = b;
+    snprintf(b, sizeof b, "%04d-%02d-%02d", c.valid_from.year, c.valid_from.mon, c.valid_from.day);
+    d["from"] = b;
+  }
+  mbedtls_x509_crt_free(&c);
+  String out;
+  serializeJson(d, out);
+  return out;
+}
+
+}  // namespace tls

@@ -53,6 +53,8 @@ jobs:
         run: pio run -e philco
       - name: Build web filesystem image
         run: pio run -e philco -t buildfs
+      - name: Build for the ESP32-S3 (spare board)
+        run: pio run -e philco-s3
       - name: Build haptic knob firmware
         run: pio run -e knob
       - uses: actions/upload-artifact@v7
