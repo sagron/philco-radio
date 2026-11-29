@@ -401,8 +401,11 @@ def build_br(log):
         return ""
 
     def coord(r, *names):
-        s = v(r, *names)
-        return num(s, None) if s else None
+        for n in names:
+            x = num(v(r, n), 0.0)
+            if x:
+                return x
+        return None
 
     seen, out = {}, []
     for r in rows[1:]:
@@ -418,7 +421,7 @@ def build_br(log):
         f = num(v(r, "frequency", "licenca_frequency"))
         khz = f * 1000 if band == "FM" or f < 10 else f
         lat, lon = coord(r, "licenca_loctx_coordinates_1"), coord(r, "licenca_loctx_coordinates_0")
-        if lat is None or lon is None:
+        if lat is None or lon is None:  # not yet licensed at a site: the planned location, else the town
             lat = coord(r, "srd_planobasico_MedLatitudeDecimal", "municipio_MedLatitudeDecimal")
             lon = coord(r, "srd_planobasico_MedLongitudeDecimal", "municipio_MedLongitudeDecimal")
         if lat is None or lon is None:
@@ -445,9 +448,10 @@ def build_br(log):
 # which uses the FCC's live search). Location is the station's own, else its headquarters or city.
 
 WD_QUERY = """
-SELECT ?item ?itemLabel ?cc ?hz ?lat ?lon ?call ?cityLabel WHERE {
-  ?item p:P2144/psn:P2144/wikibase:quantityAmount ?hz .
-  FILTER(?hz >= %LO% && ?hz <= %HI%)
+SELECT ?item ?itemLabel ?cc ?f ?u ?lat ?lon ?call ?cityLabel WHERE {
+  ?item wdt:P31 wd:Q14350 ;
+        p:P2144/psv:P2144 [ wikibase:quantityAmount ?f ; wikibase:quantityUnit ?u ] .
+  VALUES ?u { wd:Q732707 wd:Q3194304 }
   ?item wdt:P17/wdt:P297 ?cc .
   OPTIONAL { ?item wdt:P625 ?c1 }
   OPTIONAL { ?item wdt:P131 ?city . ?city wdt:P625 ?c3 }
@@ -463,22 +467,15 @@ SELECT ?item ?itemLabel ?cc ?hz ?lat ?lon ?call ?cityLabel WHERE {
 
 
 def build_wikidata(log, skip):
-    rows = []
-    # One query per slice of the dial keeps each under the query service's 60 s limit.
-    for lo, hi in ((520000, 1710000), (64000000, 92000000), (92000000, 98000000), (98000000, 103000000),
-                   (103000000, 108100000)):
-        q = WD_QUERY.replace("%LO%", str(lo)).replace("%HI%", str(hi))
-        url = "https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(q)
-        part = json.loads(get(url, timeout=120))["results"]["bindings"]
-        log(f"Wikidata {lo}-{hi} Hz: {len(part)} rows")
-        rows += part
-        time.sleep(2)
+    url = "https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(WD_QUERY)
+    rows = json.loads(get(url, timeout=180, tries=3))["results"]["bindings"]
     per = {}
     for b in rows:
         cc = b["cc"]["value"].upper()
         if cc in skip or cc == "US" or not re.match(r"^[A-Z]{2}$", cc):
             continue
-        hz = float(b["hz"]["value"])
+        f = float(b["f"]["value"])
+        hz = f * (1e6 if b["u"]["value"].endswith("Q732707") else 1e3)  # MHz or kHz
         name = b.get("itemLabel", {}).get("value", "")
         if re.match(r"^Q\d+$", name):
             name = ""
