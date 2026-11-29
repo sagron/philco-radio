@@ -1,0 +1,282 @@
+#include "cloud.h"
+
+#include <PubSubClient.h>
+#include <Preferences.h>
+#include <WiFi.h>
+#include <WiFiClientSecure.h>
+
+#include "app_state.h"
+#include "bands.h"
+#include "config.h"
+#include "fw_update.h"
+#include "link_proto.h"
+#include "radio.h"
+#include "voice_logic.h"
+#include "web.h"
+
+namespace cloud {
+
+struct Cfg {
+  bool on = false;
+  String name = "Philco", endpoint, thing = "philco-radio", cert, key;
+};
+static Cfg cfg;
+static SemaphoreHandle_t mu;
+static WiFiClientSecure tls;
+static PubSubClient mqtt;
+static String lastError, cmdTopic, shadowTopic;
+static volatile bool reconnect = false;
+static uint32_t lastTry = 0;
+static String latest, sent;  // shadow "reported" JSON: built by the main loop, sent by the task
+static uint32_t lastSent = 0;
+
+bool allowed(const char* c) { return philco::voiceCommandAllowed(c); }
+String voiceName() {
+  xSemaphoreTake(mu, portMAX_DELAY);
+  String n = cfg.name;
+  xSemaphoreGive(mu);
+  return n;
+}
+
+static void load() {
+  Preferences p;
+  p.begin("cloud", true);
+  cfg.on = p.getBool("on", false);
+  cfg.name = p.getString("name", "Philco");
+  cfg.endpoint = p.getString("endpoint", "");
+  cfg.thing = p.getString("thing", "philco-radio");
+  cfg.cert = p.getString("cert", "");
+  cfg.key = p.getString("key", "");
+  p.end();
+}
+static void save() {
+  Preferences p;
+  p.begin("cloud", false);
+  p.putBool("on", cfg.on);
+  p.putString("name", cfg.name);
+  p.putString("endpoint", cfg.endpoint);
+  p.putString("thing", cfg.thing);
+  p.putString("cert", cfg.cert);
+  p.putString("key", cfg.key);
+  p.end();
+}
+
+// A command (or {"cmds":[…]}) from the Lambda function; each one checked, then queued like a
+// member's command from the app.
+static void onMessage(char* topic, byte* payload, unsigned int len) {
+  JsonDocument d;
+  if (deserializeJson(d, payload, len)) return;
+  auto run = [](JsonVariantConst c) {
+    const char* name = c["cmd"] | "";
+    if (!allowed(name)) {
+      log_w("cloud: refused command '%s'", name);
+      return;
+    }
+    String js;
+    serializeJson(c, js);
+    web::enqueueCommand(js.c_str(), (uint8_t)philco::Role::Member);
+  };
+  if (d["cmds"].is<JsonArrayConst>())
+    for (JsonVariantConst c : d["cmds"].as<JsonArrayConst>()) run(c);
+  else run(d.as<JsonVariantConst>());
+}
+
+static void work(uint32_t now) {
+  Cfg c;
+  xSemaphoreTake(mu, portMAX_DELAY);
+  c = cfg;
+  xSemaphoreGive(mu);
+  if (reconnect) {
+    reconnect = false;
+    if (mqtt.connected()) mqtt.disconnect();
+    lastTry = 0;
+    sent = "";
+  }
+  if (!c.on || !c.endpoint.length() || !c.cert.length() || !c.key.length() || WiFi.status() != WL_CONNECTED) {
+    if (mqtt.connected()) mqtt.disconnect();
+    return;
+  }
+  if (!mqtt.connected()) {
+    if (lastTry && now - lastTry < 30000) return;
+    lastTry = now ? now : 1;
+    static String certBuf, keyBuf, host, clientId;  // the TLS client keeps pointers
+    certBuf = c.cert;
+    keyBuf = c.key;
+    host = c.endpoint;
+    clientId = c.thing;
+    tls.setCACertBundle(fwupdate::caBundle(), fwupdate::caBundleLen());  // Amazon's roots are in it
+    tls.setCertificate(certBuf.c_str());
+    tls.setPrivateKey(keyBuf.c_str());
+    mqtt.setClient(tls);
+    mqtt.setServer(host.c_str(), 8883);
+    cmdTopic = "philco/" + c.thing + "/cmd";
+    shadowTopic = "$aws/things/" + c.thing + "/shadow/update";
+    if (!mqtt.connect(clientId.c_str())) {
+      lastError = "Can't connect to AWS IoT (" + c.endpoint + ", MQTT state " + String(mqtt.state()) +
+                  "). Check the endpoint, the certificate and that the policy is attached.";
+      touchState(false);
+      return;
+    }
+    mqtt.subscribe(cmdTopic.c_str(), 1);
+    lastError = "";
+    sent = "";
+    touchState(false);
+    log_i("cloud: connected to %s as %s", c.endpoint.c_str(), c.thing.c_str());
+  }
+  mqtt.loop();
+  // Report the state when it changes (at most every 2 s), and at least every 5 minutes so
+  // the assistants can tell the radio is online.
+  String now_;
+  xSemaphoreTake(mu, portMAX_DELAY);
+  now_ = latest;
+  xSemaphoreGive(mu);
+  if (now_.length() && ((now_ != sent && now - lastSent > 2000) || now - lastSent > 300000)) {
+    String doc = "{\"state\":{\"reported\":" + now_ + "}}";
+    if (mqtt.publish(shadowTopic.c_str(), doc.c_str())) {
+      sent = now_;
+      lastSent = now;
+    }
+  }
+}
+
+static void task(void*) {
+  for (;;) {
+    work(millis());
+    vTaskDelay(pdMS_TO_TICKS(50));
+  }
+}
+
+static const char* sourceCode() {
+  if (state.source == Source::Radio) return philco::bandInfo(state.band).name;  // AM / FM / SW
+  return sourceName(state.source);                                              // PHONO, BT, …
+}
+
+void loop(uint32_t now) {
+  static uint32_t last = 0;
+  if (!cfg.on || now - last < 1000) return;
+  last = now;
+  JsonDocument d;
+  d["name"] = cfg.name;
+  d["power"] = state.power;
+  d["volume"] = state.volume;
+  d["muted"] = state.muted;
+  d["src"] = sourceCode();
+  d["khz"] = state.currentKhz();
+  d["station"] = state.stationName;
+  d["playing"] = state.npPlaying;
+  d["nowPlaying"] = state.nowPlaying.substring(0, 120);
+  d["profile"] = state.profile;
+  JsonArray pr = d["profiles"].to<JsonArray>();
+  for (auto& p : profiles) pr.add(p.name);
+  d["treble"] = state.treble;
+  d["bass"] = state.bass;
+  d["subOn"] = state.subOn;
+  d["sleepMin"] = state.sleepAt ? (int)(((int32_t)(state.sleepAt - millis()) + 59999) / 60000) : 0;
+  d["lights"] = (state.brightness * 100 + 127) / 255;
+  // Stations Alexa and Google can tune by name or number: favorites first, then the rest of
+  // the named stations, then internet radio (kept short: the shadow is limited to 8 KB).
+  JsonArray st = d["stations"].to<JsonArray>();
+  const auto& tab = radio::table();
+  int n = 0;
+  for (int b = 0; b < philco::BAND_COUNT && n < 40; b++)
+    for (uint32_t khz : state.favorites[b]) {
+      const philco::Station* s = tab.find((philco::Band)b, khz, -1);
+      JsonObject o = st.add<JsonObject>();
+      o["n"] = s ? s->name.c_str() : "";
+      o["b"] = philco::bandInfo((philco::Band)b).name;
+      o["k"] = khz;
+      o["f"] = 1;
+      if (++n >= 40) break;
+    }
+  for (auto& s : tab.stations) {
+    if (n >= 60) break;
+    if (s.name.empty()) continue;
+    JsonObject o = st.add<JsonObject>();
+    o["n"] = s.name.c_str();
+    o["b"] = philco::bandInfo(s.band).name;
+    o["k"] = s.khz;
+    n++;
+  }
+  JsonArray in = d["inet"].to<JsonArray>();
+  for (size_t i = 0; i < tab.internet.size() && i < 40; i++) in.add(tab.internet[i].name.c_str());
+  String js;
+  serializeJson(d, js);
+  xSemaphoreTake(mu, portMAX_DELAY);
+  latest = js;
+  xSemaphoreGive(mu);
+}
+
+void begin() {
+  mu = xSemaphoreCreateMutex();
+  load();
+  mqtt.setBufferSize(8192);
+  mqtt.setKeepAlive(60);
+  mqtt.setCallback(onMessage);
+  xTaskCreate(task, "cloud", 10240, nullptr, 1, nullptr);
+}
+
+bool configure(JsonVariantConst d, String& err) {
+  Cfg n;
+  xSemaphoreTake(mu, portMAX_DELAY);
+  n = cfg;
+  xSemaphoreGive(mu);
+  if (d["name"].is<const char*>()) {
+    String v = d["name"].as<const char*>();
+    v.trim();
+    if (!philco::validVoiceName(v.c_str())) {
+      err = "Use 1–30 letters, digits or spaces for the name (e.g. Philco, Living room radio).";
+      return false;
+    }
+    n.name = v;
+  }
+  if (d["endpoint"].is<const char*>()) {
+    n.endpoint = d["endpoint"].as<const char*>();
+    n.endpoint.trim();
+  }
+  if (d["thing"].is<const char*>() && strlen(d["thing"].as<const char*>())) {
+    n.thing = d["thing"].as<const char*>();
+    n.thing.trim();
+  }
+  if (d["cert"].is<const char*>() && strlen(d["cert"].as<const char*>())) n.cert = d["cert"].as<const char*>();
+  if (d["key"].is<const char*>() && strlen(d["key"].as<const char*>())) n.key = d["key"].as<const char*>();
+  if (d["on"].is<bool>()) n.on = d["on"];
+  if (n.cert.length() && n.cert.indexOf("BEGIN CERTIFICATE") < 0) return err = "That doesn't look like a certificate (PEM).", false;
+  if (n.key.length() && n.key.indexOf("PRIVATE KEY") < 0) return err = "That doesn't look like a private key (PEM).", false;
+  if (n.on && (!n.endpoint.length() || !n.cert.length() || !n.key.length()))
+    return err = "Fill in the endpoint, certificate and key from the deploy script first.", false;
+  if (n.cert.length() > 3900 || n.key.length() > 3900) return err = "The certificate or key is too long.", false;
+  xSemaphoreTake(mu, portMAX_DELAY);
+  cfg = n;
+  save();
+  xSemaphoreGive(mu);
+  reconnect = true;
+  lastError = "";
+  touchState(false);
+  return true;
+}
+
+void addStatus(JsonObject o) {
+  xSemaphoreTake(mu, portMAX_DELAY);
+  o["on"] = cfg.on;
+  o["name"] = cfg.name;
+  o["endpoint"] = cfg.endpoint;
+  o["thing"] = cfg.thing;
+  o["certSet"] = cfg.cert.length() > 0;
+  o["keySet"] = cfg.key.length() > 0;
+  xSemaphoreGive(mu);
+  o["connected"] = mqtt.connected();
+  o["error"] = lastError;
+}
+
+void exportJson(JsonObject o) {
+  xSemaphoreTake(mu, portMAX_DELAY);
+  o["on"] = cfg.on;
+  o["name"] = cfg.name;
+  o["endpoint"] = cfg.endpoint;
+  o["thing"] = cfg.thing;
+  o["cert"] = cfg.cert;
+  o["key"] = cfg.key;
+  xSemaphoreGive(mu);
+}
+
+}  // namespace cloud
