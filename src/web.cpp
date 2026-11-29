@@ -733,6 +733,15 @@ void begin(const char* password) {
   server.on("/api/lib/queue.m3u", HTTP_GET, [](AsyncWebServerRequest* r) {
     r->send(200, "audio/x-mpegurl", library::queueM3u());
   });
+  // Adding or removing a server by address is for the owner only.
+  server.on("/api/lib/addserver", HTTP_GET, [=](AsyncWebServerRequest* r) {
+    if (!r->authenticate("philco", uiPassword.c_str())) return r->requestAuthentication();
+    libReply(r, library::addServer(arg(r, "addr")));
+  });
+  server.on("/api/lib/rmserver", HTTP_GET, [=](AsyncWebServerRequest* r) {
+    if (!r->authenticate("philco", uiPassword.c_str())) return r->requestAuthentication();
+    libReply(r, library::removeServer(arg(r, "addr")));
+  });
   server.on("/api/lib/discover", HTTP_GET, [=](AsyncWebServerRequest* r) { if (libOk(r)) libReply(r, library::discover()); });
   server.on("/api/lib/browse", HTTP_GET, [=](AsyncWebServerRequest* r) {
     if (libOk(r)) libReply(r, library::browse(arg(r, "server", "0").toInt(), arg(r, "id", "0"), arg(r, "start", "0").toInt()));

@@ -1,6 +1,7 @@
 #include "library.h"
 
 #include <HTTPClient.h>
+#include <Preferences.h>
 #include <WiFi.h>
 #include <WiFiUdp.h>
 
@@ -56,8 +57,53 @@ static String m3u;
 
 // ------------------------------------------------------------------ DLNA
 
+// Servers added by address, for media servers on another VLAN/subnet: multicast discovery
+// (SSDP) doesn't cross routers, so these are asked directly.
+static std::vector<String> manual;
+static void loadManual() {
+  Preferences p;
+  p.begin("lib", true);
+  String list = p.getString("servers", "");
+  p.end();
+  manual.clear();
+  int i = 0;
+  while (i < (int)list.length()) {
+    int c = list.indexOf(',', i);
+    if (c < 0) c = list.length();
+    String a = list.substring(i, c);
+    a.trim();
+    if (a.length()) manual.push_back(a);
+    i = c + 1;
+  }
+}
+static void saveManual() {
+  String list;
+  for (auto& a : manual) list += (list.length() ? "," : "") + a;
+  Preferences p;
+  p.begin("lib", false);
+  p.putString("servers", list);
+  p.end();
+}
+// Where common servers keep their device description, tried if a server doesn't answer a direct
+// SSDP search: Plex, MiniDLNA/ReadyMedia, Synology, Emby, Serviio, Twonky.
+static const char* KNOWN_DESC[] = {":32469/DeviceDescription.xml", ":8200/rootDesc.xml", ":50001/desc/device.xml",
+                                   ":8096/dlna/description.xml", ":8895/deviceDescription", ":9000/TMSDeviceDescription.xml"};
+
 static void doDiscover() {
   std::vector<String> locations;
+  std::vector<String> direct;  // manual entries that are full description URLs
+  std::vector<IPAddress> hosts;
+  {
+    Guard g;
+    for (auto& a : manual) {
+      if (a.startsWith("http")) { direct.push_back(a); continue; }
+      String h = a;
+      int colon = h.indexOf(':');
+      if (colon > 0) h = h.substring(0, colon);
+      IPAddress ip;
+      if (ip.fromString(h) || WiFi.hostByName(h.c_str(), ip)) hosts.push_back(ip);
+    }
+  }
   WiFiUDP udp;
   if (udp.begin(50000 + (esp_random() % 1000))) {
     std::string msg = philco::ssdpSearch();
@@ -65,6 +111,11 @@ static void doDiscover() {
       udp.beginPacket(IPAddress(239, 255, 255, 250), 1900);
       udp.write((const uint8_t*)msg.data(), msg.size());
       udp.endPacket();
+      for (auto& ip : hosts) {  // the same search sent straight to each added server (unicast SSDP)
+        udp.beginPacket(ip, 1900);
+        udp.write((const uint8_t*)msg.data(), msg.size());
+        udp.endPacket();
+      }
       delay(100);
     }
     uint32_t t0 = millis();
@@ -86,6 +137,22 @@ static void doDiscover() {
     }
     udp.stop();
   }
+  for (auto& d : direct) locations.push_back(d);
+  // Added servers that didn't answer: try where well-known servers keep their description.
+  for (auto& ip : hosts) {
+    bool answered = false;
+    for (auto& l : locations) answered |= l.indexOf(ip.toString()) >= 0;
+    if (answered) continue;
+    for (const char* path : KNOWN_DESC) {
+      String url = "http://" + ip.toString() + path;
+      HTTPClient http;
+      http.setTimeout(1500);
+      if (!http.begin(url)) continue;
+      bool ok = http.GET() == 200 && http.getString().indexOf("ContentDirectory") >= 0;
+      http.end();
+      if (ok) { locations.push_back(url); break; }
+    }
+  }
   std::vector<Server> found;
   for (auto& loc : locations) {
     HTTPClient http;
@@ -105,7 +172,8 @@ static void doDiscover() {
   Guard g;
   servers = found;
   view = "servers";
-  error = found.empty() ? "No media servers found. In Plex, turn on Settings → DLNA → Enable the DLNA server." : "";
+  error = found.empty() ? "No media servers found. In Plex, turn on Settings → DLNA → Enable the DLNA server. "
+                          "If the server is on another network (VLAN), add it by address below." : "";
 }
 
 static bool browseOnce(const String& controlUrl, const String& id, uint32_t start, uint32_t count, philco::BrowseResult& out) {
@@ -291,11 +359,34 @@ static uint32_t post(Op op, int server, const String& id, uint32_t start) {
 
 void begin() {
   lock = xSemaphoreCreateMutex();
+  loadManual();
   queue = xQueueCreate(4, sizeof(Req));
   xTaskCreatePinnedToCore(task, "library", 12288, nullptr, 1, nullptr, 0);
 }
 
 uint32_t discover() { return post(Op::Discover, -1, "", 0); }
+uint32_t addServer(const String& addr) {
+  String a = addr;
+  a.trim();
+  if (a.isEmpty() || a.length() > 120 || a.indexOf(',') >= 0) return 0;
+  {
+    Guard g;
+    bool have = false;
+    for (auto& m : manual) have |= m == a;
+    if (!have && manual.size() < 8) manual.push_back(a);
+    saveManual();
+  }
+  return discover();
+}
+uint32_t removeServer(const String& addr) {
+  {
+    Guard g;
+    for (size_t i = 0; i < manual.size(); i++)
+      if (manual[i] == addr) { manual.erase(manual.begin() + i); break; }
+    saveManual();
+  }
+  return discover();
+}
 uint32_t browse(int server, const String& id, uint32_t start) { return post(Op::Browse, server, id, start); }
 uint32_t usbList() { return post(Op::UsbList, -1, "", 0); }
 uint32_t playDlna(int server, const String& id, uint32_t index) { return post(Op::PlayDlna, server, id, index); }
@@ -313,6 +404,8 @@ void toJson(JsonObject o) {
   o["discovering"] = discovering;
   o["error"] = error;
   o["view"] = view;
+  JsonArray mv = o["manual"].to<JsonArray>();
+  for (auto& m : manual) mv.add(m);
   JsonArray sv = o["servers"].to<JsonArray>();
   for (auto& s : servers) {
     JsonObject x = sv.add<JsonObject>();

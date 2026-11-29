@@ -406,6 +406,31 @@ The tap only hears what the radio's own amp plays. When sound goes elsewhere (US
 receiver), the sound is paused, or no board is fitted, music effects breathe gently instead,
 and the app's Light colors section says why next to a live level meter.
 
+## Networks and VLANs
+
+A typical split: the radio (the ESP32 controller) and the WiiM on a **devices** VLAN, phones and
+laptops on the **main** network, visitors on an isolated **guest** network.
+
+- **Give the radio and the WiiM fixed addresses** (DHCP reservations).
+- **Main → radio**: allow TCP 80 to the radio's IP (app, display, library, WebSocket). Add **OTA**
+  (TCP 3232) only if you flash it over the network.
+- **Guest → radio**: TCP 80 only (see Guests below).
+- **Radio ↔ WiiM**: same VLAN, nothing to do. If the WiiM sits elsewhere, set its address in the
+  app (Setup → amp address) or add its subnet to *Other subnets to search*.
+- **Media server (Plex etc.) on another VLAN**: discovery (SSDP multicast) doesn't cross VLANs, so
+  add the server **by address** in the library's server list (owner only): an IP, `host:port`, or
+  the full description URL. The radio asks it directly and tries the usual places (Plex :32469,
+  MiniDLNA :8200, Synology :50001, Emby :8096…). Allow **radio → server** (the DLNA port, e.g.
+  TCP 32469 for Plex) and **WiiM → server** (Plex's DLNA streams come from that same port), since
+  the WiiM fetches the music itself.
+- **Names**: `music.local` (mDNS) only works on the radio's own VLAN unless your router repeats mDNS
+  between networks (UniFi "mDNS", OPNsense/pfSense Avahi, OpenWrt umdns/avahi reflector). The
+  dependable alternative is a **local DNS record** in your router (e.g. `music.home.arpa` or
+  `music.lan` → the radio's IP), which works from every VLAN whose clients use the router's DNS.
+  The QR codes use the IP, so they work regardless.
+- **WiiM Home app** from the main network also needs mDNS repeated (it finds the amp that way).
+- The radio itself needs the internet (time, station streams lookup, updates).
+
 ## Guests (no app, no password)
 
 Guests scan a QR code and get a remote in their phone's browser: the **QR button** at the top of

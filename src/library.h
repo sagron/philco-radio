@@ -20,6 +20,8 @@ void begin();
 
 // Each returns the request number (0 if the queue is full).
 uint32_t discover();                                            // find media servers
+uint32_t addServer(const String& addr);     // IP, host[:port] or description URL (another VLAN); then rescans
+uint32_t removeServer(const String& addr);
 uint32_t browse(int server, const String& id, uint32_t start);  // "0" = the server's top level
 uint32_t usbList();                                             // tracks on the WiiM's USB drive
 uint32_t playDlna(int server, const String& containerId, uint32_t index);  // play from track `index`
