@@ -533,8 +533,8 @@ shows) or the artwork tile on the now-playing display to pick an album or song.
 
 ## One address for every screen
 
-`https://music.local` adapts to the screen: phones get the remote; big landscape screens (tablets,
-TVs, desktop browsers) get the now-playing display. On the display, **☰ All controls** opens the
+`https://music.local` adapts to the screen: phones get the remote; tablets, TVs and computers get the
+now-playing display (by screen size, so resizing a window doesn't flip it). On the display, **☰ All controls** opens the
 full remote beside it — sound, stations, schedules, setup, people and guests, everything the phone
 has. Each browser can pin its layout: *Remote view* in that panel or ⚙ Settings → Screen → *Layout
 on this screen* on the display, and the screen icon at the top of the remote. Links: `?view=remote`,

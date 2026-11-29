@@ -2,6 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+// One address for every screen (same rule as the remote): phones go to the remote unless this
+// browser picked the display. Guests always stay here.
+(function () {
+  var q = new URLSearchParams(location.search);
+  if (q.has('guest') || q.has('k')) return;
+  var v = q.get('view');
+  try { if (v) localStorage.setItem('philcoView', v); else v = localStorage.getItem('philcoView') || 'auto'; } catch (e) { v = v || 'auto'; }
+  var big = Math.min(screen.width, screen.height) >= 700;
+  if (v === 'remote' || (v === 'auto' && !big)) {
+    q.delete('view'); var s = q.toString();
+    location.replace((window.PHILCO_APP_URL || 'index.html') + (s ? '?' + s : ''));
+  }
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#140c07">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -280,7 +295,7 @@
     <div class="it"><span>24-hour clock</span><button class="sw" id="s24"></button></div>
     <div class="it"><span>Gentle drift<small>Moves everything a few pixels now and then so nothing burns in</small></span><button class="sw" id="sDrift"></button></div>
     <div class="it"><span>When the radio is off</span><select id="sStandby"><option value="clock">Show a dim clock</option><option value="black">Black screen</option></select></div>
-    <div class="it"><span>Layout on this screen<small>Auto: phones get the remote, big landscape screens this display</small></span><select id="sView"><option value="auto">Auto</option><option value="display">Now-playing display</option><option value="remote">Phone remote</option></select></div>
+    <div class="it"><span>Layout on this screen<small>Auto: phones get the remote; tablets, TVs and computers this display</small></span><select id="sView"><option value="auto">Auto</option><option value="display">Now-playing display</option><option value="remote">Phone remote</option></select></div>
     <div class="it"><span>Reset all display settings</span><button id="sReset">Reset</button></div>
     <div class="note">These settings are saved in this browser only, so each tablet or screen keeps its own.</div>
   </section>
