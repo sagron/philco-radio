@@ -83,6 +83,7 @@
 <header>
   <h1>PHILCO</h1>
   <div class="row" style="flex-wrap:nowrap">
+    <button id="who" class="pill" hidden title="Profiles and sign-out"></button>
     <span id="conn" class="pill">connecting…</span>
     <button id="hpower" class="hpower" aria-label="Power"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3v8M7 6.3a7 7 0 1 0 10 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   </div>
@@ -290,6 +291,35 @@
 
   </div>
   <div class="tab" data-tab="setup" hidden>
+  <section id="peopleSec" hidden>
+    <h2>People</h2>
+    <div class="list">
+      <div class="item"><div>Profiles on this phone<small id="whoNow"></small></div><button id="profBtn">Change</button></div>
+      <div class="item"><div>My password</div><button id="pwBtn">Change</button></div>
+    </div>
+    <div id="pwBox" hidden style="margin-top:8px">
+      <div class="row"><input id="pwOld" type="password" placeholder="Current password" autocomplete="current-password" style="flex:1"></div>
+      <div class="row" style="margin-top:6px"><input id="pwNew" type="password" placeholder="New password (6+ characters)" autocomplete="new-password" style="flex:1"><button id="pwSave" style="flex:0 0 auto">Save</button></div>
+    </div>
+    <div class="np" id="pwMsg"></div>
+    <div id="adminBox" hidden>
+      <h2 style="margin-top:18px">Accounts</h2>
+      <p class="np" style="margin-top:0">Admins change settings, accounts and guest access; members use the radio. Each account can have several profiles (picked per screen).</p>
+      <div class="list" id="acctList"></div>
+      <div class="row" style="margin-top:8px"><input id="newName" placeholder="Name" style="flex:1"><input id="newPw" type="password" placeholder="Password" autocomplete="new-password" style="flex:1"></div>
+      <div class="row" style="margin-top:6px"><select id="newRole" style="flex:1"><option value="member">Member</option><option value="admin">Admin</option></select><button id="newAdd" style="flex:0 0 auto">Add account</button></div>
+      <div class="np" id="acctMsg"></div>
+      <h2 style="margin-top:18px">HTTPS certificate</h2>
+      <div class="np" id="tlsInfo">…</div>
+      <details style="margin-top:6px"><summary class="np">Use your own certificate</summary>
+        <p class="np">For a name on your own domain (e.g. a Let's Encrypt certificate for music.yourdomain.com): paste the certificate chain and key (PEM). The radio restarts its HTTPS server with it.</p>
+        <textarea id="tlsCert" rows="4" placeholder="-----BEGIN CERTIFICATE-----" style="width:100%;font:12px monospace"></textarea>
+        <textarea id="tlsKey" rows="3" placeholder="-----BEGIN PRIVATE KEY-----" style="width:100%;font:12px monospace;margin-top:6px"></textarea>
+        <div class="row" style="margin-top:6px"><button id="tlsUp">Install</button><button id="tlsSelf">Back to self-signed</button><button id="tlsTok">Push token…</button></div>
+        <div class="np" id="tlsMsg"></div>
+      </details>
+    </div>
+  </section>
   <section>
     <h2>Guests</h2>
     <p class="np" style="margin-top:0">Guests point their phone camera at this code (or the one on the now-playing display) and get a
@@ -498,6 +528,7 @@
   <button data-go="setup"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Setup</button>
 </nav>
 
+<script src="login.js"></script>
 <script src="qrcode.js"></script>
 <script src="library.js"></script>
 <script>
@@ -695,16 +726,21 @@ function startDemo() {
 }
 
 
+// Over HTTPS (the ESP32-P4 front end) people sign in and pick profiles first; on plain http
+// (port 80) the browser's password prompt guards /api/token as before.
+let authMe = null;
 async function connect() {
-  if (DEMO) return startDemo();
+  if (DEMO) { if (window.PhilcoAuth) PhilcoAuth.check().then(m => { authMe = m; renderWho(); }); return startDemo(); }
   try {
+    if (!authMe && window.PhilcoAuth) { authMe = await PhilcoAuth.check(); renderWho(); }
     const t = (await (await fetch('/api/token')).json()).token;
-    ws = new WebSocket(`ws://${location.host}/ws?t=${t}`);
+    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?t=${t}`);
     ws.onopen = () => { $('#conn').textContent = 'connected'; $('#conn').className = 'pill ok'; };
     ws.onclose = () => { $('#conn').textContent = 'offline'; $('#conn').className = 'pill bad'; setTimeout(connect, 2000); };
     ws.onmessage = e => {
       const m = JSON.parse(e.data);
       if (m.type === 'state') {
+        if (m.my && m.my.fav) m.favorites = m.my.fav[m.band] || [];  // this screen's profiles' favorites
         S = m; render();
         // The radio changed its station list (schedule update, or another phone saved): reload ours.
         if (stRev !== null && m.stRev !== stRev) {
@@ -1452,6 +1488,56 @@ function renderAnnounce() {
 }
 $('#volStep').onchange = e => send({ cmd: 'volStep', step: +e.target.value });
 $('#anncOn').onclick = () => send({ cmd: 'announce', on: !S.announce.on });
+
+// ---------- People: profiles, passwords, accounts and the certificate (HTTPS front end only)
+function renderWho() {
+  const on = authMe && !authMe.legacy && !authMe.guest;
+  $('#who').hidden = !on; $('#peopleSec').hidden = !on;
+  if (!on) return;
+  const lab = PhilcoAuth.label() || authMe.account;
+  $('#who').textContent = lab; $('#whoNow').textContent = lab + ' · signed in as ' + authMe.account + ' (' + authMe.role + ')';
+  $('#adminBox').hidden = authMe.role !== 'admin';
+  if (authMe.role === 'admin') { loadAccounts(); loadTls(); }
+}
+if (window.PhilcoAuth) { PhilcoAuth.init({ demo: DEMO }); PhilcoAuth.onChange(me => { authMe = me; renderWho(); }); }
+$('#who').onclick = () => PhilcoAuth.openMenu();
+$('#profBtn').onclick = () => PhilcoAuth.openMenu();
+$('#pwBtn').onclick = () => { $('#pwBox').hidden = !$('#pwBox').hidden; };
+$('#pwSave').onclick = async () => {
+  try { await PhilcoAuth.api('/api/accounts', { action: 'password', old: $('#pwOld').value, password: $('#pwNew').value }); $('#pwMsg').textContent = 'Password changed.'; $('#pwBox').hidden = true; $('#pwOld').value = $('#pwNew').value = ''; }
+  catch (e) { $('#pwMsg').textContent = e.message; }
+};
+async function loadAccounts() {
+  let list = [];
+  try { list = DEMO ? [{ name: 'Demo', role: 'admin', profiles: 2 }, { name: 'Sam', role: 'member', profiles: 1 }] : await PhilcoAuth.api('/api/accounts'); } catch (e) { $('#acctMsg').textContent = e.message; return; }
+  $('#acctList').innerHTML = list.map(a => `<div class="item"><div>${esc(a.name)}<small>${a.role === 'admin' ? 'Admin' : 'Member'} · ${a.profiles} profile${a.profiles === 1 ? '' : 's'}${a.name === authMe.account ? ' · you' : ''}</small></div>
+    ${a.name === authMe.account ? '' : `<button data-arole="${esc(a.name)}" data-to="${a.role === 'admin' ? 'member' : 'admin'}">${a.role === 'admin' ? 'Make member' : 'Make admin'}</button><button data-apw="${esc(a.name)}">Password</button><button data-adel="${esc(a.name)}">✕</button>`}</div>`).join('');
+  const act = async (body, msg) => { try { await PhilcoAuth.api('/api/accounts', body); $('#acctMsg').textContent = msg; loadAccounts(); } catch (e) { $('#acctMsg').textContent = e.message; } };
+  $$('[data-arole]').forEach(b => b.onclick = () => act({ action: 'role', name: b.dataset.arole, role: b.dataset.to }, 'Updated.'));
+  $$('[data-adel]').forEach(b => b.onclick = () => { if (confirmInline(b, 'Remove? Tap again')) act({ action: 'remove', name: b.dataset.adel }, 'Removed.'); });
+  $$('[data-apw]').forEach(b => b.onclick = () => { const pw = prompt('New password for ' + b.dataset.apw + ' (6+ characters)'); if (pw) act({ action: 'password', name: b.dataset.apw, password: pw }, 'Password set; their screens sign in again.'); });
+}
+$('#newAdd').onclick = async () => {
+  try { await PhilcoAuth.api('/api/accounts', { action: 'create', name: $('#newName').value.trim(), password: $('#newPw').value, role: $('#newRole').value }); $('#acctMsg').textContent = 'Account added.'; $('#newName').value = $('#newPw').value = ''; loadAccounts(); }
+  catch (e) { $('#acctMsg').textContent = e.message; }
+};
+async function loadTls() {
+  try {
+    const t = DEMO ? { selfSigned: true, subject: 'CN=music.local', expires: '2036-01-01' } : await PhilcoAuth.api('/api/tls');
+    $('#tlsInfo').textContent = (t.selfSigned ? 'Self-signed (made by the radio) — browsers warn until each device trusts it. ' : 'Your certificate: ' + (t.subject || '') + ', issued by ' + (t.issuer || '?') + '. ') + 'Expires ' + (t.expires || '?') + '.';
+  } catch (e) { $('#tlsInfo').textContent = e.message; }
+}
+$('#tlsUp').onclick = async () => {
+  try { await PhilcoAuth.api('/api/tls', { cert: $('#tlsCert').value.trim() + '\n', key: $('#tlsKey').value.trim() + '\n' }, 'PUT'); $('#tlsMsg').textContent = 'Installed — the HTTPS server is restarting; reload in a few seconds.'; }
+  catch (e) { $('#tlsMsg').textContent = e.message; }
+};
+$('#tlsSelf').onclick = async () => { if (!confirmInline($('#tlsSelf'), 'Sure? Tap again')) return; try { await PhilcoAuth.api('/api/tls', null, 'DELETE'); $('#tlsMsg').textContent = 'Back to a self-signed certificate; reload in a few seconds.'; } catch (e) { $('#tlsMsg').textContent = e.message; } };
+$('#tlsTok').onclick = async () => {
+  try {
+    const t = await PhilcoAuth.api('/api/tls', { action: 'token' });
+    $('#tlsMsg').innerHTML = `Push token (shown once): <code style="word-break:break-all">${esc(t.token)}</code><br>A renewal script can install new certificates with<br><code>curl -X PUT https://${location.host}/api/tls -H "Authorization: Bearer &lt;token&gt;" -H "Content-Type: application/json" -d '{"cert":"…","key":"…"}'</code>`;
+  } catch (e) { $('#tlsMsg').textContent = e.message; }
+};
 
 // ---------- Setup tab: guest access (QR code link with limited controls)
 function guestLink() { const g = S.guest || {}; return `http://${S.ip && S.ip !== '0.0.0.0' ? S.ip : location.host}/guest` + `?k=${g.key || ''}`; }  // the code is always in the QR, so cards keep working if 'anyone on the Wi-Fi' is turned off

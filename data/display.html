@@ -174,6 +174,9 @@
   #set .col code { font-size: .8em; color: var(--dim); min-width: 5.5em; text-align: right; }
   #set input.txt { background: #00000040; border: 1px solid var(--line); color: var(--cream); border-radius: .6em; height: 2.5em; padding: 0 .8em; font: inherit; font-size: .93em; width: min(16em, 50%); }
   #set .note { color: var(--dim); font-size: .8em; margin-top: .9em; line-height: 1.5; }
+  #bWho { appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); border-radius: 99px; height: 7vmin;
+    padding: 0 2.2vmin; font: inherit; font-size: 2.6vmin; max-width: 28vmin; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+  #bWho:active { background: var(--amber); color: var(--walnut); }
   #bShare { appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); border-radius: 99px; width: 7vmin; height: 7vmin;
     min-width: 32px; min-height: 32px; font-size: 3.4vmin; display: flex; align-items: center; justify-content: center; padding: 0; margin-right: 1vmin; cursor: pointer; }
   #bShare:active { background: var(--amber); color: var(--walnut); }
@@ -234,6 +237,7 @@
     <span class="grow"></span>
     <span id="volCtl"><button id="bVolDn" title="Quieter">−</button><button id="bMute" title="Mute"></button><button id="bVolUp" title="Louder">+</button></span>
     <button id="bShare" title="Guest access: scan to control the radio" aria-label="Guest QR code"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 18.5v2M18.5 14h2" stroke-linecap="round"/></svg></button>
+    <button id="bWho" hidden title="Profiles"></button>
     <button id="bGear" title="Display settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <span id="clock"></span>
     <span class="brk"></span>
@@ -319,6 +323,7 @@
 <div id="standby"><div class="t" id="sbTime"></div><div class="d" id="sbDate"></div><button id="sbOn">Turn on</button></div>
 
 <script src="qrcode.js"></script>
+<script src="login.js"></script>
 <script src="library.js"></script>
 <script src="vis.js"></script>
 <script src="vis-plugins.js"></script>
@@ -783,8 +788,43 @@ let guestToken = '';
 let guestKey = Q.get('k') || '';
 try { if (GUEST) { if (guestKey) localStorage.setItem('philcoGuestKey', guestKey); else guestKey = localStorage.getItem('philcoGuestKey') || ''; } } catch (e) {}
 if (GUEST) document.body.classList.add('guest');
+// ---------- sign-in and profiles (only when served over the radio's HTTPS front end)
+// The first selected profile's display settings (theme, clock, visualizers) follow the person
+// to any screen; the guest Wi-Fi password stays on this screen only.
+let authMe = null, prefsSent = '';
+const signedIn = () => authMe && !authMe.legacy && !authMe.guest;
+function renderWho() {
+  const b = $('#bWho'); b.hidden = !signedIn();
+  if (!b.hidden) b.textContent = PhilcoAuth.label() || authMe.account;
+}
+function prefsNow() {
+  return JSON.stringify({ theme: THEME, dset: DSET, viz, vis: window.PhilcoVis ? PhilcoVis.getSettings() : null });
+}
+async function pullPrefs() {
+  if (!signedIn()) return;
+  try {
+    const p = await PhilcoAuth.api('/api/me/prefs');
+    if (!p || !Object.keys(p).length) { prefsSent = ''; return; }   // new profile: keep this screen's settings, saved below
+    if (p.theme) { THEME = p.theme; saveTheme(); }
+    if (p.dset) { DSET = { ...DSET_DEF, ...p.dset }; saveDset(); }
+    if (p.viz && VIZ.includes(p.viz)) { viz = p.viz; try { localStorage.setItem('philcoViz', viz); } catch (e) {} }
+    if (p.vis && window.PhilcoVis) PhilcoVis.setSettings(p.vis);
+    prefsSent = prefsNow();
+  } catch (e) {}
+}
+setInterval(() => {
+  if (!signedIn() || DEMO) return;
+  const now = prefsNow();
+  if (now !== prefsSent) { prefsSent = now; PhilcoAuth.api('/api/me/prefs', JSON.parse(now), 'PUT').catch(() => { prefsSent = ''; }); }
+}, 5000);
+if (window.PhilcoAuth) {
+  PhilcoAuth.init({ demo: DEMO });
+  PhilcoAuth.onChange(me => { const first = !authMe || !me || (authMe.active || [])[0] !== (me.active || [])[0]; authMe = me; renderWho(); if (first) pullPrefs(); });
+}
+$('#bWho').onclick = () => PhilcoAuth.openMenu();
+
 async function connect() {
-  if (DEMO) return startDemo();
+  if (DEMO) { if (window.PhilcoAuth) PhilcoAuth.check().then(m => { authMe = m; renderWho(); }); return startDemo(); }
   try {
     let t, path = '/ws';
     if (GUEST) {
@@ -795,13 +835,16 @@ async function connect() {
         $('#warn').style.display = ''; setTimeout(connect, 15000); return;
       }
       t = (await r.json()).token; path = '/wsg'; guestToken = t;
-    } else t = (await (await fetch('/api/token')).json()).token;
-    ws = new WebSocket(`ws://${location.host}${path}?t=${t}`);
+    } else {
+      if (!authMe && window.PhilcoAuth) { authMe = await PhilcoAuth.check(); renderWho(); await pullPrefs(); }
+      t = (await (await fetch('/api/token')).json()).token;
+    }
+    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${path}?t=${t}`);
     ws.onopen = () => { send({ cmd: 'musicWanted' }); };
     ws.onclose = () => { $('#warn').textContent = 'Reconnecting to the radio…'; $('#warn').style.display = ''; setTimeout(connect, 2000); };
     ws.onmessage = e => {
       const m = JSON.parse(e.data);
-      if (m.type === 'state') { S = m; npAt = performance.now(); render(); }
+      if (m.type === 'state') { if (m.my && m.my.fav) m.favorites = m.my.fav[m.band] || []; S = m; npAt = performance.now(); render(); }
       else if (m.type === 'music') M = m;
     };
   } catch (e) { setTimeout(connect, 3000); }
