@@ -253,6 +253,8 @@
         <div class="item"><div>Tune to local stations automatically<small id="localStatus">—</small></div><button id="localAuto">On</button></div>
       </div>
       <div class="row" style="margin-top:8px"><button id="localNow">Update now</button></div>
+      <div class="item" style="margin-top:6px"><div>Range<small>How far out to look for local stations (AM reaches a quarter further). Changing it looks everything up again.</small></div>
+        <select id="localRange"><option value="50">50 km</option><option value="80">80 km</option><option value="120">120 km</option><option value="160">160 km</option><option value="200">200 km</option><option value="300">300 km</option></select></div>
       <div class="chips" id="localTypes" style="margin-top:8px"></div>
       <div class="list" id="localList"></div>
     </details>
@@ -893,6 +895,7 @@ function startDemo() {
       const tick = setInterval(() => { S.fw.progress += 5; if (S.fw.progress >= 100) { clearInterval(tick);
         Object.assign(S.fw, { phase: 'idle', version: S.fw.latest, available: false, message: 'Up to date (demo: the radio would restart here)' }); } sync(); }, 200); }
     else if (c === 'setTz') { S.alarm.tz = m.tz; S.alarm.tzName = m.name; }
+    else if (c === 'localRange') { S.local.range = m.km; }
     else if (c === 'setAlarm') { for (const k of ['on', 'minute', 'days', 'band', 'khz', 'volume', 'ramp']) if (m[k] !== undefined) S.alarm[k] = m[k]; }
     else if (c === 'wifiReset') alert('On the real radio this restarts into the "Philco-Setup" WiFi network.');
     sync(); } };
@@ -2186,6 +2189,11 @@ async function pinLocal(band, khz, p) {
 }
 function renderLocal() {
   const L = S.local; if (!L) return;
+  if (document.activeElement !== $('#localRange')) {
+    const r = String(L.range || 120), sel = $('#localRange');
+    if (![...sel.options].some(o => o.value === r)) sel.add(new Option(r + ' km', r));
+    sel.value = r;
+  }
   $('#localAuto').textContent = L.auto ? 'On' : 'Off'; $('#localAuto').classList.toggle('on', L.auto);
   const auto = L.mode !== 'fixed', src = L.source || (auto ? 'internet' : 'zip');
   $('#localStatus').textContent = L.running ? 'Looking up stations…' : (L.status || '') + (L.updated ? ' · updated ' + ago(L.updated) : '');
@@ -2220,6 +2228,7 @@ function renderLocal() {
 }
 // Location: a 5-digit ZIP code or "lat, lon" fixes it; Automatic goes back to the internet estimate.
 var locTyped = false;
+$('#localRange').onchange = e => send({ cmd: 'localRange', km: +e.target.value });
 $('#zip').oninput = () => { locTyped = true; };
 function parseCoordsText(t) {
   const m = /^\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*$/.exec(t);

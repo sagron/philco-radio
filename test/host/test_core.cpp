@@ -865,6 +865,7 @@ static void testLinkProto() {
   // The content location is anyone's; the radio's own location stays the admin's.
   CHECK(commandAllowed(Role::Guest, "setPlace") && commandAllowed(Role::Member, "setPlace"));
   CHECK(commandAllowed(Role::Guest, "prefetchPlace"));
+  CHECK(!commandAllowed(Role::Guest, "localRange") && commandAllowed(Role::Member, "localRange"));
   CHECK(!commandAllowed(Role::Guest, "setLocation") && !commandAllowed(Role::Member, "setLocation"));
   CHECK(!commandAllowed(Role::Member, "setTz") && commandAllowed(Role::Admin, "setTz"));
   CHECK(commandAllowed(Role::Member, "favorite") && !commandAllowed(Role::Member, "wifiReset"));
@@ -1132,6 +1133,35 @@ static void testListLine() {
   CHECK(g[0].picks[0].call == "B" && !g[0].picks[0].rb.empty());
 }
 
+#include "tiles.h"
+static void testTiles() {
+  using philco::TileRef;
+  auto has = [](const std::vector<TileRef>& v, int la, int lo) {
+    for (const auto& t : v)
+      if (t.lat == la && t.lon == lo) return true;
+    return false;
+  };
+  // Arab, AL with 150 km: its own tile and the neighbours it reaches, nothing far away.
+  auto v = philco::tilesAround(34.33, -86.47, 150);
+  CHECK(has(v, 34, -88) && has(v, 32, -88) && has(v, 34, -86) && has(v, 32, -86));
+  CHECK(!has(v, 30, -88) && !has(v, 38, -88) && v.size() <= 9);
+  CHECK(philco::tileKey({34, -88}) == "34_-88" && philco::blockKey({34, -88}) == "30_-90");
+  CHECK(philco::blockKey({-34, 150}) == "-40_150" && philco::tileKey({-34, 150}) == "-34_150");
+  // Negative coordinates round down, as Python's math.floor does.
+  v = philco::tilesAround(-33.87, 151.21, 10);  // Sydney
+  CHECK(v.size() == 1 && v[0].lat == -34 && v[0].lon == 150);
+  // A small range in the middle of a tile needs only that tile; a big one needs more.
+  CHECK(philco::tilesAround(35.0, -87.0, 20).size() == 1);
+  CHECK(philco::tilesAround(35.0, -87.0, 300).size() >= 9);
+  // Across the date line (Fiji) and near the pole: wrapped, no duplicates, no crash.
+  v = philco::tilesAround(-17.7, 179.5, 150);
+  CHECK(has(v, -18, 178) && has(v, -18, -180));
+  CHECK(philco::clampRangeKm(0) == 120 && philco::clampRangeKm(5) == 30 && philco::clampRangeKm(999) == 300 &&
+        philco::clampRangeKm(80) == 80);
+  v = philco::tilesAround(89.5, 0, 100);
+  CHECK(!v.empty() && v.size() <= 180);
+}
+
 int main() {
   testAcme();
   testDevicesAndRollback();
@@ -1140,6 +1170,7 @@ int main() {
   testLocation();
   testChecksum();
   testListLine();
+  testTiles();
   testPathSafety();
   testUpnpHostile();
   testLightColor();

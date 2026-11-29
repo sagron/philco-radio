@@ -1062,6 +1062,58 @@ def carry_over(lines, old_path, cc, log):
 BUILDERS = {"US": build_us, "GB": build_gb, "CA": build_ca, "AU": build_au, "BR": build_br, "CH": build_ch}
 
 
+TILE_DEG = 2     # a tile is 2° × 2° (about 220 × 150 km in mid latitudes)
+BLOCK_DEG = 10   # tiles are indexed by 10° block, so a radio reads one or two small indexes
+
+
+def cfile(outdir, cc):
+    """A country's merged list (kept on the branch for next week's build, not read by radios)."""
+    import os
+    p = os.path.join(outdir, "c", f"{cc}.txt")
+    return p if os.path.exists(p) or not os.path.exists(os.path.join(outdir, f"{cc}.txt")) else \
+        os.path.join(outdir, f"{cc}.txt")  # older layout
+
+
+def write_tiles(outdir, index, log):
+    """Every station into its 2° tile (t/<lat>_<lon>.txt, south-west corner), and per 10° block an
+    index of its tiles' sizes and SHA-256 plus the sources they draw on (t/<lat>_<lon>.json)."""
+    import hashlib
+    import os
+    import shutil
+    tdir = os.path.join(outdir, "t")
+    shutil.rmtree(tdir, ignore_errors=True)  # last week's tiles never linger
+    os.makedirs(tdir)
+    tiles = {}
+    for cc in index["countries"]:
+        for l in open(cfile(outdir, cc), encoding="utf-8"):
+            l = l.rstrip("\n")
+            if not l:
+                continue
+            f = fields(l)
+            la, lo = float(f[6]), float(f[7])
+            key = (math.floor(la / TILE_DEG) * TILE_DEG, math.floor(lo / TILE_DEG) * TILE_DEG)
+            tiles.setdefault(key, {"lines": [], "cc": set()})
+            tiles[key]["lines"].append(l)
+            tiles[key]["cc"].add(cc)
+    blocks = {}
+    for (la, lo), t in tiles.items():
+        data = ("\n".join(sorted(t["lines"])) + "\n").encode("utf-8")
+        with open(os.path.join(tdir, f"{la}_{lo}.txt"), "wb") as fh:
+            fh.write(data)
+        b = (math.floor(la / BLOCK_DEG) * BLOCK_DEG, math.floor(lo / BLOCK_DEG) * BLOCK_DEG)
+        blk = blocks.setdefault(b, {"tiles": {}, "sources": {}})
+        blk["tiles"][f"{la}_{lo}"] = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "n": len(t["lines"])}
+        for cc in t["cc"]:
+            blk["sources"][cc] = index["countries"][cc]["source"]
+    for (la, lo), blk in blocks.items():
+        with open(os.path.join(tdir, f"{la}_{lo}.json"), "w") as fh:
+            json.dump(blk, fh, separators=(",", ":"))
+    sizes = sorted(len(open(os.path.join(tdir, f"{a}_{b}.txt"), "rb").read()) for (a, b) in tiles)
+    log(f"Tiles: {len(tiles)} tiles in {len(blocks)} blocks; largest {sizes[-1] if sizes else 0} bytes, "
+        f"median {sizes[len(sizes) // 2] if sizes else 0}")
+    index["tiles"] = {"deg": TILE_DEG, "block": BLOCK_DEG, "count": len(tiles)}
+
+
 def main():
     import hashlib
     import os
@@ -1079,7 +1131,7 @@ def main():
     if only:  # a partial rebuild keeps every list it isn't rebuilding
         for cc, meta in old.items():
             rebuilding = cc in only or (meta.get("community") and "WD" in only)
-            if not rebuilding and os.path.exists(os.path.join(outdir, f"{cc}.txt")):
+            if not rebuilding and os.path.exists(cfile(outdir, cc)):
                 index["countries"][cc] = meta
 
     official = {}
@@ -1096,7 +1148,7 @@ def main():
         except Exception as ex:  # noqa: BLE001
             failed.append(cc)
             print(f"{cc}: FAILED: {type(ex).__name__}: {ex}", flush=True)
-            if cc in old and os.path.exists(os.path.join(outdir, f"{cc}.txt")) and not old[cc].get("community"):
+            if cc in old and os.path.exists(cfile(outdir, cc)) and not old[cc].get("community"):
                 index["countries"][cc] = old[cc]  # keep last week's list
 
     wd = {}
@@ -1133,17 +1185,23 @@ def main():
             lines = rb_estimated(lines, cc, print)
         if len(lines) < 3:
             continue
-        lines = carry_over(lines, os.path.join(outdir, f"{cc}.txt"), cc, print)
-        with open(os.path.join(outdir, f"{cc}.txt"), "w", encoding="utf-8") as f:
+        lines = carry_over(lines, cfile(outdir, cc), cc, print)
+        os.makedirs(os.path.join(outdir, "c"), exist_ok=True)
+        with open(os.path.join(outdir, "c", f"{cc}.txt"), "w", encoding="utf-8") as f:
             f.write("\n".join(sorted(lines)) + "\n")
         streams = sum(1 for l in lines if l.count("|") >= 10 and fields(l)[10])
         index["countries"][cc] = {"count": len(lines), "streams": streams, "updated": index["updated"], **meta}
 
-    # Size and SHA-256 of every list, so a radio can reject a cut-off or garbled download.
-    for cc, meta in index["countries"].items():
-        data = open(os.path.join(outdir, f"{cc}.txt"), "rb").read()
-        meta["bytes"] = len(data)
-        meta["sha256"] = hashlib.sha256(data).hexdigest()
+    # Lists kept from last week in the older layout move under c/.
+    for cc in index["countries"]:
+        src = cfile(outdir, cc)
+        dst = os.path.join(outdir, "c", f"{cc}.txt")
+        if src != dst:
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            os.replace(src, dst)
+    index["countries"] = {cc: {k: v for k, v in m.items() if k not in ("bytes", "sha256")}
+                          for cc, m in index["countries"].items()}
+    write_tiles(outdir, index, print)
     with open(os.path.join(outdir, "index.json"), "w") as f:
         json.dump(index, f, indent=1)
     print("failed:", failed or "none")

@@ -360,14 +360,17 @@ A ZIP code set before automatic location existed is kept as a fixed location. Th
 in backups; changing it is an admin setting. The radio also works out which country it's in
 (from the internet location, or the OpenStreetMap place lookup for a fixed or phone location).
 
-- **In the US**, the weekly list built from the FCC's AM and FM Query databases (every licensed
-  station, with names, streams and types matched); if it can't be had, the radio asks the FCC
-  live for every licensed station within 120 km (FM) / 150 km (AM).
-- **Anywhere else**, the radio downloads that one country's list — nothing for countries it
-  isn't in — from the `station-data` branch of this repository, keeps what's within range, and
-  uses it only if the file's size and SHA-256 match the index (a cut-off or garbled download is
-  discarded and retried later). The lists are rebuilt weekly by `.github/workflows/stations.yml`
-  (`tools/stations/build.py`) from each regulator's published data:
+- **Range:** 120 km for FM by default (AM a quarter further), set in Stations → Local stations
+  (50–300 km; members and admins). Changing it looks everything up again.
+- **Where the data comes from:** a weekly job on GitHub (`.github/workflows/stations.yml`,
+  `tools/stations/build.py`) gathers every source below, merges them (names, streams, types) and
+  publishes the result on this repository's `station-data` branch as 2° × 2° map tiles. That
+  branch is replaced by one fresh commit each week, so old versions never pile up. The radio
+  downloads only the tiles that reach within its range of the place (usually 2–4 files of a few
+  KB, so well under a second; stations across a border come along too), uses each only if its
+  size and SHA-256 match the block index (a cut-off or garbled tile is discarded and the lookup
+  retried later), and keeps what's in range. In the US, if the tiles can't be had, it asks the
+  FCC live instead. Sources:
 
   | Country | Source | Licence |
   |---|---|---|
