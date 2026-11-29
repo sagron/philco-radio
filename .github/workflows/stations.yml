@@ -1,7 +1,8 @@
 name: Station lists
 
-# Builds the per-country local-station lists (tools/stations/build.py) and publishes them on the
-# `station-data` branch. A radio downloads only the one file for the country it's in.
+# Builds the station data (tools/stations/build.py) and publishes it on the `station-data` branch
+# as map tiles; a radio downloads only the tiles around its place. Runs weekly (Mondays 06:17
+# UTC) or by hand (Actions → Station lists → Run workflow), never on code pushes.
 on:
   schedule:
     - cron: "17 6 * * 1"
