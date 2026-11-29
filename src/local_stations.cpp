@@ -215,8 +215,11 @@ static void reverseName(Job& j) {
     JsonObject a = d["address"];
     const char* town = a["city"] | a["town"] | a["village"] | a["hamlet"] | a["county"] | "";
     const char* iso = a["ISO3166-2-lvl4"] | "";  // "US-IL"
-    const char* st = strncmp(iso, "US-", 3) == 0 ? iso + 3 : (const char*)(a["state"] | "");
-    if (*town) label = String(town) + (*st ? String(", ") + st : String());
+    // "Peoria, IL" in the US; "Lyon, FR" elsewhere (a state or region name there is often the town's own)
+    String cc2 = (const char*)(a["country_code"] | "");
+    cc2.toUpperCase();
+    String st = strncmp(iso, "US-", 3) == 0 ? String(iso + 3) : cc2;
+    if (*town) label = String(town) + (st.length() ? String(", ") + st : String());
     if (j.zip.isEmpty() && strncmp(iso, "US-", 3) == 0) j.zip = (const char*)(a["postcode"] | "");
     String cc = (const char*)(a["country_code"] | "");
     cc.toUpperCase();
@@ -905,6 +908,7 @@ void addPlace(JsonObject o) {
   if (cc.length()) o["cc"] = cc;
   o["sys"] = place;
   if (country.length()) o["sysCc"] = country;
+  o["range"] = rangeKm;
 }
 
 void toJson(JsonObject o) {
