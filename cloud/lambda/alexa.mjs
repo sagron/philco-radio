@@ -1,4 +1,4 @@
-// Alexa smart home skill (payload version 3). Devices: the dial lights and the drawer light (on/off,
+// Alexa smart home skill (payload version 3). Devices: the dial lights, the drawer light and (once fitted) the back-wall glow (on/off,
 // brightness, color, color temperature; the dial also effect and scene), one scene device per
 // lighting scene ("Alexa, turn on Philco Night"), and the radio, as a speaker with power,
 // volume/mute, inputs (sources), play/pause/next/previous, channels (stations by frequency,
@@ -87,7 +87,14 @@ export function discovery(s) {
     description: 'The light in the Philco\'s phono drawer (shines when the drawer is open)',
     displayCategories: ['LIGHT'],
     capabilities: lightCapabilities(s, false),
-  }, ...(s.scenes || []).map((n, i) => ({
+  }, ...(M.hasBack(s) ? [{
+    endpointId: M.BACK_ID,
+    manufacturerName: 'Philco (refit)',
+    friendlyName: M.backName(s),
+    description: 'The glow on the wall behind the Philco',
+    displayCategories: ['LIGHT'],
+    capabilities: lightCapabilities(s, false),
+  }] : []), ...(s.scenes || []).map((n, i) => ({
     endpointId: M.sceneId(s, i),
     manufacturerName: 'Philco (refit)',
     friendlyName: M.sceneName(s, i),
@@ -111,11 +118,12 @@ function properties(s, online, endpointId = M.DEVICE_ID) {
     p('Alexa.ModeController', 'mode', `Effect.${s.fx || 'steady'}`, 'Lights.Effect'),
     ...(s.scene >= 0 ? [p('Alexa.ModeController', 'mode', `Scene.${s.scene}`, 'Lights.Scene')] : []),
   ];
-  if (endpointId === M.DRAWER_ID) return [
+  const plain = M.PLAIN_LIGHTS[endpointId];
+  if (plain) return [
     health,
-    p('Alexa.PowerController', 'powerState', s.drawerOn === false ? 'OFF' : 'ON'),
-    p('Alexa.BrightnessController', 'brightness', s.drawerOn === false ? 0 : s.drawerPct ?? 63),
-    p('Alexa.ColorController', 'color', M.hexToHsb(s.drawerHex)),
+    p('Alexa.PowerController', 'powerState', plain.on(s) ? 'ON' : 'OFF'),
+    p('Alexa.BrightnessController', 'brightness', plain.on(s) ? plain.pct(s) : 0),
+    p('Alexa.ColorController', 'color', M.hexToHsb(plain.hex(s))),
   ];
   if (M.isScene(endpointId)) return [health];
   const src = M.SOURCES.find(x => x.code === s.src);
@@ -139,11 +147,12 @@ export function commandsFor(d, s) {
   const { namespace: ns, name } = d.header, p = d.payload || {}, inst = d.header.instance;
   const id = d.endpoint?.endpointId;
   if (M.isScene(id)) return ns === 'Alexa.SceneController' && name === 'Activate' ? M.sceneCmds(s, M.sceneIndexOf(s, id)) : null;
-  if (id === M.LIGHTS_ID || id === M.DRAWER_ID) {
-    const dial = id === M.LIGHTS_ID, zone = dial ? 'dial' : 'drawer';
-    const cur = dial ? s.lights ?? 70 : s.drawerOn === false ? 0 : s.drawerPct ?? 63;
-    const bright = v => (dial ? M.lightsCmds(v) : M.drawerBrightCmds(v));
-    if (ns === 'Alexa.PowerController') return dial ? M.lightsPowerCmds(s, name === 'TurnOn') : M.drawerPowerCmds(name === 'TurnOn');
+  const plain = M.PLAIN_LIGHTS[id];
+  if (id === M.LIGHTS_ID || plain) {
+    const dial = id === M.LIGHTS_ID, zone = dial ? 'dial' : plain.zone;
+    const cur = dial ? s.lights ?? 70 : plain.on(s) ? plain.pct(s) : 0;
+    const bright = v => (dial ? M.lightsCmds(v) : plain.bright(v));
+    if (ns === 'Alexa.PowerController') return dial ? M.lightsPowerCmds(s, name === 'TurnOn') : plain.power(name === 'TurnOn');
     if (ns === 'Alexa.BrightnessController') {
       if (name === 'SetBrightness') return bright(p.brightness);
       if (name === 'AdjustBrightness') return bright(cur + p.brightnessDelta);

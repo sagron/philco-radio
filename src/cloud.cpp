@@ -177,13 +177,17 @@ void loop(uint32_t now) {
   d["subOn"] = state.subOn;
   d["sleepMin"] = state.sleepAt ? (int)(((int32_t)(state.sleepAt - millis()) + 59999) / 60000) : 0;
   d["lights"] = (state.brightness * 100 + 127) / 255;
-  {  // all the lights: dial color and effect for what's showing now, the drawer light, scenes
+  {  // all the lights: dial color and effect for what's showing now, the drawer light, the back-wall glow, scenes
     int m = lights::colorMode();
     d["dialHex"] = philco::rgbwToHex(state.ledColor[m < 6 ? m : 0][0]).c_str();
     d["fx"] = philco::lightFxName((philco::LightFx)state.ledFx[m < 6 ? m : 0]);
     d["drawerOn"] = state.drawerLight;
     d["drawerPct"] = (state.drawerBright * 100 + 127) / 255;
     d["drawerHex"] = philco::rgbwToHex(state.ledColor[m][1]).c_str();
+    d["backN"] = state.ledBack;  // 0: no back-wall glow fitted, so it isn't offered by voice
+    d["backOn"] = state.backLight;
+    d["backPct"] = (state.backBright * 100 + 127) / 255;
+    d["backHex"] = philco::rgbwToHex(state.backColor).c_str();
     JsonArray sc = d["scenes"].to<JsonArray>();
     for (int i = 0; i < scenes::count(); i++) sc.add(scenes::name(i));
     d["scene"] = scenes::current();

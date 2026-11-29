@@ -235,3 +235,38 @@ test('oauth: link, token, refresh, and only Amazon/Google redirects', () => {
   assert.ok(oauth.redirectAllowed('https://layla.amazon.com/api/skill/link/M2X'));
   assert.ok(oauth.redirectAllowed('https://pitangui.amazon.com/api/skill/link/M2X'));
 });
+
+test('back-wall glow: offered only once fitted, then on/off, brightness, color by voice', async () => {
+  const at = (id, namespace, name, payload = {}) => {
+    const x = directive(namespace, name, payload); x.directive.endpoint.endpointId = id; return x;
+  };
+  const discover = { directive: { header: { namespace: 'Alexa.Discovery', name: 'Discover', payloadVersion: '3', messageId: 'm' }, payload: { scope: { type: 'BearerToken', token: 'ok' } } } };
+  // not fitted: no back light device anywhere
+  let eps = (await alexa.handle(discover, deps())).event.payload.endpoints;
+  assert.ok(!eps.some(e => e.endpointId === M.BACK_ID));
+  let sync = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.SYNC' }] }, 'ok', deps());
+  assert.ok(!sync.body.payload.devices.some(x => x.id === M.BACK_ID));
+  // fitted (30 LEDs), currently off as in Classic
+  const fitted = () => ({ ...S(), backN: 30, backOn: false, backPct: 47, backHex: '#ffb060' });
+  eps = (await alexa.handle(discover, deps(fitted()))).event.payload.endpoints;
+  assert.ok(eps.some(e => e.endpointId === M.BACK_ID && e.friendlyName === 'Philco back light' && e.displayCategories[0] === 'LIGHT'));
+  sync = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.SYNC' }] }, 'ok', deps(fitted()));
+  assert.equal(sync.body.payload.devices.find(x => x.id === M.BACK_ID).name.name, 'Philco back light');
+  let d = deps(fitted());
+  const on = await alexa.handle(at(M.BACK_ID, 'Alexa.PowerController', 'TurnOn'), d);
+  assert.deepEqual(d.sent, [{ cmd: 'backLight', on: true }]);
+  assert.ok(on.context.properties.some(p => p.name === 'powerState' && p.value === 'ON'));
+  d = deps(fitted());
+  await alexa.handle(at(M.BACK_ID, 'Alexa.BrightnessController', 'SetBrightness', { brightness: 30 }), d);
+  assert.deepEqual(d.sent, [{ cmd: 'backLight', on: true }, { cmd: 'backBright', value: 77 }]);
+  d = deps(fitted());
+  await alexa.handle(at(M.BACK_ID, 'Alexa.ColorController', 'SetColor', { color: { hue: 270, saturation: 1, brightness: 1 } }), d);
+  assert.deepEqual(d.sent, [{ cmd: 'lightColor', zone: 'back', hex: '#8000ff' }]);
+  d = deps(fitted());
+  await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.EXECUTE', payload: { commands: [
+    { devices: [{ id: M.BACK_ID }], execution: [{ command: 'action.devices.commands.OnOff', params: { on: false } }] },
+  ] } }] }, 'ok', d);
+  assert.deepEqual(d.sent, [{ cmd: 'backLight', on: false }]);
+  const q = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.QUERY', payload: { devices: [{ id: M.BACK_ID }] } }] }, 'ok', deps(fitted()));
+  assert.deepEqual(q.body.payload.devices[M.BACK_ID], { online: true, on: false, brightness: 0, color: { spectrumRgb: 0xffb060 } });
+});

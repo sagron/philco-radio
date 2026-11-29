@@ -16,6 +16,10 @@ struct Scene {
   bool drawerLight = true;
   uint32_t color[7][2];
   uint8_t fx[7], amt[7], spd[7];
+  // Back-wall glow
+  bool backOn = false;
+  uint8_t backBright = 120, backFx = 0, backAmt = 60, backSpd = 50;
+  uint32_t backColor = 0x2A0A00FF;
 };
 static std::vector<Scene> list;
 static int cur = -1;
@@ -31,6 +35,12 @@ static Scene capture(const char* name) {
   memcpy(s.fx, state.ledFx, sizeof s.fx);
   memcpy(s.amt, state.ledFxAmt, sizeof s.amt);
   memcpy(s.spd, state.ledFxSpeed, sizeof s.spd);
+  s.backOn = state.backLight;
+  s.backBright = state.backBright;
+  s.backColor = state.backColor;
+  s.backFx = state.backFx;
+  s.backAmt = state.backFxAmt;
+  s.backSpd = state.backFxSpeed;
   return s;
 }
 
@@ -51,15 +61,27 @@ static Scene builtIn(const char* name, uint8_t bright, uint8_t drawer, uint32_t 
   return s;
 }
 
+// The back-wall glow for a built-in scene; left out (as in Classic) it stays off.
+static Scene withBack(Scene s, uint8_t bright, uint32_t color, philco::LightFx fx, uint8_t amt = 60, uint8_t spd = 50) {
+  s.backOn = true;
+  s.backBright = bright;
+  s.backColor = color;
+  s.backFx = (uint8_t)fx;
+  s.backAmt = amt;
+  s.backSpd = spd;
+  return s;
+}
+
 static void defaults() {
   using F = philco::LightFx;
   list.clear();
   list.push_back(builtIn("Classic", 180, 160, 0, 0, F::Steady, 60, 50, true));
-  list.push_back(builtIn("Warm glow", 200, 170, 0x2A0A00FF, 0x20080AFF, F::Steady));
-  list.push_back(builtIn("Night", 40, 40, 0x300C0028, 0x18060020, F::Steady));
-  list.push_back(builtIn("Fireside", 170, 140, 0x9A2800A0, 0x60180080, F::Flicker, 45, 40));
-  list.push_back(builtIn("Party", 255, 220, 0xFF00C000, 0x0000FF40, F::ColorCycle, 100, 70));
-  list.push_back(builtIn("Rainbow", 220, 180, 0xFFFFFF00, 0x000000FF, F::Rainbow, 100, 50));
+  // Classic: the radio as it was, no back-wall glow. The others light the wall behind it too.
+  list.push_back(withBack(builtIn("Warm glow", 200, 170, 0x2A0A00FF, 0x20080AFF, F::Steady), 140, 0x2A0A00FF, F::Steady));
+  list.push_back(withBack(builtIn("Night", 40, 40, 0x300C0028, 0x18060020, F::Steady), 45, 0x40100030, F::Steady));
+  list.push_back(withBack(builtIn("Fireside", 170, 140, 0x9A2800A0, 0x60180080, F::Flicker, 45, 40), 130, 0x9A2800A0, F::Flicker, 45, 40));
+  list.push_back(withBack(builtIn("Party", 255, 220, 0xFF00C000, 0x0000FF40, F::ColorCycle, 100, 70), 220, 0x0000FF40, F::ColorCycle, 100, 70));
+  list.push_back(withBack(builtIn("Rainbow", 220, 180, 0xFFFFFF00, 0x000000FF, F::Rainbow, 100, 50), 200, 0xFFFFFF00, F::Rainbow, 100, 30));
 }
 
 static void persist() {
@@ -103,6 +125,12 @@ bool apply(int i) {
   memcpy(state.ledFx, s.fx, sizeof s.fx);
   memcpy(state.ledFxAmt, s.amt, sizeof s.amt);
   memcpy(state.ledFxSpeed, s.spd, sizeof s.spd);
+  state.backLight = s.backOn;
+  state.backBright = s.backBright;
+  state.backColor = s.backColor;
+  state.backFx = s.backFx;
+  state.backFxAmt = s.backAmt;
+  state.backFxSpeed = s.backSpd;
   cur = i;
   persist();
   touchState();
@@ -184,6 +212,13 @@ void exportJson(JsonArray out) {
       amt.add(s.amt[m]);
       spd.add(s.spd[m]);
     }
+    JsonObject b = o["back"].to<JsonObject>();
+    b["on"] = s.backOn;
+    b["bright"] = s.backBright;
+    b["color"] = s.backColor;
+    b["fx"] = philco::lightFxName((philco::LightFx)s.backFx);
+    b["amt"] = s.backAmt;
+    b["spd"] = s.backSpd;
   }
 }
 
@@ -212,6 +247,15 @@ void importJson(JsonArrayConst in) {
       s.amt[m] = o["amt"][m] | s.amt[m];
       s.spd[m] = o["spd"][m] | s.spd[m];
     }
+    // Scenes saved before the back-wall glow existed: off, except in the built-in looks.
+    JsonObjectConst b = o["back"];
+    s.backOn = b["on"] | false;
+    s.backBright = b["bright"] | s.backBright;
+    s.backColor = b["color"] | s.backColor;
+    philco::LightFx bf;
+    if (philco::lightFxFromName(b["fx"] | "", bf)) s.backFx = (uint8_t)bf;
+    s.backAmt = b["amt"] | s.backAmt;
+    s.backSpd = b["spd"] | s.backSpd;
     next.push_back(s);
   }
   if (!next.empty()) list = next;

@@ -10,7 +10,7 @@ bool voiceCommandAllowed(const char* cmd) {
   static const char* const ok[] = {"power", "volume", "mute", "source", "tune", "step", "next", "track",
                                    "playPause", "playInternet", "profile", "treble", "bass", "sub",
                                    "sleep", "brightness", "seek", "favorite", "lightScene", "lightColor",
-                                   "lightFx", "drawerLight", "drawerBright", nullptr};
+                                   "lightFx", "drawerLight", "drawerBright", "backLight", "backBright", nullptr};
   for (const char* const* p = ok; *p; p++)
     if (!strcmp(*p, cmd)) return true;
   return false;

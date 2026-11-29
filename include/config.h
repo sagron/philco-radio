@@ -126,6 +126,9 @@ constexpr uint16_t LED_MAX = 300;       // all zones together
 // The phono drawer light is the rest of the same strip, chained after the dial (data out of
 // the last dial LED -> a 3-wire lead with slack at the drawer hinge -> the drawer segment).
 constexpr uint16_t LED_DRAWER_COUNT = 8;
+// Back-wall glow: leftover strip on the back of the cabinet, facing the wall, chained after the
+// drawer. 0 until it's fitted (set the count in the app: Settings -> LED layout).
+constexpr uint16_t LED_BACK_COUNT = 0;
 constexpr uint16_t LED_COUNT = LED_SW_COUNT + LED_AM_COUNT + LED_DRAWER_COUNT;  // start-up length
 // Most the LED strip may draw from the 5 V rail, in mA. Frames that would draw more are
 // dimmed evenly. The 5 V rail is a Mean Well RSD-60G-5 (12 A) fed from the 12 V adapter;

@@ -1,5 +1,5 @@
 // Google Home cloud-to-cloud fulfillment: SYNC, QUERY, EXECUTE, DISCONNECT. Devices: the dial
-// lights and drawer light (on/off, brightness, color; the dial also effect and scene), one scene
+// lights, drawer light and back-wall glow (on/off, brightness, color; the dial also effect and scene), one scene
 // per lighting scene ("Hey Google, activate Philco Night"), and the radio, as a speaker with power, volume/mute, inputs (sources), transport (next/previous/
 // pause/resume/stop), channels (stations), modes (sound profile), toggles (subwoofer) and a
 // timer (sleep timer).
@@ -42,17 +42,23 @@ export function syncDevice(s, swVersion = '') {
   };
 }
 
-// The lights: dial (on/off, brightness, color, effect, scene) and drawer (on/off, brightness, color).
-function lightDevice(s, dial) {
-  const name = dial ? M.lightsName(s) : M.drawerName(s);
+// The lights: dial (on/off, brightness, color, effect, scene), drawer and back wall (on/off,
+// brightness, color).
+const LIGHT_INFO = {
+  [M.LIGHTS_ID]: { name: M.lightsName, def: 'Philco dial lights', nick: 'dial lights', model: '46-1209 dial' },
+  [M.DRAWER_ID]: { name: M.drawerName, def: 'Philco drawer light', nick: 'drawer light', model: '46-1209 drawer' },
+  [M.BACK_ID]: { name: M.backName, def: 'Philco back light', nick: 'back light', model: '46-1209 back wall' },
+};
+function lightDevice(s, id) {
+  const dial = id === M.LIGHTS_ID, info = LIGHT_INFO[id], name = info.name(s);
   const scenes = s.scenes?.length ? s.scenes : ['Classic'];
   return {
-    id: dial ? M.LIGHTS_ID : M.DRAWER_ID,
+    id,
     type: 'action.devices.types.LIGHT',
     traits: [T('OnOff'), T('Brightness'), T('ColorSetting'), ...(dial ? [T('Modes')] : [])],
-    name: { name, defaultNames: [dial ? 'Philco dial lights' : 'Philco drawer light'], nicknames: [name, dial ? 'dial lights' : 'drawer light'] },
+    name: { name, defaultNames: [info.def], nicknames: [name, info.nick] },
     willReportState: false,
-    deviceInfo: { manufacturer: 'Philco (refit)', model: dial ? '46-1209 dial' : '46-1209 drawer' },
+    deviceInfo: { manufacturer: 'Philco (refit)', model: info.model },
     attributes: {
       commandOnlyBrightness: false,
       colorModel: 'rgb', colorTemperatureRange: { temperatureMinK: 1800, temperatureMaxK: 9000 },
@@ -65,8 +71,9 @@ function lightDevice(s, dial) {
     },
   };
 }
-export const lightsDevice = s => lightDevice(s, true);
-export const drawerDevice = s => lightDevice(s, false);
+export const lightsDevice = s => lightDevice(s, M.LIGHTS_ID);
+export const drawerDevice = s => lightDevice(s, M.DRAWER_ID);
+export const backDevices = s => (M.hasBack(s) ? [lightDevice(s, M.BACK_ID)] : []);
 export const sceneDevices = s => (s.scenes || []).map((n, i) => ({
   id: M.sceneId(s, i), type: 'action.devices.types.SCENE', traits: [T('Scene')],
   name: { name: M.sceneName(s, i), defaultNames: [`Philco ${n}`] }, willReportState: false,
@@ -77,15 +84,19 @@ export const lightsStates = (s, online) => ({
   online: !!online, on: M.lightsOn(s), brightness: s.lights ?? 70, color: { spectrumRgb: M.hexToInt(s.dialHex) },
   currentModeSettings: { effect: s.fx || 'steady', ...(s.scene >= 0 ? { scene: `s${s.scene}` } : {}) },
 });
-export const drawerStates = (s, online) => ({
-  online: !!online, on: s.drawerOn !== false, brightness: s.drawerOn === false ? 0 : s.drawerPct ?? 63, color: { spectrumRgb: M.hexToInt(s.drawerHex) },
-});
+export const plainStates = (id, s, online) => {
+  const L = M.PLAIN_LIGHTS[id];
+  return { online: !!online, on: L.on(s), brightness: L.on(s) ? L.pct(s) : 0, color: { spectrumRgb: M.hexToInt(L.hex(s)) } };
+};
+export const drawerStates = (s, online) => plainStates(M.DRAWER_ID, s, online);
 
-export function lightsCommandsFor(c, s, dial = true) {
-  const p = c.params || {}, n = c.command.replace('action.devices.commands.', ''), zone = dial ? 'dial' : 'drawer';
-  const cur = dial ? s.lights ?? 70 : s.drawerOn === false ? 0 : s.drawerPct ?? 63;
-  const bright = v => (dial ? M.lightsCmds(v) : M.drawerBrightCmds(v));
-  if (n === 'OnOff') return dial ? M.lightsPowerCmds(s, p.on) : M.drawerPowerCmds(p.on);
+// id: the dial lights (default), or one of the plain lights (drawer, back wall).
+export function lightsCommandsFor(c, s, id = M.LIGHTS_ID) {
+  const dial = id === M.LIGHTS_ID, L = M.PLAIN_LIGHTS[id];
+  const p = c.params || {}, n = c.command.replace('action.devices.commands.', ''), zone = dial ? 'dial' : L.zone;
+  const cur = dial ? s.lights ?? 70 : L.on(s) ? L.pct(s) : 0;
+  const bright = v => (dial ? M.lightsCmds(v) : L.bright(v));
+  if (n === 'OnOff') return dial ? M.lightsPowerCmds(s, p.on) : L.power(p.on);
   if (n === 'BrightnessAbsolute') return bright(p.brightness);
   if (n === 'BrightnessRelative') return bright(cur + (p.brightnessRelativePercent ?? (p.brightnessRelativeWeight ?? 1) * 10));
   if (n === 'ColorAbsolute') {
@@ -157,15 +168,15 @@ export function commandsFor(c, s) {
   return null;
 }
 
-const known = id => [M.DEVICE_ID, M.LIGHTS_ID, M.DRAWER_ID].includes(id) || M.isScene(id);
+const known = id => [M.DEVICE_ID, M.LIGHTS_ID, M.DRAWER_ID, M.BACK_ID].includes(id) || M.isScene(id);
 function stateFor(id, s, online) {
   if (id === M.LIGHTS_ID) return lightsStates(s, online);
-  if (id === M.DRAWER_ID) return drawerStates(s, online);
+  if (M.PLAIN_LIGHTS[id]) return plainStates(id, s, online);
   if (M.isScene(id)) return { online: !!online && M.sceneIndexOf(s, id) >= 0 };
   return states(s, online);
 }
 function commandsForDevice(id, ex, s) {
-  if (id === M.LIGHTS_ID || id === M.DRAWER_ID) return lightsCommandsFor(ex, s, id === M.LIGHTS_ID);
+  if (id === M.LIGHTS_ID || M.PLAIN_LIGHTS[id]) return lightsCommandsFor(ex, s, id);
   if (M.isScene(id)) return ex.command.endsWith('ActivateScene') && !ex.params?.deactivate ? M.sceneCmds(s, M.sceneIndexOf(s, id)) : null;
   return commandsFor(ex, s);
 }
@@ -177,7 +188,7 @@ export async function handle(body, bearer, deps) {
   const { state: s, online } = await deps.getState();
   switch (input.intent) {
     case 'action.devices.SYNC':
-      return { status: 200, body: { requestId, payload: { agentUserId: 'philco-owner', devices: [syncDevice(s, deps.version), lightsDevice(s), drawerDevice(s), ...sceneDevices(s)] } } };
+      return { status: 200, body: { requestId, payload: { agentUserId: 'philco-owner', devices: [syncDevice(s, deps.version), lightsDevice(s), drawerDevice(s), ...backDevices(s), ...sceneDevices(s)] } } };
     case 'action.devices.QUERY':
       return { status: 200, body: { requestId, payload: { devices: Object.fromEntries((input.payload?.devices || [{ id: M.DEVICE_ID }]).map(x => [x.id, stateFor(x.id, s, online)])) } } };
     case 'action.devices.DISCONNECT':
