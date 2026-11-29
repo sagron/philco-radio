@@ -22,6 +22,13 @@ void loop(uint32_t now);
 void setZip(const String& zip);      // fixed: a ZIP code; refresh now
 bool setCoords(double lat, double lon, const char* from);  // fixed: from "phone" or typed "coords"
 void setAutoLocation();              // automatic: estimate from the internet connection, re-check weekly
+// The content location: a place picked on any screen (guests too) whose stations are offered
+// instead of the radio's own location's. Searches are cached per place, so switching is instant.
+bool setHere(double lat, double lon, const String& label, const String& countryCode);
+void clearHere();                    // back to the radio's own location
+bool systemLocation(double& lat, double& lon, String& label, String& cc);   // the admin's setting
+bool contentLocation(double& lat, double& lon, String& label, String& cc);  // what stations follow
+void addPlace(JsonObject o);         // state: {picked, lat, lon, label, cc, sys, sysCc}
 void toJson(JsonObject o);           // for backups: {mode, source, zip | lat, lon}
 void fromJson(JsonObjectConst o);
 void updateNow();

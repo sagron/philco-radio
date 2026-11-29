@@ -31,6 +31,7 @@
 #include "music_in.h"
 #include "radio.h"
 #include "local_stations.h"
+#include "weather.h"
 #include "subnets.h"
 #include "announce.h"
 #include "fw_update.h"
@@ -227,6 +228,8 @@ static String stateJson() {
   d["station"] = state.stationName;
   d["localStation"] = state.localStation;
   local::addStatus(d["local"].to<JsonObject>());
+  local::addPlace(d["place"].to<JsonObject>());
+  weather::addState(d["wx"].to<JsonObject>());
   d["internetIdx"] = state.internetIdx;
   d["ctlRev"] = panel::revision();
   knobs::addStatus(d["knobs"].to<JsonArray>());
@@ -383,6 +386,13 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
     // Fixed location by coordinates: {lat, lon, from: "phone"|"coords"} ("Use my location"
     // sends the phone's, or typed in by hand).
     if (local::setCoords(d["lat"] | 0.0, d["lon"] | 0.0, d["from"] | "coords")) touchState();
+  } else if (!strcmp(c, "setPlace")) {
+    // The content location, from any screen (guests too): {lat, lon, label, cc}, or {follow:true}
+    // to go back to the radio's own location. Only what's offered changes; the radio's own
+    // location (clock, schedules) stays the admin's.
+    if (d["follow"] | false) local::clearHere();
+    else local::setHere(d["lat"] | 0.0, d["lon"] | 0.0, d["label"] | "", d["cc"] | "");
+    touchState();
   } else if (!strcmp(c, "locationAuto")) {
     local::setAutoLocation();  // estimate from the internet connection again
     touchState();
