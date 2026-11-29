@@ -81,7 +81,12 @@ Tune), B4 drawer switch, B5 home switch. All wired switch-to-ground (internal pu
    until you trust it or install your own. The name is yours to change
    in the app (Setup → Name on the network), e.g. `philco` for `http://philco.local`. On Android, use the IP from the
    serial monitor if `.local` doesn't resolve. "Add to Home Screen" makes it an app.
-5. Later updates over WiFi: `pio run -e philco-ota -t upload`.
+5. Later updates over Wi-Fi, over HTTPS (the P4 opens no port but 443): make a token in the app
+   (Setup → Firmware → *Laptop uploads*), `export PHILCO_UPDATE_TOKEN=…`, then
+   `pio run -e philco-ota -t upload` (and `-t uploadfs` for the web files — your stations, accounts,
+   profiles and certificates are kept). With the self-signed certificate, add
+   `export PHILCO_CURL_OPTS="--cacert radio.pem"` (the radio's certificate saved from the browser);
+   with a Let's Encrypt certificate nothing extra is needed. The spare S3 uses `philco-s3-ota`.
 
 ## Bench check before trusting the firmware (plan Phase 3.5)
 
@@ -223,7 +228,7 @@ profiles and stream results back, writes the firmware and restarts. The version 
 tag for releases and `dev-<commit>` for other builds (`tools/version.py`).
 
 The first install still has to be over USB; after that, updates come from the app (or
-`pio run -e philco-ota -t upload` from a laptop).
+`pio run -e philco-ota -t upload` from a laptop, over HTTPS with the upload token).
 
 ## Controls (configurable)
 
@@ -422,9 +427,9 @@ A typical split: the radio (the ESP32 controller) and the WiiM on a **devices** 
 laptops on the **main** network, visitors on an isolated **guest** network.
 
 - **Give the radio and the WiiM fixed addresses** (DHCP reservations).
-- **Main → radio**: allow TCP 80 to the radio's IP (app, display, library, WebSocket). Add **OTA**
-  (TCP 3232) only if you flash it over the network.
-- **Guest → radio**: TCP 80 only (see Guests below).
+- **Main → radio**: allow TCP 443 to the radio's IP — the only port it opens (app, display,
+  library, WebSocket, and laptop firmware uploads).
+- **Guest → radio**: TCP 443 only (see Guests below).
 - **Radio ↔ WiiM**: same VLAN, nothing to do. If the WiiM sits elsewhere, set its address in the
   app (Setup → amp address) or add its subnet to *Other subnets to search*.
 - **Media server (Plex etc.) on another VLAN**: discovery (SSDP multicast) doesn't cross VLANs, so
@@ -525,7 +530,7 @@ later limit guests to QR-code holders), which loads the display page in guest mo
   rule from the guest network/VLAN to the radio's fixed IP, **TCP port 443** only — the page, the
   library, station lists and the live WebSocket (`/wsg`) all use it; allow the replies
   (established/related). Nothing else is needed: guests never talk to the WiiM or the media server,
-  the radio does that for them. Keep the radio's OTA port (3232) and everything else blocked.
+  the radio does that for them. Nothing else is open on the radio.
   `music.local` doesn't cross networks (mDNS stays on one subnet), so guests use the QR code or the
   IP. Two things guests won't see: album art served by a media server on your main network (allow
   its port too if you want it), and art from the WiiM's USB drive.

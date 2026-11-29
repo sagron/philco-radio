@@ -97,10 +97,45 @@ static void checkTask(void*) {
   vTaskDelete(nullptr);
 }
 
-// Files on the filesystem that belong to you, not to the app: kept across updates.
+// Files on the filesystem that belong to you, not to the app: kept across updates of the web
+// files (a new filesystem image would wipe them).
 static const char* const USER_FILES[] = {"/stations.json", "/calibration.json", "/profiles.json", "/health.json",
-                                         "/controls.json"};
-static constexpr int N_USER = sizeof USER_FILES / sizeof USER_FILES[0];
+                                         "/controls.json", "/accounts.json", "/sessions.json"};
+static const char* const USER_DIRS[] = {"/announce/custom", "/profiles", "/tls"};
+
+Kept keepUserData() {
+  Kept k;
+  auto keep = [&](const String& path) {
+    File f = LittleFS.open(path, "r");
+    if (!f || f.isDirectory()) return;
+    std::vector<uint8_t> bytes(f.size());
+    f.read(bytes.data(), bytes.size());
+    f.close();
+    k.files.emplace_back(path, std::move(bytes));
+  };
+  for (const char* p : USER_FILES) keep(p);
+  for (const char* d : USER_DIRS) {
+    File dir = LittleFS.open(d);
+    for (File c = dir ? dir.openNextFile() : File(); c; c = dir.openNextFile()) {
+      String path = String(d) + "/" + c.name();
+      c.close();
+      keep(path);
+    }
+  }
+  return k;
+}
+
+void restoreUserData(const Kept& k) {
+  for (auto& f : k.files) {
+    // make the folders first (e.g. /announce/custom)
+    for (int s = f.first.indexOf('/', 1); s > 0; s = f.first.indexOf('/', s + 1)) LittleFS.mkdir(f.first.substring(0, s));
+    File w = LittleFS.open(f.first, "w");
+    if (w) {
+      w.write(f.second.data(), f.second.size());
+      w.close();
+    }
+  }
+}
 
 static void installTask(void*) {
   String fw, fs, msg;
@@ -116,50 +151,14 @@ static void installTask(void*) {
   bool ok = true;
 
   if (!fs.isEmpty()) {
-    // Keep user files in memory while the filesystem image is replaced, then put them back.
-    String saved[N_USER];
-    bool had[N_USER] = {false};
-    for (int i = 0; i < N_USER; i++) {
-      File f = LittleFS.open(USER_FILES[i], "r");
-      if (f) {
-        saved[i] = f.readString();
-        had[i] = true;
-        f.close();
-      }
-    }
-    // ...and any announcement clips you recorded.
-    std::vector<String> clipNames;
-    std::vector<std::vector<uint8_t>> clips;
-    File dir = LittleFS.open("/announce/custom");
-    for (File c = dir ? dir.openNextFile() : File(); c; c = dir.openNextFile()) {
-      clipNames.push_back(String("/announce/custom/") + c.name());
-      std::vector<uint8_t> bytes(c.size());
-      c.read(bytes.data(), bytes.size());
-      clips.push_back(std::move(bytes));
-    }
+    // Keep your files (stations, accounts, certificates, clips…) in memory while the filesystem
+    // image is replaced, then put them back.
+    Kept kept = keepUserData();
     httpUpdate.onProgress([](int cur, int total) { progress = total ? cur * 40 / total : 0; });
     LittleFS.end();
     t_httpUpdate_return r = httpUpdate.updateSpiffs(tls, fs);
     LittleFS.begin(true);
-    for (int i = 0; i < N_USER; i++) {
-      if (!had[i]) continue;
-      File f = LittleFS.open(USER_FILES[i], "w");
-      if (f) {
-        f.print(saved[i]);
-        f.close();
-      }
-    }
-    if (!clipNames.empty()) {
-      LittleFS.mkdir("/announce");
-      LittleFS.mkdir("/announce/custom");
-    }
-    for (size_t i = 0; i < clipNames.size(); i++) {
-      File f = LittleFS.open(clipNames[i], "w");
-      if (f) {
-        f.write(clips[i].data(), clips[i].size());
-        f.close();
-      }
-    }
+    restoreUserData(kept);
     if (r != HTTP_UPDATE_OK) {
       ok = false;
       msg = "Web files update failed: " + httpUpdate.getLastErrorString();

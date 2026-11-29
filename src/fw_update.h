@@ -7,6 +7,9 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
 
+#include <utility>
+#include <vector>
+
 namespace fwupdate {
 
 void begin();
@@ -16,6 +19,14 @@ void install();
 void addStatus(JsonObject o);
 bool installing();
 // Mozilla's root list (one copy in flash), for other verified HTTPS clients.
+// Your files (stations, calibration, accounts, profiles, certificates, recorded clips), held in
+// memory while a new filesystem image is written, then put back.
+struct Kept {
+  std::vector<std::pair<String, std::vector<uint8_t>>> files;
+};
+Kept keepUserData();
+void restoreUserData(const Kept& k);
+
 const uint8_t* caBundle();
 size_t caBundleLen();
 

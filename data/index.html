@@ -453,6 +453,11 @@
     <div id="fwNotes" class="np" style="white-space:pre-wrap;margin-top:6px"></div>
     <div class="bar" id="fwBar" hidden style="margin:8px 0"><i></i></div>
     <div class="row" style="margin-top:8px"><button id="fwInstall" class="on" hidden>Update</button></div>
+    <details id="upBox" style="margin-top:8px" hidden><summary class="np">Laptop uploads (for development)</summary>
+      <p class="np">The radio opens no port but 443, so a laptop uploads over HTTPS with a token: <code>export PHILCO_UPDATE_TOKEN=…</code> then <code>pio run -e philco-ota -t upload</code> (or <code>uploadfs</code> for the web files; your stations, accounts and certificates stay). Making a new token stops the old one.</p>
+      <div class="row"><button id="upTok">Make upload token</button></div>
+      <div class="np" id="upMsg"></div>
+    </details>
     <p class="np" style="margin-top:6px">Updates come from this project's GitHub releases. Stations, calibration, sound profiles and settings are kept.</p>
   </section>
 
@@ -1530,6 +1535,7 @@ function renderWho() {
   $('#who').textContent = lab; $('#whoNow').textContent = lab + ' · signed in as ' + authMe.account + ' (' + authMe.role + ')';
   $('#adminBox').hidden = authMe.role !== 'admin';
   if (authMe.role === 'admin') { loadAccounts(); loadTls(); }
+  $('#upBox').hidden = authMe.role !== 'admin';
 }
 if (window.PhilcoAuth) { PhilcoAuth.init({ demo: DEMO }); PhilcoAuth.onChange(me => { authMe = me; renderWho(); }); }
 $('#who').onclick = () => PhilcoAuth.openMenu();
@@ -1648,6 +1654,12 @@ $('#tlsUp').onclick = async () => {
   catch (e) { $('#tlsMsg').textContent = e.message; }
 };
 $('#tlsSelf').onclick = async () => { if (!confirmInline($('#tlsSelf'), 'Sure? Tap again')) return; try { await PhilcoAuth.api('/api/tls', null, 'DELETE'); $('#tlsMsg').textContent = 'Back to a self-signed certificate; reload in a few seconds.'; } catch (e) { $('#tlsMsg').textContent = e.message; } };
+$('#upTok').onclick = async () => {
+  try {
+    const t = DEMO ? { token: 'demo-0123456789abcdef0123456789abcdef0123456789ab' } : await PhilcoAuth.api('/api/tls', { action: 'update-token' });
+    $('#upMsg').innerHTML = `Upload token (shown once): <code style="word-break:break-all">${esc(t.token)}</code>`;
+  } catch (e) { $('#upMsg').textContent = e.message; }
+};
 $('#tlsTok').onclick = async () => {
   try {
     const t = await PhilcoAuth.api('/api/tls', { action: 'token' });
