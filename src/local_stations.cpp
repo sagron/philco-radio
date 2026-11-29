@@ -12,25 +12,35 @@
 #include "app_state.h"
 #include "config.h"
 #include "local_fcc.h"
+#include "location.h"
 
 namespace local {
 
 static constexpr uint32_t MONTH = 30 * 24 * 3600;
 static constexpr uint32_t RETRY_AFTER = 6 * 3600;
 static constexpr size_t MAX_RECORDS = 1500;
+static constexpr uint32_t WEEK = 7 * 24 * 3600;
+
+// Where the radio is. Automatic: estimated from the internet connection on first start and
+// re-checked weekly (a move of more than 30 km redoes the search). Fixed: a ZIP code,
+// coordinates typed in, or the phone's location ("Use my location"); never changed by itself.
+enum class Mode : uint8_t { Auto, Fixed };
+static Mode mode = Mode::Auto;
+static String source = "internet";  // internet | zip | coords | phone
 
 static Preferences prefs;
 static bool autoOn = true;
-static String zip, place, status = "Set your ZIP code to find local stations";
+static String zip, place, status = "Finding where the radio is…";
 static double lat = 0, lon = 0;
-static uint32_t updated = 0, retryAt = 0, rev = 0;
+static uint32_t updated = 0, retryAt = 0, rev = 0, ipChecked = 0, gen = 0;
 static bool requested = false;
 static philco::StationTable stations;
 
 struct Job {
   String zip, place, error;
   double lat = 0, lon = 0;
-  bool needGeocode = false;
+  bool needIp = false, ipOnly = false, needGeocode = false, needReverse = false;
+  uint32_t gen = 0;
   std::vector<philco::FccRecord> recs;
   int fm = 0, am = 0;
 };
@@ -44,6 +54,9 @@ static uint32_t epoch() {
 
 static void savePrefs() {
   prefs.putBool("auto", autoOn);
+  prefs.putUChar("mode", (uint8_t)mode);
+  prefs.putString("src", source);
+  prefs.putUInt("ipChk", ipChecked);
   prefs.putString("zip", zip);
   prefs.putString("place", place);
   prefs.putDouble("lat", lat);
@@ -100,6 +113,73 @@ static bool getText(const String& url, String& body) {
   return code == 200;
 }
 
+// Automatic location: estimate it from the internet connection. Two free HTTPS services
+// with no key, tried in turn; accurate to roughly the city, which is plenty for a 120–150 km
+// station search. (A VPN on the router throws it off: use a fixed location then.)
+static bool ipLookup(Job& j) {
+  String body, country;
+  JsonDocument d;
+  if (getText("https://ipapi.co/json/", body) && !deserializeJson(d, body) && d["latitude"].is<double>()) {
+    j.lat = d["latitude"];
+    j.lon = d["longitude"];
+    j.zip = (const char*)(d["postal"] | "");
+    country = (const char*)(d["country_code"] | d["country"] | "");
+    j.place = String((const char*)(d["city"] | "")) + ", " + (const char*)(d["region_code"] | d["region"] | "");
+  } else if (getText("https://free.freeipapi.com/api/json", body) && !deserializeJson(d, body) &&
+             d["latitude"].is<double>()) {
+    j.lat = d["latitude"];
+    j.lon = d["longitude"];
+    j.zip = (const char*)(d["zipCode"] | "");
+    country = (const char*)(d["countryCode"] | "");
+    j.place = String((const char*)(d["cityName"] | "")) + ", " + (const char*)(d["regionCode"] | d["regionName"] | "");
+  } else {
+    j.error = "Couldn't estimate the location from the internet connection; set a ZIP code or use your phone's location";
+    return false;
+  }
+  if (!philco::validCoords(j.lat, j.lon)) {
+    j.error = "The location estimate came back empty; set a ZIP code or use your phone's location";
+    return false;
+  }
+  if (country.length() && country != "US") {
+    j.error = "Local stations need a US location (the connection looks like it's in " + country +
+              "); set a US ZIP code if that's wrong";
+    return false;
+  }
+  if (j.place == ", ") j.place = philco::coordsLabel(j.lat, j.lon).c_str();
+  return true;
+}
+
+// A place name for coordinates (fixed coordinates or the phone's location), once per change,
+// from OpenStreetMap's Nominatim (its policy: identify the app, at most one request a second,
+// cache the answer, credit OpenStreetMap — the app shows the credit). The coordinates are
+// what the search uses, so a failure only leaves the label as numbers.
+static void reverseName(Job& j) {
+  char url[160];
+  snprintf(url, sizeof url, "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&lat=%.4f&lon=%.4f", j.lat,
+           j.lon);
+  WiFiClientSecure tls;
+  tls.setInsecure();
+  HTTPClient http;
+  http.setTimeout(15000);
+  http.setUserAgent("PhilcoRadio/" FW_VERSION " (github.com/sagron/philco-radio)");
+  String body;
+  if (http.begin(tls, url)) {
+    if (http.GET() == 200) body = http.getString();
+    http.end();
+  }
+  JsonDocument d;
+  String label;
+  if (body.length() && !deserializeJson(d, body)) {
+    JsonObject a = d["address"];
+    const char* town = a["city"] | a["town"] | a["village"] | a["hamlet"] | a["county"] | "";
+    const char* iso = a["ISO3166-2-lvl4"] | "";  // "US-IL"
+    const char* st = strncmp(iso, "US-", 3) == 0 ? iso + 3 : (const char*)(a["state"] | "");
+    if (*town) label = String(town) + (*st ? String(", ") + st : String());
+    if (j.zip.isEmpty()) j.zip = (const char*)(a["postcode"] | "");
+  }
+  j.place = label.length() ? label : String(philco::coordsLabel(j.lat, j.lon).c_str());
+}
+
 // Stream the FCC text output line by line into j.recs.
 static bool fetchFcc(Job& j, const char* base, int km, int& count) {
   int ld, lm, ls, od, om, os;
@@ -154,7 +234,14 @@ static bool fetchFcc(Job& j, const char* base, int km, int& count) {
 
 static void task(void*) {
   Job& j = *job;
-  if (j.needGeocode) {
+  if (j.needIp) ipLookup(j);
+  if (j.ipOnly) {
+    finished = true;
+    vTaskDelete(nullptr);
+    return;
+  }
+  if (j.error.isEmpty() && j.needReverse) reverseName(j);
+  if (j.error.isEmpty() && j.needGeocode) {
     String body;
     if (getText(String(ZIP_GEOCODE_URL) + j.zip, body)) {
       JsonDocument d;
@@ -170,24 +257,38 @@ static void task(void*) {
   if (j.error.isEmpty()) {
     bool ok = fetchFcc(j, FCC_FM_QUERY, LOCAL_FM_KM, j.fm);
     ok = fetchFcc(j, FCC_AM_QUERY, LOCAL_AM_KM, j.am) && ok;
-    if (ok && j.recs.empty()) j.error = "The FCC lists no stations near " + j.zip;
+    if (ok && j.recs.empty()) j.error = "The FCC lists no stations near " + (j.place.length() ? j.place : j.zip);
   }
   finished = true;
   vTaskDelete(nullptr);
 }
 
-static void start() {
-  if (zip.isEmpty()) return;
+static bool haveLocation() { return philco::validCoords(lat, lon); }
+
+// ipOnly: just re-check the automatic location (weekly); otherwise a station search, finding
+// the location first if it isn't known yet.
+static void start(bool ipOnly = false) {
   job = new Job();
+  job->gen = gen;
   job->zip = zip;
-  job->needGeocode = lat == 0 && lon == 0;
   job->lat = lat;
   job->lon = lon;
   job->place = place;
-  job->recs.reserve(400);
+  job->ipOnly = ipOnly;
+  if (ipOnly) job->needIp = true;
+  else if (!haveLocation()) {
+    if (mode == Mode::Auto) job->needIp = true;
+    else if (source == "zip") job->needGeocode = true;
+  } else if (place.isEmpty()) {
+    job->needReverse = true;
+  }
+  if (!ipOnly) job->recs.reserve(400);
   finished = false;
   running = true;
-  status = "Looking up stations near " + zip + "…";
+  if (!ipOnly)
+    status = haveLocation() || source == "zip"
+                 ? "Looking up stations near " + (place.length() ? place : zip.length() ? zip : String("you")) + "…"
+                 : String("Finding where the radio is, then its local stations…");
   touchState(false);
   if (xTaskCreatePinnedToCore(task, "local", 10240, nullptr, 1, nullptr, 0) != pdPASS) {
     delete job;
@@ -203,9 +304,27 @@ static void finish() {
   job = nullptr;
   running = false;
   uint32_t e = epoch();
-  if (j->zip != zip) {  // ZIP changed while we were busy: start over
+  if (j->gen != gen) {  // the location changed while we were busy: start over
     delete j;
     requested = true;
+    return;
+  }
+  if (j->needIp && j->error.isEmpty()) ipChecked = e;
+  if (j->ipOnly) {  // weekly re-check of the automatic location
+    if (!j->error.isEmpty()) retryAt = e + RETRY_AFTER;
+    else if (mode == Mode::Auto && philco::locationMoved(lat, lon, j->lat, j->lon)) {
+      lat = j->lat;
+      lon = j->lon;
+      place = j->place;
+      zip = j->zip;
+      state.zip = zip;
+      gen++;
+      requested = true;
+      log_i("Location moved to %s: new station search", place.c_str());
+    }
+    delete j;
+    savePrefs();
+    touchState(false);
     return;
   }
   if (!j->error.isEmpty()) {
@@ -215,6 +334,10 @@ static void finish() {
     lat = j->lat;
     lon = j->lon;
     place = j->place;
+    if (j->zip.length() && source != "zip") {
+      zip = j->zip;
+      state.zip = zip;
+    }
     auto groups = philco::pickLocal(j->recs, lat, lon, LOCAL_FM_KM, LOCAL_AM_KM);
     JsonDocument doc;
     doc["zip"] = zip;
@@ -246,7 +369,8 @@ static void finish() {
     updated = e;
     retryAt = 0;
     rev++;
-    status = String(groups.size()) + " frequencies with local stations near " + place;
+    status = String(groups.size()) + " frequencies with local stations near " + place +
+             (mode == Mode::Auto ? " (from your internet connection)" : "");
     log_i("Local stations: %u frequencies (%d FM, %d AM records)", (unsigned)groups.size(), j->fm, j->am);
   }
   delete j;
@@ -258,6 +382,10 @@ void begin() {
   prefs.begin("local", false);
   autoOn = prefs.getBool("auto", true);
   zip = prefs.getString("zip", state.zip);
+  // A ZIP code set before automatic location existed stays as a fixed location.
+  mode = (Mode)prefs.getUChar("mode", zip.length() ? (uint8_t)Mode::Fixed : (uint8_t)Mode::Auto);
+  source = prefs.getString("src", mode == Mode::Fixed ? "zip" : "internet");
+  ipChecked = prefs.getUInt("ipChk", 0);
   place = prefs.getString("place", "");
   lat = prefs.getDouble("lat", 0);
   lon = prefs.getDouble("lon", 0);
@@ -266,18 +394,76 @@ void begin() {
   loadTable();
 }
 
-void setZip(const String& z) {
-  if (z == zip) return;
-  zip = z;
-  lat = lon = 0;  // geocode the new one
-  place = "";
+// Forget the old location and its stations; the next search starts from the new one.
+static void relocate() {
+  gen++;
   stations.stations.clear();
   LittleFS.remove("/local.json");
   rev++;
+  retryAt = 0;
+  requested = true;
   savePrefs();
-  requested = !zip.isEmpty();
-  if (zip.isEmpty()) status = "Set your ZIP code to find local stations";
   touchState(false);
+}
+
+void setZip(const String& z) {
+  if (z.isEmpty()) {  // clearing the ZIP code goes back to automatic
+    setAutoLocation();
+    return;
+  }
+  if (mode == Mode::Fixed && source == "zip" && z == zip) return;
+  mode = Mode::Fixed;
+  source = "zip";
+  zip = z;
+  state.zip = z;
+  lat = lon = 0;  // geocode the new one
+  place = "";
+  status = "Looking up ZIP code " + z + "…";
+  relocate();
+}
+
+bool setCoords(double la, double lo, const char* from) {
+  if (!philco::validCoords(la, lo)) return false;
+  mode = Mode::Fixed;
+  source = !strcmp(from ? from : "", "phone") ? "phone" : "coords";
+  lat = la;
+  lon = lo;
+  zip = "";
+  state.zip = "";
+  place = "";  // named by the next search
+  status = "Looking up stations near " + String(philco::coordsLabel(la, lo).c_str()) + "…";
+  relocate();
+  return true;
+}
+
+void setAutoLocation() {
+  mode = Mode::Auto;
+  source = "internet";
+  lat = lon = 0;
+  zip = "";
+  state.zip = "";
+  place = "";
+  status = "Finding where the radio is…";
+  relocate();
+}
+
+void toJson(JsonObject o) {
+  o["mode"] = mode == Mode::Auto ? "auto" : "fixed";
+  o["source"] = source;
+  if (mode == Mode::Fixed) {
+    if (source == "zip") o["zip"] = zip;
+    else {
+      o["lat"] = lat;
+      o["lon"] = lon;
+    }
+  }
+}
+
+void fromJson(JsonObjectConst o) {
+  if (o.isNull()) return;
+  if (strcmp(o["mode"] | "auto", "fixed")) setAutoLocation();
+  else if (o["zip"].is<const char*>()) setZip(o["zip"].as<String>());
+  else if (o["lat"].is<double>()) setCoords(o["lat"], o["lon"], o["source"] | "coords");
 }
 
 void updateNow() { requested = true; }
@@ -304,6 +490,12 @@ void addStatus(JsonObject o) {
   o["auto"] = autoOn;
   o["zip"] = zip;
   o["place"] = place;
+  o["mode"] = mode == Mode::Auto ? "auto" : "fixed";
+  o["source"] = source;
+  if (haveLocation()) {
+    o["lat"] = round(lat * 10000) / 10000;
+    o["lon"] = round(lon * 10000) / 10000;
+  }
   o["updated"] = updated;
   o["count"] = (int)stations.stations.size();
   o["running"] = running.load();
@@ -318,14 +510,20 @@ void loop(uint32_t now) {
   if (!requested && lastEval && now - lastEval < 60000) return;
   lastEval = now;
   uint32_t e = epoch();
-  if (!e || WiFi.status() != WL_CONNECTED || zip.isEmpty()) return;
+  if (!e || WiFi.status() != WL_CONNECTED) return;
+  bool canSearch = haveLocation() || mode == Mode::Auto || (source == "zip" && zip.length());
   if (requested) {
     requested = false;
-    start();
+    if (canSearch) start();
     return;
   }
   if (retryAt && e < retryAt) return;
-  if (e - updated >= MONTH && !state.power) start();  // monthly, while the radio is off
+  if (canSearch && (!updated || e - updated >= MONTH) && (!state.power || !updated)) {
+    start();  // first time, then monthly while the radio is off
+    return;
+  }
+  // Automatic location: re-check weekly while the radio is off; a move redoes the search.
+  if (mode == Mode::Auto && haveLocation() && e - ipChecked >= WEEK && !state.power) start(true);
 }
 
 }  // namespace local

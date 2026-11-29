@@ -19,6 +19,7 @@
 #include "light_fx.h"
 #include "led_power.h"
 #include "led_layout.h"
+#include "location.h"
 #include "music_vis.h"
 #include "subnets.h"
 #include "tap_hold.h"
@@ -952,6 +953,20 @@ static void testLedLayout() {
   CHECK(L.phys(204) == 243 && L.phys(66) == 66);
 }
 
+static void testLocation() {
+  double la = 0, lo = 0;
+  CHECK(parseCoords("41.8781, -87.6298", la, lo) && fabs(la - 41.8781) < 1e-9 && fabs(lo + 87.6298) < 1e-9);
+  CHECK(parseCoords("41.8781 -87.6298", la, lo) && parseCoords(" 41.8,-87.6 ", la, lo));
+  CHECK(!parseCoords("41.8781", la, lo) && !parseCoords("Chicago", la, lo) && !parseCoords("95, 10", la, lo) &&
+        !parseCoords("10, 200", la, lo) && !parseCoords("0, 0", la, lo) && !parseCoords("41.8, -87.6 x", la, lo));
+  CHECK(validCoords(41.88, -87.63) && !validCoords(0, 0) && !validCoords(91, 0));
+  // Chicago Loop -> Evanston (~19 km): not a move; Chicago -> Milwaukee (~130 km): a move.
+  CHECK(!locationMoved(41.8781, -87.6298, 42.0451, -87.6877));
+  CHECK(locationMoved(41.8781, -87.6298, 43.0389, -87.9065));
+  CHECK(locationMoved(0, 0, 41.88, -87.63) && !locationMoved(41.88, -87.63, 0, 0));
+  CHECK(coordsLabel(41.8781, -87.6298) == "41.88, -87.63");
+}
+
 static void testVoice() {
   CHECK(voiceCommandAllowed("power") && voiceCommandAllowed("tune") && voiceCommandAllowed("playInternet"));
   CHECK(voiceCommandAllowed("backLight") && voiceCommandAllowed("backBright") && voiceCommandAllowed("floorLight") &&
@@ -1013,6 +1028,7 @@ int main() {
   testDevicesAndRollback();
   testVoice();
   testLedLayout();
+  testLocation();
   testLightColor();
   testHubLogic();
   testLinkProto();

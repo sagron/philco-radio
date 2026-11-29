@@ -232,12 +232,20 @@
     <div class="list"><div class="item"><div>Streams<small id="strStatus">Not checked yet</small></div><button id="strNow">Check</button></div></div>
     <div class="list" id="stList"></div>
     <details style="margin-top:10px" id="localBox">
-      <summary>Local stations (by ZIP code)</summary>
-      <div class="np" style="margin-top:6px">Tune to any frequency and the radio plays the local station there — the FCC's list of stations near your ZIP code. Where two share a frequency, the strongest for your area plays and the others are offered. A station you add yourself always wins.</div>
-      <div class="row" style="margin-top:8px">
-        <input id="zip" type="text" inputmode="numeric" maxlength="5" placeholder="ZIP code" style="flex:1">
-        <button id="findLocal" style="flex:0 0 auto">Save</button>
+      <summary>Local stations (near you)</summary>
+      <div class="np" style="margin-top:6px">Tune to any frequency and the radio plays the local station there — the FCC's list of stations near the radio. Where two share a frequency, the strongest for your area plays and the others are offered. A station you add yourself always wins.</div>
+      <label>Location</label>
+      <div class="np" id="locNow" style="margin-top:0">—</div>
+      <div class="row" style="margin-top:6px">
+        <button id="locAuto">Automatic</button>
+        <button id="locMine">Use my location</button>
       </div>
+      <div class="np" style="margin-top:6px">Automatic estimates the area from your internet connection and re-checks weekly (a VPN on your router throws it off). Use my location takes this phone's position once. Or fix it yourself with a ZIP code or coordinates such as 41.88, -87.63; a fixed location never changes by itself.</div>
+      <div class="row" style="margin-top:8px">
+        <input id="zip" type="text" maxlength="40" placeholder="ZIP code or coordinates" autocapitalize="off" spellcheck="false" style="flex:1">
+        <button id="findLocal" style="flex:0 0 auto">Set</button>
+      </div>
+      <div class="np" id="locCredit" hidden>Place name © OpenStreetMap contributors</div>
       <div class="list" style="margin-top:8px">
         <div class="item"><div>Tune to local stations automatically<small id="localStatus">—</small></div><button id="localAuto">On</button></div>
       </div>
@@ -742,7 +750,7 @@ function startDemo() {
         alerts: [{ id: 'update', text: 'Update to v0.2.0 failed: the download stopped part way. The radio is still on v0.1.0. (demo)' }],
         fw: { auto: true, version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
         alarm: { on: false, minute: 420, days: 0x3E, band: 'FM', khz: 0, volume: 20, ramp: 60, tz: 'UTC0', tzName: 'UTC' },
-        announce: { on: false, onPower: false, custom: [] }, wiimPresets: [], presetsBusy: false, drawerLight: true, drawerBright: 160, back: { on: false, always: false, bright: 120, color: 0x2A0A00FF, fx: 'steady', amt: 60, spd: 50 }, floor: { on: false, always: false, bright: 90, color: 0x2A0A00FF, fx: 'steady', amt: 60, spd: 50 }, leds: { sw: 29, am: 29, drawer: 8, backL: 0, back: 78, backR: 0, floor: 0, rev: 0, max: 300, colors: LC_DEF.map(p => p.slice()), fx: Array(7).fill('steady'), fxAmt: Array(7).fill(60), fxSpeed: Array(7).fill(50), music: true }, knobs: [{ h: true, pos: 0, ok: true }, { h: true, pos: 15, ok: true }, { h: true, pos: 2, ok: true }, { h: true, pos: 93, ok: true }], localStation: false, local: { auto: true, zip: '', place: '', updated: 0, count: 0, running: false, status: 'Set your ZIP code to find local stations', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
+        announce: { on: false, onPower: false, custom: [] }, wiimPresets: [], presetsBusy: false, drawerLight: true, drawerBright: 160, back: { on: false, always: false, bright: 120, color: 0x2A0A00FF, fx: 'steady', amt: 60, spd: 50 }, floor: { on: false, always: false, bright: 90, color: 0x2A0A00FF, fx: 'steady', amt: 60, spd: 50 }, leds: { sw: 29, am: 29, drawer: 8, backL: 0, back: 78, backR: 0, floor: 0, rev: 0, max: 300, colors: LC_DEF.map(p => p.slice()), fx: Array(7).fill('steady'), fxAmt: Array(7).fill(60), fxSpeed: Array(7).fill(50), music: true }, knobs: [{ h: true, pos: 0, ok: true }, { h: true, pos: 15, ok: true }, { h: true, pos: 2, ok: true }, { h: true, pos: 93, ok: true }], localStation: false, local: { auto: true, mode: 'auto', source: 'internet', zip: '', place: '', updated: 0, count: 0, running: false, status: 'Finding where the radio is…', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
   health = { 'demo-dead': { s: 2, t: Math.round(Date.now() / 1000) - 2 * 86400 }, 'demo': { s: 1, t: Math.round(Date.now() / 1000) - 2 * 86400 } };
   const counts = { knobs: [0, 0, 0, 0], presses: Array(12).fill(0), drawerChanges: 0 };
   let testSim;
@@ -813,8 +821,12 @@ function startDemo() {
     else if (c === 'setHostName') S.host = m.name.toLowerCase().replace(/\.local$/, '') + '.local';
     else if (c === 'ampFind') { S.ampBusy = true; setTimeout(() => { S.ampBusy = false; S.amps = [{ ip: '192.168.1.50', name: 'WiiM Amp Pro', mine: true },
       { ip: '192.168.20.31', name: 'Kitchen WiiM Mini (demo)', mine: false }]; sync(); }, 1500); }
-    else if (c === 'setZip' || c === 'localNow') { if (m.zip) S.zip = m.zip; S.local.zip = S.zip; S.local.running = true; sync();
-      setTimeout(() => { demoLocalOn = true; Object.assign(S.local, { running: false, place: DEMO_LOCAL.place, count: DEMO_LOCAL.stations.length, updated: Math.round(Date.now() / 1000),
+    else if (c === 'setZip' || c === 'localNow' || c === 'setLocation' || c === 'locationAuto') {
+      if (c === 'setZip') { S.zip = m.zip; Object.assign(S.local, m.zip ? { mode: 'fixed', source: 'zip', zip: m.zip } : { mode: 'auto', source: 'internet', zip: '' }); }
+      if (c === 'setLocation') { S.zip = ''; Object.assign(S.local, { mode: 'fixed', source: m.from === 'phone' ? 'phone' : 'coords', zip: '', lat: +m.lat.toFixed(4), lon: +m.lon.toFixed(4) }); }
+      if (c === 'locationAuto') Object.assign(S.local, { mode: 'auto', source: 'internet', zip: '' });
+      S.local.running = true; sync();
+      setTimeout(() => { demoLocalOn = true; Object.assign(S.local, { running: false, place: S.local.source === 'coords' || S.local.source === 'phone' ? 'Near ' + S.local.lat.toFixed(2) + ', ' + S.local.lon.toFixed(2) + ' (demo)' : DEMO_LOCAL.place, count: DEMO_LOCAL.stations.length, updated: Math.round(Date.now() / 1000),
         status: DEMO_LOCAL.stations.length + ' frequencies with local stations near ' + DEMO_LOCAL.place, rev: S.local.rev + 1 }); sync(); }, 1200); }
     else if (c === 'localAuto') { S.local.auto = m.on; tuned(); }
     else if (c === 'skedAuto') S.sked.auto = m.on;
@@ -2157,10 +2169,15 @@ async function pinLocal(band, khz, p) {
 function renderLocal() {
   const L = S.local; if (!L) return;
   $('#localAuto').textContent = L.auto ? 'On' : 'Off'; $('#localAuto').classList.toggle('on', L.auto);
-  $('#localStatus').textContent = L.running ? 'Looking up stations…' : !L.zip ? 'Set your ZIP code first' :
-    (L.status || '') + (L.updated ? ' · updated ' + ago(L.updated) : '');
-  $('#localNow').disabled = L.running || !L.zip;
-  if (document.activeElement !== $('#zip') && !$('#zip').value) $('#zip').value = L.zip || S.zip || '';
+  const auto = L.mode !== 'fixed', src = L.source || (auto ? 'internet' : 'zip');
+  $('#localStatus').textContent = L.running ? 'Looking up stations…' : (L.status || '') + (L.updated ? ' · updated ' + ago(L.updated) : '');
+  $('#localNow').disabled = !!L.running;
+  const where = L.place || (L.zip ? 'ZIP ' + L.zip : L.lat != null ? `${(+L.lat).toFixed(2)}, ${(+L.lon).toFixed(2)}` : '');
+  $('#locNow').textContent = (where || (auto ? 'Not found yet' : 'Not set')) + ' · ' + ({ internet: 'automatic, from your internet connection',
+    zip: 'fixed ZIP code', coords: 'fixed coordinates', phone: "fixed, from your phone's location" }[src] || '');
+  $('#locAuto').classList.toggle('on', auto); $('#locMine').classList.toggle('on', src === 'phone');
+  $('#locCredit').hidden = !(src === 'phone' || src === 'coords') || !L.place;
+  if (document.activeElement !== $('#zip') && !locTyped) $('#zip').value = auto ? '' : src === 'zip' ? (L.zip || '') : src === 'coords' && L.lat != null ? `${L.lat}, ${L.lon}` : '';
   if (isNet() || stBand === 'SW') { $('#localList').innerHTML = ''; return; }
   const mine = new Set(stations.stations.filter(x => x.band === stBand).map(x => x.khz));
   const list = localData.stations.filter(x => x.band === stBand);
@@ -2169,10 +2186,31 @@ function renderLocal() {
       <button data-ltune="${x.khz}">Tune</button></div>`; }).join('') : (localData.stations.length ? '<div class="np">No local stations on this band.</div>' : '');
   $$('[data-ltune]').forEach(b => b.onclick = () => { send({ cmd: 'source', name: stBand }); send({ cmd: 'tune', khz: +b.dataset.ltune }); });
 }
+// Location: a 5-digit ZIP code or "lat, lon" fixes it; Automatic goes back to the internet estimate.
+var locTyped = false;
+$('#zip').oninput = () => { locTyped = true; };
+function parseCoordsText(t) {
+  const m = /^\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*$/.exec(t);
+  if (!m) return null;
+  const lat = +m[1], lon = +m[2];
+  return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && (lat || lon) ? { lat, lon } : null;
+}
 $('#findLocal').onclick = () => {
-  const zip = $('#zip').value.trim();
-  if (!/^\d{5}$/.test(zip)) { $('#localStatus').textContent = 'Enter a 5-digit ZIP code.'; return; }
-  send({ cmd: 'setZip', zip });
+  const t = $('#zip').value.trim(), c = parseCoordsText(t);
+  if (/^\d{5}$/.test(t)) send({ cmd: 'setZip', zip: t });
+  else if (c) send({ cmd: 'setLocation', lat: c.lat, lon: c.lon, from: 'coords' });
+  else { $('#localStatus').textContent = 'Enter a 5-digit ZIP code, or coordinates like 41.88, -87.63.'; return; }
+  locTyped = false;
+};
+$('#locAuto').onclick = () => { locTyped = false; send({ cmd: 'locationAuto' }); };
+$('#locMine').onclick = () => {
+  const say = t => { $('#localStatus').textContent = t; };
+  if (!navigator.geolocation) return say("This browser can't share its location; enter a ZIP code instead.");
+  if (!window.isSecureContext) return say('Browsers only share location over a secure (https) connection. Open the radio by its https address, or enter a ZIP code.');
+  say('Asking this phone for its location…');
+  navigator.geolocation.getCurrentPosition(p => { locTyped = false; send({ cmd: 'setLocation', lat: +p.coords.latitude.toFixed(4), lon: +p.coords.longitude.toFixed(4), from: 'phone' }); },
+    e => say(e.code === 1 ? 'Location permission was turned down; allow it for this site, or enter a ZIP code.' : "Couldn't get this phone's location; try again or enter a ZIP code."),
+    { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
 };
 $('#localAuto').onclick = () => send({ cmd: 'localAuto', on: !S.local.auto });
 $('#localNow').onclick = () => send({ cmd: 'localNow' });

@@ -61,7 +61,7 @@ bool commandAllowed(Role r, const char* cmd) {
                                         "playPause", "playInternet", "seek", "musicWanted", nullptr};
   static const char* const adminOnly[] = {"wifiReset", "setWiim", "ampFind", "setHostName", "setSubnets", "guest",
                                           "guestNewKey", "fwCheck", "fwInstall", "fwAuto", "controlsReset", "knobZero", "test",
-                                          "setTz", nullptr};
+                                          "setTz", "setZip", "setLocation", "locationAuto", nullptr};
   switch (r) {
     case Role::Admin: return true;
     case Role::Member: return !inList(cmd, adminOnly);

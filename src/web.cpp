@@ -355,13 +355,20 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
     if (philco::parseSubnets(list.c_str(), chk)) netcfg::setWiimSubnets(list);
     touchState(false);
   } else if (!strcmp(c, "setZip")) {
+    // Fixed location by ZIP code; an empty one goes back to automatic.
     String z = d["zip"] | "";
     z.trim();
     if (z.length() <= 10) {
-      state.zip = z;
       local::setZip(z);
       touchState();
     }
+  } else if (!strcmp(c, "setLocation")) {
+    // Fixed location by coordinates: {lat, lon, from: "phone"|"coords"} ("Use my location"
+    // sends the phone's, or typed in by hand).
+    if (local::setCoords(d["lat"] | 0.0, d["lon"] | 0.0, d["from"] | "coords")) touchState();
+  } else if (!strcmp(c, "locationAuto")) {
+    local::setAutoLocation();  // estimate from the internet connection again
+    touchState();
   } else if (!strcmp(c, "balance")) cmd::setBalance(d["value"] | 0);
   else if (!strcmp(c, "channelMode")) cmd::setChannelMode(d["value"] | 0);
   else if (!strcmp(c, "subCross")) cmd::setSubCrossover(d["value"] | 80);
@@ -622,6 +629,7 @@ static String backupJson() {
   }
   JsonObject st = d["settings"].to<JsonObject>();
   st["zip"] = state.zip;
+  local::toJson(d["location"].to<JsonObject>());
   st["brightness"] = state.brightness;
   st["drawerLight"] = state.drawerLight;
   st["drawerBright"] = state.drawerBright;
@@ -722,6 +730,8 @@ static bool applyRestore(const String& body) {
   JsonObject st = d["settings"];
   if (!st.isNull()) {
     if (st["zip"].is<const char*>()) state.zip = (const char*)st["zip"];
+    if (d["location"].is<JsonObjectConst>()) local::fromJson(d["location"]);
+    else if (state.zip.length()) local::setZip(state.zip);  // older backups: the ZIP code
     if (st["brightness"].is<int>()) state.brightness = constrain((int)st["brightness"], 10, 255);
     if (st["drawerLight"].is<bool>()) state.drawerLight = st["drawerLight"];
     for (int m = 0; m < 7; m++) {
