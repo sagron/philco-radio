@@ -17,6 +17,8 @@
   header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; }
   h1 { font-size: 22px; letter-spacing: .25em; margin: 0; font-weight: normal; }
   .pill { font: 12px system-ui, sans-serif; padding: 3px 8px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); }
+  .sdot { display: inline-block; width: .6em; height: .6em; border-radius: 50%; margin-right: .45em; vertical-align: .08em; border: 1px solid var(--muted); }
+  .sdot.on { background: var(--ok); border-color: var(--ok); box-shadow: 0 0 .4em var(--ok); } .sdot.off { background: var(--bad); border-color: var(--bad); }
   .pill.ok { color: var(--ok); border-color: var(--ok); } .pill.bad { color: var(--bad); border-color: var(--bad); }
   main { max-width: 560px; margin: 0 auto; padding: 0 14px 40px; }
   section { background: var(--walnut2); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 12px 0; }
@@ -1287,6 +1289,14 @@ async function loadHealth() {
 // Same key as stream_health.cpp
 const stKey = s => s.preset ? '' : s.rb ? s.rb : s.rbName ? 'name:' + s.rbName : (s.url || '');
 const stDirty = () => JSON.stringify(stations) !== stSaved;
+// Stream indicator: green = on the air when last checked, red = not working, hollow = not checked yet.
+function sdot(key) {
+  if (!key) return '';
+  const h = health[key] || {}, when = h.t ? ' · checked ' + ago(h.t) : '';
+  return h.s === 1 ? `<span class="sdot on" title="Stream online${when}"></span>` : h.s === 2 ? `<span class="sdot off" title="Stream offline${when}"></span>`
+    : '<span class="sdot" title="Stream not checked yet"></span>';
+}
+const pickKey = p => p.rb || 'name:' + (p.name || p.call);
 function winText(w) { return (w || []).map(x => `${x.from}-${x.to}${x.days ? ' ' + x.days : ''}${x.dateFrom || x.dateTo ? ` (${x.dateFrom ? fmtDate(x.dateFrom) : ''}–${x.dateTo ? fmtDate(x.dateTo) : ''})` : ''}`).join('; '); }
 const isNet = () => stBand === 'INTERNET';
 // Stations on the tab being shown (the Internet tab has its own list, in play order).
@@ -1299,7 +1309,7 @@ function netSub(s) {
 function renderNetList() {
   const n = stations.internet.length;
   $('#stList').innerHTML = n ? stations.internet.map((s, i) => `
-    <div class="item"><div>${esc(s.name || '(unnamed)')}<small>${netSub(s)}</small></div>
+    <div class="item"><div>${sdot(stKey(s))}${esc(s.name || '(unnamed)')}<small>${netSub(s)}</small></div>
       ${s.preset || (s.rb && (health[stKey(s)] || {}).s !== 2) ? '' : `<button data-find="${i}">Find stream</button>`}<button data-netplay="${i}">Play</button>${i ? `<button data-up="${i}" aria-label="Move up">↑</button>` : ''}<button data-ndel="${i}">✕</button></div>`).join('')
     : '<div class="np">No Internet stations yet. They play from the Internet source button, and the tuning knob steps through them in this order. Add streams below, or WiiM presets for services you\'re signed in to.</div>';
   $$('[data-ndel]').forEach(b => b.onclick = () => { stations.internet.splice(+b.dataset.ndel, 1); renderStations(); $('#stMsg').textContent = 'Not saved yet.'; });
@@ -1325,7 +1335,7 @@ function renderStations() {
   if (isNet()) { renderNetList(); return; }
   const list = stations.stations.map((s, i) => ({ s, i })).filter(x => x.s.band === stBand).sort((a, b) => a.s.khz - b.s.khz);
   $('#stList').innerHTML = list.length ? list.map(({ s, i }) => `
-    <div class="item"><div>${esc(s.name || '(unnamed)')}<small>${fmtF(s.band, s.khz).replace(/<[^>]+>/g, '')}
+    <div class="item"><div>${sdot(stKey(s))}${esc(s.name || '(unnamed)')}<small>${fmtF(s.band, s.khz).replace(/<[^>]+>/g, '')}
       ${s.windows && s.windows.length ? ' · ' + winText(s.windows) + ' UTC' : ''}${s.preset ? ' · preset ' + s.preset : ''}${!s.rb && s.rbName ? ' · stream: search "' + esc(s.rbName) + '"' : ''}${s.stale ? ' · <b>no longer in the EiBi schedule</b>' : ''}${(health[stKey(s)] || {}).s === 2 ? ' · <b style="color:var(--bad)">stream not working</b>' : ''}</small></div>
       ${s.rb && (health[stKey(s)] || {}).s !== 2 ? '' : `<button data-find="${i}">Find stream</button>`}<button data-tune="${s.khz}">Tune</button><button data-del="${i}">✕</button></div>`).join('')
     : '<div class="np">No stations on this band yet.</div>';
@@ -2184,9 +2194,10 @@ function renderLocal() {
   if (isNet() || stBand === 'SW') { $('#localList').innerHTML = ''; return; }
   const mine = new Set(stations.stations.filter(x => x.band === stBand).map(x => x.khz));
   const list = localData.stations.filter(x => x.band === stBand);
+  const on = list.filter(x => (health[pickKey(x.picks[0])] || {}).s === 1).length, off = list.filter(x => (health[pickKey(x.picks[0])] || {}).s === 2).length;
   $('#localList').innerHTML = list.length ? list.map(x => { const p = x.picks[0], more = x.picks.length - 1;
-    return `<div class="item"><div>${fmtF(x.band, x.khz).replace(/<[^>]+>/g, '')} · ${esc(pickName(p))}<small>${esc(pickInfo(p))}${more ? ` · ${more} more on this frequency` : ''}${mine.has(x.khz) ? ' · <b>your station plays here</b>' : ''}</small></div>
-      <button data-ltune="${x.khz}">Tune</button></div>`; }).join('') : (localData.stations.length ? '<div class="np">No local stations on this band.</div>' : '');
+    return `<div class="item"><div>${sdot(pickKey(p))}${fmtF(x.band, x.khz).replace(/<[^>]+>/g, '')} · ${esc(pickName(p))}<small>${esc(pickInfo(p))}${more ? ` · ${more} more on this frequency` : ''}${mine.has(x.khz) ? ' · <b>your station plays here</b>' : ''}</small></div>
+      <button data-ltune="${x.khz}">Tune</button></div>`; }).join('') + (on || off ? `<div class="np">${on} of ${list.length} streams online${off ? `, ${off} offline` : ''} · checked by the radio after each search and weekly</div>` : '') : (localData.stations.length ? '<div class="np">No local stations on this band.</div>' : '');
   $$('[data-ltune]').forEach(b => b.onclick = () => { send({ cmd: 'source', name: stBand }); send({ cmd: 'tune', khz: +b.dataset.ltune }); });
 }
 // Location: a 5-digit ZIP code or "lat, lon" fixes it; Automatic goes back to the internet estimate.

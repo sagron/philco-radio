@@ -97,7 +97,10 @@ static void save() {
   for (const auto& s : radio::table().stations) live[key(s)] = true;
   for (const auto& s : radio::table().internet) live[key(s)] = true;
   for (const auto& s : local::table().stations) live[key(s)] = true;
-  for (auto it = entries.begin(); it != entries.end();) it = live.count(it->first) ? std::next(it) : entries.erase(it);
+  // Results for places picked recently are kept a month, so going back to one shows them at once.
+  uint32_t e = epoch();
+  for (auto it = entries.begin(); it != entries.end();)
+    it = live.count(it->first) || (e && e - it->second.checked < 30 * 24 * 3600) ? std::next(it) : entries.erase(it);
   File f = LittleFS.open("/health.json", "w");
   if (!f) return;
   f.print(json());
@@ -195,6 +198,8 @@ static void start(int band) {
     if (band < 0 || static_cast<int>(s.band) == band) pick.push_back(&s);
   for (const auto& s : radio::table().internet)
     if (band < 0 || band == INTERNET) pick.push_back(&s);
+  for (const auto& s : local::table().stations)
+    if (band < 0 || band == LOCAL) pick.push_back(&s);
   for (const philco::Station* sp : pick) {
     const auto& s = *sp;
     std::string k = key(s);
@@ -296,6 +301,7 @@ void addStatus(JsonObject o) {
   o["progress"] = running ? (int)progress : 0;
   o["total"] = running && job ? (int)job->size() : 0;
   if (running && runningBand == INTERNET) o["band"] = "INTERNET";
+  else if (running && runningBand == LOCAL) o["band"] = "LOCAL";
   else if (running && runningBand >= 0) o["band"] = philco::bandInfo(static_cast<philco::Band>(runningBand)).name;
   o["checked"] = lastRun;
   int bad = 0;

@@ -376,10 +376,19 @@ in backups; changing it is an admin setting. The radio also works out which coun
   | Australia | ACMA broadcast transmitter data (when reachable) | CC BY |
   | Everywhere else | Wikidata radio stations with a frequency and a location | CC0, community |
 
+  Wikidata is searched for every kind of radio station (any subtype) with a frequency, and also
+  fills in names where an official list has only call signs or licensee companies. Each station
+  is then matched to its stream on Radio Browser (call sign, name, frequency and place); a
+  matched stream's id is stored with it, and where two stations share a frequency the one with
+  a known stream plays first.
   Wikidata coverage is uneven (good in some countries, a handful of stations in others, often
   located by city rather than transmitter); `index.json` on that branch has the count per country.
   Where there's no list, the app says so and your own stations still work.
-- Stations abroad are searched for streams by name rather than call sign.
+- Stations without a matched stream are searched for by name (by call sign in the US).
+- **Stream indicator:** every station list in the app shows a dot — green on the air, red not
+  working, hollow not checked yet. The radio checks the local stations' streams itself after each
+  search (and when you switch back to a place), all streams weekly while it's off, and whenever
+  one plays; results for recently picked places are kept a month.
 
 The result is kept in `/local.json` and refreshed monthly.
 

@@ -99,11 +99,11 @@ bool parseListLine(const std::string& line, FccRecord& out) {
   for (;;) {
     size_t bar = line.find('|', start);
     f.push_back(line.substr(start, bar == std::string::npos ? std::string::npos : bar - start));
-    if (bar == std::string::npos || f.size() > 10) break;
+    if (bar == std::string::npos || f.size() > 11) break;
     start = bar + 1;
   }
-  if (f.size() != 10) return false;
-  if (!f[9].empty() && f[9].back() == '\r') f[9].pop_back();
+  if (f.size() != 10 && f.size() != 11) return false;
+  if (!f.back().empty() && f.back().back() == '\r') f.back().pop_back();
   Band band;
   if (!bandFromName(f[0].c_str(), band) || band == Band::SW) return false;
   char* end = nullptr;
@@ -131,6 +131,11 @@ bool parseListLine(const std::string& line, FccRecord& out) {
   out.status = "LIC";
   out.service = band == Band::FM ? "FM" : "AM";
   out.hours = f[9] == "Daytime" ? "Daytime" : "Unlimited";
+  if (f.size() == 11) {  // a Radio Browser id: 36 hex digits and dashes, nothing else
+    bool ok = f[10].size() == 36;
+    for (char c : f[10]) ok = ok && (isxdigit((unsigned char)c) || c == '-');
+    if (ok) out.rb = f[10];
+  }
   return true;
 }
 
@@ -161,6 +166,7 @@ std::vector<LocalFrequency> pickLocal(const std::vector<FccRecord>& recs, double
     LocalPick p;
     p.call = r.call;
     p.name = r.name;
+    p.rb = r.rb;
     p.city = r.city;
     p.state = r.state;
     p.service = r.service;
@@ -183,6 +189,7 @@ std::vector<LocalFrequency> pickLocal(const std::vector<FccRecord>& recs, double
     auto& p = kv.second.picks;
     std::sort(p.begin(), p.end(), [](const LocalPick& a, const LocalPick& b) {
       if (a.daytimeOnly != b.daytimeOnly) return !a.daytimeOnly;  // full-time stations first
+      if (a.rb.empty() != b.rb.empty()) return !a.rb.empty();      // then ones with a known stream
       return score(a) > score(b);
     });
     if (p.size() > 3) p.resize(3);

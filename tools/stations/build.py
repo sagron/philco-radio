@@ -448,11 +448,8 @@ def build_br(log):
 # which uses the FCC's live search). Location is the station's own, else its headquarters or city.
 
 WD_STATIONS = """
-SELECT ?item ?name ?cc ?f ?u ?c1 ?c3 ?call ?cityName WHERE {
-  %SCOPE%
-  ?country wdt:P297 ?cc .
-  FILTER(?country != wd:Q30)
-  ?item wdt:P17 ?country ; wdt:P31 wd:Q14350 ;
+SELECT ?item ?name ?f ?u ?c1 ?c3 ?call ?cityName WHERE {
+  ?item wdt:P17 wd:%COUNTRY% ; wdt:P31/wdt:P279* wd:Q14350 ;
         p:P2144/psv:P2144 [ wikibase:quantityAmount ?f ; wikibase:quantityUnit ?u ] .
   VALUES ?u { wd:Q732707 wd:Q3194304 }
   OPTIONAL { ?item wdt:P625 ?c1 }
@@ -462,11 +459,9 @@ SELECT ?item ?name ?cc ?f ?u ?c1 ?c3 ?call ?cityName WHERE {
   MINUS { ?item wdt:P576 ?ended }
 }
 """
-WD_COUNTRIES = """
-SELECT DISTINCT ?country WHERE { VALUES ?continent { %CONTINENT% } ?country wdt:P30 ?continent ; wdt:P297 ?cc . }
+WD_ALL_COUNTRIES = """
+SELECT DISTINCT ?country ?cc WHERE { ?country wdt:P297 ?cc ; wdt:P31/wdt:P279* wd:Q6256 . MINUS { ?country wdt:P576 ?e } }
 """
-# Africa, Asia, Europe, North America, South America, Oceania (both of Wikidata's items for it)
-WD_CONTINENTS = ["wd:Q15", "wd:Q48", "wd:Q46", "wd:Q49", "wd:Q18", "wd:Q538 wd:Q55643"]
 POINT = re.compile(r"Point\(([-0-9.eE]+) ([-0-9.eE]+)\)")
 
 
@@ -475,39 +470,12 @@ def wd_query(q, tries=2):
     return json.loads(get(url, timeout=180, tries=tries))["results"]["bindings"]
 
 
-def build_wikidata(log, skip):
-    rows = []
-    for cont in WD_CONTINENTS:
-        # A whole continent in one query when the service manages it, else country by country.
-        try:
-            part = wd_query(WD_STATIONS.replace("%SCOPE%", f"VALUES ?continent {{ {cont} }} ?country wdt:P30 ?continent ."), 1)
-            log(f"Wikidata {cont}: {len(part)} rows")
-            rows += part
-            time.sleep(3)
-            continue
-        except Exception as ex:  # noqa: BLE001
-            log(f"Wikidata {cont}: {ex}; going country by country")
-        try:
-            countries = [b["country"]["value"].rsplit("/", 1)[-1] for b in wd_query(WD_COUNTRIES.replace("%CONTINENT%", cont))]
-        except Exception as ex:  # noqa: BLE001
-            log(f"Wikidata {cont} countries: FAILED {ex}")
-            continue
-        for q in countries:
-            try:
-                part = wd_query(WD_STATIONS.replace("%SCOPE%", f"VALUES ?country {{ wd:{q} }}"))
-                rows += part
-            except Exception as ex:  # noqa: BLE001
-                log(f"Wikidata {q}: FAILED {ex}")
-            time.sleep(1)
-        log(f"Wikidata {cont}: {len(countries)} countries done")
-    if not rows:
-        raise RuntimeError("no Wikidata results")
+def wd_country(q, cc):
+    """One country's stations: every kind of radio station (any subclass) with a frequency."""
+    rows = wd_query(WD_STATIONS.replace("%COUNTRY%", q))
     # Rows repeat per label/city; keep one per station and frequency, preferring an English name.
     best = {}
     for b in rows:
-        cc = b["cc"]["value"].upper()
-        if cc in skip or cc == "US" or not re.match(r"^[A-Z]{2}$", cc):
-            continue
         key = (b["item"]["value"], b["f"]["value"], b["u"]["value"])
         nm = b.get("name", {})
         rank = 0 if nm.get("xml:lang") == "en" else 1 if nm.get("xml:lang") == "mul" else 2 if nm else 3
@@ -515,25 +483,164 @@ def build_wikidata(log, skip):
             rank -= 0.5
         if key not in best or rank < best[key][0]:
             best[key] = (rank, b)
-    per = {}
+    out = set()
     for (_item, fval, unit), (_r, b) in best.items():
-        cc = b["cc"]["value"].upper()
         hz = float(fval) * (1e6 if unit.endswith("Q732707") else 1e3)  # MHz or kHz
         m = POINT.search(b.get("c1", b.get("c3", {})).get("value", ""))
         if not m:
             continue
-        lon, lat = float(m.group(1)), float(m.group(2))
         name = b.get("name", {}).get("value", "")
         call = b.get("call", {}).get("value", "") or name
         if not call:
             continue
         l = line("AM" if hz < 2e6 else "FM", hz / 1000, call, name, b.get("cityName", {}).get("value", ""), cc,
-                 lat, lon, 0)
+                 float(m.group(2)), float(m.group(1)), 0)
         if l:
-            per.setdefault(cc, set()).add(l)
-    log(f"Wikidata: {len(rows)} rows, {len(best)} stations; {len(per)} countries: "
+            out.add(l)
+    return out
+
+
+def build_wikidata(log):
+    """Every country but the US (the FCC covers it), one query each."""
+    countries = {}
+    for b in wd_query(WD_ALL_COUNTRIES, 3):
+        cc = b["cc"]["value"].upper()
+        if re.match(r"^[A-Z]{2}$", cc) and cc != "US":
+            countries[cc] = b["country"]["value"].rsplit("/", 1)[-1]
+    log(f"Wikidata: {len(countries)} countries")
+    per, failed = {}, []
+    for cc, q in sorted(countries.items()):
+        try:
+            got = wd_country(q, cc)
+            if got:
+                per[cc] = got
+        except Exception as ex:  # noqa: BLE001
+            failed.append(cc)
+            log(f"Wikidata {cc}: FAILED {ex}")
+        time.sleep(1)
+    log(f"Wikidata: {sum(len(v) for v in per.values())} stations in {len(per)} countries; failed {failed}: "
         f"{sorted((k, len(x)) for k, x in per.items())}")
     return per
+
+
+# --------------------------------------------------------------------------- names and streams
+
+STOP = set("""radio fm am the station stereo hd live official online mhz khz de la el le les del da do das dos di du
+der die das und and et y e of en a ltda ltd sa s eireli me inc llc gmbh co corp fundacao fundacion sociedade sistema
+empresa comunicacao comunicacoes comunicaciones radiodifusao radiodifusora emissora broadcasting network""".split())
+
+
+def tokens(s):
+    s = strip_accents(str(s)).lower().replace("&", " and ")
+    return [t for t in re.findall(r"[a-z0-9]+", s) if t not in STOP]
+
+
+def fields(l):
+    f = l.split("|")
+    return f + [""] * (11 - len(f))
+
+
+def call_key(c):
+    c = strip_accents(c).upper()
+    c = re.sub(r"[-\s]*(FM|AM|TV)$", "", c)
+    return re.sub(r"[^A-Z0-9]", "", c)
+
+
+def merge_names(lines, wd_lines, log, cc):
+    """Official lists often carry only call signs (Canada) or licensee companies (Brazil): take the
+    station's name from Wikidata, matched by call sign, else same frequency within 50 km."""
+    by_call, by_freq = {}, {}
+    for w in wd_lines:
+        f = fields(w)
+        if f[3] and call_key(f[2]) and call_key(f[2]) != call_key(f[3]):
+            by_call.setdefault(call_key(f[2]), f[3])
+        if f[3]:
+            by_freq.setdefault((f[0], f[1]), []).append((float(f[6]), float(f[7]), f[3]))
+    out, named = [], 0
+    for l in lines:
+        f = fields(l)[:10]
+        name = by_call.get(call_key(f[2]))
+        if not name:
+            la, lo = float(f[6]), float(f[7])
+            near = [n for (wla, wlo, n) in by_freq.get((f[0], f[1]), []) if km(la, lo, wla, wlo) < 50]
+            name = near[0] if len(near) == 1 else None
+        if name and name != f[3]:
+            f[3] = clean(name)
+            named += 1
+        out.append("|".join(f))
+    log(f"{cc}: {named} of {len(lines)} stations named from Wikidata")
+    return out
+
+
+def km(a, b, c, d):
+    p = math.pi / 180
+    h = math.sin((c - a) * p / 2) ** 2 + math.cos(a * p) * math.cos(c * p) * math.sin((d - b) * p / 2) ** 2
+    return 12742 * math.asin(math.sqrt(min(1, h)))
+
+
+def match_streams(lines, cc, log):
+    """Radio Browser's streams for the country, matched to each station by call sign, name,
+    frequency and place; the stream's id goes in the 11th field. The radio checks the streams
+    itself, so this only has to find them."""
+    try:
+        rb = json.loads(get(f"https://de1.api.radio-browser.info/json/stations/bycountrycodeexact/{cc}"
+                            "?hidebroken=false&limit=100000", timeout=180))
+    except Exception as ex:  # noqa: BLE001
+        log(f"{cc}: Radio Browser unavailable ({ex}); no stream ids this week")
+        return [l if l.count("|") == 9 else "|".join(fields(l)[:10]) for l in lines]
+    idx = {}
+    info = []
+    for i, r in enumerate(rb):
+        toks = set(tokens(r.get("name", "")))
+        tag_toks = set(tokens(r.get("tags", "")))
+        try:
+            g = (float(r["geo_lat"]), float(r["geo_long"])) if r.get("geo_lat") not in (None, "") else None
+        except (TypeError, ValueError):
+            g = None
+        text = (r.get("name", "") + " " + r.get("tags", "")).lower()
+        info.append((toks, tag_toks, g, text, r))
+        for t in toks | tag_toks:
+            idx.setdefault(t, []).append(i)
+    out, matched = [], 0
+    for l in lines:
+        f = fields(l)[:10]
+        name_toks = set(tokens(f[3]))
+        ck = call_key(f[2]).lower()
+        cands = set()
+        for t in name_toks | ({ck} if len(ck) >= 3 else set()):
+            if len(idx.get(t, [])) < 400:  # skip words every station has
+                cands.update(idx.get(t, []))
+        khz = int(f[1])
+        freq_txt = [f"{khz / 1000:.1f}", f"{khz / 1000:g}"] if f[0] == "FM" else [str(khz)]
+        la, lo = float(f[6]), float(f[7])
+        best, best_score = None, 0
+        for i in cands:
+            toks, tag_toks, g, text, r = info[i]
+            sc = 0.0
+            if len(ck) >= 3 and ck in toks | tag_toks:
+                sc += 3
+            if name_toks and toks == name_toks:
+                sc += 4
+            elif name_toks and name_toks <= toks:
+                sc += 2.5
+            elif name_toks and len(name_toks & toks) >= max(2, len(name_toks) - 1):
+                sc += 1.5
+            if any(re.search(r"(?<![0-9.])" + re.escape(ft) + r"(?![0-9])", text) for ft in freq_txt):
+                sc += 1.5
+            if g:
+                d = km(la, lo, g[0], g[1])
+                sc += 1 if d < 100 else -2 if d > 300 else 0
+            if r.get("lastcheckok") == 1:
+                sc += 0.5
+            sc += min(r.get("clickcount", 0) or 0, 1000) / 10000
+            if sc > best_score:
+                best, best_score = r, sc
+        if best is not None and best_score >= 3:
+            f.append(best["stationuuid"])
+            matched += 1
+        out.append("|".join(f))
+    log(f"{cc}: streams found for {matched} of {len(lines)} stations ({len(rb)} streams listed for {cc})")
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -542,11 +649,13 @@ BUILDERS = {"GB": build_gb, "CA": build_ca, "AU": build_au, "BR": build_br}
 
 
 def main():
+    import hashlib
+    import os
     outdir = sys.argv[1] if len(sys.argv) > 1 else "out"
     only = set(sys.argv[2:])
-    import os
     os.makedirs(outdir, exist_ok=True)
-    index = {"updated": int(time.time()), "format": "band|khz|call|name|city|region|lat|lon|kw|hours", "countries": {}}
+    index = {"updated": int(time.time()), "format": "band|khz|call|name|city|region|lat|lon|kw|hours|stream",
+             "countries": {}}
     old = {}
     try:
         old = json.load(open(os.path.join(outdir, "index.json")))["countries"]
@@ -558,42 +667,55 @@ def main():
             rebuilding = cc in only or (meta.get("community") and "WD" in only)
             if not rebuilding and os.path.exists(os.path.join(outdir, f"{cc}.txt")):
                 index["countries"][cc] = meta
+
+    official = {}
     for cc, fn in BUILDERS.items():
         if only and cc not in only:
             continue
-        logs = []
-        log = lambda m, cc=cc: (logs.append(m), print(m, flush=True))  # noqa: E731
         try:
-            lines, source = fn(log)
+            lines, source = fn(print)
             lines = sorted(set(lines))
             if len(lines) < 20:
                 raise RuntimeError(f"only {len(lines)} stations — the source format probably changed")
-            with open(os.path.join(outdir, f"{cc}.txt"), "w", encoding="utf-8") as f:
-                f.write("\n".join(lines) + "\n")
-            index["countries"][cc] = {"count": len(lines), "source": source, "updated": index["updated"]}
+            official[cc] = (lines, source)
             print(f"{cc}: {len(lines)} stations; first: {lines[:3]}", flush=True)
         except Exception as ex:  # noqa: BLE001
             failed.append(cc)
             print(f"{cc}: FAILED: {type(ex).__name__}: {ex}", flush=True)
-            if cc in old and os.path.exists(os.path.join(outdir, f"{cc}.txt")):
+            if cc in old and os.path.exists(os.path.join(outdir, f"{cc}.txt")) and not old[cc].get("community"):
                 index["countries"][cc] = old[cc]  # keep last week's list
-    if not only or "WD" in only:
+
+    wd = {}
+    if not only or "WD" in only or official:
         try:
-            for cc, lines in build_wikidata(print, set(index["countries"])).items():
-                if len(lines) < 3:
-                    continue
-                with open(os.path.join(outdir, f"{cc}.txt"), "w", encoding="utf-8") as f:
-                    f.write("\n".join(sorted(lines)) + "\n")
-                index["countries"][cc] = {"count": len(lines), "source": "Wikidata (CC0), community-maintained",
-                                          "updated": index["updated"], "community": True}
+            wd = build_wikidata(print)
         except Exception as ex:  # noqa: BLE001
             failed.append("WD")
             print(f"Wikidata: FAILED: {type(ex).__name__}: {ex}", flush=True)
+
+    final = {}
+    for cc, (lines, source) in official.items():
+        final[cc] = (merge_names(lines, wd.get(cc, ()), print, cc), {"source": source})
+    if not only or "WD" in only:
+        for cc, lines in wd.items():
+            if cc in final or cc in index["countries"] and not index["countries"][cc].get("community"):
+                continue  # an official list (this week's or last week's) wins
+            if len(lines) >= 3:
+                final[cc] = (sorted(lines), {"source": "Wikidata (CC0), community-maintained", "community": True})
+        if "WD" in failed:
             for cc, meta in old.items():
-                if meta.get("community") and cc not in index["countries"]:
+                if meta.get("community") and cc not in index["countries"] and cc not in final:
                     index["countries"][cc] = meta
+
+    for cc, (lines, meta) in sorted(final.items()):
+        lines = match_streams(lines, cc, print)
+        time.sleep(1)
+        with open(os.path.join(outdir, f"{cc}.txt"), "w", encoding="utf-8") as f:
+            f.write("\n".join(sorted(lines)) + "\n")
+        streams = sum(1 for l in lines if l.count("|") == 10)
+        index["countries"][cc] = {"count": len(lines), "streams": streams, "updated": index["updated"], **meta}
+
     # Size and SHA-256 of every list, so a radio can reject a cut-off or garbled download.
-    import hashlib
     for cc, meta in index["countries"].items():
         data = open(os.path.join(outdir, f"{cc}.txt"), "rb").read()
         meta["bytes"] = len(data)
