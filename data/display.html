@@ -822,7 +822,7 @@ function startDemo() {
     { title: 'Take Five', artist: 'The Dave Brubeck Quartet', album: 'Time Out', dur: 324000 },
   ];
   S = { power: true, source: 'RADIO', band: 'FM', khz: 96900, onStation: true, station: 'Example Country 96.9', volume: 32, muted: false, volStep: 1,
-        ip: '192.168.1.50', host: 'music.local', guest: { on: true, open: true, maxVol: 70, key: 'k7m2xq9p', count: 0 },
+        ip: '192.168.1.50', host: 'music.local', guest: { on: true, open: false, maxVol: 70, key: 'k7m2xq9p', count: 0 },
         netOk: true, noInternet: false, pairing: false, np: { ...tracks[0], art: '' } };
   window.demoCmd = o => {
     if (o.cmd === 'power') S.power = o.on;
