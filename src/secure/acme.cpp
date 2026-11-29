@@ -677,6 +677,10 @@ bool configure(JsonVariantConst d, String& err) {
   if (d["acmeDnsServer"].is<const char*>()) {
     n.adServer = d["acmeDnsServer"].as<const char*>();
     while (n.adServer.endsWith("/")) n.adServer.remove(n.adServer.length() - 1);
+    if (!n.adServer.startsWith("https://")) {  // its login can change the radio's DNS record: never in the clear
+      err = "The acme-dns server must be an https:// address.";
+      return false;
+    }
   }
   if (d["on"].is<bool>()) n.on = d["on"];
   if (n.domain.length() && !philco::validCertDomain(n.domain.c_str())) {
@@ -701,6 +705,10 @@ bool configure(JsonVariantConst d, String& err) {
 bool registerAcmeDns(const String& server, String& out, String& err) {
   String srv = server.length() ? server : cfg.adServer;
   while (srv.endsWith("/")) srv.remove(srv.length() - 1);
+  if (!srv.startsWith("https://")) {
+    err = "The acme-dns server must be an https:// address.";
+    return false;
+  }
   Resp r = request("POST", srv + "/register", "{}", "application/json");
   JsonDocument d;
   if (r.code != 201 || deserializeJson(d, r.body) || !d["username"].is<const char*>()) {
