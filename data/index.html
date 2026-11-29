@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <script>
-// One address for every screen: phones get this remote; big landscape screens (tablets, TVs,
-// desktops) get the now-playing display, which opens this page in its "All controls" panel.
+// One address for every screen: phones get this remote; big screens (tablets, TVs,
+// computers) get the now-playing display, which opens this page in its "All controls" panel.
 // ?view=remote / ?view=display picks one and this browser remembers it (?view=auto undoes it).
 (function () {
   var q = new URLSearchParams(location.search);
@@ -12,8 +12,8 @@
   if (window.PHILCO_EMBED) { document.documentElement.className += ' embed'; return; }
   var v = q.get('view');
   try { if (v) localStorage.setItem('philcoView', v); else v = localStorage.getItem('philcoView') || 'auto'; } catch (e) { v = v || 'auto'; }
-  var big = Math.min(screen.width, screen.height) >= 700 && innerWidth >= 900 && innerWidth > innerHeight;
-  if (v === 'display' || (v === 'auto' && big && !window.PHILCO_DEMO)) {
+  var big = Math.min(screen.width, screen.height) >= 700;   // tablets, TVs, computers (not the window size, so it never flips)
+  if (v === 'display' || (v === 'auto' && big)) {
     q.delete('view'); var s = q.toString();
     location.replace((window.PHILCO_DISPLAY_URL || 'display.html') + (s ? '?' + s : ''));
   }
