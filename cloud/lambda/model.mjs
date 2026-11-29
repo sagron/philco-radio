@@ -7,6 +7,18 @@
 
 export const DEVICE_ID = 'philco-radio';
 export const LIGHTS_ID = 'philco-dial-lights';  // the dial lights, as their own light device
+export const DRAWER_ID = 'philco-drawer-light';  // the phono drawer light, also a light device
+export const SCENE_PREFIX = 'philco-scene-';       // one scene device per lighting scene
+export const sceneId = i => SCENE_PREFIX + i;
+export const sceneIndex = id => (String(id).startsWith(SCENE_PREFIX) ? parseInt(String(id).slice(SCENE_PREFIX.length), 10) : -1);
+
+// Light effects (lib/core/light_fx.cpp) with the names people say.
+export const EFFECTS = [
+  ['steady', 'Steady'], ['breathe', 'Breathe'], ['flicker', 'Flicker'], ['drift', 'Drift'], ['rainbow', 'Rainbow'],
+  ['colorCycle', 'Color cycle'], ['wave', 'Wave'], ['scanner', 'Scanner'], ['chase', 'Chase'], ['twinkle', 'Twinkle'],
+  ['musicLevel', 'Music level'], ['musicBeat', 'Music beat'], ['musicVu', 'Music meter'], ['musicSpectrum', 'Music spectrum'],
+  ['musicRainbow', 'Music rainbow'],
+];
 
 // Sources. Alexa only accepts names from its own list for inputs, so each gets one of those
 // plus friendly names people actually say ("change the input to Bluetooth on the Philco").
@@ -155,7 +167,12 @@ export function predict(s, cmds) {
       case 'treble': n.treble = c.value; break;
       case 'sub': n.subOn = c.on; break;
       case 'sleep': n.sleepMin = c.minutes; break;
-      case 'brightness': n.lights = Math.round(c.value * 100 / 255); break;
+      case 'brightness': n.lights = Math.round(c.value * 100 / 255); n.scene = -1; break;
+      case 'lightColor': if (c.zone === 'drawer') { n.drawerOn = true; if (c.hex) n.drawerHex = c.hex; } else { if (c.hex) n.dialHex = c.hex; if (!n.lights) n.lights = 71; } n.scene = -1; break;
+      case 'lightFx': n.fx = c.fx; n.scene = -1; break;
+      case 'drawerLight': n.drawerOn = c.on; n.scene = -1; break;
+      case 'drawerBright': n.drawerPct = Math.round(c.value * 100 / 255); n.scene = -1; break;
+      case 'lightScene': n.scene = c.index; break;
     }
   }
   return n;
@@ -163,3 +180,37 @@ export function predict(s, cmds) {
 
 export const displayName = s => (s && s.name) || process.env.DEFAULT_NAME || 'Philco';
 export const lightsName = s => `${displayName(s)} dial lights`;
+export const drawerName = s => `${displayName(s)} drawer light`;
+export const sceneName = (s, i) => `${displayName(s)} ${(s.scenes || [])[i] || 'scene ' + (i + 1)}`;
+
+// ---------------------------------------------------------------- colors
+export function hsbToHex(h, sat, b) {
+  const f = n => { const k = (n + h / 60) % 6; return b - b * sat * Math.max(0, Math.min(k, 4 - k, 1)); };
+  return '#' + [f(5), f(3), f(1)].map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+}
+export function hexToHsb(hex) {
+  const v = parseInt(String(hex || '#ffffff').replace('#', ''), 16) || 0;
+  const r = (v >> 16 & 255) / 255, g = (v >> 8 & 255) / 255, b = (v & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { hue: Math.round((h * 60 + 360) % 360 * 100) / 100, saturation: mx ? Math.round(d / mx * 1000) / 1000 : 0, brightness: Math.round(mx * 1000) / 1000 };
+}
+export const hexToInt = hex => parseInt(String(hex || '#ffffff').replace('#', ''), 16) || 0;
+export const intToHex = n => '#' + (n >>> 0 & 0xffffff).toString(16).padStart(6, '0');
+
+export const colorCmds = (zone, { hex, kelvin }) =>
+  [{ cmd: 'lightColor', zone, ...(kelvin ? { kelvin: Math.round(kelvin) } : { hex }) }];
+export const drawerPowerCmds = want => [{ cmd: 'drawerLight', on: !!want }];
+export const drawerBrightCmds = pct => (pct <= 0 ? drawerPowerCmds(false)
+  : [{ cmd: 'drawerLight', on: true }, { cmd: 'drawerBright', value: clamp(Math.max(4, pct) * 255 / 100, 10, 255) }]);
+export function effectCmds(name) {
+  const q = norm(name).replace(/ /g, '');
+  const e = EFFECTS.find(([k, label]) => k.toLowerCase() === q || norm(label).replace(/ /g, '') === q);
+  return e ? [{ cmd: 'lightFx', fx: e[0] }] : null;
+}
+export function sceneCmds(s, which) {
+  const list = s.scenes || [];
+  const i = typeof which === 'number' ? which : list.findIndex(n => norm(n) === norm(which));
+  return i >= 0 && i < list.length ? [{ cmd: 'lightScene', index: i }] : null;
+}

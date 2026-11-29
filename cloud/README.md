@@ -16,8 +16,9 @@ $1 budget alert (Billing → Budgets).
 
 ## What you can say
 
-The radio's name is set in the app (Setup → Alexa & Google, default **Philco**); the dial lights
-follow it ("Philco dial lights"). After renaming, say "Alexa, discover devices" and "Hey Google,
+The radio's name is set in the app (Setup → Alexa & Google, default **Philco**); the lights and
+scenes follow it ("Philco dial lights", "Philco drawer light", "Philco Night"). Adding or renaming
+a lighting scene works the same way: discover / sync again. After renaming, say "Alexa, discover devices" and "Hey Google,
 sync my devices".
 
 | | Alexa | Google |
@@ -31,7 +32,9 @@ sync my devices".
 | Sound profile | "set the Philco sound profile to Late night" | same |
 | Bass / treble / sub | "set the Philco bass to 4", "turn up the Philco treble", "turn off the Philco subwoofer" | "turn off the Philco subwoofer" |
 | Sleep timer | "set the Philco sleep timer to 30" | "set a 30-minute timer on the Philco" |
-| Dial lights (their own light device, "Philco dial lights") | "turn off the Philco dial lights", "set the Philco dial lights to 50 percent", "dim the Philco dial lights" | same |
+| Dial lights ("Philco dial lights") | "turn off the Philco dial lights", "set the Philco dial lights to 50 percent", "make the Philco dial lights blue", "set them to warm white", "set the Philco dial lights effect to flicker" | same ("…effect to twinkle") |
+| Drawer light ("Philco drawer light") | "turn off the Philco drawer light", "set it to 40 percent", "make it warm white" | same |
+| Lighting scenes (one scene device each, e.g. "Philco Night") | "turn on Philco Night", "set the Philco dial lights scene to Fireside" | "activate Philco Party" |
 
 Stations by name come from your favorites and the named stations in the station list, plus the
 Internet tab. Settings, accounts, the network, firmware and guests can't be changed by voice.

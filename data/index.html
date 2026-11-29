@@ -74,6 +74,8 @@
   .fav .favX { flex: 0 0 40px; color: var(--muted); padding: 0; }
   .chip { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: #1e130b; }
   .chip b { display: block; font-weight: normal; color: var(--muted); font-size: 11px; }
+  button.chip { color: var(--cream); font: inherit; cursor: pointer; text-align: center; }
+  button.chip.on { background: var(--amber); color: #241509; border-color: var(--amber); }
   .chip.lit { background: var(--amber); color: var(--walnut); border-color: var(--amber); } .chip.lit b { color: var(--walnut); }
   .chip.good { border-color: var(--ok); } .chip.warn { border-color: var(--bad); color: var(--bad); }
   .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; } .days button { min-height: 38px; padding: 0; }
@@ -520,6 +522,11 @@
     <h2>Settings</h2>
     <div class="list"><div class="item"><div>Weekly stream check<small>While the radio is off; dead streams are flagged in the station list</small></div><button id="strAuto">On</button></div></div>
     <div class="list"><div class="item"><div>Now-playing display<small>Open this on a tablet, old phone or TV browser on the same Wi-Fi: artwork, track, a visualizer, and controls on touch screens. Add it to the home screen for full screen.</small></div><a href="display.html" target="_blank"><button>Open</button></a></div></div>
+    <label>Lighting scenes</label>
+    <p class="np" style="margin-top:0">A look for all the lights at once — brightness, drawer light, and the color and effect for every mode. Also by voice: "Alexa, turn on Philco Night", "Hey Google, activate Philco Party".</p>
+    <div class="chips" id="scList"></div>
+    <div class="row" style="margin-top:6px"><input id="scName" placeholder="Save the current look as…" maxlength="30" style="flex:1"><button id="scSave" style="flex:0 0 auto">Save</button></div>
+    <div class="row" style="margin-top:6px"><button id="scEdit">Remove a scene…</button><button id="scReset">Built-in scenes</button></div>
     <label>Dial light brightness</label>
     <input id="bright" type="range" min="10" max="255">
     <div class="list" style="margin-top:8px"><div class="item"><div>Phono drawer light<small>Lights the drawer when it's open, like the original's door-switched lamp</small></div><button id="drwLight">On</button></div></div>
@@ -674,6 +681,7 @@ function startDemo() {
         streamError: false, netOk: true, pairing: false, dialHomed: true, sleepMin: 0, sleepSet: 0, dialPos: 6000, wiimHost: '', ampHost: '192.168.1.50', ampName: 'WiiM Amp Pro', ampHow: 'found automatically (mDNS)', ampBusy: false, wiimSubnets: '', amps: [], internetIdx: 0, favorites: [], stRev: 0,
         sked: { auto: true, season: 'b26', checked: Math.round(Date.now() / 1000) - 3 * 3600, status: 'Schedule b26: 1 broadcaster updated, 1 no longer listed', running: false },
         streams: { auto: true, running: false, progress: 0, total: 0, checked: Math.round(Date.now() / 1000) - 2 * 86400, bad: 1, rev: 1 },
+        scenes: { list: ['Classic', 'Warm glow', 'Night', 'Fireside', 'Party', 'Rainbow'], current: 0 },
         cloud: { on: false, name: 'Philco', endpoint: '', thing: 'philco-radio', certSet: false, keySet: false, connected: false, error: '' },
         ha: { on: false, host: '', port: 1883, user: '', passSet: false, tls: false, connected: false, error: '', device: 'philco_a1b2c3' },
         alerts: [{ id: 'update', text: 'Update to v0.2.0 failed: the download stopped part way. The radio is still on v0.1.0. (demo)' }],
@@ -794,6 +802,11 @@ function startDemo() {
         const now = Math.round(Date.now() / 1000); keys.forEach(k => health[k] = { s: k === 'demo-dead' ? 2 : 1, t: now });
         Object.assign(S.streams, { running: false, band: undefined }); renderStations(); } sync(); }, 250); }
     else if (c === 'fwAuto') S.fw.auto = m.on;
+    else if (c === 'lightScene') { S.scenes.current = m.index; const pre = [[180,160],[200,170],[40,40],[170,140],[255,220],[220,180]][m.index]; if (pre) { S.brightness = pre[0]; S.drawerBright = pre[1]; } }
+    else if (c === 'lightSceneSave') { let i = S.scenes.list.findIndex(n => n.toLowerCase() === m.name.toLowerCase()); if (i < 0) { S.scenes.list.push(m.name); i = S.scenes.list.length - 1; } S.scenes.current = i; }
+    else if (c === 'lightSceneDelete') { S.scenes.list.splice(m.index, 1); if (S.scenes.current === m.index) S.scenes.current = -1; else if (S.scenes.current > m.index) S.scenes.current--; }
+    else if (c === 'lightScenesReset') S.scenes = { list: ['Classic', 'Warm glow', 'Night', 'Fireside', 'Party', 'Rainbow'], current: -1 };
+    else if (['brightness', 'drawerLight', 'drawerBright', 'ledColor', 'ledFx', 'ledColorsReset'].includes(c)) S.scenes.current = -1;
     else if (c === 'alertDismiss') S.alerts = S.alerts.filter(a => a.id !== m.id);
     else if (c === 'haConfig') { Object.assign(S.ha, { on: m.on, ...(m.host !== undefined ? { host: m.host, port: m.port, user: m.user, tls: m.tls } : {}) }); if (m.pass) S.ha.passSet = true; S.ha.connected = !!(m.on && S.ha.host); S.ha.error = m.on && !S.ha.host ? 'Set the broker first.' : ''; }
     else if (c === 'fwCheck') { S.fw.message = 'Checking…'; S.fw.phase = 'checking'; setTimeout(() => { S.fw.phase = 'idle'; S.fw.message = S.fw.available ? `Version ${S.fw.latest} is available` : 'Up to date'; sync(); }, 1200); }
@@ -847,7 +860,7 @@ async function connect() {
 
 function render() {
   if (DEMO && window.PHILCO_HOST) PHILCO_HOST.demoState(S);  // keep the now-playing page's demo in step
-  try { renderAlerts(); renderHa(); renderVoice(); } catch (e) {}
+  try { renderAlerts(); renderHa(); renderVoice(); renderScenes(); } catch (e) {}
   try { renderGuests(); } catch (e) {}
   // A key was stored from the panel (or another phone saved): refresh the editor if it's untouched.
   if (S.ctlRev !== undefined && S.ctlRev !== ctlRevSeen) { const first = ctlRevSeen === null; ctlRevSeen = S.ctlRev;
@@ -1782,7 +1795,10 @@ function renderVoice() {
     `"Alexa, set the ${n} sound profile to Late night"`,
     `"Alexa, set the ${n} bass to 4" · "treble" · "turn off the ${n} subwoofer"`,
     `"Alexa, set the ${n} sleep timer to 30"`,
-    `"Alexa / Hey Google, turn off the ${n} dial lights" · "set the ${n} dial lights to 50 percent" · "dim the ${n} dial lights"`,
+    `"Alexa / Hey Google, turn off the ${n} dial lights" · "set the ${n} dial lights to 50 percent" · "make the ${n} dial lights blue" · "warm white"`,
+    `"Alexa, set the ${n} dial lights effect to flicker" · "Hey Google, set the ${n} dial lights effect to twinkle"`,
+    `"Turn on / off the ${n} drawer light" · "set the ${n} drawer light to 40 percent" · "make it warm white"`,
+    `Scenes: "Alexa, turn on ${n} Night" · "Hey Google, activate ${n} Party" · "set the ${n} dial lights scene to Fireside"`,
     `"Hey Google, turn on the ${n}" · "set the ${n} volume to 30" · "switch the ${n} to Bluetooth"`,
     `"Hey Google, play KEXP on the ${n}" · "next on the ${n}" · "set the ${n} sound profile to Music"`,
     `"Hey Google, set a 30-minute timer on the ${n}" (sleep timer) · "turn off the ${n} subwoofer"`,
@@ -1803,6 +1819,22 @@ async function vcSave(body, msg) {
 $('#vcRename').onclick = () => vcSave({ name: $('#vcName').value.trim() }, 'Renamed. Now say "Alexa, discover devices" and "Hey Google, sync my devices".');
 $('#vcOn').onclick = () => vcSave({ on: true, name: $('#vcName').value.trim(), endpoint: $('#vcEndpoint').value.trim(), thing: $('#vcThing').value.trim(), cert: $('#vcCert').value.trim(), key: $('#vcKey').value.trim() }, 'Saved — connecting to AWS.');
 $('#vcOff').onclick = () => vcSave({ on: false }, 'Voice control is off.');
+
+// ---------- lighting scenes
+let scEditing = false;
+function renderScenes() {
+  const sc = S.scenes; if (!sc) return;
+  $('#scList').innerHTML = sc.list.map((n, i) => `<button class="chip${i === sc.current ? ' on' : ''}" data-sc="${i}">${scEditing ? '✕ ' : ''}${esc(n)}</button>`).join('');
+  $$('[data-sc]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.sc;
+    if (scEditing) { if (sc.list.length > 1) send({ cmd: 'lightSceneDelete', index: i }); }
+    else send({ cmd: 'lightScene', index: i });
+  });
+  $('#scEdit').textContent = scEditing ? 'Done' : 'Remove a scene…';
+}
+$('#scSave').onclick = () => { const n = $('#scName').value.trim(); if (!n) { $('#scName').focus(); return; } send({ cmd: 'lightSceneSave', name: n }); $('#scName').value = ''; };
+$('#scEdit').onclick = () => { scEditing = !scEditing; renderScenes(); };
+$('#scReset').onclick = () => { if (confirmInline($('#scReset'), 'Replace your scenes? Tap again')) send({ cmd: 'lightScenesReset' }); };
 
 $('#fwAuto').onclick = () => send({ cmd: 'fwAuto', on: !(S.fw && S.fw.auto) });
 $('#upTok').onclick = async () => {
