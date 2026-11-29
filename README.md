@@ -227,8 +227,14 @@ HTTPS with the certificate checked against Mozilla's root list (`include/ca_bund
 profiles and stream results back, writes the firmware and restarts. The version shown is the
 tag for releases and `dev-<commit>` for other builds (`tools/version.py`).
 
-The first install still has to be over USB; after that, updates come from the app (or
-`pio run -e philco-ota -t upload` from a laptop, over HTTPS with the upload token).
+The first install has to be over USB (a new board has no firmware); after that the radio keeps
+itself up to date. It checks this repo's releases every 6 hours and, with *Update automatically*
+on (the default; Setup → Firmware), installs a new one by itself between 3 and 5 am local time
+while the radio is off — your settings, stations, accounts and certificates stay. Turn it off to
+update only when you tap *Update*. A release that fails to install isn't retried automatically.
+Each board installs its own build (`firmware.bin` for the P4, `firmware-s3.bin` for the spare S3).
+Laptop uploads (`pio run -e philco-ota -t upload`, over HTTPS with the upload token) are only for
+trying unreleased builds.
 
 ## Controls (configurable)
 

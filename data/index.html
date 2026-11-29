@@ -453,6 +453,7 @@
     <div id="fwNotes" class="np" style="white-space:pre-wrap;margin-top:6px"></div>
     <div class="bar" id="fwBar" hidden style="margin:8px 0"><i></i></div>
     <div class="row" style="margin-top:8px"><button id="fwInstall" class="on" hidden>Update</button></div>
+    <div class="list" style="margin-top:8px"><div class="item"><div>Update automatically<small>New releases install by themselves between 3 and 5 am while the radio is off; your settings, stations and accounts stay</small></div><button id="fwAuto">On</button></div></div>
     <details id="upBox" style="margin-top:8px" hidden><summary class="np">Laptop uploads (for development)</summary>
       <p class="np">The radio opens no port but 443, so a laptop uploads over HTTPS with a token: <code>export PHILCO_UPDATE_TOKEN=…</code> then <code>pio run -e philco-ota -t upload</code> (or <code>uploadfs</code> for the web files; your stations, accounts and certificates stay). Making a new token stops the old one.</p>
       <div class="row"><button id="upTok">Make upload token</button></div>
@@ -628,7 +629,7 @@ function startDemo() {
         streamError: false, netOk: true, pairing: false, dialHomed: true, sleepMin: 0, sleepSet: 0, dialPos: 6000, wiimHost: '', ampHost: '192.168.1.50', ampName: 'WiiM Amp Pro', ampHow: 'found automatically (mDNS)', ampBusy: false, wiimSubnets: '', amps: [], internetIdx: 0, favorites: [], stRev: 0,
         sked: { auto: true, season: 'b26', checked: Math.round(Date.now() / 1000) - 3 * 3600, status: 'Schedule b26: 1 broadcaster updated, 1 no longer listed', running: false },
         streams: { auto: true, running: false, progress: 0, total: 0, checked: Math.round(Date.now() / 1000) - 2 * 86400, bad: 1, rev: 1 },
-        fw: { version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
+        fw: { auto: true, version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
         alarm: { on: false, minute: 420, days: 0x3E, band: 'FM', khz: 0, volume: 20, ramp: 60, tz: 'UTC0', tzName: 'UTC' },
         announce: { on: false, onPower: false, custom: [] }, wiimPresets: [], presetsBusy: false, drawerLight: true, drawerBright: 160, leds: { sw: 20, am: 20, drawer: 8, rev: 0, max: 300, colors: LC_DEF.map(p => p.slice()), fx: Array(7).fill('steady'), fxAmt: Array(7).fill(60), fxSpeed: Array(7).fill(50), music: true }, knobs: [{ h: true, pos: 0, ok: true }, { h: true, pos: 15, ok: true }, { h: true, pos: 2, ok: true }, { h: true, pos: 93, ok: true }], localStation: false, local: { auto: true, zip: '', place: '', updated: 0, count: 0, running: false, status: 'Set your ZIP code to find local stations', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
   health = { 'demo-dead': { s: 2, t: Math.round(Date.now() / 1000) - 2 * 86400 }, 'demo': { s: 1, t: Math.round(Date.now() / 1000) - 2 * 86400 } };
@@ -744,6 +745,7 @@ function startDemo() {
       const tick = setInterval(() => { S.streams.progress++; if (S.streams.progress >= keys.length) { clearInterval(tick);
         const now = Math.round(Date.now() / 1000); keys.forEach(k => health[k] = { s: k === 'demo-dead' ? 2 : 1, t: now });
         Object.assign(S.streams, { running: false, band: undefined }); renderStations(); } sync(); }, 250); }
+    else if (c === 'fwAuto') S.fw.auto = m.on;
     else if (c === 'fwCheck') { S.fw.message = 'Checking…'; S.fw.phase = 'checking'; setTimeout(() => { S.fw.phase = 'idle'; S.fw.message = S.fw.available ? `Version ${S.fw.latest} is available` : 'Up to date'; sync(); }, 1200); }
     else if (c === 'fwInstall') { Object.assign(S.fw, { phase: 'installing', progress: 0, message: `Installing ${S.fw.latest}…` });
       const tick = setInterval(() => { S.fw.progress += 5; if (S.fw.progress >= 100) { clearInterval(tick);
@@ -1307,6 +1309,7 @@ function renderExtras() {
     $('#fwInstall').hidden = !f.available || f.phase === 'installing'; $('#fwInstall').textContent = `Update to ${f.latest}`;
     $('#fwBar').hidden = f.phase !== 'installing'; $('#fwBar i').style.width = f.progress + '%';
     $('#fwCheck').disabled = f.phase !== 'idle';
+    $('#fwAuto').textContent = f.auto ? 'On' : 'Off'; $('#fwAuto').classList.toggle('on', !!f.auto);
   }
   renderStreamStatus();
 }
@@ -1654,6 +1657,7 @@ $('#tlsUp').onclick = async () => {
   catch (e) { $('#tlsMsg').textContent = e.message; }
 };
 $('#tlsSelf').onclick = async () => { if (!confirmInline($('#tlsSelf'), 'Sure? Tap again')) return; try { await PhilcoAuth.api('/api/tls', null, 'DELETE'); $('#tlsMsg').textContent = 'Back to a self-signed certificate; reload in a few seconds.'; } catch (e) { $('#tlsMsg').textContent = e.message; } };
+$('#fwAuto').onclick = () => send({ cmd: 'fwAuto', on: !(S.fw && S.fw.auto) });
 $('#upTok').onclick = async () => {
   try {
     const t = DEMO ? { token: 'demo-0123456789abcdef0123456789abcdef0123456789ab' } : await PhilcoAuth.api('/api/tls', { action: 'update-token' });

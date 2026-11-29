@@ -374,6 +374,7 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
   else if (!strcmp(c, "streamsAuto")) streams::setAuto(d["on"] | true);
   else if (!strcmp(c, "fwCheck")) fwupdate::checkNow();
   else if (!strcmp(c, "fwInstall")) fwupdate::install();
+  else if (!strcmp(c, "fwAuto")) fwupdate::setAuto(d["on"] | true);
   else if (!strcmp(c, "setTz")) {
     String tz = d["tz"] | "", name = d["name"] | "";
     if (tz.length() > 0 && tz.length() < 64 && name.length() < 48) {
