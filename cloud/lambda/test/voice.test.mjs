@@ -270,3 +270,27 @@ test('back-wall glow: offered only once fitted, then on/off, brightness, color b
   const q = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.QUERY', payload: { devices: [{ id: M.BACK_ID }] } }] }, 'ok', deps(fitted()));
   assert.deepEqual(q.body.payload.devices[M.BACK_ID], { online: true, on: false, brightness: 0, color: { spectrumRgb: 0xffb060 } });
 });
+
+test('floor glow: offered only once fitted, then on/off, brightness, color by voice', async () => {
+  const discover = { directive: { header: { namespace: 'Alexa.Discovery', name: 'Discover', payloadVersion: '3', messageId: 'm' }, payload: { scope: { type: 'BearerToken', token: 'ok' } } } };
+  let eps = (await alexa.handle(discover, deps({ ...S(), backN: 78 }))).event.payload.endpoints;
+  assert.ok(eps.some(e => e.endpointId === M.BACK_ID) && !eps.some(e => e.endpointId === M.FLOOR_ID));
+  const fitted = () => ({ ...S(), floorN: 40, floorOn: true, floorPct: 35, floorHex: '#ff8000' });
+  eps = (await alexa.handle(discover, deps(fitted()))).event.payload.endpoints;
+  assert.ok(eps.some(e => e.endpointId === M.FLOOR_ID && e.friendlyName === 'Philco floor light'));
+  const sync = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.SYNC' }] }, 'ok', deps(fitted()));
+  assert.ok(sync.body.payload.devices.some(x => x.id === M.FLOOR_ID));
+  const at = (namespace, name, payload = {}) => { const x = directive(namespace, name, payload); x.directive.endpoint.endpointId = M.FLOOR_ID; return x; };
+  let d = deps(fitted());
+  await alexa.handle(at('Alexa.BrightnessController', 'SetBrightness', { brightness: 20 }), d);
+  assert.deepEqual(d.sent, [{ cmd: 'floorLight', on: true }, { cmd: 'floorBright', value: 51 }]);
+  d = deps(fitted());
+  await alexa.handle(at('Alexa.ColorTemperatureController', 'SetColorTemperature', { colorTemperatureInKelvin: 2200 }), d);
+  assert.deepEqual(d.sent, [{ cmd: 'lightColor', zone: 'floor', kelvin: 2200 }]);
+  d = deps(fitted());
+  await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.EXECUTE', payload: { commands: [
+    { devices: [{ id: M.FLOOR_ID }], execution: [{ command: 'action.devices.commands.OnOff', params: { on: false } }] },
+  ] } }] }, 'ok', d);
+  assert.deepEqual(d.sent, [{ cmd: 'floorLight', on: false }]);
+  assert.equal(M.predict(fitted(), [{ cmd: 'floorLight', on: false }]).floorOn, false);
+});

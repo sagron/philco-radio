@@ -7,21 +7,22 @@
 //   3 back wall, left side    bottom to top
 //   4 back wall, top          left to right
 //   5 back wall, right side   top to bottom
+//   6 floor glow        left to right (under the base, lighting the floor)
 // so on the back wall an effect climbs the left side, crosses the top and comes down the right.
 // On the strip the zones follow one another in that order, except that the back wall may be
-// wired from the right side (right side, top, left side). A zone marked reversed is wired
+// wired from the right side (right side, top, left side); the floor glow is always last. A zone marked reversed is wired
 // against its logical direction.
 #include <cstdint>
 
 namespace philco {
 
-constexpr int LED_ZONES = 6;
-enum LedZone : uint8_t { ZoneSw, ZoneAm, ZoneDrawer, ZoneBackLeft, ZoneBackTop, ZoneBackRight };
+constexpr int LED_ZONES = 7;
+enum LedZone : uint8_t { ZoneSw, ZoneAm, ZoneDrawer, ZoneBackLeft, ZoneBackTop, ZoneBackRight, ZoneFloor };
 
 // Bits of LedLayout::rev (and of the saved setting): one per zone, plus where the back wall's
 // wiring starts.
-constexpr uint8_t LED_REV_ZONE_MASK = 0x3F;
-constexpr uint8_t LED_BACK_FROM_RIGHT = 0x40;
+constexpr uint8_t LED_REV_ZONE_MASK = 0x7F;
+constexpr uint8_t LED_BACK_FROM_RIGHT = 0x80;
 
 struct LedLayout {
   uint16_t n[LED_ZONES] = {};  // LEDs per zone, logical order

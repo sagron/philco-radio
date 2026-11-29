@@ -109,8 +109,9 @@ static void fill(uint16_t first, uint16_t count, const RgbwColor& c) {
 }
 
 void setLayout(uint16_t sw, uint16_t am, uint16_t drawer, uint16_t backL, uint16_t backTop, uint16_t backR,
-               uint8_t reversed) {
-  layout.rev = reversed & 0x7F;
+               uint16_t floor, uint8_t reversed) {
+  layout.rev = reversed;
+  layout.n[philco::ZoneFloor] = floor;
   layout.n[philco::ZoneSw] = sw;
   layout.n[philco::ZoneAm] = am;
   layout.n[philco::ZoneDrawer] = drawer;
@@ -126,7 +127,8 @@ void setLayout(uint16_t sw, uint16_t am, uint16_t drawer, uint16_t backL, uint16
 
 void begin() {
   strip.begin();
-  setLayout(state.ledSw, state.ledAm, state.ledDrawer, state.ledBackL, state.ledBack, state.ledBackR, state.ledRev);
+  setLayout(state.ledSw, state.ledAm, state.ledDrawer, state.ledBackL, state.ledBack, state.ledBackR, state.ledFloor,
+            state.ledRev);
   strip.clear();
   strip.show();
 }
@@ -149,28 +151,30 @@ static void drawDrawer(uint32_t now) {
   if (level > 0) fill((uint16_t)(swN + amN), drN, scale(unpack(state.ledColor[colorMode()][1]), level * state.drawerBright / 255.0f));
 }
 
-// Back-wall glow: strip on the back of the cabinet, washing the wall behind it. Its own color
-// and effect; lit while the radio is on (or always, if set), fading in and out. Off in the
-// Classic scene, on in most of the others. Its three zones (left side, top, right side) are
-// drawn as one run, so effects climb the left side, cross the top and come down the right.
-static philco::FxState fxBack;
-static void drawBack(uint32_t now) {
-  static float level = 0;
-  static uint32_t last = 0;
-  uint16_t bkN = layout.backCount();
-  bool want = bkN && state.backLight && (state.power || state.backAlways);
-  float dt = (now - last) / 1000.0f;
-  last = now;
-  level += (want ? 1 : -1) * dt / (want ? 1.0f : 1.5f);  // up in 1 s, down in 1.5 s
-  level = level < 0 ? 0 : level > 1 ? 1 : level;
-  if (level <= 0) return;
-  uint16_t n = bkN > LED_MAX ? LED_MAX : bkN;
-  float amount = state.backFxAmt / 100.0f;
-  philco::renderFx((philco::LightFx)state.backFx, amount, state.backFxSpeed / 100.0f, now, music::features(), fxBack, n, fxPx);
-  float k = level * state.backBright / 255.0f;
-  uint16_t first = layout.start(philco::ZoneBackLeft);
+// Ambient lights (src/ambient.h): the back-wall glow and the floor glow. Each has its own color,
+// effect and brightness; lit while the radio is on (or always, if set), fading in and out. Off
+// in the Classic scene, on in most of the others. The back wall's three zones (left side, top,
+// right side) are drawn as one run, so effects climb the left side, cross the top and come
+// down the right.
+static philco::FxState fxAmb[AMB_COUNT];
+static void drawAmbient(int a, uint32_t now) {
+  static float level[AMB_COUNT] = {};
+  static uint32_t last[AMB_COUNT] = {};
+  const AmbientLight& L = state.amb[a];
+  uint16_t n = a == AMB_FLOOR ? layout.n[philco::ZoneFloor] : layout.backCount();
+  uint16_t first = layout.start(a == AMB_FLOOR ? philco::ZoneFloor : philco::ZoneBackLeft);
+  bool want = n && L.on && (state.power || L.always);
+  float dt = (now - last[a]) / 1000.0f;
+  last[a] = now;
+  level[a] += (want ? 1 : -1) * dt / (want ? 1.0f : 1.5f);  // up in 1 s, down in 1.5 s
+  level[a] = level[a] < 0 ? 0 : level[a] > 1 ? 1 : level[a];
+  if (level[a] <= 0) return;
+  if (n > LED_MAX) n = LED_MAX;
+  float amount = L.amt / 100.0f;
+  philco::renderFx((philco::LightFx)L.fx, amount, L.spd / 100.0f, now, music::features(), fxAmb[a], n, fxPx);
+  float k = level[a] * L.bright / 255.0f;
   for (uint16_t i = 0; i < n; i++) {
-    RgbwColor c = unpack(state.backColor);
+    RgbwColor c = unpack(L.color);
     philco::hueRotate(c.R, c.G, c.B, fxPx[i].hueShift);
     if (fxPx[i].hue >= 0) {
       uint8_t r, g, b;
@@ -232,7 +236,7 @@ void render(uint32_t now) {
     // Radio off: the dial stays lit in the "Radio off" dial color, if one is set (default off).
     drawDial(bright, now);
     drawDrawer(now);
-    drawBack(now);
+    for (int a = 0; a < AMB_COUNT; a++) drawAmbient(a, now);
     showLimited();
     return;
   }
@@ -260,7 +264,7 @@ void render(uint32_t now) {
   }
   drawWarnings(now);
   drawDrawer(now);
-  drawBack(now);
+  for (int a = 0; a < AMB_COUNT; a++) drawAmbient(a, now);
   showLimited();
 }
 

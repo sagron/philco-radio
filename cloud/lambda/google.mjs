@@ -1,5 +1,5 @@
 // Google Home cloud-to-cloud fulfillment: SYNC, QUERY, EXECUTE, DISCONNECT. Devices: the dial
-// lights, drawer light and back-wall glow (on/off, brightness, color; the dial also effect and scene), one scene
+// lights, drawer light, back-wall and floor glows (on/off, brightness, color; the dial also effect and scene), one scene
 // per lighting scene ("Hey Google, activate Philco Night"), and the radio, as a speaker with power, volume/mute, inputs (sources), transport (next/previous/
 // pause/resume/stop), channels (stations), modes (sound profile), toggles (subwoofer) and a
 // timer (sleep timer).
@@ -48,6 +48,7 @@ const LIGHT_INFO = {
   [M.LIGHTS_ID]: { name: M.lightsName, def: 'Philco dial lights', nick: 'dial lights', model: '46-1209 dial' },
   [M.DRAWER_ID]: { name: M.drawerName, def: 'Philco drawer light', nick: 'drawer light', model: '46-1209 drawer' },
   [M.BACK_ID]: { name: M.backName, def: 'Philco back light', nick: 'back light', model: '46-1209 back wall' },
+  [M.FLOOR_ID]: { name: M.floorName, def: 'Philco floor light', nick: 'floor light', model: '46-1209 floor' },
 };
 function lightDevice(s, id) {
   const dial = id === M.LIGHTS_ID, info = LIGHT_INFO[id], name = info.name(s);
@@ -73,7 +74,8 @@ function lightDevice(s, id) {
 }
 export const lightsDevice = s => lightDevice(s, M.LIGHTS_ID);
 export const drawerDevice = s => lightDevice(s, M.DRAWER_ID);
-export const backDevices = s => (M.hasBack(s) ? [lightDevice(s, M.BACK_ID)] : []);
+export const backDevices = s => [...(M.hasBack(s) ? [lightDevice(s, M.BACK_ID)] : []),
+  ...(M.hasFloor(s) ? [lightDevice(s, M.FLOOR_ID)] : [])];
 export const sceneDevices = s => (s.scenes || []).map((n, i) => ({
   id: M.sceneId(s, i), type: 'action.devices.types.SCENE', traits: [T('Scene')],
   name: { name: M.sceneName(s, i), defaultNames: [`Philco ${n}`] }, willReportState: false,
@@ -168,7 +170,7 @@ export function commandsFor(c, s) {
   return null;
 }
 
-const known = id => [M.DEVICE_ID, M.LIGHTS_ID, M.DRAWER_ID, M.BACK_ID].includes(id) || M.isScene(id);
+const known = id => [M.DEVICE_ID, M.LIGHTS_ID, M.DRAWER_ID, M.BACK_ID, M.FLOOR_ID].includes(id) || M.isScene(id);
 function stateFor(id, s, online) {
   if (id === M.LIGHTS_ID) return lightsStates(s, online);
   if (M.PLAIN_LIGHTS[id]) return plainStates(id, s, online);

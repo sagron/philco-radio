@@ -523,7 +523,7 @@
     <div class="list"><div class="item"><div>Weekly stream check<small>While the radio is off; dead streams are flagged in the station list</small></div><button id="strAuto">On</button></div></div>
     <div class="list"><div class="item"><div>Now-playing display<small>Open this on a tablet, old phone or TV browser on the same Wi-Fi: artwork, track, a visualizer, and controls on touch screens. Add it to the home screen for full screen.</small></div><a href="display.html" target="_blank"><button>Open</button></a></div></div>
     <label>Lighting scenes</label>
-    <p class="np" style="margin-top:0">A look for all the lights at once — brightness, drawer light, back-wall glow, and the color and effect for every mode. Also by voice: "Alexa, turn on Philco Night", "Hey Google, activate Philco Party".</p>
+    <p class="np" style="margin-top:0">A look for all the lights at once — brightness, drawer light, back-wall and floor glows, and the color and effect for every mode. Also by voice: "Alexa, turn on Philco Night", "Hey Google, activate Philco Party".</p>
     <div class="chips" id="scList"></div>
     <div class="row" style="margin-top:6px"><input id="scName" placeholder="Save the current look as…" maxlength="30" style="flex:1"><button id="scSave" style="flex:0 0 auto">Save</button></div>
     <div class="row" style="margin-top:6px"><button id="scEdit">Remove a scene…</button><button id="scReset">Built-in scenes</button></div>
@@ -550,9 +550,27 @@
         <div class="list" style="margin-top:8px"><div class="item"><div>Also with the radio off<small>Keep the wall lit as a lamp when the radio is switched off</small></div><button id="bkAlways">Off</button></div></div>
       </details>
     </div>
+    <div class="list" style="margin-top:8px"><div class="item"><div>Floor glow<small id="flInfo">Strip under the cabinet base, lighting the floor around it. Off in Classic, on in the other scenes.</small></div><button id="flLight">Off</button></div></div>
+    <div id="flBox">
+      <label>Floor brightness</label>
+      <input id="flBright" type="range" min="5" max="255">
+      <details style="margin-top:6px">
+        <summary>Floor color and effect</summary>
+        <div class="row" style="margin-top:8px;align-items:center"><span style="flex:1">Color</span><input type="color" id="flColor"></div>
+        <label>Warm white</label><input id="flW" type="range" min="0" max="255">
+        <label>Effect<select id="flFx">
+        <option value="steady">Steady</option><option value="breathe">Breathe</option><option value="flicker">Old bulb flicker</option><option value="drift">Color drift</option>
+        <option value="rainbow">Scrolling rainbow</option><option value="colorCycle">Color cycle</option><option value="wave">Wave</option><option value="chase">Marquee chase</option><option value="twinkle">Twinkle</option>
+        <option value="musicLevel">Music: loudness</option><option value="musicBeat">Music: beat pulse</option><option value="musicRainbow">Music: rainbow that steps on the beat</option>
+        </select></label>
+        <label id="flAmtLbl">Effect strength</label><input id="flAmt" type="range" min="0" max="100">
+        <label id="flSpdLbl">Effect speed</label><input id="flSpd" type="range" min="0" max="100">
+        <div class="list" style="margin-top:8px"><div class="item"><div>Also with the radio off<small>Keep the floor lit (a night light) when the radio is switched off</small></div><button id="flAlways">Off</button></div></div>
+      </details>
+    </div>
     <details style="margin-top:10px">
       <summary>LED layout</summary>
-      <div class="np" style="margin-top:6px">How many LEDs are in each part of the strip, in order along it: the shortwave scale first, then the broadcast (AM) scale, then the phono drawer, then the back-wall glow. Count them with Hardware test → LEDs → one by one, which runs left to right through each part; tick Reversed for a part whose strip runs right to left (for example when one run goes from the end of one scale back along the next).</div>
+      <div class="np" style="margin-top:6px">How many LEDs are in each part of the strip, in order along it: the shortwave scale first, then the broadcast (AM) scale, then the phono drawer, the back-wall glow and the floor glow. Count them with Hardware test → LEDs → one by one, which runs left to right through each part; tick Reversed for a part whose strip runs right to left (for example when one run goes from the end of one scale back along the next).</div>
       <div class="row" style="margin-top:8px">
         <label style="flex:1;margin:0">Shortwave<input id="ledSw" type="number" min="0" max="300" inputmode="numeric"></label>
         <label style="flex:1;margin:0">Broadcast<input id="ledAm" type="number" min="0" max="300" inputmode="numeric"></label>
@@ -576,6 +594,12 @@
         <label style="flex:1;margin:0"><input type="checkbox" id="ledRevBr"> Reversed</label>
       </div>
       <label>Wire from the drawer reaches<select id="ledBackFrom"><option value="0">the left side first</option><option value="1">the right side first</option></select></label>
+      <label>Floor glow <span class="np">(last on the strip, left to right as you face the radio; 0 if not fitted)</span></label>
+      <div class="row" style="margin-top:4px;align-items:center">
+        <label style="flex:1;margin:0">Floor<input id="ledFloor" type="number" min="0" max="300" inputmode="numeric"></label>
+        <label style="flex:1;margin:0"><input type="checkbox" id="ledRevFl"> Reversed</label>
+        <span style="flex:1"></span>
+      </div>
       <div class="row" style="margin-top:8px"><button id="ledSave">Save layout</button></div>
       <div class="np" id="ledMsg"></div>
     </details>
@@ -718,7 +742,7 @@ function startDemo() {
         alerts: [{ id: 'update', text: 'Update to v0.2.0 failed: the download stopped part way. The radio is still on v0.1.0. (demo)' }],
         fw: { auto: true, version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
         alarm: { on: false, minute: 420, days: 0x3E, band: 'FM', khz: 0, volume: 20, ramp: 60, tz: 'UTC0', tzName: 'UTC' },
-        announce: { on: false, onPower: false, custom: [] }, wiimPresets: [], presetsBusy: false, drawerLight: true, drawerBright: 160, back: { on: false, always: false, bright: 120, color: 0x2A0A00FF, fx: 'steady', amt: 60, spd: 50 }, leds: { sw: 29, am: 29, drawer: 8, backL: 0, back: 78, backR: 0, rev: 0, max: 300, colors: LC_DEF.map(p => p.slice()), fx: Array(7).fill('steady'), fxAmt: Array(7).fill(60), fxSpeed: Array(7).fill(50), music: true }, knobs: [{ h: true, pos: 0, ok: true }, { h: true, pos: 15, ok: true }, { h: true, pos: 2, ok: true }, { h: true, pos: 93, ok: true }], localStation: false, local: { auto: true, zip: '', place: '', updated: 0, count: 0, running: false, status: 'Set your ZIP code to find local stations', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
+        announce: { on: false, onPower: false, custom: [] }, wiimPresets: [], presetsBusy: false, drawerLight: true, drawerBright: 160, back: { on: false, always: false, bright: 120, color: 0x2A0A00FF, fx: 'steady', amt: 60, spd: 50 }, floor: { on: false, always: false, bright: 90, color: 0x2A0A00FF, fx: 'steady', amt: 60, spd: 50 }, leds: { sw: 29, am: 29, drawer: 8, backL: 0, back: 78, backR: 0, floor: 0, rev: 0, max: 300, colors: LC_DEF.map(p => p.slice()), fx: Array(7).fill('steady'), fxAmt: Array(7).fill(60), fxSpeed: Array(7).fill(50), music: true }, knobs: [{ h: true, pos: 0, ok: true }, { h: true, pos: 15, ok: true }, { h: true, pos: 2, ok: true }, { h: true, pos: 93, ok: true }], localStation: false, local: { auto: true, zip: '', place: '', updated: 0, count: 0, running: false, status: 'Set your ZIP code to find local stations', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
   health = { 'demo-dead': { s: 2, t: Math.round(Date.now() / 1000) - 2 * 86400 }, 'demo': { s: 1, t: Math.round(Date.now() / 1000) - 2 * 86400 } };
   const counts = { knobs: [0, 0, 0, 0], presses: Array(12).fill(0), drawerChanges: 0 };
   let testSim;
@@ -770,10 +794,12 @@ function startDemo() {
     else if (c === 'sleep') { sleepAt = m.minutes ? Date.now() + m.minutes * 60000 : 0; S.sleepSet = m.minutes || 0; }
     else if (c === 'brightness') S.brightness = m.value;
     else if (c === 'drawerLight') S.drawerLight = m.on;
-    else if (c === 'ledLayout') S.leds = { ...S.leds, sw: m.sw, am: m.am, drawer: m.drawer, backL: m.backL ?? S.leds.backL, back: m.back ?? S.leds.back, backR: m.backR ?? S.leds.backR, rev: m.rev || 0 };
-    else if (c === 'backLight') { if (m.on !== undefined) S.back.on = m.on; if (m.always !== undefined) S.back.always = m.always; S.scenes.current = -1; }
-    else if (c === 'backBright') { S.back.bright = m.value; S.scenes.current = -1; }
-    else if (c === 'backLook') { if (m.color !== undefined) S.back.color = m.color; if (m.fx) S.back.fx = m.fx; if (m.amount !== undefined) S.back.amt = m.amount; if (m.speed !== undefined) S.back.spd = m.speed; S.scenes.current = -1; }
+    else if (c === 'ledLayout') S.leds = { ...S.leds, sw: m.sw, am: m.am, drawer: m.drawer, backL: m.backL ?? S.leds.backL, back: m.back ?? S.leds.back, backR: m.backR ?? S.leds.backR, floor: m.floor ?? S.leds.floor, rev: m.rev || 0 };
+    else if (/^(back|floor)(Light|Bright|Look)$/.test(c)) { const L = S[c.startsWith('floor') ? 'floor' : 'back'];
+      if (c.endsWith('Light')) { if (m.on !== undefined) L.on = m.on; if (m.always !== undefined) L.always = m.always; }
+      else if (c.endsWith('Bright')) L.bright = m.value;
+      else { if (m.color !== undefined) L.color = m.color; if (m.fx) L.fx = m.fx; if (m.amount !== undefined) L.amt = m.amount; if (m.speed !== undefined) L.spd = m.speed; }
+      S.scenes.current = -1; }
     else if (c === 'ledColor') S.leds.colors[m.mode] = [m.dial, m.cabinet];
     else if (c === 'ledColorsReset') Object.assign(S.leds, { colors: LC_DEF.map(p => p.slice()), fx: Array(7).fill('steady'), fxAmt: Array(7).fill(60), fxSpeed: Array(7).fill(50) });
     else if (c === 'ledFx') { if (m.fx) S.leds.fx[m.mode] = m.fx; if (m.amount != null) S.leds.fxAmt[m.mode] = m.amount; if (m.speed != null) S.leds.fxSpeed[m.mode] = m.speed; }
@@ -838,7 +864,8 @@ function startDemo() {
     else if (c === 'fwAuto') S.fw.auto = m.on;
     else if (c === 'lightScene') { S.scenes.current = m.index; const pre = [[180,160],[200,170],[40,40],[170,140],[255,220],[220,180]][m.index]; if (pre) { S.brightness = pre[0]; S.drawerBright = pre[1]; }
       const bk = [null, [140, 0x2A0A00FF, 'steady'], [45, 0x40100030, 'steady'], [130, 0x9A2800A0, 'flicker'], [220, 0x0000FF40, 'colorCycle'], [200, 0xFFFFFF00, 'rainbow']][m.index];
-      if (m.index < 6) S.back = { ...S.back, on: !!bk, ...(bk ? { bright: bk[0], color: bk[1], fx: bk[2] } : {}) }; }
+      if (m.index < 6) { S.back = { ...S.back, on: !!bk, ...(bk ? { bright: bk[0], color: bk[1], fx: bk[2] } : {}) };
+        S.floor = { ...S.floor, on: !!bk, ...(bk ? { bright: Math.floor(bk[0] * 3 / 4), color: bk[1], fx: bk[2] } : {}) }; } }
     else if (c === 'lightSceneSave') { let i = S.scenes.list.findIndex(n => n.toLowerCase() === m.name.toLowerCase()); if (i < 0) { S.scenes.list.push(m.name); i = S.scenes.list.length - 1; } S.scenes.current = i; }
     else if (c === 'lightSceneDelete') { S.scenes.list.splice(m.index, 1); if (S.scenes.current === m.index) S.scenes.current = -1; else if (S.scenes.current > m.index) S.scenes.current--; }
     else if (c === 'lightScenesReset') S.scenes = { list: ['Classic', 'Warm glow', 'Night', 'Fireside', 'Party', 'Rainbow'], current: -1 };
@@ -951,11 +978,11 @@ function render() {
   $('#drwLight').textContent = S.drawerLight ? 'On' : 'Off'; $('#drwLight').classList.toggle('on', !!S.drawerLight);
   $('#drwBright').hidden = $('#drwBrightLbl').hidden = !S.drawerLight;
   if (!dragging.drwBright) $('#drwBright').value = S.drawerBright ?? 160;
-  renderBack();
-  if (S.leds) for (const [id, k] of [['#ledSw', 'sw'], ['#ledAm', 'am'], ['#ledDrawer', 'drawer'], ['#ledBackL', 'backL'], ['#ledBack', 'back'], ['#ledBackR', 'backR']])
+  renderAmb('back'); renderAmb('floor');
+  if (S.leds) for (const [id, k] of [['#ledSw', 'sw'], ['#ledAm', 'am'], ['#ledDrawer', 'drawer'], ['#ledBackL', 'backL'], ['#ledBack', 'back'], ['#ledBackR', 'backR'], ['#ledFloor', 'floor']])
     if (document.activeElement !== $(id) && !$('#ledMsg').dataset.dirty) $(id).value = S.leds[k];
   if (S.leds && S.leds.colors) lcShow();
-  if (S.leds && !$('#ledMsg').dataset.dirty) { LED_REV.forEach((id, b) => $(id).checked = !!((S.leds.rev || 0) >> b & 1)); $('#ledBackFrom').value = (S.leds.rev || 0) & 0x40 ? '1' : '0'; }
+  if (S.leds && !$('#ledMsg').dataset.dirty) { LED_REV.forEach((id, b) => $(id).checked = !!((S.leds.rev || 0) >> b & 1)); $('#ledBackFrom').value = (S.leds.rev || 0) & 0x80 ? '1' : '0'; }
   if (S.sked) {
     const k = S.sked, ago = k.checked ? Math.round((Date.now() / 1000 - k.checked) / 3600) : -1;
     $('#skedStatus').textContent = k.running ? 'Checking…' : k.status + (ago >= 0 ? ` · checked ${ago < 1 ? 'within the hour' : ago < 48 ? ago + ' h ago' : Math.round(ago / 24) + ' days ago'}` : '');
@@ -1004,9 +1031,9 @@ slider('#bass', v => send({ cmd: 'bass', value: v }));
 slider('#bright', v => send({ cmd: 'brightness', value: v }));
 slider('#drwBright', v => send({ cmd: 'drawerBright', value: v }));
 $('#drwLight').onclick = () => send({ cmd: 'drawerLight', on: !S.drawerLight });
-// Reversed boxes in zone order (lib/core/led_layout.h): SW, AM, drawer, back left, top, right; 0x40 = back wired from the right.
-var LED_REV = ['#ledRevSw', '#ledRevAm', '#ledRevDr', '#ledRevBl', '#ledRevBk', '#ledRevBr'];
-var LED_COUNTS = ['#ledSw', '#ledAm', '#ledDrawer', '#ledBackL', '#ledBack', '#ledBackR'];
+// Reversed boxes in zone order (lib/core/led_layout.h): SW, AM, drawer, back left, top, right, floor; 0x80 = back wired from the right.
+var LED_REV = ['#ledRevSw', '#ledRevAm', '#ledRevDr', '#ledRevBl', '#ledRevBk', '#ledRevBr', '#ledRevFl'];
+var LED_COUNTS = ['#ledSw', '#ledAm', '#ledDrawer', '#ledBackL', '#ledBack', '#ledBackR', '#ledFloor'];
 [...LED_COUNTS, ...LED_REV, '#ledBackFrom'].forEach(id => $(id).oninput = () => { $('#ledMsg').dataset.dirty = '1'; $('#ledMsg').textContent = 'Not saved yet.'; });
 // Light colors: 0xRRGGBBWW per mode, [dial, cabinet].
 const lcHex = v => '#' + ((v >>> 8) & 0xffffff).toString(16).padStart(6, '0');
@@ -1052,30 +1079,37 @@ function lcSend() {
   send({ cmd: 'ledColor', mode: m, dial, cabinet });
 }
 ['#lcDial', '#lcDialW', '#lcCab', '#lcCabW'].forEach(id => $(id).oninput = lcSend);
-// Back-wall glow: on/off, brightness, one color and effect; off in Classic, on in the other scenes.
-var bkBusy = 0;
-function renderBack() {
-  const b = S.back; if (!b) return;
-  const fitted = !S.leds || (S.leds.backL || 0) + (S.leds.back || 0) + (S.leds.backR || 0) > 0;
-  $('#bkLight').textContent = b.on ? 'On' : 'Off'; $('#bkLight').classList.toggle('on', !!b.on);
-  $('#bkInfo').textContent = fitted ? 'Leftover strip on the back of the cabinet, lighting the wall behind it. Off in Classic, on in the other scenes.'
-    : 'Not fitted yet: set its LED count under LED layout once the strip is on the back of the cabinet.';
-  $('#bkBox').hidden = !b.on;
-  $('#bkAlways').textContent = b.always ? 'On' : 'Off'; $('#bkAlways').classList.toggle('on', !!b.always);
-  if (!dragging.bkBright) $('#bkBright').value = b.bright;
-  if (Date.now() - bkBusy > 1500) { $('#bkColor').value = lcHex(b.color); $('#bkW').value = b.color & 255; $('#bkFx').value = b.fx; $('#bkAmt').value = b.amt; $('#bkSpd').value = b.spd; }
-  const fx = $('#bkFx').value;
-  $('#bkAmt').hidden = $('#bkAmtLbl').hidden = fx === 'steady';
-  $('#bkSpd').hidden = $('#bkSpdLbl').hidden = fx === 'steady' || fx.startsWith('music');
+// Back-wall and floor glows: on/off, brightness, one color and effect each; off in Classic, on in
+// the other scenes. Element ids start with bk (back) or fl (floor).
+var AMB = { back: { p: 'bk', busy: 0, n: l => (l.backL || 0) + (l.back || 0) + (l.backR || 0),
+    info: 'Strip on the back of the cabinet, lighting the wall behind it. Off in Classic, on in the other scenes.' },
+  floor: { p: 'fl', busy: 0, n: l => l.floor || 0,
+    info: 'Strip under the cabinet base, lighting the floor around it. Off in Classic, on in the other scenes.' } };
+function renderAmb(k) {
+  if (!AMB) return;  // render() before this part of the script has run
+  const b = S[k], A = AMB[k], q = id => $('#' + A.p + id); if (!b) return;
+  const fitted = !S.leds || A.n(S.leds) > 0;
+  q('Light').textContent = b.on ? 'On' : 'Off'; q('Light').classList.toggle('on', !!b.on);
+  q('Info').textContent = fitted ? A.info : 'Not fitted yet: set its LED count under LED layout once the strip is in place.';
+  q('Box').hidden = !b.on;
+  q('Always').textContent = b.always ? 'On' : 'Off'; q('Always').classList.toggle('on', !!b.always);
+  if (!dragging[A.p + 'Bright']) q('Bright').value = b.bright;
+  if (Date.now() - A.busy > 1500) { q('Color').value = lcHex(b.color); q('W').value = b.color & 255; q('Fx').value = b.fx; q('Amt').value = b.amt; q('Spd').value = b.spd; }
+  const fx = q('Fx').value;
+  q('Amt').hidden = q('AmtLbl').hidden = fx === 'steady';
+  q('Spd').hidden = q('SpdLbl').hidden = fx === 'steady' || fx.startsWith('music');
 }
-$('#bkLight').onclick = () => send({ cmd: 'backLight', on: !S.back.on });
-$('#bkAlways').onclick = () => send({ cmd: 'backLight', always: !S.back.always });
-slider('#bkBright', v => send({ cmd: 'backBright', value: v }));
-const bkSend = extra => { bkBusy = Date.now(); send({ cmd: 'backLook', ...extra }); };
-['#bkColor', '#bkW'].forEach(id => $(id).oninput = () => { const color = lcPack($('#bkColor').value, +$('#bkW').value); S.back.color = color; bkSend({ color }); });
-$('#bkFx').onchange = () => { S.back.fx = $('#bkFx').value; bkSend({ fx: S.back.fx }); renderBack(); };
-$('#bkAmt').oninput = () => bkSend({ amount: +$('#bkAmt').value });
-$('#bkSpd').oninput = () => bkSend({ speed: +$('#bkSpd').value });
+for (const k of ['back', 'floor']) {
+  const A = AMB[k], q = id => $('#' + A.p + id);
+  const look = extra => { A.busy = Date.now(); send({ cmd: k + 'Look', ...extra }); };
+  q('Light').onclick = () => send({ cmd: k + 'Light', on: !S[k].on });
+  q('Always').onclick = () => send({ cmd: k + 'Light', always: !S[k].always });
+  slider('#' + A.p + 'Bright', v => send({ cmd: k + 'Bright', value: v }));
+  ['Color', 'W'].forEach(id => q(id).oninput = () => { const color = lcPack(q('Color').value, +q('W').value); S[k].color = color; look({ color }); });
+  q('Fx').onchange = () => { S[k].fx = q('Fx').value; look({ fx: S[k].fx }); renderAmb(k); };
+  q('Amt').oninput = () => look({ amount: +q('Amt').value });
+  q('Spd').oninput = () => look({ speed: +q('Spd').value });
+}
 $('#lcMode').onchange = () => { lcBusy = 0; lcShow(); };
 $('#lcFx').onchange = () => { lcBusy = Date.now(); const m = +$('#lcMode').value; S.leds.fx[m] = $('#lcFx').value; send({ cmd: 'ledFx', mode: m, fx: $('#lcFx').value }); lcFxShow(); };
 $('#lcAmt').oninput = () => { lcBusy = Date.now(); const m = +$('#lcMode').value; S.leds.fxAmt[m] = +$('#lcAmt').value; send({ cmd: 'ledFx', mode: m, amount: +$('#lcAmt').value }); };
@@ -1086,8 +1120,8 @@ $('#ledSave').onclick = () => {
   const v = LED_COUNTS.map(id => parseInt($(id).value || '0', 10));
   const max = (S.leds && S.leds.max) || 300, total = v.reduce((a, b) => a + b, 0);
   if (v.some(n => isNaN(n) || n < 0) || total > max) { $('#ledMsg').textContent = `Whole numbers, ${max} LEDs at most in all.`; return; }
-  const rev = LED_REV.reduce((m, id, b) => m | ($(id).checked ? 1 << b : 0), 0) | ($('#ledBackFrom').value === '1' ? 0x40 : 0);
-  send({ cmd: 'ledLayout', sw: v[0], am: v[1], drawer: v[2], backL: v[3], back: v[4], backR: v[5], rev });
+  const rev = LED_REV.reduce((m, id, b) => m | ($(id).checked ? 1 << b : 0), 0) | ($('#ledBackFrom').value === '1' ? 0x80 : 0);
+  send({ cmd: 'ledLayout', sw: v[0], am: v[1], drawer: v[2], backL: v[3], back: v[4], backR: v[5], floor: v[6], rev });
   delete $('#ledMsg').dataset.dirty; $('#ledMsg').textContent = `Saved: ${total} LEDs.`;
 };
 $$('[data-src]').forEach(b => b.onclick = () => send({ cmd: 'source', name: b.dataset.src }));
@@ -1863,6 +1897,7 @@ function renderVoice() {
     `"Alexa, set the ${n} dial lights effect to flicker" · "Hey Google, set the ${n} dial lights effect to twinkle"`,
     `"Turn on / off the ${n} drawer light" · "set the ${n} drawer light to 40 percent" · "make it warm white"`,
     `"Turn on the ${n} back light" · "set the ${n} back light to 30 percent" · "make the ${n} back light purple" (once it's fitted)`,
+    `"Turn on the ${n} floor light" · "set the ${n} floor light to 20 percent" (once it's fitted)`,
     `Scenes: "Alexa, turn on ${n} Night" · "Hey Google, activate ${n} Party" · "set the ${n} dial lights scene to Fireside"`,
     `"Hey Google, turn on the ${n}" · "set the ${n} volume to 30" · "switch the ${n} to Bluetooth"`,
     `"Hey Google, play KEXP on the ${n}" · "next on the ${n}" · "set the ${n} sound profile to Music"`,

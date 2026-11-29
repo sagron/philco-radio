@@ -147,16 +147,7 @@ static String stateJson() {
   d["brightness"] = state.brightness;
   d["drawerLight"] = state.drawerLight;
   d["drawerBright"] = state.drawerBright;
-  {
-    JsonObject b = d["back"].to<JsonObject>();  // back-wall glow
-    b["on"] = state.backLight;
-    b["always"] = state.backAlways;
-    b["bright"] = state.backBright;
-    b["color"] = state.backColor;
-    b["fx"] = philco::lightFxName((philco::LightFx)state.backFx);
-    b["amt"] = state.backFxAmt;
-    b["spd"] = state.backFxSpeed;
-  }
+  for (int a = 0; a < AMB_COUNT; a++) state.amb[a].toJson(d[ambName(a)].to<JsonObject>());  // back-wall and floor glows
   scenes::addStatus(d["scenes"].to<JsonObject>());
   {  // what the lights look like right now (for voice control and the scene list)
     int m = lights::colorMode();
@@ -165,7 +156,8 @@ static String stateJson() {
     ln["dial"] = philco::rgbwToHex(state.ledColor[m][0]).c_str();
     ln["drawer"] = philco::rgbwToHex(state.ledColor[m][1]).c_str();
     ln["fx"] = philco::lightFxName((philco::LightFx)state.ledFx[m]);
-    ln["back"] = philco::rgbwToHex(state.backColor).c_str();
+    ln["back"] = philco::rgbwToHex(state.amb[AMB_BACK].color).c_str();
+    ln["floor"] = philco::rgbwToHex(state.amb[AMB_FLOOR].color).c_str();
   }
   JsonObject leds = d["leds"].to<JsonObject>();
   leds["sw"] = state.ledSw;
@@ -174,6 +166,7 @@ static String stateJson() {
   leds["backL"] = state.ledBackL;
   leds["back"] = state.ledBack;  // the top
   leds["backR"] = state.ledBackR;
+  leds["floor"] = state.ledFloor;
   leds["rev"] = state.ledRev;
   JsonArray fxa = leds["fx"].to<JsonArray>(), amt = leds["fxAmt"].to<JsonArray>(), spd = leds["fxSpeed"].to<JsonArray>();
   for (int m = 0; m < 7; m++) {
@@ -453,18 +446,22 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
   else if (!strcmp(c, "localAuto")) local::setAuto(d["on"] | true);
   else if (!strcmp(c, "wifiReset")) pendingWifiReset = true;
   else if (!strcmp(c, "ledLayout")) {
-    // {sw, am, drawer, backL, back (top), backR, rev}; the back-wall counts may be left out.
+    // {sw, am, drawer, backL, back (top), backR, floor, rev}; the back-wall and floor counts may
+    // be left out.
     int sw = d["sw"] | -1, am = d["am"] | -1, dr = d["drawer"] | -1;
     int bl = d["backL"] | (int)state.ledBackL, bk = d["back"] | (int)state.ledBack, br = d["backR"] | (int)state.ledBackR;
-    if (sw >= 0 && am >= 0 && dr >= 0 && bl >= 0 && bk >= 0 && br >= 0 && sw + am + dr + bl + bk + br <= LED_MAX) {
+    int fl = d["floor"] | (int)state.ledFloor;
+    if (sw >= 0 && am >= 0 && dr >= 0 && bl >= 0 && bk >= 0 && br >= 0 && fl >= 0 &&
+        sw + am + dr + bl + bk + br + fl <= LED_MAX) {
       state.ledSw = sw;
       state.ledAm = am;
       state.ledDrawer = dr;
       state.ledBackL = bl;
       state.ledBack = bk;
       state.ledBackR = br;
-      state.ledRev = (d["rev"] | (int)state.ledRev) & 0x7F;
-      lights::setLayout(sw, am, dr, bl, bk, br, state.ledRev);
+      state.ledFloor = fl;
+      state.ledRev = (d["rev"] | (int)state.ledRev) & 0xFF;
+      lights::setLayout(sw, am, dr, bl, bk, br, fl, state.ledRev);
       touchState();
     }
   } else if (!strcmp(c, "lightScene")) {
@@ -475,16 +472,18 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
   else if (!strcmp(c, "lightSceneDelete")) scenes::remove(d["index"] | -1);
   else if (!strcmp(c, "lightScenesReset")) scenes::reset();
   else if (!strcmp(c, "lightColor")) {
-    // Voice: {zone: "dial"|"drawer"|"back", hex: "#rrggbb"} or {zone, kelvin: 2700}. The dial
-    // color is set for every mode with the radio on (so it stays when the source changes); the
-    // drawer's for every mode; the back-wall glow has one color.
+    // Voice: {zone: "dial"|"drawer"|"back"|"floor", hex: "#rrggbb"} or {zone, kelvin: 2700}. The
+    // dial color is set for every mode with the radio on (so it stays when the source changes);
+    // the drawer's for every mode; the back-wall and floor glows have one color each.
     uint32_t col = 0;
     bool ok = d["kelvin"].is<int>() ? (col = philco::kelvinToRgbw(d["kelvin"]), true) : philco::rgbHexToRgbw(d["hex"] | "", col);
-    if (ok && !strcmp(d["zone"] | "dial", "back")) {
-      state.backColor = col;
-      state.backLight = true;
-      if (philco::lightFxIsMusic((philco::LightFx)state.backFx) || state.backFx == (uint8_t)philco::LightFx::Rainbow)
-        state.backFx = 0;  // a color asked for by name should show as that color
+    int amb = ambFromName(d["zone"] | "dial");
+    if (ok && amb >= 0) {
+      AmbientLight& L = state.amb[amb];
+      L.color = col;
+      L.on = true;
+      if (philco::lightFxIsMusic((philco::LightFx)L.fx) || L.fx == (uint8_t)philco::LightFx::Rainbow)
+        L.fx = 0;  // a color asked for by name should show as that color
       scenes::changed();
       touchState();
     } else if (ok) {
@@ -530,24 +529,27 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
     memset(state.ledFxAmt, 60, sizeof(state.ledFxAmt));
     memset(state.ledFxSpeed, 50, sizeof(state.ledFxSpeed));
     touchState();
-  } else if (!strcmp(c, "backLight")) {
-    // Back-wall glow on or off: {on}; {always: true} keeps it lit with the radio off too.
-    scenes::changed();
-    if (d["on"].is<bool>()) state.backLight = d["on"];
-    if (d["always"].is<bool>()) state.backAlways = d["always"];
-    touchState();
-  } else if (!strcmp(c, "backBright")) {
-    scenes::changed();
-    state.backBright = constrain((int)(d["value"] | 120), 5, 255);
-    touchState();
-  } else if (!strcmp(c, "backLook")) {
-    // From the app: {color: 0xRRGGBBWW, fx: "breathe", amount, speed}; any may be left out.
-    scenes::changed();
-    if (d["color"].is<uint32_t>()) state.backColor = d["color"].as<uint32_t>();
+  } else if (!strcmp(c, "backLight") || !strcmp(c, "backBright") || !strcmp(c, "backLook") ||
+             !strcmp(c, "floorLight") || !strcmp(c, "floorBright") || !strcmp(c, "floorLook")) {
+    // The back-wall and floor glows: backLight / floorLight {on, always} (always keeps it lit
+    // with the radio off), backBright / floorBright {value}, and from the app backLook /
+    // floorLook {color: 0xRRGGBBWW, fx: "breathe", amount, speed}, any of which may be left out.
+    bool floor = c[0] == 'f';
+    const char* what = c + (floor ? 5 : 4);
+    AmbientLight& L = state.amb[floor ? AMB_FLOOR : AMB_BACK];
     philco::LightFx f;
-    if (philco::lightFxFromName(d["fx"] | "", f)) state.backFx = (uint8_t)f;
-    if (d["amount"].is<int>()) state.backFxAmt = constrain((int)d["amount"], 0, 100);
-    if (d["speed"].is<int>()) state.backFxSpeed = constrain((int)d["speed"], 0, 100);
+    if (!strcmp(what, "Light")) {
+      if (d["on"].is<bool>()) L.on = d["on"];
+      if (d["always"].is<bool>()) L.always = d["always"];
+    } else if (!strcmp(what, "Bright")) {
+      L.bright = constrain((int)(d["value"] | 120), 5, 255);
+    } else {
+      if (d["color"].is<uint32_t>()) L.color = d["color"].as<uint32_t>();
+      if (philco::lightFxFromName(d["fx"] | "", f)) L.fx = (uint8_t)f;
+      if (d["amount"].is<int>()) L.amt = constrain((int)d["amount"], 0, 100);
+      if (d["speed"].is<int>()) L.spd = constrain((int)d["speed"], 0, 100);
+    }
+    scenes::changed();
     touchState();
   } else if (!strcmp(c, "drawerLight")) {
     scenes::changed();
@@ -629,17 +631,9 @@ static String backupJson() {
   st["ledBack"] = state.ledBack;
   st["ledBackL"] = state.ledBackL;
   st["ledBackR"] = state.ledBackR;
+  st["ledFloor"] = state.ledFloor;
   st["ledRev"] = state.ledRev;
-  {
-    JsonObject b = st["back"].to<JsonObject>();
-    b["on"] = state.backLight;
-    b["always"] = state.backAlways;
-    b["bright"] = state.backBright;
-    b["color"] = state.backColor;
-    b["fx"] = philco::lightFxName((philco::LightFx)state.backFx);
-    b["amt"] = state.backFxAmt;
-    b["spd"] = state.backFxSpeed;
-  }
+  for (int a = 0; a < AMB_COUNT; a++) state.amb[a].toJson(st[ambName(a)].to<JsonObject>());
   JsonArray bfx = st["ledFx"].to<JsonArray>(), bamt = st["ledFxAmt"].to<JsonArray>(),
             bspd = st["ledFxSpeed"].to<JsonArray>();
   for (int m = 0; m < 7; m++) {
@@ -742,28 +736,20 @@ static bool applyRestore(const String& body) {
     if (st["drawerBright"].is<int>()) state.drawerBright = constrain((int)st["drawerBright"], 10, 255);
     if (st["ledSw"].is<int>() && st["ledAm"].is<int>() && st["ledDrawer"].is<int>() &&
         (int)st["ledSw"] + (int)st["ledAm"] + (int)st["ledDrawer"] + (int)(st["ledBackL"] | 0) +
-                (int)(st["ledBack"] | 0) + (int)(st["ledBackR"] | 0) <= LED_MAX) {
+                (int)(st["ledBack"] | 0) + (int)(st["ledBackR"] | 0) + (int)(st["ledFloor"] | 0) <= LED_MAX) {
       state.ledSw = st["ledSw"];
       state.ledAm = st["ledAm"];
       state.ledDrawer = st["ledDrawer"];
       state.ledBackL = st["ledBackL"] | 0;
       state.ledBack = st["ledBack"] | 0;
       state.ledBackR = st["ledBackR"] | 0;
-      state.ledRev = (st["ledRev"] | 0) & 0x7F;
+      state.ledFloor = st["ledFloor"] | 0;
+      state.ledRev = (st["ledRev"] | 0) & 0xFF;
       lights::setLayout(state.ledSw, state.ledAm, state.ledDrawer, state.ledBackL, state.ledBack, state.ledBackR,
-                        state.ledRev);
+                        state.ledFloor, state.ledRev);
     }
-    if (st["back"].is<JsonObjectConst>()) {
-      JsonObjectConst b = st["back"];
-      state.backLight = b["on"] | state.backLight;
-      state.backAlways = b["always"] | state.backAlways;
-      state.backBright = constrain((int)(b["bright"] | (int)state.backBright), 5, 255);
-      state.backColor = b["color"] | state.backColor;
-      philco::LightFx f;
-      if (philco::lightFxFromName(b["fx"] | "", f)) state.backFx = (uint8_t)f;
-      state.backFxAmt = constrain((int)(b["amt"] | (int)state.backFxAmt), 0, 100);
-      state.backFxSpeed = constrain((int)(b["spd"] | (int)state.backFxSpeed), 0, 100);
-    }
+    for (int a = 0; a < AMB_COUNT; a++)
+      if (st[ambName(a)].is<JsonObjectConst>()) state.amb[a].fromJson(st[ambName(a)]);
     if (st["tz"].is<const char*>()) {
       state.tz = (const char*)st["tz"];
       state.tzName = (const char*)(st["tzName"] | st["tz"]);
