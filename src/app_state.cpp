@@ -98,7 +98,7 @@ void stateLoad() {
   state.fixedVolume = prefs.getBool("fixVol", false);
   state.volStep = constrain(prefs.getUChar("volStep", 1), 1, 10);
   state.guestOn = prefs.getBool("gOn", true);
-  state.guestOpen = prefs.getBool("gOpen", false);
+  state.guestOpen = prefs.getBool("gOpen", true);
   state.guestMaxVol = constrain(prefs.getUChar("gMaxV", 70), 5, 100);
   state.guestKey = prefs.getString("gKey", "");
   if (state.guestKey.length() < 6) {  // first boot: make a code (no look-alike letters)

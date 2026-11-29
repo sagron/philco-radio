@@ -167,7 +167,7 @@
   function loadStations() {
     run('Loading your stations…', async () => {
       const have = opts.getStations && opts.getStations();
-      saved = have ? JSON.parse(JSON.stringify(have)) : opts.demo ? DEMO_STATIONS : await (await fetch('/api/stations')).json();
+      saved = have ? JSON.parse(JSON.stringify(have)) : opts.demo ? DEMO_STATIONS : await (await fetch(opts.stationsUrl ? opts.stationsUrl() : '/api/stations')).json();
       saved.stations = saved.stations || []; saved.internet = saved.internet || [];
       const st = opts.state() || {};
       cur = mode === 'INTERNET' ? { kind: 'inet', title: 'Internet stations' } : { kind: 'stations', title: 'Stations', band: st.band || 'FM' };
