@@ -88,14 +88,19 @@
   #progBar::before { content: ''; position: absolute; inset: -2vmin 0; }  /* a taller tap target */
   #progFill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--amber); width: 0; }
   #progFill::after { content: ''; position: absolute; right: -1vmin; top: 50%; width: 2vmin; height: 2vmin; margin-top: -1vmin; border-radius: 50%; background: var(--glow); box-shadow: 0 0 1.5vmin rgba(var(--amber-rgb),.56); }
-  header { flex-wrap: wrap; row-gap: 2vmin; }
+  /* One row: the clock always ends it at the top right. The band buttons sit under the source
+     button, centred on it. */
+  header { flex-wrap: nowrap; row-gap: 2vmin; align-items: center; }
   header > * { flex-shrink: 0; }
   header .brk { display: none; }
+  header .srcCol { display: inline-flex; flex-direction: column; align-items: center; gap: 1vmin; }
+  header #clockBox { margin-left: auto; order: 9; }
   @media (orientation: portrait) {
     /* Narrow screens: power, brand, settings and clock on top; the source, bands and volume on a second line. */
+    header { flex-wrap: wrap; }
     header .brk { display: block; flex-basis: 100%; order: 10; }
-    header .srcwrap { order: 11; }
-    header #bands { order: 12; }
+    header .srcCol { order: 11; }
+    header #bShare, header #bWho { order: 14; }  /* room for the clock on the top row */
     header #volCtl { order: 13; margin-left: auto; margin-right: 0; }  /* volume follows the source line */ #prog { margin-left: auto; margin-right: auto; width: 80vw; } }
   #album { font-size: clamp(14px, 2.8vmin, 36px); color: var(--dim); margin-top: .8vmin; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -278,7 +283,7 @@
   <header>
     <button id="bPower" title="Turn off" aria-label="Power"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button>
     <span class="brand">Philco</span>
-    <span class="srcwrap"><button class="chip" id="srcChip" aria-haspopup="true" aria-expanded="false">Radio</button>
+    <span class="srcCol"><span class="srcwrap"><button class="chip" id="srcChip" aria-haspopup="true" aria-expanded="false">Radio</button>
       <div id="srcMenu" role="menu">
         <button data-src="RADIO">Radio <small>AM · FM · SW</small></button>
         <button data-src="INTERNET">Internet radio</button>
@@ -287,7 +292,7 @@
         <button data-src="USB">USB drive</button>
         <button data-src="NET">Network library</button>
       </div></span>
-    <span id="bands"><button data-band="AM">AM</button><button data-band="FM">FM</button><button data-band="SW">SW</button></span>
+    <span id="bands"><button data-band="AM">AM</button><button data-band="FM">FM</button><button data-band="SW">SW</button></span></span>
     <span id="warn"></span>
     <span class="grow"></span>
     <span id="volCtl"><button id="bVolDn" title="Quieter">−</button><button id="bMute" title="Mute"></button><button id="bVolUp" title="Louder">+</button></span>
