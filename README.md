@@ -444,8 +444,14 @@ laptops on the **main** network, visitors on an isolated **guest** network.
 ## Accounts, profiles and HTTPS
 
 Nothing is public: the app and the display need a sign-in, and guests need the passcode in the QR.
-Everything is served over HTTPS on port 443; port 80 only redirects (and stays open on the
-radio's own loopback and for the WiiM fetching playlists, which can't do HTTPS).
+Everything is served over HTTPS on **port 443 only**; port 80 is closed. The radio's internal
+web server listens on its own loopback address, behind the HTTPS front end, and the WiiM fetches
+the static clip, announcements and library playlists over HTTPS too. The one exception is the
+first-time setup Wi-Fi (*Philco-Setup*): its page is plain http on that network's own address,
+only while it is up, because phones only pop up a setup page that way.
+**Bench check:** confirm the WiiM accepts the radio's certificate (static between stations,
+spoken announcements, playing an album from the library). If it won't take the self-signed one,
+a real certificate for your own domain fixes it.
 
 - **First run**: the first visit asks for a name and password; that account is the admin.
 - **Admins** change settings, stations, accounts, guest access, the network name and firmware.
@@ -493,9 +499,8 @@ later limit guests to QR-code holders), which loads the display page in guest mo
 - Optional Wi-Fi code: in the display's ⚙ Settings → Guests, enter your (guest) network and the QR
   sheet shows a second code that joins the phone to the Wi-Fi first. It's saved on that screen only.
 - **Guests on an isolated guest network**: allow just the radio. In the router (or firewall), add a
-  rule from the guest network/VLAN to the radio's fixed IP, **TCP ports 443 and 80** only (80 just
-  redirects to HTTPS) — the page, the library, station lists and the live WebSocket (`/wsg`) all
-  use them; allow the replies
+  rule from the guest network/VLAN to the radio's fixed IP, **TCP port 443** only — the page, the
+  library, station lists and the live WebSocket (`/wsg`) all use it; allow the replies
   (established/related). Nothing else is needed: guests never talk to the WiiM or the media server,
   the radio does that for them. Keep the radio's OTA port (3232) and everything else blocked.
   `music.local` doesn't cross networks (mDNS stays on one subnet), so guests use the QR code or the

@@ -1,3 +1,4 @@
+#include "web.h"
 #include "radio.h"
 
 #include "commands.h"
@@ -253,7 +254,7 @@ void nextFavorite() {
   lastTuneAt = millis() - TUNE_SETTLE_MS;
 }
 
-static String staticUrl() { return "http://" + WiFi.localIP().toString() + "/static.wav"; }
+static String staticUrl() { return web::selfUrl("/static.wav"); }
 
 static void play(const Station* s);
 static void handlePlayResult();

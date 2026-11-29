@@ -649,7 +649,7 @@ try { GSET = { ...GSET_DEF, ...JSON.parse(localStorage.getItem('philcoGuestWifi'
 const saveG = () => { try { localStorage.setItem('philcoGuestWifi', JSON.stringify(GSET)); } catch (e) {} };
 function guestUrl() {
   const g = (S && S.guest) || {}, host = (S && S.ip && S.ip !== '0.0.0.0') ? S.ip : location.host;
-  return `http://${host}/guest?k=${g.key || guestKey || ''}`;  // code always included: works in either mode
+  return `${location.protocol === 'http:' ? 'http' : 'https'}://${host}/guest?k=${g.key || guestKey || ''}`;  // code always included: works in either mode
 }
 const wifiEsc = v => String(v).replace(/([\\;,:"])/g, '\\$1');
 function qrSvg(text) {

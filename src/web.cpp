@@ -38,7 +38,29 @@ using philco::Band;
 
 namespace web {
 
-static AsyncWebServer server(80);
+// The radio's own web server. On the ESP32-P4 nothing on any network reaches it: it listens
+// on the loopback address only, behind the HTTPS front end on 443, plus the Philco-Setup
+// network's address while that first-time setup network is up. On the S3 it is the web server.
+class RadioWebServer : public AsyncWebServer {
+ public:
+  explicit RadioWebServer(uint16_t port) : AsyncWebServer(port), _port(port) {}
+  // Listen on one address only (the base class would listen on all of them).
+  AsyncServer* listenOn(IPAddress ip) {
+    AsyncServer* a = new AsyncServer(ip, _port);
+    a->onClient([](void* s, AsyncClient* c) {
+      if (!c) return;
+      c->setRxTimeout(3);
+      if (!AsyncWebServerRequest::create(static_cast<AsyncWebServer*>(s), c)) { c->abort(); delete c; }
+    }, this);
+    a->setNoDelay(true);
+    a->begin();
+    return a;
+  }
+ private:
+  uint16_t _port;
+};
+static RadioWebServer server(80);
+static AsyncServer* setupListener = nullptr;
 static AsyncWebSocket ws("/ws");
 static AsyncWebSocket wsg("/wsg");  // guests: same state, limited commands
 static String guestSession;
@@ -682,14 +704,6 @@ void begin(const char* password) {
   cmdQueue = xQueueCreate(16, sizeof(WebCmd));
   pendingLock = xSemaphoreCreateMutex();
   registerSetupRoutes();
-  // With the HTTPS front end running (ESP32-P4 build), browsers that arrive on port 80 are sent
-  // to HTTPS; loopback (the front end itself) and what the WiiM fetches stay on port 80.
-  server.on("/*", HTTP_ANY, [](AsyncWebServerRequest* r) {
-    String host = r->hasHeader("Host") ? r->header("Host") : "";
-    r->redirect(secure::httpsUrl(host) + r->url());
-  }).setFilter([](AsyncWebServerRequest* r) {
-    return secure::shouldRedirect(r->url(), r->client()->remoteIP() == IPAddress(127, 0, 0, 1));
-  });
   uiPassword = password;
   sessionToken = newToken();
   guestSession = newToken();
@@ -927,10 +941,28 @@ void begin(const char* password) {
       .setAuthentication("philco", uiPassword.c_str());
 
   server.onNotFound([](AsyncWebServerRequest* r) { r->send(404, "text/plain", "Not found"); });
+#if defined(PHILCO_SECURE)
+  server.listenOn(IPAddress(127, 0, 0, 1));  // HTTPS front end only; port 80 stays closed
+#else
   server.begin();
+#endif
+}
+
+String selfUrl(const String& path) {
+#if defined(PHILCO_SECURE)
+  return "https://" + WiFi.localIP().toString() + path;
+#else
+  return "http://" + WiFi.localIP().toString() + path;
+#endif
 }
 
 void loop(uint32_t now) {
+#if defined(PHILCO_SECURE)
+  // The first-time setup page (Philco-Setup Wi-Fi) is plain http on that network's own address,
+  // and only while it is up: phones only pop up a setup page that way.
+  if (netcfg::inSetupPortal() && !setupListener) setupListener = server.listenOn(WiFi.softAPIP());
+  else if (!netcfg::inSetupPortal() && setupListener) { setupListener->end(); delete setupListener; setupListener = nullptr; }
+#endif
   WebCmd c;
   while (xQueueReceive(cmdQueue, &c, 0) == pdTRUE) handleCommand(c.json, (philco::Role)c.role);
 

@@ -732,7 +732,7 @@ function startDemo() {
 
 
 // Over HTTPS (the ESP32-P4 front end) people sign in and pick profiles first; on plain http
-// (port 80) the browser's password prompt guards /api/token as before.
+// (the spare S3 build) the browser's password prompt guards /api/token as before.
 let authMe = null;
 async function connect() {
   if (DEMO) { if (window.PhilcoAuth) PhilcoAuth.check().then(m => { authMe = m; renderWho(); }); return startDemo(); }
@@ -1549,7 +1549,7 @@ $('#tlsTok').onclick = async () => {
 };
 
 // ---------- Setup tab: guest access (QR code link with limited controls)
-function guestLink() { const g = S.guest || {}; return `http://${S.ip && S.ip !== '0.0.0.0' ? S.ip : location.host}/guest` + `?k=${g.key || ''}`; }  // the code is always in the QR, so cards keep working if 'anyone on the Wi-Fi' is turned off
+function guestLink() { const g = S.guest || {}; return `${location.protocol === 'http:' ? 'http' : 'https'}://${S.ip && S.ip !== '0.0.0.0' ? S.ip : location.host}/guest` + `?k=${g.key || ''}`; }  // the code is always in the QR, so cards keep working if 'anyone on the Wi-Fi' is turned off
 function qrSvgA(text) { if (typeof qrcode !== 'function') return ''; const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
 let lastGuestLink = '';
 function renderGuests() {
@@ -1730,7 +1730,7 @@ $('#saveHost').onclick = () => {
   const n = $('#hostName').value.trim().toLowerCase().replace(/\.local$/, '');
   if (!/^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$/.test(n)) { $('#hostMsg').textContent = 'Use letters, numbers and dashes (not at the start or end), up to 32.'; return; }
   send({ cmd: 'setHostName', name: n });
-  $('#hostMsg').textContent = `Saved — open it as http://${n}.local from now on (the router may take a reconnect to learn the new name).`;
+  $('#hostMsg').textContent = `Saved — open it as ${location.protocol === 'http:' ? 'http' : 'https'}://${n}.local from now on (the router may take a reconnect to learn the new name).`;
 };
 $('#wifiReset').onclick = () => confirm('The radio will restart into its "Philco-Setup" WiFi network so you can pick a new network. Continue?') && send({ cmd: 'wifiReset' });
 
