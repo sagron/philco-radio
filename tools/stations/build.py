@@ -411,8 +411,9 @@ def build_br(log):
             continue
         status = v(r, "Status_descricao")
         seen[(sv, status)] = seen.get((sv, status), 0) + 1
-        if re.search(r"exclu|vag|cancel|extint|reserv|propost|dispon", status, re.I):
+        if re.search(r"exclu|vag|cancel|extint|reserv|propost|dispon|aguardando dados|pendente", status, re.I):
             continue
+        why = "kept"
         band = "AM" if sv == "OM" else "FM"
         f = num(v(r, "frequency", "licenca_frequency"))
         khz = f * 1000 if band == "FM" or f < 10 else f
@@ -421,6 +422,7 @@ def build_br(log):
             lat = coord(r, "srd_planobasico_MedLatitudeDecimal", "municipio_MedLatitudeDecimal")
             lon = coord(r, "srd_planobasico_MedLongitudeDecimal", "municipio_MedLongitudeDecimal")
         if lat is None or lon is None:
+            seen[("skip", "no coordinates")] = seen.get(("skip", "no coordinates"), 0) + 1
             continue
         kw = num(v(r, "erp", "licenca_erp", "srd_planobasico_MedErpMax"))
         name = v(r, "licenca_entidade_NomeFantasia", "licensee", "srd_planobasico_NomeInteressada")
@@ -429,7 +431,12 @@ def build_br(log):
                  lat, lon, kw)
         if l:
             out.append(l)
-    log(f"BR: service/status counts {sorted(seen.items(), key=lambda x: -x[1])[:30]}")
+        else:
+            why = f"rejected f={f} lat={lat} lon={lon}"
+            if seen.get(("skip", "rejected"), 0) < 5:
+                log(f"BR {why}")
+            seen[("skip", "rejected")] = seen.get(("skip", "rejected"), 0) + 1
+    log(f"BR: service/status counts {sorted(seen.items(), key=lambda x: -x[1])[:40]}; kept {len(out)}, unique {len(set(out))}")
     return out, "Ministério das Comunicações, Conjunto de Dados de Radiodifusão (dados abertos)"
 
 
@@ -440,25 +447,32 @@ def build_br(log):
 WD_QUERY = """
 SELECT ?item ?itemLabel ?cc ?hz ?lat ?lon ?call ?cityLabel WHERE {
   ?item p:P2144/psn:P2144/wikibase:quantityAmount ?hz .
-  FILTER((?hz >= 520000 && ?hz <= 1710000) || (?hz >= 64000000 && ?hz <= 108100000))
+  FILTER(?hz >= %LO% && ?hz <= %HI%)
   ?item wdt:P17/wdt:P297 ?cc .
   OPTIONAL { ?item wdt:P625 ?c1 }
-  OPTIONAL { ?item wdt:P159 ?hq . ?hq wdt:P625 ?c2 }
   OPTIONAL { ?item wdt:P131 ?city . ?city wdt:P625 ?c3 }
-  BIND(COALESCE(?c1, ?c2, ?c3) AS ?c)
+  BIND(COALESCE(?c1, ?c3) AS ?c)
   FILTER(BOUND(?c))
   BIND(geof:latitude(?c) AS ?lat)
   BIND(geof:longitude(?c) AS ?lon)
   OPTIONAL { ?item wdt:P2317 ?call }
-  FILTER NOT EXISTS { ?item wdt:P576 ?ended }
-  SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul,fr,es,de,pt,it,nl". }
+  MINUS { ?item wdt:P576 ?ended }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul". }
 }
 """
 
 
 def build_wikidata(log, skip):
-    url = "https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(WD_QUERY)
-    rows = json.loads(get(url, timeout=300))["results"]["bindings"]
+    rows = []
+    # One query per slice of the dial keeps each under the query service's 60 s limit.
+    for lo, hi in ((520000, 1710000), (64000000, 92000000), (92000000, 98000000), (98000000, 103000000),
+                   (103000000, 108100000)):
+        q = WD_QUERY.replace("%LO%", str(lo)).replace("%HI%", str(hi))
+        url = "https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(q)
+        part = json.loads(get(url, timeout=120))["results"]["bindings"]
+        log(f"Wikidata {lo}-{hi} Hz: {len(part)} rows")
+        rows += part
+        time.sleep(2)
     per = {}
     for b in rows:
         cc = b["cc"]["value"].upper()
