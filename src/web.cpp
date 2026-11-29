@@ -20,7 +20,7 @@
 #include "lights.h"
 #include "light_fx.h"
 #include "library.h"
-#include "hub_link.h"
+#include "secure/secure.h"
 #include "link_proto.h"
 #include "music_in.h"
 #include "radio.h"
@@ -284,7 +284,7 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
     // New name on the network: mDNS answers to it right away; the router learns it on the next reconnect.
     if (netcfg::setHostName(d["name"] | "")) {
       MDNS.end();
-      MDNS.begin((netcfg::hostName() + (hub::alive() ? "-controller" : "")).c_str());  // the hub answers to the name itself
+      MDNS.begin(netcfg::hostName().c_str());
       MDNS.addService("http", "tcp", 80);
       WiFi.setHostname(netcfg::hostName().c_str());
     }
@@ -682,6 +682,14 @@ void begin(const char* password) {
   cmdQueue = xQueueCreate(16, sizeof(WebCmd));
   pendingLock = xSemaphoreCreateMutex();
   registerSetupRoutes();
+  // With the HTTPS front end running (ESP32-P4 build), browsers that arrive on port 80 are sent
+  // to HTTPS; loopback (the front end itself) and what the WiiM fetches stay on port 80.
+  server.on("/*", HTTP_ANY, [](AsyncWebServerRequest* r) {
+    String host = r->hasHeader("Host") ? r->header("Host") : "";
+    r->redirect(secure::httpsUrl(host) + r->url());
+  }).setFilter([](AsyncWebServerRequest* r) {
+    return secure::shouldRedirect(r->url(), r->client()->remoteIP() == IPAddress(127, 0, 0, 1));
+  });
   uiPassword = password;
   sessionToken = newToken();
   guestSession = newToken();
@@ -999,15 +1007,15 @@ void loop(uint32_t now) {
   static uint32_t lastPush = 0;
   if (now - lastPush >= 100 && stateDirtyForBroadcast()) {
     lastPush = now;
-    if (ws.count() || wsg.count() || hub::alive()) {
+    if (ws.count() || wsg.count() || secure::clientCount()) {
       String js = stateJson();
       sendAll(js);
-      hub::sendState(js);
+      secure::broadcastState(js);
     }
   }
   // Visualizer frames for a now-playing display, ~20 a second while one has asked lately.
   static uint32_t lastMusic = 0;
-  if (musicWantedAt && now - musicWantedAt < 6000 && now - lastMusic >= 50 && (ws.count() || wsg.count() || hub::alive()) && ws.availableForWriteAll() && wsg.availableForWriteAll()) {
+  if (musicWantedAt && now - musicWantedAt < 6000 && now - lastMusic >= 50 && (ws.count() || wsg.count() || secure::clientCount()) && ws.availableForWriteAll() && wsg.availableForWriteAll()) {
     lastMusic = now;
     philco::MusicFeatures f = music::features();
     char buf[160];
@@ -1016,7 +1024,7 @@ void loop(uint32_t now) {
     for (int i = 0; i < philco::MUSIC_BANDS; i++) n += snprintf(buf + n, sizeof buf - n, i ? ",%d" : "%d", (int)(f.bands[i] * 100));
     snprintf(buf + n, sizeof buf - n, "]}");
     sendAll(buf);
-    hub::sendMusic(buf);
+    secure::broadcastMusic(buf);
   }
   static uint32_t lastCleanup = 0;
   if (now - lastCleanup > 2000) {

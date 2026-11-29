@@ -1,0 +1,474 @@
+#include "accounts.h"
+
+#include <LittleFS.h>
+#include <esp_random.h>
+#include <mbedtls/md.h>
+#include <mbedtls/pkcs5.h>
+#include <mbedtls/sha256.h>
+#include <time.h>
+
+#include <map>
+
+#include "hub_logic.h"
+
+namespace accounts {
+
+constexpr int ROUNDS = 20000;
+constexpr int MAX_PROFILES = 8;
+
+struct Account {
+  std::string name, salt, hash;
+  philco::Role role = philco::Role::Member;
+  std::vector<std::string> profiles;
+};
+struct Profile {
+  std::string name, color;
+};
+
+static SemaphoreHandle_t mu;
+struct Lock {
+  Lock() { xSemaphoreTake(mu, portMAX_DELAY); }
+  ~Lock() { xSemaphoreGive(mu); }
+};
+static std::vector<Account> accts;
+static std::map<std::string, Profile> profs;
+static std::map<std::string, Session> sessions;  // token hash → session
+
+static std::string randomHex(size_t bytes) {
+  std::vector<uint8_t> b(bytes);
+  esp_fill_random(b.data(), bytes);
+  return philco::toHex(b.data(), bytes);
+}
+static std::string sha256Hex(const std::string& s) {
+  uint8_t out[32];
+  mbedtls_sha256((const unsigned char*)s.data(), s.size(), out, 0);
+  return philco::toHex(out, 32);
+}
+static std::string hashPassword(const std::string& pw, const std::string& salt) {
+  uint8_t out[32];
+  mbedtls_pkcs5_pbkdf2_hmac_ext(MBEDTLS_MD_SHA256, (const unsigned char*)pw.data(), pw.size(),
+                                (const unsigned char*)salt.data(), salt.size(), ROUNDS, sizeof out, out);
+  return philco::toHex(out, sizeof out);
+}
+static uint32_t nowEpoch() {
+  time_t t = time(nullptr);
+  return t > 1700000000 ? (uint32_t)t : 0;
+}
+
+static void saveAccounts() {
+  JsonDocument d;
+  JsonArray a = d["accounts"].to<JsonArray>();
+  for (auto& x : accts) {
+    JsonObject o = a.add<JsonObject>();
+    o["name"] = x.name;
+    o["role"] = philco::roleName(x.role);
+    o["salt"] = x.salt;
+    o["hash"] = x.hash;
+    JsonArray p = o["profiles"].to<JsonArray>();
+    for (auto& id : x.profiles) p.add(id);
+  }
+  JsonObject p = d["profiles"].to<JsonObject>();
+  for (auto& kv : profs) {
+    JsonObject o = p[kv.first].to<JsonObject>();
+    o["name"] = kv.second.name;
+    o["color"] = kv.second.color;
+  }
+  File f = LittleFS.open("/accounts.json.tmp", "w");
+  if (!f) return;
+  serializeJson(d, f);
+  f.close();
+  LittleFS.remove("/accounts.json");
+  LittleFS.rename("/accounts.json.tmp", "/accounts.json");
+}
+
+static void saveSessions() {
+  JsonDocument d;
+  JsonArray a = d.to<JsonArray>();
+  for (auto& kv : sessions) {
+    if (kv.second.account.empty()) continue;  // guest sessions aren't kept across restarts
+    JsonObject o = a.add<JsonObject>();
+    o["h"] = kv.first;
+    o["a"] = kv.second.account;
+    o["e"] = kv.second.expires;
+    JsonArray p = o["p"].to<JsonArray>();
+    for (auto& id : kv.second.profiles) p.add(id);
+  }
+  File f = LittleFS.open("/sessions.json", "w");
+  if (!f) return;
+  serializeJson(d, f);
+  f.close();
+}
+
+static Account* find(const std::string& name) {
+  for (auto& a : accts)
+    if (a.name == name) return &a;
+  return nullptr;
+}
+
+void load() {
+  if (!mu) mu = xSemaphoreCreateMutex();
+  Lock l;
+  accts.clear();
+  profs.clear();
+  sessions.clear();
+  File f = LittleFS.open("/accounts.json", "r");
+  if (f) {
+    JsonDocument d;
+    if (!deserializeJson(d, f)) {
+      for (JsonObject o : d["accounts"].as<JsonArray>()) {
+        Account a;
+        a.name = (const char*)(o["name"] | "");
+        philco::roleFromName(o["role"] | "member", a.role);
+        a.salt = (const char*)(o["salt"] | "");
+        a.hash = (const char*)(o["hash"] | "");
+        for (JsonVariant v : o["profiles"].as<JsonArray>()) a.profiles.push_back((const char*)(v | ""));
+        if (!a.name.empty()) accts.push_back(a);
+      }
+      for (JsonPair kv : d["profiles"].as<JsonObject>())
+        profs[kv.key().c_str()] = {(const char*)(kv.value()["name"] | ""), (const char*)(kv.value()["color"] | "#e8a33c")};
+    }
+    f.close();
+  }
+  File s = LittleFS.open("/sessions.json", "r");
+  if (s) {
+    JsonDocument d;
+    if (!deserializeJson(d, s))
+      for (JsonObject o : d.as<JsonArray>()) {
+        Account* a = find((const char*)(o["a"] | ""));
+        if (!a) continue;
+        Session x;
+        x.account = a->name;
+        x.role = a->role;
+        x.expires = o["e"] | 0;
+        for (JsonVariant v : o["p"].as<JsonArray>()) x.profiles.push_back((const char*)(v | ""));
+        sessions[(const char*)(o["h"] | "")] = x;
+      }
+    s.close();
+  }
+  LittleFS.mkdir("/profiles");
+}
+
+bool needsSetup() {
+  Lock l;
+  return accts.empty();
+}
+
+static std::string newProfileLocked(const std::string& name) {
+  std::string id = "p" + randomHex(4);
+  static const char* colors[] = {"#e8a33c", "#6fa8ff", "#3fd67a", "#e0533d", "#c084fc", "#f2c94c"};
+  profs[id] = {name, colors[profs.size() % 6]};
+  return id;
+}
+
+bool create(const std::string& name, const std::string& pw, philco::Role role, std::string& err) {
+  if (!philco::validName(name)) return err = "Names are 1–32 characters, no quotes.", false;
+  if (!philco::validPassword(pw)) return err = "Passwords need at least 6 characters.", false;
+  Lock l;
+  if (find(name)) return err = "There's already an account with that name.", false;
+  if (accts.empty()) role = philco::Role::Admin;  // the first account runs the place
+  Account a;
+  a.name = name;
+  a.role = role;
+  a.salt = randomHex(16);
+  a.hash = hashPassword(pw, a.salt);
+  a.profiles.push_back(newProfileLocked(name));
+  accts.push_back(a);
+  saveAccounts();
+  return true;
+}
+
+bool checkPassword(const std::string& name, const std::string& pw) {
+  std::string salt, hash;
+  {
+    Lock l;
+    Account* a = find(name);
+    if (!a) {
+      hashPassword(pw, "no-such-account");  // same time either way
+      return false;
+    }
+    salt = a->salt;
+    hash = a->hash;
+  }
+  return philco::sameSecret(hashPassword(pw, salt), hash);
+}
+
+bool setPassword(const std::string& name, const std::string& pw, std::string& err) {
+  if (!philco::validPassword(pw)) return err = "Passwords need at least 6 characters.", false;
+  std::string salt = randomHex(16), h = hashPassword(pw, salt);
+  Lock l;
+  Account* a = find(name);
+  if (!a) return err = "No such account.", false;
+  a->salt = salt;
+  a->hash = h;
+  saveAccounts();
+  return true;
+}
+
+static int adminCount() {
+  int n = 0;
+  for (auto& a : accts) n += a.role == philco::Role::Admin;
+  return n;
+}
+
+bool setRole(const std::string& name, philco::Role role, std::string& err) {
+  if (role == philco::Role::Guest) return err = "Accounts are admins or members.", false;
+  Lock l;
+  Account* a = find(name);
+  if (!a) return err = "No such account.", false;
+  if (a->role == philco::Role::Admin && role != philco::Role::Admin && adminCount() == 1)
+    return err = "Keep at least one admin.", false;
+  a->role = role;
+  for (auto& kv : sessions)
+    if (kv.second.account == name) kv.second.role = role;
+  saveAccounts();
+  return true;
+}
+
+bool remove(const std::string& name, std::string& err) {
+  Lock l;
+  Account* a = find(name);
+  if (!a) return err = "No such account.", false;
+  if (a->role == philco::Role::Admin && adminCount() == 1) return err = "Keep at least one admin.", false;
+  for (auto& id : a->profiles) {
+    profs.erase(id);
+    LittleFS.remove(("/profiles/" + id + ".json").c_str());
+  }
+  accts.erase(accts.begin() + (a - accts.data()));
+  for (auto it = sessions.begin(); it != sessions.end();) it = it->second.account == name ? sessions.erase(it) : ++it;
+  saveAccounts();
+  saveSessions();
+  return true;
+}
+
+philco::Role roleOf(const std::string& name) {
+  Lock l;
+  Account* a = find(name);
+  return a ? a->role : philco::Role::Guest;
+}
+
+void listJson(JsonArray out) {
+  Lock l;
+  for (auto& a : accts) {
+    JsonObject o = out.add<JsonObject>();
+    o["name"] = a.name;
+    o["role"] = philco::roleName(a.role);
+    o["profiles"] = (int)a.profiles.size();
+  }
+}
+
+std::string startSession(const std::string& account, philco::Role role, uint32_t hours) {
+  std::string tok = randomHex(32);
+  Session s;
+  s.account = account;
+  s.role = role;
+  uint32_t now = nowEpoch();
+  s.expires = now ? now + hours * 3600 : 0;
+  Lock l;
+  if (Account* a = find(account)) {
+    s.role = a->role;
+    if (!a->profiles.empty()) s.profiles.push_back(a->profiles[0]);
+  }
+  // Keep it tidy: drop expired sessions, and the oldest if there are too many.
+  for (auto it = sessions.begin(); it != sessions.end();)
+    it = (it->second.expires && now && it->second.expires < now) ? sessions.erase(it) : ++it;
+  if (sessions.size() > 64) sessions.erase(sessions.begin());
+  sessions[sha256Hex(tok)] = s;
+  if (!account.empty()) saveSessions();
+  return tok;
+}
+
+bool session(const std::string& tok, Session& out) {
+  if (tok.size() != 64) return false;
+  std::string h = sha256Hex(tok);
+  Lock l;
+  auto it = sessions.find(h);
+  if (it == sessions.end()) return false;
+  uint32_t now = nowEpoch();
+  if (it->second.expires == 0 && now) {  // made before the clock was set: start counting now
+    it->second.expires = now + (it->second.account.empty() ? 12 : 60 * 24) * 3600;
+  } else if (it->second.expires && now && it->second.expires < now) {
+    sessions.erase(it);
+    return false;
+  }
+  out = it->second;
+  return true;
+}
+
+void endSession(const std::string& tok) {
+  Lock l;
+  sessions.erase(sha256Hex(tok));
+  saveSessions();
+}
+
+void endSessionsOf(const std::string& account) {
+  Lock l;
+  for (auto it = sessions.begin(); it != sessions.end();) it = it->second.account == account ? sessions.erase(it) : ++it;
+  saveSessions();
+}
+
+bool setActiveProfiles(const std::string& tok, const std::vector<std::string>& ids, std::string& err) {
+  Lock l;
+  auto it = sessions.find(sha256Hex(tok));
+  if (it == sessions.end()) return err = "Not signed in.", false;
+  Account* a = find(it->second.account);
+  if (!a) return err = "Guests don't have profiles.", false;
+  std::vector<std::string> ok;
+  for (auto& id : ids)
+    for (auto& mine : a->profiles)
+      if (mine == id) ok.push_back(id);
+  if (ok.empty()) return err = "Pick at least one of your profiles.", false;
+  it->second.profiles = ok;
+  saveSessions();
+  return true;
+}
+
+void profilesJson(const std::string& account, JsonArray out) {
+  Lock l;
+  Account* a = find(account);
+  if (!a) return;
+  for (auto& id : a->profiles) {
+    JsonObject o = out.add<JsonObject>();
+    o["id"] = id;
+    o["name"] = profs[id].name;
+    o["color"] = profs[id].color;
+  }
+}
+
+bool addProfile(const std::string& account, const std::string& name, std::string& id, std::string& err) {
+  if (!philco::validName(name)) return err = "Names are 1–32 characters, no quotes.", false;
+  Lock l;
+  Account* a = find(account);
+  if (!a) return err = "No such account.", false;
+  if ((int)a->profiles.size() >= MAX_PROFILES) return err = "That's the most profiles one account can have.", false;
+  id = newProfileLocked(name);
+  a->profiles.push_back(id);
+  saveAccounts();
+  return true;
+}
+
+static bool owns(Account* a, const std::string& id) {
+  for (auto& p : a->profiles)
+    if (p == id) return true;
+  return false;
+}
+
+bool renameProfile(const std::string& account, const std::string& id, const std::string& name, const std::string& color,
+                   std::string& err) {
+  if (!philco::validName(name)) return err = "Names are 1–32 characters, no quotes.", false;
+  Lock l;
+  Account* a = find(account);
+  if (!a || !owns(a, id)) return err = "Not one of your profiles.", false;
+  profs[id].name = name;
+  if (color.size() == 7 && color[0] == '#') profs[id].color = color;
+  saveAccounts();
+  return true;
+}
+
+bool removeProfile(const std::string& account, const std::string& id, std::string& err) {
+  Lock l;
+  Account* a = find(account);
+  if (!a || !owns(a, id)) return err = "Not one of your profiles.", false;
+  if (a->profiles.size() == 1) return err = "An account keeps at least one profile.", false;
+  for (size_t i = 0; i < a->profiles.size(); i++)
+    if (a->profiles[i] == id) a->profiles.erase(a->profiles.begin() + i);
+  profs.erase(id);
+  LittleFS.remove(("/profiles/" + id + ".json").c_str());
+  for (auto& kv : sessions) {
+    auto& p = kv.second.profiles;
+    for (size_t i = 0; i < p.size(); i++)
+      if (p[i] == id) p.erase(p.begin() + i--);
+    if (p.empty() && kv.second.account == account) p.push_back(a->profiles[0]);
+  }
+  saveAccounts();
+  saveSessions();
+  return true;
+}
+
+// Profile files: {"prefs":{…},"fav":{"AM":[…],"FM":[…],"SW":[…]}}
+static bool readProfile(const std::string& id, JsonDocument& d) {
+  File f = LittleFS.open(("/profiles/" + id + ".json").c_str(), "r");
+  if (!f) return false;
+  bool ok = !deserializeJson(d, f);
+  f.close();
+  return ok;
+}
+static void writeProfile(const std::string& id, JsonDocument& d) {
+  File f = LittleFS.open(("/profiles/" + id + ".json").c_str(), "w");
+  if (!f) return;
+  serializeJson(d, f);
+  f.close();
+}
+
+String prefs(const std::string& id) {
+  Lock l;
+  JsonDocument d;
+  if (!readProfile(id, d) || !d["prefs"].is<JsonObject>()) return "{}";
+  String out;
+  serializeJson(d["prefs"], out);
+  return out;
+}
+
+bool setPrefs(const std::string& id, const String& json) {
+  if (json.length() > 8192) return false;
+  JsonDocument p;
+  if (deserializeJson(p, json) || !p.is<JsonObject>()) return false;
+  Lock l;
+  if (!profs.count(id)) return false;
+  JsonDocument d;
+  readProfile(id, d);
+  d["prefs"] = p.as<JsonObject>();
+  writeProfile(id, d);
+  return true;
+}
+
+static std::vector<uint32_t> favLocked(const std::string& id, const char* band) {
+  std::vector<uint32_t> v;
+  JsonDocument d;
+  if (readProfile(id, d))
+    for (JsonVariant k : d["fav"][band].as<JsonArray>()) v.push_back(k | 0u);
+  return v;
+}
+
+std::vector<uint32_t> favorites(const std::string& id, const char* band) {
+  Lock l;
+  return favLocked(id, band);
+}
+
+bool toggleFavorite(const std::string& id, const char* band, uint32_t khz) {
+  Lock l;
+  if (!profs.count(id)) return false;
+  JsonDocument d;
+  readProfile(id, d);
+  std::vector<uint32_t> v;
+  for (JsonVariant k : d["fav"][band].as<JsonArray>()) v.push_back(k | 0u);
+  bool now = philco::toggleFavorite(v, khz);
+  JsonArray a = d["fav"][band].to<JsonArray>();
+  for (uint32_t k : v) a.add(k);
+  writeProfile(id, d);
+  return now;
+}
+
+String personalJson(const Session& s) {
+  JsonDocument d;
+  if (s.account.empty()) {
+    d["guest"] = true;
+  } else {
+    d["account"] = s.account;
+    d["role"] = philco::roleName(s.role);
+    profilesJson(s.account, d["profiles"].to<JsonArray>());
+    JsonArray act = d["active"].to<JsonArray>();
+    for (auto& id : s.profiles) act.add(id);
+    Lock l;
+    for (const char* band : {"AM", "FM", "SW"}) {
+      std::vector<std::vector<uint32_t>> lists;
+      for (auto& id : s.profiles) lists.push_back(favLocked(id, band));
+      JsonArray a = d["fav"][band].to<JsonArray>();
+      for (uint32_t k : philco::mergeFavorites(lists)) a.add(k);
+    }
+  }
+  String out;
+  serializeJson(d, out);
+  return out;
+}
+
+}  // namespace accounts

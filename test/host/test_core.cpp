@@ -867,7 +867,31 @@ static void testLinkProto() {
   CHECK(roleFromName("member", r) && r == Role::Member && !roleFromName("root", r));
 }
 
+
+#include "hub_logic.h"
+static void testHubLogic() {
+  using namespace philco;
+  CHECK(cookieValue("a=1; psess=abc123; b=2", "psess") == "abc123");
+  CHECK(cookieValue("psess=x", "psess") == "x" && cookieValue("xpsess=1", "psess") == "" && cookieValue("", "psess") == "");
+  CHECK(validName("Ryan") && validName("Kids room") && !validName("") && !validName(" x") && !validName("a\"b"));
+  CHECK(validName(std::string(32, 'a')) && !validName(std::string(33, 'a')));
+  CHECK(validPassword("secret") && !validPassword("12345"));
+  auto m = mergeFavorites({{96900, 101100}, {101100, 89900}});
+  CHECK(m.size() == 3 && m[0] == 96900 && m[1] == 101100 && m[2] == 89900);
+  std::vector<uint32_t> f = {1, 2};
+  CHECK(toggleFavorite(f, 3) && f.size() == 3);
+  CHECK(!toggleFavorite(f, 2) && f.size() == 2 && f[0] == 1 && f[1] == 3);
+  std::vector<uint32_t> g = {1, 2, 3};
+  CHECK(toggleFavorite(g, 4, 3) && g.size() == 3 && g[0] == 2);  // oldest dropped at the cap
+  uint8_t b[] = {0x00, 0xab, 0xff};
+  CHECK(toHex(b, 3) == "00abff");
+  CHECK(sameSecret("abc", "abc") && !sameSecret("abc", "abd") && !sameSecret("abc", "ab"));
+  CHECK(pathOnly("/api/lib?x=1") == "/api/lib" && pathOnly("/a") == "/a");
+  CHECK(queryParam("/guest?k=ab%20c+d&x=1", "k") == "ab c d" && queryParam("/guest?kk=1", "k") == "" && queryParam("/g", "k") == "");
+}
+
 int main() {
+  testHubLogic();
   testLinkProto();
   testUpnp();
   testLedPower();
