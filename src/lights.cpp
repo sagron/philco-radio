@@ -18,18 +18,19 @@ namespace lights {
 // SK6812 RGBW, GRBW byte order, 800 kHz.
 static Adafruit_NeoPixel strip(LED_COUNT, PIN_LED_DATA, NEO_GRBW + NEO_KHZ800);
 // Zone sizes, set from the app (Setup -> Settings -> LED layout); config.h gives the defaults.
-// Order along the strip: shortwave scale, broadcast (AM) scale, then the phono drawer.
-static uint16_t swN = LED_SW_COUNT, amN = LED_AM_COUNT, drN = LED_DRAWER_COUNT;
-static uint8_t revMask = 0;  // bit 0 shortwave, bit 1 broadcast, bit 2 drawer: zone wired right to left
-static uint16_t totalN() { return swN + amN + drN; }
+// Order along the strip: shortwave scale, broadcast (AM) scale, the phono drawer, then the
+// back-wall glow.
+static uint16_t swN = LED_SW_COUNT, amN = LED_AM_COUNT, drN = LED_DRAWER_COUNT, bkN = LED_BACK_COUNT;
+static uint8_t revMask = 0;  // bit 0 shortwave, 1 broadcast, 2 drawer, 3 back: zone wired right to left
+static uint16_t totalN() { return swN + amN + drN + bkN; }
 
 // Logical LED index (0 = left end of the shortwave scale, counting left to right through
 // each zone in strip order) to its physical place on the strip. A reversed zone is one whose
 // strip runs right to left, e.g. a serpentine run from the end of one scale to the next.
 static uint16_t phys(uint16_t i) {
   uint16_t start = 0;
-  const uint16_t n[3] = {swN, amN, drN};
-  for (int z = 0; z < 3; z++) {
+  const uint16_t n[4] = {swN, amN, drN, bkN};
+  for (int z = 0; z < 4; z++) {
     if (i < start + n[z]) return (revMask >> z & 1) ? start + n[z] - 1 - (i - start) : i;
     start += n[z];
   }
@@ -117,11 +118,12 @@ static void fill(uint16_t first, uint16_t count, const RgbwColor& c) {
   for (uint16_t i = first; i < first + count && i < totalN(); i++) strip.setPixelColor(phys(i), packed);
 }
 
-void setLayout(uint16_t sw, uint16_t am, uint16_t drawer, uint8_t reversed) {
-  revMask = reversed & 7;
+void setLayout(uint16_t sw, uint16_t am, uint16_t drawer, uint16_t back, uint8_t reversed) {
+  revMask = reversed & 15;
   swN = sw;
   amN = am;
   drN = drawer;
+  bkN = back;
   strip.clear();
   strip.show();                      // blank the old length first
   strip.updateLength(totalN() ? totalN() : 1);
@@ -131,7 +133,7 @@ void setLayout(uint16_t sw, uint16_t am, uint16_t drawer, uint8_t reversed) {
 
 void begin() {
   strip.begin();
-  setLayout(state.ledSw, state.ledAm, state.ledDrawer, state.ledRev);
+  setLayout(state.ledSw, state.ledAm, state.ledDrawer, state.ledBack, state.ledRev);
   strip.clear();
   strip.show();
 }
@@ -152,6 +154,36 @@ static void drawDrawer(uint32_t now) {
   level += (want ? 1 : -1) * dt / (want ? 0.4f : 1.2f);  // up in 0.4 s, down in 1.2 s
   level = level < 0 ? 0 : level > 1 ? 1 : level;
   if (level > 0) fill((uint16_t)(swN + amN), drN, scale(unpack(state.ledColor[colorMode()][1]), level * state.drawerBright / 255.0f));
+}
+
+// Back-wall glow: leftover strip on the back of the cabinet, washing the wall behind it. Its
+// own color and effect; lit while the radio is on (or always, if set), fading in and out.
+// Off in the Classic scene, on in most of the others.
+static philco::FxState fxBack;
+static void drawBack(uint32_t now) {
+  static float level = 0;
+  static uint32_t last = 0;
+  bool want = bkN && state.backLight && (state.power || state.backAlways);
+  float dt = (now - last) / 1000.0f;
+  last = now;
+  level += (want ? 1 : -1) * dt / (want ? 1.0f : 1.5f);  // up in 1 s, down in 1.5 s
+  level = level < 0 ? 0 : level > 1 ? 1 : level;
+  if (level <= 0) return;
+  uint16_t n = bkN > LED_MAX ? LED_MAX : bkN;
+  float amount = state.backFxAmt / 100.0f;
+  philco::renderFx((philco::LightFx)state.backFx, amount, state.backFxSpeed / 100.0f, now, music::features(), fxBack, n, fxPx);
+  float k = level * state.backBright / 255.0f;
+  uint16_t first = swN + amN + drN;
+  for (uint16_t i = 0; i < n; i++) {
+    RgbwColor c = unpack(state.backColor);
+    philco::hueRotate(c.R, c.G, c.B, fxPx[i].hueShift);
+    if (fxPx[i].hue >= 0) {
+      uint8_t r, g, b;
+      philco::hueColor(fxPx[i].hue, r, g, b);
+      c = RgbwColor(c.R + (r - c.R) * amount, c.G + (g - c.G) * amount, c.B + (b - c.B) * amount, c.W * (1 - amount));
+    }
+    fill(first + i, 1, scale(c, k * fxPx[i].k));
+  }
 }
 
 // Warnings blink just the two ends of each scale, over whatever the dial is showing:
@@ -205,6 +237,7 @@ void render(uint32_t now) {
     // Radio off: the dial stays lit in the "Radio off" dial color, if one is set (default off).
     drawDial(bright, now);
     drawDrawer(now);
+    drawBack(now);
     showLimited();
     return;
   }
@@ -232,6 +265,7 @@ void render(uint32_t now) {
   }
   drawWarnings(now);
   drawDrawer(now);
+  drawBack(now);
   showLimited();
 }
 

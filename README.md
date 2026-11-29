@@ -402,12 +402,24 @@ LED, then a 3-wire lead with slack at the hinge). Opening the drawer fades it up
 fades it down; with the radio off it goes out after 10 minutes. On/off and brightness in
 Setup → Settings.
 
+### Back-wall glow
+
+Leftover strip on the back of the cabinet, facing the wall, so the wall behind the radio glows
+around it. It is chained after the drawer (data out of the last drawer LED). Mount it in an
+aluminum channel with a diffuser on a strip of wood, not on the original back, and keep it clear
+of the open back where the amp and sub breathe. For more than about 40 LEDs, add a second 5 V
+feed at the far end, straight from the 5 V converter. It has its own color, effect and
+brightness, and fades in with the radio (or stays on as a lamp with *Also with the radio off*).
+It's **off in the Classic scene** and on in Warm glow, Night (very dim), Fireside (flicker),
+Party (color cycle) and Rainbow. By voice it's "Philco back light", offered once its LED count
+is set. Setup → Settings → Back-wall glow.
+
 LED counts are set in the app (Setup → Settings → LED layout): shortwave scale, broadcast
-scale and drawer, in that order along the strip, up to 300 in all. Count them with Hardware
+scale, drawer and back wall, in that order along the strip, up to 300 in all. Count them with Hardware
 test → LEDs → one by one, which should run left to right across each part. Any part can be
 marked Reversed, for a strip that runs right to left — handy for a serpentine run from the
 end of one scale back along the next, so no jumper wire is needed. `include/config.h` only
-holds the defaults (20 / 20 / 8, none reversed).
+holds the defaults (20 / 20 / 8 / 0, none reversed; 0 back-wall LEDs means it isn't fitted).
 
 The strip is kept within a power budget (`LED_BUDGET_MA` in `include/config.h`, 3500 mA by
 default, sized for the 12 A 5 V rail): a frame that would draw more — rainbows or white with
@@ -549,7 +561,7 @@ to expiring or failing to renew.
 ## Lighting scenes
 
 Setup → Settings → **Lighting scenes**: one tap sets every light — dial brightness, the drawer
-light, and the color and effect for every mode. Built in: Classic, Warm glow, Night, Fireside,
+light, the back-wall glow, and the color and effect for every mode. Built in: Classic, Warm glow, Night, Fireside,
 Party, Rainbow. Set the lights up the way you like and *Save the current look as…* a new scene
 (or over an old one), remove scenes, or bring the built-in ones back. Changing any light by hand
 leaves the scene. Scenes are in backups and work by voice ("Alexa, turn on Philco Night").

@@ -913,6 +913,7 @@ static void testLightColor() {
 
 static void testVoice() {
   CHECK(voiceCommandAllowed("power") && voiceCommandAllowed("tune") && voiceCommandAllowed("playInternet"));
+  CHECK(voiceCommandAllowed("backLight") && voiceCommandAllowed("backBright") && !voiceCommandAllowed("backLook") && !voiceCommandAllowed("ledLayout"));
   CHECK(!voiceCommandAllowed("wifiReset") && !voiceCommandAllowed("fwInstall") && !voiceCommandAllowed("guest") &&
         !voiceCommandAllowed("setHostName") && !voiceCommandAllowed("") && !voiceCommandAllowed(nullptr));
   CHECK(validVoiceName("Philco") && validVoiceName("Living room radio") && validVoiceName("Ryan's Philco"));

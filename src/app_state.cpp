@@ -73,7 +73,16 @@ void stateLoad() {
   state.ledSw = prefs.getUShort("ledSw", LED_SW_COUNT);
   state.ledAm = prefs.getUShort("ledAm", LED_AM_COUNT);
   state.ledDrawer = prefs.getUShort("ledDrw", LED_DRAWER_COUNT);
-  state.ledRev = prefs.getUChar("ledRev", 0) & 7;
+  state.ledBack = prefs.getUShort("ledBack", LED_BACK_COUNT);
+  state.ledRev = prefs.getUChar("ledRev", 0) & 15;
+  state.backLight = prefs.getBool("backOn", false);
+  state.backAlways = prefs.getBool("backAlw", false);
+  state.backBright = prefs.getUChar("backBr", 120);
+  state.backColor = prefs.getUInt("backCol", 0x2A0A00FF);
+  state.backFx = prefs.getUChar("backFx", 0);
+  if (state.backFx >= (uint8_t)philco::LightFx::Count) state.backFx = 0;
+  state.backFxAmt = prefs.getUChar("backAmt", 60);
+  state.backFxSpeed = prefs.getUChar("backSpd", 50);
   memcpy(state.ledColor, LED_COLOR_DEFAULTS, sizeof(state.ledColor));
   if (prefs.getBytesLength("ledFx") == sizeof(state.ledFx)) prefs.getBytes("ledFx", state.ledFx, sizeof(state.ledFx));
   if (prefs.getBytesLength("ledFxAmt") == sizeof(state.ledFxAmt))
@@ -83,7 +92,8 @@ void stateLoad() {
   for (auto& f : state.ledFx) if (f >= (uint8_t)philco::LightFx::Count) f = 0;
   if (prefs.getBytesLength("ledColor") == sizeof(state.ledColor))
     prefs.getBytes("ledColor", state.ledColor, sizeof(state.ledColor));
-  if (state.ledSw + state.ledAm + state.ledDrawer > LED_MAX) {
+  if (state.ledSw + state.ledAm + state.ledDrawer + state.ledBack > LED_MAX) {
+    state.ledBack = LED_BACK_COUNT;
     state.ledSw = LED_SW_COUNT;
     state.ledAm = LED_AM_COUNT;
     state.ledDrawer = LED_DRAWER_COUNT;
@@ -149,6 +159,14 @@ static void stateSave() {
   prefs.putUShort("ledAm", state.ledAm);
   prefs.putUShort("ledDrw", state.ledDrawer);
   prefs.putUChar("ledRev", state.ledRev);
+  prefs.putUShort("ledBack", state.ledBack);
+  prefs.putBool("backOn", state.backLight);
+  prefs.putBool("backAlw", state.backAlways);
+  prefs.putUChar("backBr", state.backBright);
+  prefs.putUInt("backCol", state.backColor);
+  prefs.putUChar("backFx", state.backFx);
+  prefs.putUChar("backAmt", state.backFxAmt);
+  prefs.putUChar("backSpd", state.backFxSpeed);
   prefs.putBytes("ledColor", state.ledColor, sizeof(state.ledColor));
   prefs.putBytes("ledFx", state.ledFx, sizeof(state.ledFx));
   prefs.putBytes("ledFxAmt", state.ledFxAmt, sizeof(state.ledFxAmt));
