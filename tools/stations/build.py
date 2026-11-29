@@ -524,8 +524,10 @@ def build_us(log):
 # which uses the FCC's live search). Location is the station's own, else its headquarters or city.
 
 WD_STATIONS = """
-SELECT ?item ?name ?f ?u ?c1 ?c3 ?call ?cityName WHERE {
-  ?item wdt:P17 wd:%COUNTRY% ; wdt:P31/wdt:P279* wd:Q14350 ;
+SELECT ?item ?cc ?name ?f ?u ?c1 ?c3 ?call ?cityName WHERE {
+  VALUES ?country { %COUNTRIES% }
+  ?country wdt:P297 ?cc .
+  ?item wdt:P17 ?country ; wdt:P31/wdt:P279* wd:Q14350 ;
         p:P2144/psv:P2144 [ wikibase:quantityAmount ?f ; wikibase:quantityUnit ?u ] .
   VALUES ?u { wd:Q732707 wd:Q3194304 }
   OPTIONAL { ?item wdt:P625 ?c1 }
@@ -546,21 +548,21 @@ def wd_query(q, tries=2):
     return json.loads(get(url, timeout=180, tries=tries))["results"]["bindings"]
 
 
-def wd_country(q, cc):
-    """One country's stations: every kind of radio station (any subclass) with a frequency."""
-    rows = wd_query(WD_STATIONS.replace("%COUNTRY%", q))
+def wd_batch(qids):
+    """Stations of several countries in one query: {cc: set(lines)}."""
+    rows = wd_query(WD_STATIONS.replace("%COUNTRIES%", " ".join("wd:" + q for q in qids)), 1)
     # Rows repeat per label/city; keep one per station and frequency, preferring an English name.
     best = {}
     for b in rows:
-        key = (b["item"]["value"], b["f"]["value"], b["u"]["value"])
+        key = (b["item"]["value"], b["f"]["value"], b["u"]["value"], b["cc"]["value"].upper())
         nm = b.get("name", {})
         rank = 0 if nm.get("xml:lang") == "en" else 1 if nm.get("xml:lang") == "mul" else 2 if nm else 3
         if b.get("c1"):
             rank -= 0.5
         if key not in best or rank < best[key][0]:
             best[key] = (rank, b)
-    out = set()
-    for (_item, fval, unit), (_r, b) in best.items():
+    out = {}
+    for (_item, fval, unit, cc), (_r, b) in best.items():
         hz = float(fval) * (1e6 if unit.endswith("Q732707") else 1e3)  # MHz or kHz
         m = POINT.search(b.get("c1", b.get("c3", {})).get("value", ""))
         if not m:
@@ -572,30 +574,37 @@ def wd_country(q, cc):
         l = line("AM" if hz < 2e6 else "FM", hz / 1000, call, name, b.get("cityName", {}).get("value", ""), cc,
                  float(m.group(2)), float(m.group(1)), 0)
         if l:
-            out.add(l)
+            out.setdefault(cc, set()).add(l)
     return out
 
 
 def build_wikidata(log):
-    """Every country, one query each (for the US and other official lists: names only)."""
+    """Every country, about 20 to a query; a batch the service times out on is split in half and
+    retried, down to single countries. (One worldwide query always times out: 60 s limit.)"""
     countries = {}
     for b in wd_query(WD_ALL_COUNTRIES, 3):
         cc = b["cc"]["value"].upper()
         if re.match(r"^[A-Z]{2}$", cc):
-            countries[cc] = b["country"]["value"].rsplit("/", 1)[-1]
+            countries[b["country"]["value"].rsplit("/", 1)[-1]] = cc
     log(f"Wikidata: {len(countries)} countries")
-    per, failed = {}, []
-    for cc, q in sorted(countries.items()):
+    per, failed, queries = {}, [], 0
+    todo = [sorted(countries)[i:i + 20] for i in range(0, len(countries), 20)]
+    while todo:
+        batch = todo.pop(0)
+        queries += 1
         try:
-            got = wd_country(q, cc)
-            if got:
-                per[cc] = got
+            for cc, got in wd_batch(batch).items():
+                per.setdefault(cc, set()).update(got)
         except Exception as ex:  # noqa: BLE001
-            failed.append(cc)
-            log(f"Wikidata {cc}: FAILED {ex}")
+            if len(batch) > 1:
+                half = len(batch) // 2
+                todo[:0] = [batch[:half], batch[half:]]
+            else:
+                failed.append(countries[batch[0]])
+                log(f"Wikidata {countries[batch[0]]}: FAILED {ex}")
         time.sleep(1)
-    log(f"Wikidata: {sum(len(v) for v in per.values())} stations in {len(per)} countries; failed {failed}: "
-        f"{sorted((k, len(x)) for k, x in per.items())}")
+    log(f"Wikidata: {sum(len(v) for v in per.values())} stations in {len(per)} countries, {queries} queries; "
+        f"failed {failed}: {sorted((k, len(x)) for k, x in per.items())}")
     return per
 
 
@@ -696,15 +705,33 @@ def station_types(rb_tags, name):
     return ",".join(sorted(found)[:4])
 
 
+_RB = None
+
+
+def radio_browser(log):
+    """The whole Radio Browser directory in one download, grouped by country."""
+    global _RB
+    if _RB is None:
+        _RB = {}
+        try:
+            allst = json.loads(get("https://de1.api.radio-browser.info/json/stations?hidebroken=false&limit=1000000",
+                                   timeout=600))
+            for r in allst:
+                _RB.setdefault((r.get("countrycode") or "").upper(), []).append(r)
+            log(f"Radio Browser: {len(allst)} streams in {len(_RB)} countries")
+        except Exception as ex:  # noqa: BLE001
+            log(f"Radio Browser unavailable ({ex}); no stream ids this week")
+            _RB = False
+    return _RB
+
+
 def match_streams(lines, cc, log):
     """Radio Browser's streams for the country, matched to each station by call sign, name,
     frequency and place; the stream's id goes in the 11th field. The radio checks the streams
     itself, so this only has to find them."""
-    try:
-        rb = json.loads(get(f"https://de1.api.radio-browser.info/json/stations/bycountrycodeexact/{cc}"
-                            "?hidebroken=false&limit=100000", timeout=180))
-    except Exception as ex:  # noqa: BLE001
-        log(f"{cc}: Radio Browser unavailable ({ex}); no stream ids this week")
+    directory = radio_browser(log)
+    rb = directory.get(cc, []) if directory else None
+    if rb is None:
         out = []
         for l in lines:
             f = fields(l)[:10]
@@ -838,7 +865,6 @@ def main():
 
     for cc, (lines, meta) in sorted(final.items()):
         lines = match_streams(lines, cc, print)
-        time.sleep(1)
         with open(os.path.join(outdir, f"{cc}.txt"), "w", encoding="utf-8") as f:
             f.write("\n".join(sorted(lines)) + "\n")
         streams = sum(1 for l in lines if l.count("|") >= 10 and fields(l)[10])
