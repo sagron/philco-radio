@@ -10,6 +10,7 @@ const S = () => ({
   profile: 1, profiles: ['Vintage', 'Music', 'Voice', 'Late night'], treble: 0, bass: 2, subOn: true, sleepMin: 0, lights: 70,
   stations: [{ n: 'WXRT', b: 'FM', k: 93100, f: 1 }, { n: 'WBBM Newsradio', b: 'AM', k: 780, f: 1 }, { n: 'WFMT', b: 'FM', k: 98700 }],
   inet: ['BBC World Service', 'KEXP'],
+  dialHex: '#ff8040', fx: 'steady', drawerOn: true, drawerPct: 63, drawerHex: '#ffffff', scenes: ['Classic', 'Warm glow', 'Night', 'Party'], scene: 0,
 });
 
 test('sources by any name', () => {
@@ -132,6 +133,51 @@ test('dial lights by voice: on, off, brightness (both assistants)', async () => 
   const sync = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.SYNC' }] }, 'ok', d);
   assert.equal(sync.body.payload.devices[1].type, 'action.devices.types.LIGHT');
   assert.equal(sync.body.payload.devices[1].name.name, 'Philco dial lights');
+});
+
+test('all lights: colors, temperature, effects, drawer, scenes', async () => {
+  const at = (id, namespace, name, payload = {}, instance) => {
+    const x = directive(namespace, name, payload, instance); x.directive.endpoint.endpointId = id; return x;
+  };
+  let d = deps();
+  await alexa.handle(at(M.LIGHTS_ID, 'Alexa.ColorController', 'SetColor', { color: { hue: 240, saturation: 1, brightness: 1 } }), d);
+  assert.deepEqual(d.sent, [{ cmd: 'lightColor', zone: 'dial', hex: '#0000ff' }]);
+  d = deps();
+  await alexa.handle(at(M.DRAWER_ID, 'Alexa.ColorTemperatureController', 'SetColorTemperature', { colorTemperatureInKelvin: 2700 }), d);
+  assert.deepEqual(d.sent, [{ cmd: 'lightColor', zone: 'drawer', kelvin: 2700 }]);
+  d = deps();
+  await alexa.handle(at(M.LIGHTS_ID, 'Alexa.ModeController', 'SetMode', { mode: 'Effect.flicker' }, 'Lights.Effect'), d);
+  assert.deepEqual(d.sent, [{ cmd: 'lightFx', fx: 'flicker' }]);
+  d = deps();
+  await alexa.handle(at(M.DRAWER_ID, 'Alexa.PowerController', 'TurnOff'), d);
+  assert.deepEqual(d.sent, [{ cmd: 'drawerLight', on: false }]);
+  d = deps();
+  const sc = await alexa.handle(at(M.sceneId(2), 'Alexa.SceneController', 'Activate'), d);
+  assert.deepEqual(d.sent, [{ cmd: 'lightScene', index: 2 }]);
+  assert.equal(sc.event.header.name, 'ActivationStarted');
+  const disc = await alexa.handle({ directive: { header: { namespace: 'Alexa.Discovery', name: 'Discover', payloadVersion: '3', messageId: 'm' }, payload: { scope: { type: 'BearerToken', token: 'ok' } } } }, deps());
+  const eps = disc.event.payload.endpoints;
+  assert.ok(eps.some(e => e.friendlyName === 'Philco drawer light'));
+  assert.ok(eps.some(e => e.friendlyName === 'Philco Night' && e.displayCategories[0] === 'SCENE_TRIGGER'));
+  // Google
+  d = deps();
+  const g = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.EXECUTE', payload: { commands: [
+    { devices: [{ id: M.LIGHTS_ID }], execution: [{ command: 'action.devices.commands.ColorAbsolute', params: { color: { spectrumRGB: 16711680 } } }] },
+    { devices: [{ id: M.LIGHTS_ID }], execution: [{ command: 'action.devices.commands.SetModes', params: { updateModeSettings: { effect: 'twinkle' } } }] },
+    { devices: [{ id: M.DRAWER_ID }], execution: [{ command: 'action.devices.commands.BrightnessAbsolute', params: { brightness: 40 } }] },
+    { devices: [{ id: M.sceneId(3) }], execution: [{ command: 'action.devices.commands.ActivateScene', params: { deactivate: false } }] },
+  ] } }] }, 'ok', d);
+  assert.deepEqual(d.sent, [{ cmd: 'lightColor', zone: 'dial', hex: '#ff0000' }, { cmd: 'lightFx', fx: 'twinkle' },
+    { cmd: 'drawerLight', on: true }, { cmd: 'drawerBright', value: 102 }, { cmd: 'lightScene', index: 3 }]);
+  assert.ok(g.body.payload.commands.every(c => c.status === 'SUCCESS'));
+  const sync = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.SYNC' }] }, 'ok', deps());
+  const types = sync.body.payload.devices.map(x => x.type);
+  assert.equal(types.filter(t => t === 'action.devices.types.SCENE').length, 4);
+  assert.equal(types.filter(t => t === 'action.devices.types.LIGHT').length, 2);
+  const q = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.QUERY', payload: { devices: [{ id: M.LIGHTS_ID }, { id: M.DRAWER_ID }] } }] }, 'ok', deps());
+  assert.equal(q.body.payload.devices[M.LIGHTS_ID].color.spectrumRgb, 0xff8040);
+  assert.equal(q.body.payload.devices[M.DRAWER_ID].on, true);
+  assert.equal(M.hsbToHex(30, 1, 1), '#ff8000');
 });
 
 // ---- Google

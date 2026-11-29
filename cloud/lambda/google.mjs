@@ -1,5 +1,6 @@
-// Google Home cloud-to-cloud fulfillment: SYNC, QUERY, EXECUTE, DISCONNECT. Two devices: the
-// dial lights (a light: on/off and brightness), and the radio, as a speaker with power, volume/mute, inputs (sources), transport (next/previous/
+// Google Home cloud-to-cloud fulfillment: SYNC, QUERY, EXECUTE, DISCONNECT. Devices: the dial
+// lights and drawer light (on/off, brightness, color; the dial also effect and scene), one scene
+// per lighting scene ("Hey Google, activate Philco Night"), and the radio, as a speaker with power, volume/mute, inputs (sources), transport (next/previous/
 // pause/resume/stop), channels (stations), modes (sound profile), toggles (subwoofer) and a
 // timer (sleep timer).
 import * as M from './model.mjs';
@@ -41,25 +42,63 @@ export function syncDevice(s, swVersion = '') {
   };
 }
 
-export function lightsDevice(s) {
+// The lights: dial (on/off, brightness, color, effect, scene) and drawer (on/off, brightness, color).
+function lightDevice(s, dial) {
+  const name = dial ? M.lightsName(s) : M.drawerName(s);
+  const scenes = s.scenes?.length ? s.scenes : ['Classic'];
   return {
-    id: M.LIGHTS_ID,
+    id: dial ? M.LIGHTS_ID : M.DRAWER_ID,
     type: 'action.devices.types.LIGHT',
-    traits: [T('OnOff'), T('Brightness')],
-    name: { name: M.lightsName(s), defaultNames: ['Philco dial lights'], nicknames: [M.lightsName(s), 'dial lights'] },
+    traits: [T('OnOff'), T('Brightness'), T('ColorSetting'), ...(dial ? [T('Modes')] : [])],
+    name: { name, defaultNames: [dial ? 'Philco dial lights' : 'Philco drawer light'], nicknames: [name, dial ? 'dial lights' : 'drawer light'] },
     willReportState: false,
-    deviceInfo: { manufacturer: 'Philco (refit)', model: '46-1209 dial' },
-    attributes: { commandOnlyBrightness: false },
+    deviceInfo: { manufacturer: 'Philco (refit)', model: dial ? '46-1209 dial' : '46-1209 drawer' },
+    attributes: {
+      commandOnlyBrightness: false,
+      colorModel: 'rgb', colorTemperatureRange: { temperatureMinK: 1800, temperatureMaxK: 9000 },
+      ...(dial ? { availableModes: [
+        { name: 'effect', name_values: syn('effect', 'light effect', 'pattern'), ordered: false,
+          settings: M.EFFECTS.map(([k, label]) => ({ setting_name: k, setting_values: [{ lang: 'en', setting_synonym: [label] }] })) },
+        { name: 'scene', name_values: syn('scene', 'lighting', 'lighting scene'), ordered: false,
+          settings: scenes.map((n, i) => ({ setting_name: `s${i}`, setting_values: [{ lang: 'en', setting_synonym: [n] }] })) },
+      ] } : {}),
+    },
   };
 }
+export const lightsDevice = s => lightDevice(s, true);
+export const drawerDevice = s => lightDevice(s, false);
+export const sceneDevices = s => (s.scenes || []).map((n, i) => ({
+  id: M.sceneId(i), type: 'action.devices.types.SCENE', traits: [T('Scene')],
+  name: { name: M.sceneName(s, i), defaultNames: [`Philco ${n}`] }, willReportState: false,
+  attributes: { sceneReversible: false },
+}));
 
-export const lightsStates = (s, online) => ({ online: !!online, on: M.lightsOn(s), brightness: s.lights ?? 70 });
+export const lightsStates = (s, online) => ({
+  online: !!online, on: M.lightsOn(s), brightness: s.lights ?? 70, color: { spectrumRgb: M.hexToInt(s.dialHex) },
+  currentModeSettings: { effect: s.fx || 'steady', ...(s.scene >= 0 ? { scene: `s${s.scene}` } : {}) },
+});
+export const drawerStates = (s, online) => ({
+  online: !!online, on: s.drawerOn !== false, brightness: s.drawerOn === false ? 0 : s.drawerPct ?? 63, color: { spectrumRgb: M.hexToInt(s.drawerHex) },
+});
 
-export function lightsCommandsFor(c, s) {
-  const p = c.params || {}, n = c.command.replace('action.devices.commands.', '');
-  if (n === 'OnOff') return M.lightsPowerCmds(s, p.on);
-  if (n === 'BrightnessAbsolute') return M.lightsCmds(p.brightness);
-  if (n === 'BrightnessRelative') return M.lightsCmds((s.lights ?? 70) + (p.brightnessRelativePercent ?? (p.brightnessRelativeWeight ?? 1) * 10));
+export function lightsCommandsFor(c, s, dial = true) {
+  const p = c.params || {}, n = c.command.replace('action.devices.commands.', ''), zone = dial ? 'dial' : 'drawer';
+  const cur = dial ? s.lights ?? 70 : s.drawerOn === false ? 0 : s.drawerPct ?? 63;
+  const bright = v => (dial ? M.lightsCmds(v) : M.drawerBrightCmds(v));
+  if (n === 'OnOff') return dial ? M.lightsPowerCmds(s, p.on) : M.drawerPowerCmds(p.on);
+  if (n === 'BrightnessAbsolute') return bright(p.brightness);
+  if (n === 'BrightnessRelative') return bright(cur + (p.brightnessRelativePercent ?? (p.brightnessRelativeWeight ?? 1) * 10));
+  if (n === 'ColorAbsolute') {
+    const col = p.color || {};
+    if (col.spectrumRGB !== undefined) return M.colorCmds(zone, { hex: M.intToHex(col.spectrumRGB) });
+    if (col.temperature || col.temperatureK) return M.colorCmds(zone, { kelvin: col.temperature || col.temperatureK });
+    return null;
+  }
+  if (dial && n === 'SetModes') {
+    const m = p.updateModeSettings || {};
+    if (m.effect) return M.effectCmds(m.effect);
+    if (m.scene) return M.sceneCmds(s, parseInt(m.scene.slice(1), 10));
+  }
   return null;
 }
 
@@ -118,6 +157,19 @@ export function commandsFor(c, s) {
   return null;
 }
 
+const known = id => [M.DEVICE_ID, M.LIGHTS_ID, M.DRAWER_ID].includes(id) || M.sceneIndex(id) >= 0;
+function stateFor(id, s, online) {
+  if (id === M.LIGHTS_ID) return lightsStates(s, online);
+  if (id === M.DRAWER_ID) return drawerStates(s, online);
+  if (M.sceneIndex(id) >= 0) return { online: !!online };
+  return states(s, online);
+}
+function commandsForDevice(id, ex, s) {
+  if (id === M.LIGHTS_ID || id === M.DRAWER_ID) return lightsCommandsFor(ex, s, id === M.LIGHTS_ID);
+  if (M.sceneIndex(id) >= 0) return ex.command.endsWith('ActivateScene') && !ex.params?.deactivate ? M.sceneCmds(s, M.sceneIndex(id)) : null;
+  return commandsFor(ex, s);
+}
+
 // deps: {verify(token), getState() → {state, online}, send(cmds), version}
 export async function handle(body, bearer, deps) {
   if (!deps.verify(bearer)) return { status: 401, body: { error: 'invalid_token' } };
@@ -125,21 +177,20 @@ export async function handle(body, bearer, deps) {
   const { state: s, online } = await deps.getState();
   switch (input.intent) {
     case 'action.devices.SYNC':
-      return { status: 200, body: { requestId, payload: { agentUserId: 'philco-owner', devices: [syncDevice(s, deps.version), lightsDevice(s)] } } };
+      return { status: 200, body: { requestId, payload: { agentUserId: 'philco-owner', devices: [syncDevice(s, deps.version), lightsDevice(s), drawerDevice(s), ...sceneDevices(s)] } } };
     case 'action.devices.QUERY':
-      return { status: 200, body: { requestId, payload: { devices: { [M.DEVICE_ID]: states(s, online), [M.LIGHTS_ID]: lightsStates(s, online) } } } };
+      return { status: 200, body: { requestId, payload: { devices: Object.fromEntries((input.payload?.devices || [{ id: M.DEVICE_ID }]).map(x => [x.id, stateFor(x.id, s, online)])) } } };
     case 'action.devices.DISCONNECT':
       return { status: 200, body: {} };
     case 'action.devices.EXECUTE': {
       const out = [];
       let cur = s;
       for (const group of input.payload?.commands || []) {
-        const ids = (group.devices || []).map(x => x.id).filter(id => id === M.DEVICE_ID || id === M.LIGHTS_ID);
+        const ids = (group.devices || []).map(x => x.id).filter(known);
         for (const id of ids.length ? ids : [M.DEVICE_ID]) {
-          const light = id === M.LIGHTS_ID;
           for (const ex of group.execution || []) {
             if (!online) { out.push({ ids: [id], status: 'OFFLINE', errorCode: 'deviceOffline' }); continue; }
-            const cmds = light ? lightsCommandsFor(ex, cur) : commandsFor(ex, cur);
+            const cmds = commandsForDevice(id, ex, cur);
             if (cmds === null) {
               const code = ex.command.endsWith('selectChannel') ? 'noAvailableChannel' : cur.src === 'PHONO' && /media/.test(ex.command) ? 'functionNotSupported' : 'notSupported';
               out.push({ ids: [id], status: 'ERROR', errorCode: code });
@@ -147,7 +198,7 @@ export async function handle(body, bearer, deps) {
             }
             if (cmds.length) await deps.send(cmds);
             cur = M.predict(cur, cmds);
-            out.push({ ids: [id], status: 'SUCCESS', states: light ? lightsStates(cur, true) : states(cur, true) });
+            out.push({ ids: [id], status: 'SUCCESS', states: stateFor(id, cur, true) });
           }
         }
       }

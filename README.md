@@ -546,6 +546,14 @@ Things that need an admin's attention show as a **⚠** chip on the display and 
 of the app: a failed update, a version that was rolled back, or an HTTPS certificate that is close
 to expiring or failing to renew.
 
+## Lighting scenes
+
+Setup → Settings → **Lighting scenes**: one tap sets every light — dial brightness, the drawer
+light, and the color and effect for every mode. Built in: Classic, Warm glow, Night, Fireside,
+Party, Rainbow. Set the lights up the way you like and *Save the current look as…* a new scene
+(or over an old one), remove scenes, or bring the built-in ones back. Changing any light by hand
+leaves the scene. Scenes are in backups and work by voice ("Alexa, turn on Philco Night").
+
 ## Alexa and Google Assistant
 
 Voice control from Echo and Nest speakers through your own AWS account: "Alexa, turn on the

@@ -1,5 +1,6 @@
-// Alexa smart home skill (payload version 3). Two devices: the dial lights (a light: on/off and
-// brightness), and the radio, as a speaker with power,
+// Alexa smart home skill (payload version 3). Devices: the dial lights and the drawer light (on/off,
+// brightness, color, color temperature; the dial also effect and scene), one scene device per
+// lighting scene ("Alexa, turn on Philco Night"), and the radio, as a speaker with power,
 // volume/mute, inputs (sources), play/pause/next/previous, channels (stations by frequency,
 // name or favorite number), sound profile, bass, treble, sleep timer and subwoofer.
 import { randomUUID } from 'node:crypto';
@@ -45,10 +46,23 @@ function capabilities(s) {
   ];
 }
 
-function lightCapabilities() {
-  const iface = (name, props) => ({ type: 'AlexaInterface', interface: name, version: '3',
-    ...(props ? { properties: { supported: props.map(p => ({ name: p })), proactivelyReported: false, retrievable: true } } : {}) });
-  return [iface('Alexa'), iface('Alexa.PowerController', ['powerState']), iface('Alexa.BrightnessController', ['brightness']), iface('Alexa.EndpointHealth', ['connectivity'])];
+function lightCapabilities(s, dial) {
+  const iface = (name, props, extra = {}) => ({ type: 'AlexaInterface', interface: name, version: '3',
+    ...(props ? { properties: { supported: props.map(p => ({ name: p })), proactivelyReported: false, retrievable: true } } : {}), ...extra });
+  const caps = [iface('Alexa'), iface('Alexa.PowerController', ['powerState']), iface('Alexa.BrightnessController', ['brightness']),
+    iface('Alexa.ColorController', ['color']), iface('Alexa.ColorTemperatureController', ['colorTemperatureInKelvin']), iface('Alexa.EndpointHealth', ['connectivity'])];
+  if (dial) {
+    caps.push(iface('Alexa.ModeController', ['mode'], {
+      instance: 'Lights.Effect', capabilityResources: names('effect', 'light effect', 'pattern'),
+      configuration: { ordered: false, supportedModes: M.EFFECTS.map(([k, label]) => ({ value: `Effect.${k}`, modeResources: names(label) })) },
+    }));
+    const sc = s.scenes?.length ? s.scenes : ['Classic'];
+    caps.push(iface('Alexa.ModeController', ['mode'], {
+      instance: 'Lights.Scene', capabilityResources: names('scene', 'lighting', 'lighting scene'),
+      configuration: { ordered: false, supportedModes: sc.map((n, i) => ({ value: `Scene.${i}`, modeResources: names(n) })) },
+    }));
+  }
+  return caps;
 }
 
 export function discovery(s) {
@@ -65,19 +79,45 @@ export function discovery(s) {
     friendlyName: M.lightsName(s),
     description: 'The lights behind the Philco\'s dial',
     displayCategories: ['LIGHT'],
-    capabilities: lightCapabilities(),
-  }];
+    capabilities: lightCapabilities(s, true),
+  }, {
+    endpointId: M.DRAWER_ID,
+    manufacturerName: 'Philco (refit)',
+    friendlyName: M.drawerName(s),
+    description: 'The light in the Philco\'s phono drawer (shines when the drawer is open)',
+    displayCategories: ['LIGHT'],
+    capabilities: lightCapabilities(s, false),
+  }, ...(s.scenes || []).map((n, i) => ({
+    endpointId: M.sceneId(i),
+    manufacturerName: 'Philco (refit)',
+    friendlyName: M.sceneName(s, i),
+    description: `Philco lighting scene: ${n}`,
+    displayCategories: ['SCENE_TRIGGER'],
+    capabilities: [{ type: 'AlexaInterface', interface: 'Alexa', version: '3' },
+      { type: 'AlexaInterface', interface: 'Alexa.SceneController', version: '3', supportsDeactivation: false }],
+  }))];
 }
 
 function properties(s, online, endpointId = M.DEVICE_ID) {
   const t = new Date().toISOString(), p = (namespace, name, value, instance) => ({
     namespace, name, value, timeOfSample: t, uncertaintyInMilliseconds: 500, ...(instance ? { instance } : {}),
   });
+  const health = p('Alexa.EndpointHealth', 'connectivity', { value: online ? 'OK' : 'UNREACHABLE' });
   if (endpointId === M.LIGHTS_ID) return [
-    p('Alexa.EndpointHealth', 'connectivity', { value: online ? 'OK' : 'UNREACHABLE' }),
+    health,
     p('Alexa.PowerController', 'powerState', M.lightsOn(s) ? 'ON' : 'OFF'),
     p('Alexa.BrightnessController', 'brightness', s.lights ?? 70),
+    p('Alexa.ColorController', 'color', M.hexToHsb(s.dialHex)),
+    p('Alexa.ModeController', 'mode', `Effect.${s.fx || 'steady'}`, 'Lights.Effect'),
+    ...(s.scene >= 0 ? [p('Alexa.ModeController', 'mode', `Scene.${s.scene}`, 'Lights.Scene')] : []),
   ];
+  if (endpointId === M.DRAWER_ID) return [
+    health,
+    p('Alexa.PowerController', 'powerState', s.drawerOn === false ? 'OFF' : 'ON'),
+    p('Alexa.BrightnessController', 'brightness', s.drawerOn === false ? 0 : s.drawerPct ?? 63),
+    p('Alexa.ColorController', 'color', M.hexToHsb(s.drawerHex)),
+  ];
+  if (M.sceneIndex(endpointId) >= 0) return [health];
   const src = M.SOURCES.find(x => x.code === s.src);
   return [
     p('Alexa.EndpointHealth', 'connectivity', { value: online ? 'OK' : 'UNREACHABLE' }),
@@ -97,11 +137,27 @@ function properties(s, online, endpointId = M.DEVICE_ID) {
 // directive → radio commands (null = not understood; [] = nothing to do)
 export function commandsFor(d, s) {
   const { namespace: ns, name } = d.header, p = d.payload || {}, inst = d.header.instance;
-  if (d.endpoint?.endpointId === M.LIGHTS_ID) {
-    if (ns === 'Alexa.PowerController') return M.lightsPowerCmds(s, name === 'TurnOn');
+  const id = d.endpoint?.endpointId;
+  if (M.sceneIndex(id) >= 0) return ns === 'Alexa.SceneController' && name === 'Activate' ? M.sceneCmds(s, M.sceneIndex(id)) : null;
+  if (id === M.LIGHTS_ID || id === M.DRAWER_ID) {
+    const dial = id === M.LIGHTS_ID, zone = dial ? 'dial' : 'drawer';
+    const cur = dial ? s.lights ?? 70 : s.drawerOn === false ? 0 : s.drawerPct ?? 63;
+    const bright = v => (dial ? M.lightsCmds(v) : M.drawerBrightCmds(v));
+    if (ns === 'Alexa.PowerController') return dial ? M.lightsPowerCmds(s, name === 'TurnOn') : M.drawerPowerCmds(name === 'TurnOn');
     if (ns === 'Alexa.BrightnessController') {
-      if (name === 'SetBrightness') return M.lightsCmds(p.brightness);
-      if (name === 'AdjustBrightness') return M.lightsCmds((s.lights ?? 70) + p.brightnessDelta);
+      if (name === 'SetBrightness') return bright(p.brightness);
+      if (name === 'AdjustBrightness') return bright(cur + p.brightnessDelta);
+    }
+    if (ns === 'Alexa.ColorController' && name === 'SetColor') return M.colorCmds(zone, { hex: M.hsbToHex(p.color.hue, p.color.saturation, 1) });
+    if (ns === 'Alexa.ColorTemperatureController') {
+      const k = name === 'SetColorTemperature' ? p.colorTemperatureInKelvin
+        : name === 'IncreaseColorTemperature' ? 6500 : name === 'DecreaseColorTemperature' ? 2200 : 0;
+      return k ? M.colorCmds(zone, { kelvin: k }) : null;
+    }
+    if (dial && ns === 'Alexa.ModeController' && name === 'SetMode') {
+      const [kind, v] = String(p.mode).split('.');
+      if (inst === 'Lights.Effect' && kind === 'Effect') return M.effectCmds(v);
+      if (inst === 'Lights.Scene' && kind === 'Scene') return M.sceneCmds(s, parseInt(v, 10));
     }
     return null;
   }
@@ -166,6 +222,11 @@ export async function handle(event, deps) {
     return { event: { header: header(d, 'Alexa', 'StateReport'), endpoint: endpointOf(d), payload: {} }, context: { properties: properties(s, online, d.endpoint?.endpointId) } };
   if (!online) return error(d, 'ENDPOINT_UNREACHABLE', 'The radio is offline.');
   const cmds = commandsFor({ ...d, header: { ...d.header } }, s);
+  if (ns === 'Alexa.SceneController' && cmds) {  // scenes answer with "activation started"
+    await deps.send(cmds);
+    return { event: { header: header(d, 'Alexa.SceneController', 'ActivationStarted'), endpoint: endpointOf(d),
+      payload: { cause: { type: 'VOICE_INTERACTION' }, timestamp: new Date().toISOString() } }, context: {} };
+  }
   if (cmds === null) {
     if (ns === 'Alexa.ChannelController') return error(d, 'INVALID_VALUE', 'No station like that on the radio.');
     if (ns === 'Alexa.PlaybackController' && s.src === 'PHONO') return error(d, 'NOT_SUPPORTED_IN_CURRENT_MODE', 'A record has no next track.');
