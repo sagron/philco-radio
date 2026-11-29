@@ -4,6 +4,7 @@
 #include <cstdlib>
 
 #include "acme_logic.h"
+#include "light_color.h"
 #include "voice_logic.h"
 #include "dial_map.h"
 #include "eibi.h"
@@ -898,6 +899,18 @@ static std::string hex(const std::string& r) {
   for (unsigned char c : r) { o += H[c >> 4]; o += H[c & 15]; }
   return o;
 }
+static void testLightColor() {
+  uint32_t c;
+  CHECK(rgbHexToRgbw("#ff0000", c) && c == 0xff000000u);
+  CHECK(rgbHexToRgbw("ffffff", c) && c == 0x000000ffu);
+  CHECK(rgbHexToRgbw("#ff8040", c) && c == 0xbf400040u);
+  CHECK(!rgbHexToRgbw("#ff00", c) && !rgbHexToRgbw("#gg0000", c));
+  CHECK(rgbwToHex(0xbf400040u) == "#ff8040" && rgbwToHex(0x000000ffu) == "#ffffff");
+  CHECK((kelvinToRgbw(2200) >> 24) > 80 && (kelvinToRgbw(2200) & 255) == 255);   // warm: lots of red
+  CHECK((kelvinToRgbw(4200) >> 8 & 0xffffff) == 0);                               // neutral: white only
+  CHECK((kelvinToRgbw(6500) >> 8 & 255) > 30);                                    // cool: some blue
+}
+
 static void testVoice() {
   CHECK(voiceCommandAllowed("power") && voiceCommandAllowed("tune") && voiceCommandAllowed("playInternet"));
   CHECK(!voiceCommandAllowed("wifiReset") && !voiceCommandAllowed("fwInstall") && !voiceCommandAllowed("guest") &&
@@ -956,6 +969,7 @@ int main() {
   testAcme();
   testDevicesAndRollback();
   testVoice();
+  testLightColor();
   testHubLogic();
   testLinkProto();
   testUpnp();

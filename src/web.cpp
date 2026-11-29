@@ -17,6 +17,9 @@
 #include "netconfig.h"
 #include "cloud.h"
 #include "ha.h"
+#include "light_color.h"
+#include "light_scenes.h"
+#include "lights.h"
 #include "rollback.h"
 #include "panel.h"
 #include "knobs.h"
@@ -144,6 +147,15 @@ static String stateJson() {
   d["brightness"] = state.brightness;
   d["drawerLight"] = state.drawerLight;
   d["drawerBright"] = state.drawerBright;
+  scenes::addStatus(d["scenes"].to<JsonObject>());
+  {  // what the lights look like right now (for voice control and the scene list)
+    int m = lights::colorMode();
+    JsonObject ln = d["lightNow"].to<JsonObject>();
+    ln["mode"] = m;
+    ln["dial"] = philco::rgbwToHex(state.ledColor[m][0]).c_str();
+    ln["drawer"] = philco::rgbwToHex(state.ledColor[m][1]).c_str();
+    ln["fx"] = philco::lightFxName((philco::LightFx)state.ledFx[m]);
+  }
   JsonObject leds = d["leds"].to<JsonObject>();
   leds["sw"] = state.ledSw;
   leds["am"] = state.ledAm;
@@ -436,9 +448,39 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
       lights::setLayout(sw, am, dr, state.ledRev);
       touchState();
     }
+  } else if (!strcmp(c, "lightScene")) {
+    // {index} or {name}: a lighting scene (all the lights at once)
+    if (d["name"].is<const char*>()) scenes::applyByName(d["name"]);
+    else scenes::apply(d["index"] | -1);
+  } else if (!strcmp(c, "lightSceneSave")) scenes::save(d["name"] | "");
+  else if (!strcmp(c, "lightSceneDelete")) scenes::remove(d["index"] | -1);
+  else if (!strcmp(c, "lightScenesReset")) scenes::reset();
+  else if (!strcmp(c, "lightColor")) {
+    // Voice: {zone: "dial"|"drawer", hex: "#rrggbb"} or {zone, kelvin: 2700}. The dial color is
+    // set for every mode with the radio on (so it stays when the source changes); the drawer's
+    // for every mode.
+    uint32_t col = 0;
+    bool ok = d["kelvin"].is<int>() ? (col = philco::kelvinToRgbw(d["kelvin"]), true) : philco::rgbHexToRgbw(d["hex"] | "", col);
+    if (ok) {
+      bool drawer = !strcmp(d["zone"] | "dial", "drawer");
+      for (int m = 0; m < (drawer ? 7 : 6); m++) state.ledColor[m][drawer ? 1 : 0] = col;
+      if (!drawer && state.brightness == 0) state.brightness = 180;
+      if (drawer) state.drawerLight = true;
+      scenes::changed();
+      touchState();
+    }
+  } else if (!strcmp(c, "lightFx")) {
+    // Voice: {fx: "flicker"} for the dial in every mode with the radio on.
+    philco::LightFx f;
+    if (philco::lightFxFromName(d["fx"] | "", f)) {
+      for (int m = 0; m < 6; m++) state.ledFx[m] = (uint8_t)f;
+      scenes::changed();
+      touchState();
+    }
   } else if (!strcmp(c, "ledColor")) {
     // {mode: 0..6, dial: 0xRRGGBBWW, cabinet: 0xRRGGBBWW}; either color may be left out.
     int m = d["mode"] | -1;
+    scenes::changed();
     if (m >= 0 && m < 7) {
       if (d["dial"].is<uint32_t>()) state.ledColor[m][0] = d["dial"].as<uint32_t>();
       if (d["cabinet"].is<uint32_t>()) state.ledColor[m][1] = d["cabinet"].as<uint32_t>();
@@ -447,6 +489,7 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
   } else if (!strcmp(c, "ledFx")) {
     // {mode: 0..6, fx: "breathe" etc., amount: 0..100}; either may be left out.
     int m = d["mode"] | -1;
+    scenes::changed();
     philco::LightFx f;
     if (m >= 0 && m < 7) {
       if (philco::lightFxFromName(d["fx"] | "", f)) state.ledFx[m] = (uint8_t)f;
@@ -455,18 +498,22 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
       touchState();
     }
   } else if (!strcmp(c, "ledColorsReset")) {
+    scenes::changed();
     memcpy(state.ledColor, LED_COLOR_DEFAULTS, sizeof(state.ledColor));
     memset(state.ledFx, 0, sizeof(state.ledFx));
     memset(state.ledFxAmt, 60, sizeof(state.ledFxAmt));
     memset(state.ledFxSpeed, 50, sizeof(state.ledFxSpeed));
     touchState();
   } else if (!strcmp(c, "drawerLight")) {
+    scenes::changed();
     state.drawerLight = d["on"] | true;
     touchState();
   } else if (!strcmp(c, "drawerBright")) {
+    scenes::changed();
     state.drawerBright = constrain((int)(d["value"] | 160), 10, 255);
     touchState();
   } else if (!strcmp(c, "brightness")) {
+    scenes::changed();
     state.brightness = constrain((int)(d["value"] | 180), 0, 255);  // 0 = dial lights off (voice: "turn off the dial lights")
     touchState();
   }
@@ -586,6 +633,7 @@ static String backupJson() {
   secure::backupInto(d["secure"].to<JsonObject>());
   ha::exportJson(d["ha"].to<JsonObject>());
   cloud::exportJson(d["cloud"].to<JsonObject>());
+  scenes::exportJson(d["lightScenes"].to<JsonArray>());
   String out;
   serializeJson(d, out);
   return out;
@@ -686,6 +734,7 @@ static bool applyRestore(const String& body) {
   }
   if (d["secure"].is<JsonObject>() && !secure::restoreFrom(d["secure"])) ok = false;
   if (d["ha"].is<JsonObject>()) ha::configure(d["ha"]);
+  if (d["lightScenes"].is<JsonArray>()) scenes::restore(d["lightScenes"]);
   if (d["cloud"].is<JsonObject>()) {
     String err;
     if (!cloud::configure(d["cloud"], err)) ok = false;

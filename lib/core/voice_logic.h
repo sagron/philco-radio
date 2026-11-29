@@ -6,7 +6,8 @@
 namespace philco {
 
 // Everyday controls only: power, volume, mute, source, tuning, stations, tracks, play/pause,
-// sound profile, bass/treble/sub, sleep timer, dial brightness. Never settings, accounts,
+// sound profile, bass/treble/sub, sleep timer, and all the lights (brightness, color, effect,
+// drawer light, lighting scenes). Never settings, accounts,
 // network, firmware or guests.
 bool voiceCommandAllowed(const char* cmd);
 

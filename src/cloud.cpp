@@ -9,6 +9,10 @@
 #include "bands.h"
 #include "config.h"
 #include "fw_update.h"
+#include "light_color.h"
+#include "light_fx.h"
+#include "light_scenes.h"
+#include "lights.h"
 #include "link_proto.h"
 #include "radio.h"
 #include "voice_logic.h"
@@ -173,6 +177,17 @@ void loop(uint32_t now) {
   d["subOn"] = state.subOn;
   d["sleepMin"] = state.sleepAt ? (int)(((int32_t)(state.sleepAt - millis()) + 59999) / 60000) : 0;
   d["lights"] = (state.brightness * 100 + 127) / 255;
+  {  // all the lights: dial color and effect for what's showing now, the drawer light, scenes
+    int m = lights::colorMode();
+    d["dialHex"] = philco::rgbwToHex(state.ledColor[m < 6 ? m : 0][0]).c_str();
+    d["fx"] = philco::lightFxName((philco::LightFx)state.ledFx[m < 6 ? m : 0]);
+    d["drawerOn"] = state.drawerLight;
+    d["drawerPct"] = (state.drawerBright * 100 + 127) / 255;
+    d["drawerHex"] = philco::rgbwToHex(state.ledColor[m][1]).c_str();
+    JsonArray sc = d["scenes"].to<JsonArray>();
+    for (int i = 0; i < scenes::count(); i++) sc.add(scenes::name(i));
+    d["scene"] = scenes::current();
+  }
   // Stations Alexa and Google can tune by name or number: favorites first, then the rest of
   // the named stations, then internet radio (kept short: the shadow is limited to 8 KB).
   JsonArray st = d["stations"].to<JsonArray>();
