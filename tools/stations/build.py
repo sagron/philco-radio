@@ -622,7 +622,7 @@ def tokens(s):
 
 def fields(l):
     f = l.split("|")
-    return f + [""] * (11 - len(f))
+    return f + [""] * (12 - len(f))
 
 
 def call_key(c):
@@ -720,17 +720,29 @@ def radio_browser(log):
                 _RB.setdefault((r.get("countrycode") or "").upper(), []).append(r)
             log(f"Radio Browser: {len(allst)} streams in {len(_RB)} countries")
         except Exception as ex:  # noqa: BLE001
-            log(f"Radio Browser unavailable ({ex}); no stream ids this week")
+            log(f"Radio Browser: the whole directory didn't come ({ex}); country by country instead")
             _RB = False
     return _RB
+
+
+def radio_browser_country(cc, log):
+    directory = radio_browser(log)
+    if directory:
+        return directory.get(cc, [])
+    for host in ("de1", "de2", "fi1", "at1"):  # the directory has several mirrors
+        try:
+            return json.loads(get(f"https://{host}.api.radio-browser.info/json/stations/bycountrycodeexact/{cc}"
+                                  "?hidebroken=false&limit=100000", timeout=180, tries=1))
+        except Exception as ex:  # noqa: BLE001
+            log(f"{cc}: Radio Browser {host}: {ex}")
+    return None
 
 
 def match_streams(lines, cc, log):
     """Radio Browser's streams for the country, matched to each station by call sign, name,
     frequency and place; the stream's id goes in the 11th field. The radio checks the streams
     itself, so this only has to find them."""
-    directory = radio_browser(log)
-    rb = directory.get(cc, []) if directory else None
+    rb = radio_browser_country(cc, log)
     if rb is None:
         out = []
         for l in lines:
@@ -796,6 +808,30 @@ def match_streams(lines, cc, log):
             f.append(types)
         out.append("|".join(f))
     log(f"{cc}: streams found for {matched} of {len(lines)} stations ({len(rb)} streams listed for {cc})")
+    return out
+
+
+def carry_over(lines, old_path, cc, log):
+    """A station that got no stream id this week (Radio Browser down, or a weaker match) keeps
+    last week's id and types, so one bad week doesn't strip the streams off a list."""
+    try:
+        old = {}
+        for l in open(old_path, encoding="utf-8"):
+            f = fields(l.rstrip("\n"))
+            if f[10] or f[11]:
+                old[(f[0], f[1], f[2])] = (f[10], f[11])
+    except OSError:
+        return lines
+    out, kept = [], 0
+    for l in lines:
+        f = fields(l)
+        prev = old.get((f[0], f[1], f[2]))
+        if prev and not f[10] and prev[0]:
+            f[10], f[11] = prev[0], f[11] or prev[1]
+            kept += 1
+        out.append("|".join(f[:12] if f[11] else f[:11] if f[10] else f[:10]))
+    if kept:
+        log(f"{cc}: kept last week's stream for {kept} stations")
     return out
 
 
@@ -865,6 +901,7 @@ def main():
 
     for cc, (lines, meta) in sorted(final.items()):
         lines = match_streams(lines, cc, print)
+        lines = carry_over(lines, os.path.join(outdir, f"{cc}.txt"), cc, print)
         with open(os.path.join(outdir, f"{cc}.txt"), "w", encoding="utf-8") as f:
             f.write("\n".join(sorted(lines)) + "\n")
         streams = sum(1 for l in lines if l.count("|") >= 10 and fields(l)[10])
