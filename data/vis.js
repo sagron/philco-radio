@@ -83,14 +83,16 @@
 #pvis .pv-clock { position: absolute; top: 4vmin; right: 5vmin; text-align: right; color: #f2e6c9; pointer-events: none; display: none;
   text-shadow: 0 0 3vmin #000, 0 0 1vmin #000; font: 2.6vmin -apple-system, "Segoe UI", Roboto, sans-serif; transition: transform 2s; }
 #pvis .pv-clock .c { font: 300 7vmin -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
-#pvis .pv-clock .w { opacity: .85; margin-top: .4vmin; }
+#pvis .pv-clock .c small { font-size: .38em; letter-spacing: .08em; margin-left: .5em; opacity: .75; }
+#pvis .pv-clock .w { font-size: 1.5em; margin-top: .4vmin; }
+#pvis .pv-clock .p { opacity: .8; margin-top: .3vmin; }
 #pvis.clock-demand.mode-demand .pv-clock, #pvis.clock-saver.mode-saver .pv-clock { display: block; }`;
     document.head.appendChild(css);
     root = document.createElement('div');
     root.id = 'pvis';
     root.innerHTML = `<canvas></canvas><div class="pv-label"></div>
 <div class="pv-info"><div class="t"></div><div class="a"></div></div>
-<div class="pv-clock"><div class="c"></div><div class="w"></div></div>
+<div class="pv-clock"><div class="c"><span></span><small></small></div><div class="w"></div><div class="p"></div></div>
 <div class="pv-bar"><button data-a="prev" title="Previous effect">‹</button><select class="nm" title="Effect"></select><button data-a="next" title="Next effect">›</button>
 <button data-a="cycle" title="Change effect now and then">🔀</button><select data-a="saver" title="Screensaver"></select><button data-a="exit" title="Close">✕</button></div>`;
     document.body.appendChild(root);
@@ -237,15 +239,19 @@
     list: () => plugins.map(p => ({ id: p.id, name: p.name, author: p.author || '' })),
     attach(h) { hooks = { ...hooks, ...h }; },
     start, stop, isOn: () => running,
-    // Clock and weather in a corner: setClock('3:42 PM', '☀ 65° · Oklahoma City, OK', {demand, saver}).
+    // Local time, weather and place in a corner, on three lines:
+    // setClock({time: '3:42 PM', tz: 'CST', weather: '☀ 65°', place: 'Oklahoma City, OK'}, {demand, saver}).
     // The page calls it every few seconds; it drifts a little so nothing burns in on the screensaver.
-    setClock(time, weather, show) {
+    setClock(o, show) {
       if (!root) build();
-      root.classList.toggle('clock-demand', !!(show && show.demand));
-      root.classList.toggle('clock-saver', !!(show && show.saver));
+      o = o || {};
+      root.classList.toggle('clock-demand', !show || show.demand !== false);
+      root.classList.toggle('clock-saver', !show || show.saver !== false);
       const c = root.querySelector('.pv-clock');
-      c.querySelector('.c').textContent = time || '';
-      c.querySelector('.w').textContent = weather || '';
+      c.querySelector('.c span').textContent = o.time || '';
+      c.querySelector('.c small').textContent = o.tz || '';
+      c.querySelector('.w').textContent = o.weather || '';
+      c.querySelector('.p').textContent = o.place || '';
       const m = new Date().getMinutes();
       c.style.transform = `translate(${Math.round(Math.sin(m * 0.7) * 12)}px, ${Math.round(Math.cos(m * 1.1) * 10)}px)`;
     },
