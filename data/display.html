@@ -344,13 +344,11 @@
     <div class="it"><span>Start after<small>Without a touch, while something is playing; a tap brings the page back</small></span>
       <select id="sSaver"><option value="0">Off</option><option value="1">1 minute</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select></div>
     <div class="it"><span>Effect</span><select id="sSaverFx"></select></div>
-    <div class="it"><span>Show the clock and weather<small>In a corner of the screensaver, moving slightly now and then</small></span><button class="sw" id="sSaverClock"></button></div>
   </section>
   <section data-pg="viz" hidden>
     <div class="it"><span>Visualizer on this page<small>Tapping it also changes it</small></span>
       <select id="sViz"><option value="bars">Bars</option><option value="vu">VU meter</option><option value="dial">Radio dial</option></select></div>
     <div class="it"><span>Change full-screen effect automatically</span><button class="sw" id="sCycle"></button></div>
-    <div class="it"><span>Clock and weather on the full-screen visualizer</span><button class="sw" id="sVizClock"></button></div>
     <div class="it"><span>Change every</span>
       <select id="sCycleSecs"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select></div>
   </section>
@@ -522,18 +520,17 @@ function pickPlace(p) {
   if (!p) send({ cmd: 'setPlace', follow: true });
   else send({ cmd: 'setPlace', lat: +p.lat, lon: +p.lon, label: String(p.n || '').slice(0, 60), cc: p.cc || '' });
 }
-// The full-screen visualizer / screensaver corner: the radio's time, and the picked place's weather.
+// The full-screen visualizer and screensaver always show the radio's own local time (with its
+// time zone), weather and place, in a corner.
 function visClock(t) {
   if (!window.PhilcoVis || !PhilcoVis.setClock) return;
-  const off = S && S.wx && S.wx.sys ? S.wx.sys.off : null;
-  const time = t || (off != null ? timeAt(off) : new Date().toLocaleTimeString([], DSET.clock24 ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : { hour: 'numeric', minute: '2-digit' }));
-  const P = S && S.place, h = S && S.wx && S.wx.here;
-  const wx = P && h ? `${wxIcon(h)} ${tempText(h, P.cc)} · ${P.label || P.sys || ''}` : '';
-  PhilcoVis.setClock(time, wx, { demand: DSET.vizClock, saver: DSET.saverClock });
+  const sy = S && S.wx && S.wx.sys, P = S && S.place;
+  const time = t || (sy ? timeAt(sy.off) : new Date().toLocaleTimeString([], DSET.clock24 ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : { hour: 'numeric', minute: '2-digit' }));
+  PhilcoVis.setClock({ time, tz: sy && sy.tz || '', weather: sy ? `${wxIcon(sy)} ${tempText(sy, P && P.sysCc)}` : '', place: P && P.sys || '' });
 }
 function renderPlaceTime() {
   const el = $('#placeBar .tm'); if (!el || !S || !S.wx || !S.wx.here) return;
-  el.textContent = timeAt(S.wx.here.off);
+  el.textContent = timeAt(S.wx.here.off) + (S.wx.here.tz ? ' ' + S.wx.here.tz : '');
 }
 function renderPlace() {
   const P = S.place, b = $('#placeBar');
@@ -750,7 +747,7 @@ for (const [id, dir] of [['#tDn', -1], ['#tUp', 1]]) {
 }
 
 // ---------- this screen's settings (local storage)
-const DSET_DEF = { clock24: false, drift: true, standby: 'clock', units: 'auto', vizClock: false, saverClock: true };
+const DSET_DEF = { clock24: false, drift: true, standby: 'clock', units: 'auto' };
 let DSET = { ...DSET_DEF };
 try { DSET = { ...DSET_DEF, ...JSON.parse(localStorage.getItem('philcoDisplay') || '{}') }; } catch (e) {}
 function saveDset() { try { localStorage.setItem('philcoDisplay', JSON.stringify(DSET)); } catch (e) {} }
@@ -790,7 +787,7 @@ function drawSettings() {
     list.filter(p => !vs.off.includes(p.id)).map(p => `<option value="${p.id}">${p.name}</option>`).join('');
   $('#sSaverFx').value = [...$('#sSaverFx').options].some(o => o.value === vs.saverFx) ? vs.saverFx : 'random';
   drawTheme(); drawGuests();
-  sw('#s24', DSET.clock24); sw('#sVizClock', DSET.vizClock); sw('#sSaverClock', DSET.saverClock); $('#sUnits').value = DSET.units || 'auto'; sw('#sDrift', DSET.drift); $('#sStandby').value = DSET.standby;
+  sw('#s24', DSET.clock24); $('#sUnits').value = DSET.units || 'auto'; sw('#sDrift', DSET.drift); $('#sStandby').value = DSET.standby;
   $$('#sFx [data-fx]').forEach(c => c.onchange = () => {
     const off = [...$$('#sFx [data-fx]')].filter(x => !x.checked).map(x => x.dataset.fx);
     if (off.length === list.length) { c.checked = true; return; }  // keep at least one
@@ -885,8 +882,6 @@ $('#sSaver').onchange = e => { PhilcoVis.setSettings({ saver: +e.target.value })
 $('#sSaverFx').onchange = e => PhilcoVis.setSettings({ saverFx: e.target.value });
 $('#s24').onclick = () => { DSET.clock24 = !DSET.clock24; saveDset(); tick(); drawSettings(); };
 $('#sUnits').onchange = e => { DSET.units = e.target.value; saveDset(); renderPlace(); };
-$('#sVizClock').onclick = () => { DSET.vizClock = !DSET.vizClock; saveDset(); visClock(); drawSettings(); };
-$('#sSaverClock').onclick = () => { DSET.saverClock = !DSET.saverClock; saveDset(); visClock(); drawSettings(); };
 $('#sDrift').onclick = () => { DSET.drift = !DSET.drift; saveDset(); tick(); drawSettings(); };
 $('#sStandby').onchange = e => { DSET.standby = e.target.value; saveDset(); tick(); };
 $('#sReset').onclick = () => {
@@ -1152,14 +1147,14 @@ function startDemo() {
   ];
   S = { power: true, source: 'RADIO', band: 'FM', khz: 96900, onStation: true, station: 'WRSA 96.9', volume: 32, muted: false, volStep: 1,
         place: { picked: false, lat: 34.73, lon: -86.59, label: 'Huntsville, AL', cc: 'US', sys: 'Huntsville, AL', sysCc: 'US', range: 120 },
-        wx: { sys: { t: 18.5, code: 1, day: true, off: -21600 }, here: { t: 18.5, code: 1, day: true, off: -21600 } },
+        wx: { sys: { t: 18.5, code: 1, day: true, off: -21600, tz: 'CST' }, here: { t: 18.5, code: 1, day: true, off: -21600, tz: 'CST' } },
         ip: '192.168.1.50', host: 'music.local', guest: { on: true, open: false, maxVol: 70, key: 'k7m2xq9p', count: 0 },
         netOk: true, noInternet: false, pairing: false, np: { ...tracks[0], art: '' } };
   window.demoCmdLocal = window.demoCmd = o => {
     if (o.cmd === 'setPlace') {
       if (o.follow) { S.place = { ...S.place, picked: false, lat: 34.73, lon: -86.59, label: S.place.sys, cc: 'US' }; S.wx.here = { ...S.wx.sys }; }
       else { S.place = { ...S.place, picked: true, lat: o.lat, lon: o.lon, label: o.label || `${(+o.lat).toFixed(2)}, ${(+o.lon).toFixed(2)}`, cc: o.cc };
-        S.wx.here = { t: Math.round(10 + 20 * Math.abs(Math.sin(o.lat))), code: [0, 2, 3, 61, 71][Math.abs(Math.round(o.lon)) % 5], day: true, off: Math.round(o.lon / 15) * 3600 }; }
+        S.wx.here = { t: Math.round(10 + 20 * Math.abs(Math.sin(o.lat))), code: [0, 2, 3, 61, 71][Math.abs(Math.round(o.lon)) % 5], day: true, off: Math.round(o.lon / 15) * 3600, tz: 'GMT' + (Math.round(o.lon / 15) >= 0 ? '+' : '') + Math.round(o.lon / 15) }; }
     } else if (o.cmd === 'power') S.power = o.on;
     else if (o.cmd === 'volume') S.volume = o.value;
     else if (o.cmd === 'playPause') { if (S.np.dur) { S.np.pos = trackPos(); S.np.playing = !S.np.playing; } }

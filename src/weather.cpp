@@ -5,6 +5,7 @@
 #include <WiFiClientSecure.h>
 
 #include <atomic>
+#include <cctype>
 #include <cmath>
 
 #include "app_state.h"
@@ -20,6 +21,7 @@ struct Now {
   int code = -1;       // WMO weather code
   bool day = true;
   int32_t off = 0;     // the place's UTC offset, seconds (its local time on the screens)
+  char tz[8] = "";     // its time-zone abbreviation ("CST", "GMT+1")
   double lat = 0, lon = 0;  // where this is for
 };
 static Now sys, here;
@@ -43,6 +45,7 @@ static bool fetch(double lat, double lon, Now& out) {
   if (http.GET() == 200) {
     JsonDocument filter;
     filter["utc_offset_seconds"] = true;
+    filter["timezone_abbreviation"] = true;
     filter["current"]["temperature_2m"] = true;
     filter["current"]["weather_code"] = true;
     filter["current"]["is_day"] = true;
@@ -54,6 +57,11 @@ static bool fetch(double lat, double lon, Now& out) {
       out.day = (d["current"]["is_day"] | 1) != 0;
       int32_t off = d["utc_offset_seconds"] | 0;
       out.off = off >= -14 * 3600 && off <= 14 * 3600 ? off : 0;
+      const char* ab = d["timezone_abbreviation"] | "";
+      size_t k = 0;
+      for (; *ab && k + 1 < sizeof out.tz; ab++)  // letters, digits, + and - only
+        if (isalnum((unsigned char)*ab) || *ab == '+' || *ab == '-') out.tz[k++] = *ab;
+      out.tz[k] = 0;
       out.lat = lat;
       out.lon = lon;
       out.ok = true;
@@ -123,6 +131,7 @@ static void put(JsonObject o, const Now& n) {
   o["code"] = n.code;
   o["day"] = n.day;
   o["off"] = n.off;
+  if (n.tz[0]) o["tz"] = n.tz;
 }
 
 void addState(JsonObject o) {
