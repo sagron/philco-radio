@@ -138,16 +138,22 @@ static void onWifiUp() {
   log_i("Online at http://%s.local (%s)", netcfg::hostName().c_str(), WiFi.localIP().toString().c_str());
 }
 
-// Admin password recovery: hold the board's BOOT button for 10 s within 2 minutes of power-on.
-// (Not while switching on — that would start the chip's own download mode.) It also lets the
-// setup network open if the radio can't reach the home Wi-Fi (e.g. a new router).
+// Admin password recovery: within 2 minutes of power-on, hold the board's BOOT button — or press
+// in the Volume and Tuning knobs together — for 10 s. (Not BOOT while switching on: that starts the
+// chip's own download mode.) It also lets the setup network open if the radio can't reach the home
+// Wi-Fi (e.g. a new router). The knob pair is fixed rather than mapped in the app so a control-map
+// change can never lock you out, and two knobs held for 10 s won't happen by accident.
 static bool recoveryHeld = false;
+static bool recoveryPressed() {
+  if (PIN_RECOVERY_BTN >= 0 && digitalRead(PIN_RECOVERY_BTN) == LOW) return true;
+  return inputs::ok() && inputs::isDown(pushBtn(0)) && inputs::isDown(pushBtn(KNOB_COUNT - 1));
+}
 static void recoveryButton(uint32_t now) {
-  if (PIN_RECOVERY_BTN < 0 || now > 130000) return;
+  if (now > 130000) return;
   static uint32_t downSince = 0;
   static bool done = false;
   if (done) return;
-  if (digitalRead(PIN_RECOVERY_BTN) == LOW) {
+  if (recoveryPressed()) {
     if (!downSince) downSince = now ? now : 1;
     if (now - downSince >= 10000) {
       done = true;
@@ -216,10 +222,10 @@ void loop() {
     if (!offlineSince) offlineSince = now ? now : 1;
     uint32_t limit = everConnected ? SETUP_AFTER_DROPOUT_MS : SETUP_AFTER_BOOT_MS;
     // The home network keeps being retried in the background while the setup network is open.
-    // The setup network is open (no password) and can change the Wi-Fi, so on the P4 a radio
-    // that has been set up opens it again only after the BOOT button is held (the recovery
+    // The setup network is open (no password) and can change the Wi-Fi, so a radio
+    // that has been set up opens it again only after BOOT or the Volume+Tuning knobs are held (the recovery
     // gesture): someone nearby can't knock it off the network and point it at theirs.
-    bool mayOpen = !netcfg::hasWifi() || PIN_RECOVERY_BTN < 0 || recoveryHeld;
+    bool mayOpen = !netcfg::hasWifi() || recoveryHeld;
     if (!netcfg::inSetupPortal() && mayOpen && now - offlineSince > limit) netcfg::startSetupPortal();
   }
   netcfg::loopSetupPortal();

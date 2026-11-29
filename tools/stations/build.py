@@ -31,16 +31,30 @@ import re
 import struct
 import sys
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 
 UA = "PhilcoRadio-station-lists/1.0 (+https://github.com/sagron/philco-radio)"
 
 
-def get(url, timeout=120):
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+def get(url, timeout=120, tries=2):
+    last = None
+    for attempt in range(tries):
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except urllib.error.HTTPError as ex:
+            if ex.code in (401, 403, 404):
+                raise  # turned away — retrying won't change that
+            last = ex
+        except Exception as ex:  # noqa: BLE001
+            last = ex
+        print(f"  fetch {url} (try {attempt + 1}): {last}", flush=True)
+        time.sleep(10)
+    raise last
 
 
 def links(page_url, pattern):
@@ -303,9 +317,9 @@ def build_ca(log):
 def build_au(log):
     import openpyxl
     page = "https://www.acma.gov.au/list-transmitters-licence-broadcast"
-    zips = [u for u in links(page, r"BroadcastTransmitterExcel.*\.zip")]
+    zips = links(page, r"BroadcastTransmitterExcel.*\.zip")
     log(f"AU: {zips}")
-    z = zipfile.ZipFile(io.BytesIO(get(zips[0])))
+    z = zipfile.ZipFile(io.BytesIO(get(zips[0], timeout=600)))
     out = []
     for n in z.namelist():
         if not n.lower().endswith((".xlsx", ".xlsm")):
@@ -377,38 +391,92 @@ def build_br(log):
     rows = read_csv_guess(get("https://s3.mcom.gov.br/radcom/SCR_DADOS_RADIODIFUSAO_TV_GTVD_RTV_RTVD_FM_OM.csv", timeout=300))
     h = rows[0]
     log(f"BR: {len(rows)} rows; headers: {h}")
-    for r in rows[1:3]:
-        log(f"BR sample: {r}")
-    iSv = header_index(h, "Servico", "Serviço", "Tipo Servico")
-    iF = header_index(h, "Frequencia", "Frequência", "Canal")
-    iLa, iLo = header_index(h, "Latitude"), header_index(h, "Longitude")
-    iCity, iUF = header_index(h, "Municipio", "Município"), header_index(h, "UF")
-    iName = header_index(h, "Nome Fantasia", "Entidade", "Razao Social")
-    iCall = header_index(h, "Indicativo", "Prefixo")
-    iP = header_index(h, "ERP", "Potencia", "Potência")
-    iSt = header_index(h, "Situacao", "Situação", "Status")
-    out = []
+    col = {name: i for i, name in enumerate(h)}
+
+    def v(r, *names):
+        for n in names:
+            i = col.get(n)
+            if i is not None and i < len(r) and r[i].strip():
+                return r[i].strip()
+        return ""
+
+    def coord(r, *names):
+        s = v(r, *names)
+        return num(s, None) if s else None
+
+    seen, out = {}, []
     for r in rows[1:]:
-        if len(r) < len(h) // 2:
+        sv = v(r, "SiglaServico").upper()
+        if sv not in ("FM", "OM", "RTR"):
             continue
-        sv = r[iSv].upper() if iSv is not None else ""
-        if sv not in ("FM", "OM", "RTR", "RTRFM"):
-            continue
-        if iSt is not None and r[iSt] and re.search(r"vago|vaga|cancel|extint", r[iSt], re.I):
+        status = v(r, "Status_descricao")
+        seen[(sv, status)] = seen.get((sv, status), 0) + 1
+        if re.search(r"exclu|vag|cancel|extint|reserv|propost|dispon", status, re.I):
             continue
         band = "AM" if sv == "OM" else "FM"
-        f = num(r[iF])
-        khz = f * 1000 if band == "FM" and f < 200 else f
-        lat, lon = dms(r[iLa]), dms(r[iLo])
+        f = num(v(r, "frequency", "licenca_frequency"))
+        khz = f * 1000 if band == "FM" or f < 10 else f
+        lat, lon = coord(r, "licenca_loctx_coordinates_1"), coord(r, "licenca_loctx_coordinates_0")
+        if lat is None or lon is None:
+            lat = coord(r, "srd_planobasico_MedLatitudeDecimal", "municipio_MedLatitudeDecimal")
+            lon = coord(r, "srd_planobasico_MedLongitudeDecimal", "municipio_MedLongitudeDecimal")
         if lat is None or lon is None:
             continue
-        kw = num(r[iP]) if iP is not None else 0
-        name = r[iName] if iName is not None else ""
-        l = line(band, khz, r[iCall] if iCall is not None and r[iCall] else name, name,
-                 (r[iCity] if iCity is not None else "").title(), r[iUF] if iUF is not None else "", lat, lon, kw)
+        kw = num(v(r, "erp", "licenca_erp", "srd_planobasico_MedErpMax"))
+        name = v(r, "licenca_entidade_NomeFantasia", "licensee", "srd_planobasico_NomeInteressada")
+        call = v(r, "licenca_estacao_NomeIndicativo") or name
+        l = line(band, khz, call, name, v(r, "NomeMunicipio", "srd_planobasico_NomeMunicipio"), v(r, "SiglaUF"),
+                 lat, lon, kw)
         if l:
             out.append(l)
+    log(f"BR: service/status counts {sorted(seen.items(), key=lambda x: -x[1])[:30]}")
     return out, "Ministério das Comunicações, Conjunto de Dados de Radiodifusão (dados abertos)"
+
+
+# --------------------------------------------------------------------------- Wikidata (everywhere else)
+# Community data, CC0. Fills in every country without a working regulator list above (never the US,
+# which uses the FCC's live search). Location is the station's own, else its headquarters or city.
+
+WD_QUERY = """
+SELECT ?item ?itemLabel ?cc ?hz ?lat ?lon ?call ?cityLabel WHERE {
+  ?item p:P2144/psn:P2144/wikibase:quantityAmount ?hz .
+  FILTER((?hz >= 520000 && ?hz <= 1710000) || (?hz >= 64000000 && ?hz <= 108100000))
+  ?item wdt:P17/wdt:P297 ?cc .
+  OPTIONAL { ?item wdt:P625 ?c1 }
+  OPTIONAL { ?item wdt:P159 ?hq . ?hq wdt:P625 ?c2 }
+  OPTIONAL { ?item wdt:P131 ?city . ?city wdt:P625 ?c3 }
+  BIND(COALESCE(?c1, ?c2, ?c3) AS ?c)
+  FILTER(BOUND(?c))
+  BIND(geof:latitude(?c) AS ?lat)
+  BIND(geof:longitude(?c) AS ?lon)
+  OPTIONAL { ?item wdt:P2317 ?call }
+  FILTER NOT EXISTS { ?item wdt:P576 ?ended }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul,fr,es,de,pt,it,nl". }
+}
+"""
+
+
+def build_wikidata(log, skip):
+    url = "https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(WD_QUERY)
+    rows = json.loads(get(url, timeout=300))["results"]["bindings"]
+    per = {}
+    for b in rows:
+        cc = b["cc"]["value"].upper()
+        if cc in skip or cc == "US" or not re.match(r"^[A-Z]{2}$", cc):
+            continue
+        hz = float(b["hz"]["value"])
+        name = b.get("itemLabel", {}).get("value", "")
+        if re.match(r"^Q\d+$", name):
+            name = ""
+        call = b.get("call", {}).get("value", "") or name
+        if not call:
+            continue
+        l = line("AM" if hz < 2e6 else "FM", hz / 1000, call, name, b.get("cityLabel", {}).get("value", ""), cc,
+                 float(b["lat"]["value"]), float(b["lon"]["value"]), 0)
+        if l:
+            per.setdefault(cc, set()).add(l)
+    log(f"Wikidata: {len(rows)} rows; {len(per)} countries: {sorted((k, len(x)) for k, x in per.items())}")
+    return per
 
 
 # ---------------------------------------------------------------------------
@@ -447,6 +515,21 @@ def main():
             print(f"{cc}: FAILED: {type(ex).__name__}: {ex}", flush=True)
             if cc in old and os.path.exists(os.path.join(outdir, f"{cc}.txt")):
                 index["countries"][cc] = old[cc]  # keep last week's list
+    if not only or "WD" in only:
+        try:
+            for cc, lines in build_wikidata(print, set(index["countries"])).items():
+                if len(lines) < 3:
+                    continue
+                with open(os.path.join(outdir, f"{cc}.txt"), "w", encoding="utf-8") as f:
+                    f.write("\n".join(sorted(lines)) + "\n")
+                index["countries"][cc] = {"count": len(lines), "source": "Wikidata (CC0), community-maintained",
+                                          "updated": index["updated"], "community": True}
+        except Exception as ex:  # noqa: BLE001
+            failed.append("WD")
+            print(f"Wikidata: FAILED: {type(ex).__name__}: {ex}", flush=True)
+            for cc, meta in old.items():
+                if meta.get("community") and cc not in index["countries"]:
+                    index["countries"][cc] = meta
     with open(os.path.join(outdir, "index.json"), "w") as f:
         json.dump(index, f, indent=1)
     print("failed:", failed or "none")

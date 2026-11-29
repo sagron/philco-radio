@@ -71,9 +71,8 @@ Tune), B4 drawer switch, B5 home switch. All wired switch-to-ground (internal pu
    Without it, the radio starts its own WiFi network **Philco-Setup**: join it from your phone
    and the setup page opens (WiFi, WiiM IP, app password). Give the WiiM a DHCP reservation in
    your router. If the saved WiFi never connects within 45 s of boot, the setup network opens again.
-   On the ESP32-P4, once the radio has been set up, the setup network (which has no password and
-   can change the Wi-Fi) only opens again after the BOOT button is held for 10 s within 2 minutes
-   of switching on — so someone nearby can't knock the radio off your Wi-Fi and point it at theirs.
+   Once the radio has been set up, the setup network (which has no password and can change the
+   Wi-Fi) only opens again after the recovery hold (below) within 2 minutes of switching on — so someone nearby can't knock the radio off your Wi-Fi and point it at theirs.
    Use that after changing your router or Wi-Fi password.
 3. Plug the board into its **USB** port and flash both parts (`-e philco-s3` for the spare S3):
    ```
@@ -547,8 +546,10 @@ a real certificate for your own domain fixes it.
   and removes them.
 - **Signed-in devices** (Setup → People): each device's browser and when it was last used; sign
   one out (a lost phone) or *Sign out everywhere else*. Admins see everyone's.
-- **Forgot the admin password?** Switch the radio on, then within 2 minutes hold the **BOOT** button
-  on its board for 10 seconds (not while switching on — that starts the chip's download mode). For
+- **Forgot the admin password?** Switch the radio on, then within 2 minutes **press in the Volume
+  and Tuning knobs together and hold them for 10 seconds** (the board's **BOOT** button held for
+  10 s does the same, but not while switching on — that starts the chip's download mode). This
+  pair is fixed, whatever the app's control map says, so a remap can't lock you out. For
   15 minutes the sign-in page offers *Recovery*: an admin's name and a new password (or a new name
   for a new admin). It needs someone at the radio, so nobody can do it over the network.
 - Sign-ins last 60 days per device (*Sign out* in the profile sheet ends it). Five wrong passwords
