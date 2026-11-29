@@ -50,6 +50,9 @@ struct Here {
 };
 static Here here;
 static bool useHere() { return here.on && philco::validCoords(here.lat, here.lon); }
+
+// Favourites waiting to be looked up ahead of time (one at a time, while nothing else runs).
+static std::vector<Here> prefetchQueue;
 static double lat = 0, lon = 0;
 static uint32_t updated = 0, retryAt = 0, rev = 0, ipChecked = 0, gen = 0;
 static bool requested = false;
@@ -60,6 +63,7 @@ struct Job {
   double lat = 0, lon = 0;
   bool needIp = false, ipOnly = false, needGeocode = false, needReverse = false;
   bool content = false;      // searching the content location, not the radio's own
+  bool prefetch = false;     // a saved favourite looked up ahead of time: only the per-place cache
   bool listTried = false;    // a station list download was attempted (the US falls back to the FCC)
   bool resolveOnly = false;  // just pin down the radio's own location (while a content location is in use)
   uint32_t gen = 0;
@@ -410,6 +414,25 @@ static void task(void*) {
 
 static bool haveLocation() { return philco::validCoords(lat, lon); }
 
+static void startPrefetch(const Here& h) {
+  job = new Job();
+  job->gen = gen;
+  job->content = job->prefetch = true;
+  job->lat = h.lat;
+  job->lon = h.lon;
+  job->place = h.label;
+  job->country = h.cc;
+  job->needReverse = h.cc.isEmpty() || h.label.isEmpty();
+  job->recs.reserve(400);
+  finished = false;
+  running = true;
+  if (xTaskCreatePinnedToCore(task, "local", 10240, nullptr, 1, nullptr, 0) != pdPASS) {
+    delete job;
+    job = nullptr;
+    running = false;
+  }
+}
+
 // ipOnly: just re-check the automatic location (weekly); otherwise a station search, finding
 // the location first if it isn't known yet.
 static void start(bool ipOnly = false, bool resolveOnly = false) {
@@ -453,6 +476,28 @@ static void start(bool ipOnly = false, bool resolveOnly = false) {
     running = false;
     status = "Could not start the lookup";
     touchState(false);
+  }
+}
+
+static void writeGroups(JsonArray arr, const std::vector<philco::LocalFrequency>& groups, const String& cc) {
+  for (const auto& g : groups) {
+    JsonObject o = arr.add<JsonObject>();
+    o["band"] = philco::bandInfo(g.band).name;
+    o["khz"] = g.khz;
+    JsonArray picks = o["picks"].to<JsonArray>();
+    for (const auto& p : g.picks) {
+      JsonObject q = picks.add<JsonObject>();
+      q["call"] = p.call;
+      if (!p.name.empty() && p.name != p.call) q["name"] = p.name;
+      if (!p.rb.empty()) q["rb"] = p.rb;
+      if (!p.types.empty()) q["types"] = p.types;
+      q["city"] = cc.isEmpty() || cc == "US" ? titleCase(p.city) : String(p.city.c_str());
+      q["st"] = p.state;
+      q["km"] = (int)lroundf(p.km);
+      q["kw"] = p.kw;
+      if (p.service != "FM" && p.service != "AM" && !p.service.empty()) q["svc"] = p.service;
+      if (p.daytimeOnly) q["day"] = true;
+    }
   }
 }
 
@@ -501,6 +546,28 @@ static void finish() {
   job = nullptr;
   running = false;
   uint32_t e = epoch();
+  if (j->prefetch) {  // only fills the cache; what's playing is untouched
+    if (j->error.isEmpty()) {
+      auto groups = philco::pickLocal(j->recs, j->lat, j->lon, LOCAL_FM_KM, LOCAL_AM_KM);
+      JsonDocument doc;
+      doc["place"] = j->place;
+      doc["country"] = j->country;
+      doc["source"] = j->listSource;
+      doc["updated"] = e;
+      JsonArray arr = doc["stations"].to<JsonArray>();
+      writeGroups(arr, groups, j->country);
+      LittleFS.mkdir("/lc");
+      File c = LittleFS.open(cachePath(j->lat, j->lon), "w");
+      if (c) {
+        serializeJson(doc, c);
+        c.close();
+        cachePrune();
+      }
+      log_i("Favourite %s looked up ahead: %u frequencies", j->place.c_str(), (unsigned)groups.size());
+    }
+    delete j;
+    return;
+  }
   if (j->gen != gen) {  // the location changed while we were busy: start over
     delete j;
     requested = true;
@@ -559,25 +626,7 @@ static void finish() {
     doc["source"] = listSource;
     doc["updated"] = e;
     JsonArray arr = doc["stations"].to<JsonArray>();
-    for (const auto& g : groups) {
-      JsonObject o = arr.add<JsonObject>();
-      o["band"] = philco::bandInfo(g.band).name;
-      o["khz"] = g.khz;
-      JsonArray picks = o["picks"].to<JsonArray>();
-      for (const auto& p : g.picks) {
-        JsonObject q = picks.add<JsonObject>();
-        q["call"] = p.call;
-        if (!p.name.empty() && p.name != p.call) q["name"] = p.name;
-        if (!p.rb.empty()) q["rb"] = p.rb;
-        if (!p.types.empty()) q["types"] = p.types;
-        q["city"] = cc.isEmpty() || cc == "US" ? titleCase(p.city) : String(p.city.c_str());
-        q["st"] = p.state;
-        q["km"] = (int)lroundf(p.km);
-        q["kw"] = p.kw;
-        if (p.service != "FM" && p.service != "AM" && !p.service.empty()) q["svc"] = p.service;
-        if (p.daytimeOnly) q["day"] = true;
-      }
-    }
+    writeGroups(arr, groups, cc);
     File f = LittleFS.open("/local.json", "w");
     if (f) {
       serializeJson(doc, f);
@@ -714,6 +763,30 @@ bool setHere(double la, double lo, const String& label, const String& cc) {
   return true;
 }
 
+// A favourite saved on a screen: look it up now if its cached stations are missing or old, so
+// picking it later is instant. Skipped for the place in use and for ones already queued.
+bool prefetch(double la, double lo, const String& label, const String& cc) {
+  if (!philco::validCoords(la, lo)) return false;
+  if (useHere() && fabs(here.lat - la) < 0.005 && fabs(here.lon - lo) < 0.005) return true;
+  File f = LittleFS.open(cachePath(la, lo), "r");
+  if (f) {
+    JsonDocument filter, doc;
+    filter["updated"] = true;
+    bool ok = !deserializeJson(doc, f, DeserializationOption::Filter(filter));
+    f.close();
+    uint32_t e = epoch(), at = doc["updated"] | 0;
+    if (ok && at && (!e || e - at < MONTH - WEEK)) return true;  // fresh enough
+  }
+  for (const auto& q : prefetchQueue)
+    if (fabs(q.lat - la) < 0.005 && fabs(q.lon - lo) < 0.005) return true;
+  if (prefetchQueue.size() >= CACHE_MAX) return false;
+  String c = cc.substring(0, 2);
+  c.toUpperCase();
+  if (c.length() != 2 || !isalpha((unsigned char)c[0]) || !isalpha((unsigned char)c[1])) c = "";
+  prefetchQueue.push_back({true, la, lo, label.substring(0, 60), c});
+  return true;
+}
+
 void clearHere() {
   if (!here.on) return;
   here.on = false;
@@ -831,6 +904,13 @@ void loop(uint32_t now) {
   if (requested) {
     requested = false;
     if (canSearch) start();
+    return;
+  }
+  // Favourites waiting for a look-up ahead of time, one per minute at most.
+  if (!prefetchQueue.empty()) {
+    Here h = prefetchQueue.front();
+    prefetchQueue.erase(prefetchQueue.begin());
+    startPrefetch(h);
     return;
   }
   if (retryAt && e < retryAt) return;

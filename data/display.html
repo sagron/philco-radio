@@ -498,7 +498,17 @@ let PLACES = [], HOME = -1;   // [{n, lat, lon, cc}], index of the profile's def
 function loadLocalPlaces() {
   try { const p = JSON.parse(localStorage.getItem('philcoPlaces') || '{}'); PLACES = Array.isArray(p.places) ? p.places : []; HOME = p.home ?? -1; } catch (e) {}
 }
+// Favourites are looked up on the radio ahead of time, so picking one is instant.
+const prefetchPlace = p => p && send({ cmd: 'prefetchPlace', lat: +p.lat, lon: +p.lon, label: String(p.n || '').slice(0, 60), cc: p.cc || '' });
+let prefetchedFor = '';
+function prefetchAll() {
+  const sig = JSON.stringify(PLACES.map(p => [p.lat, p.lon]));
+  if (!S || sig === prefetchedFor) return;
+  prefetchedFor = sig;
+  PLACES.forEach(prefetchPlace);
+}
 function savePlaces() {
+  prefetchAll();
   if (!signedIn()) try { localStorage.setItem('philcoPlaces', JSON.stringify({ places: PLACES, home: HOME })); } catch (e) {}
   // signed in: saved with the profile's settings by the prefs sync below
 }
@@ -579,7 +589,7 @@ function fmtFreq(s) {
 let shownArt = '';
 function render() {
   if (!S) return;
-  try { renderPlace(); if (!render.ticked && S.wx && S.wx.sys) { render.ticked = true; tick(); } } catch (e) {}
+  try { prefetchAll(); renderPlace(); if (!render.ticked && S.wx && S.wx.sys) { render.ticked = true; tick(); } } catch (e) {}
   try { renderAlertChip(); } catch (e) {}
   document.body.classList.toggle('off', !S.power);
   if (!S.power && window.PhilcoVis) PhilcoVis.stop();
