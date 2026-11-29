@@ -177,6 +177,17 @@
   #bWho { appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); border-radius: 99px; height: 7vmin;
     padding: 0 2.2vmin; font: inherit; font-size: 2.6vmin; max-width: 28vmin; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
   #bWho:active { background: var(--amber); color: var(--walnut); }
+  #bAll { appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); border-radius: 99px; width: 7vmin; height: 7vmin;
+    font-size: 3.2vmin; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  #bAll:active { background: var(--amber); color: var(--walnut); }
+  #all { position: fixed; inset: 0; z-index: 60; display: none; background: rgba(0,0,0,.45); }
+  #all.on { display: block; }
+  #all .pane { position: absolute; top: 0; right: 0; bottom: 0; width: min(560px, 100vw); background: var(--bg2, #1c120b);
+    border-left: 1px solid var(--line); display: flex; flex-direction: column; box-shadow: -12px 0 40px rgba(0,0,0,.5); }
+  #all .hd { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); color: var(--cream); font-size: 17px; }
+  #all .hd b { flex: 1; font-weight: normal; letter-spacing: .08em; }
+  #all .hd button { appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); border-radius: 99px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+  #all iframe { flex: 1; width: 100%; border: 0; background: #2a1a10; }
   #bShare { appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); border-radius: 99px; width: 7vmin; height: 7vmin;
     min-width: 32px; min-height: 32px; font-size: 3.4vmin; display: flex; align-items: center; justify-content: center; padding: 0; margin-right: 1vmin; cursor: pointer; }
   #bShare:active { background: var(--amber); color: var(--walnut); }
@@ -238,6 +249,7 @@
     <span id="volCtl"><button id="bVolDn" title="Quieter">−</button><button id="bMute" title="Mute"></button><button id="bVolUp" title="Louder">+</button></span>
     <button id="bShare" title="Guest access: scan to control the radio" aria-label="Guest QR code"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 18.5v2M18.5 14h2" stroke-linecap="round"/></svg></button>
     <button id="bWho" hidden title="Profiles"></button>
+    <button id="bAll" class="ownerOnly" title="All controls: sound, stations, schedules, setup" aria-label="All controls"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     <button id="bGear" title="Display settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <span id="clock"></span>
     <span class="brk"></span>
@@ -258,6 +270,9 @@
   <div id="vizwrap"><canvas id="viz"></canvas><div id="vizNote"></div><button id="bFull" title="Full-screen visualizer"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
 </div>
 
+<div id="all" role="dialog" aria-modal="true" aria-label="All controls"><div class="pane">
+  <div class="hd"><b>ALL CONTROLS</b><button id="allRemote" title="Use this screen as the phone-style remote">Remote view</button><button id="allClose" title="Close">✕</button></div>
+</div></div>
 <div id="set" role="dialog" aria-modal="true" aria-label="Display settings"><div class="sheet">
   <div class="hd"><h3>Display settings</h3><button id="setClose" title="Close">✕</button></div>
   <div class="tabs" role="tablist"><button data-pg="screen" class="on">Screen</button><button data-pg="saver">Screensaver</button><button data-pg="viz">Visualizer</button><button data-pg="theme">Theme</button><button data-pg="guests">Guests</button><button data-pg="fx">Effects</button></div>
@@ -265,6 +280,7 @@
     <div class="it"><span>24-hour clock</span><button class="sw" id="s24"></button></div>
     <div class="it"><span>Gentle drift<small>Moves everything a few pixels now and then so nothing burns in</small></span><button class="sw" id="sDrift"></button></div>
     <div class="it"><span>When the radio is off</span><select id="sStandby"><option value="clock">Show a dim clock</option><option value="black">Black screen</option></select></div>
+    <div class="it"><span>Layout on this screen<small>Auto: phones get the remote, big landscape screens this display</small></span><select id="sView"><option value="auto">Auto</option><option value="display">Now-playing display</option><option value="remote">Phone remote</option></select></div>
     <div class="it"><span>Reset all display settings</span><button id="sReset">Reset</button></div>
     <div class="note">These settings are saved in this browser only, so each tablet or screen keeps its own.</div>
   </section>
@@ -389,7 +405,7 @@ let S = null, ws = null, M = { p: false, a: false, l: 0, b: 0, bt: 0, f: [0, 0, 
 // or its menu) after that long without a touch while something plays. ?fx=<id> picks the effect.
 if (window.PhilcoVis) {
   PhilcoVis.attach({ music: () => M, np: () => (S && S.np ? { ...S.np, source: S.source } : {}),
-                     playing: () => !!(S && S.power && (M.a || (S.np && S.np.playing) || S.source === 'RADIO' || S.source === 'INTERNET')) });
+                     playing: () => !document.querySelector('#all.on, #set.open, #plib.open') && !!(S && S.power && (M.a || (S.np && S.np.playing) || S.source === 'RADIO' || S.source === 'INTERNET')) });
   if (Q.has('saver')) PhilcoVis.setSaver(Q.get('saver'));
   if (Q.has('fx')) setTimeout(() => PhilcoVis.start('demand'), 300);
 }
@@ -694,7 +710,7 @@ $('#sReset').onclick = () => {
   if (window.PhilcoVis) PhilcoVis.setSettings({ saver: 0, saverFx: 'random', cycle: true, cycleSecs: 30, off: [] });
   tick(); drawSettings();
 };
-addEventListener('keydown', e => { if (e.key === 'Escape') { openSettings(false); openShare(false); } });
+addEventListener('keydown', e => { if (e.key === 'Escape') { openSettings(false); openShare(false); closeAll(); } });
 const cv = $('#viz'), cx = cv.getContext('2d');
 const sm = { f: new Array(8).fill(0), peak: new Array(8).fill(0), l: 0, needle: 0, beat: 0, lastBt: 0 };
 function frame(ts) {
@@ -822,6 +838,37 @@ if (window.PhilcoAuth) {
   PhilcoAuth.onChange(me => { const first = !authMe || !me || (authMe.active || [])[0] !== (me.active || [])[0]; authMe = me; renderWho(); if (first) pullPrefs(); });
 }
 $('#bWho').onclick = () => PhilcoAuth.openMenu();
+
+// ---------- one page for every screen: the full remote (sound, stations, schedules, setup,
+// people) opens beside the display; it is the same app page, so nothing is duplicated.
+const APP_URL = window.PHILCO_APP_URL || 'index.html';
+try { const v = Q.get('view'); if (v) localStorage.setItem('philcoView', v); } catch (e) {}
+function openAll() {
+  const pane = $('#all .pane');
+  if (!pane.querySelector('iframe')) {
+    const f = document.createElement('iframe');
+    f.title = 'All controls'; f.src = APP_URL + '?embed=1' + (DEMO && !window.PHILCO_DEMO ? '&demo' : '');
+    pane.appendChild(f);
+  }
+  $('#all').classList.add('on');
+}
+let allTimer = 0;
+function closeAll() {
+  $('#all').classList.remove('on');
+  // keep it a little while (quick reopen keeps its tab), then drop it so it frees its connection
+  clearTimeout(allTimer);
+  allTimer = setTimeout(() => { if (!$('#all').classList.contains('on')) { const f = $('#all iframe'); if (f) f.remove(); } }, 120000);
+}
+$('#bAll').onclick = openAll;
+$('#allClose').onclick = closeAll;
+$('#all').onclick = e => { if (e.target.id === 'all') closeAll(); };
+const goRemote = () => { location.href = APP_URL + '?view=remote' + (DEMO && !window.PHILCO_DEMO ? '&demo' : ''); };
+$('#allRemote').onclick = goRemote;
+try { $('#sView').value = localStorage.getItem('philcoView') || 'auto'; } catch (e) {}
+$('#sView').onchange = e => {
+  try { localStorage.setItem('philcoView', e.target.value); } catch (x) {}
+  if (e.target.value === 'remote') goRemote();
+};
 
 async function connect() {
   if (DEMO) { if (window.PhilcoAuth) PhilcoAuth.check().then(m => { authMe = m; renderWho(); }); return startDemo(); }
