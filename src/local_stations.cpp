@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <map>
 
 #include "app_state.h"
 #include "checksum.h"
@@ -18,6 +19,7 @@
 #include "fw_update.h"
 #include "local_fcc.h"
 #include "location.h"
+#include "tiles.h"
 #include "stream_health.h"
 
 namespace local {
@@ -50,6 +52,12 @@ struct Here {
 };
 static Here here;
 static bool useHere() { return here.on && philco::validCoords(here.lat, here.lon); }
+
+// How far out local stations are looked for (FM; AM carries further, so a quarter more). A
+// setting: big for a strong antenna feel and more choice, small for only what's really local.
+static int rangeKm = LOCAL_FM_KM;
+static int fmKm() { return rangeKm; }
+static int amKm() { return rangeKm + rangeKm / 4; }
 
 // Favourites waiting to be looked up ahead of time (one at a time, while nothing else runs).
 static std::vector<Here> prefetchQueue;
@@ -85,6 +93,7 @@ static void savePrefs() {
   prefs.putUInt("ipChk", ipChecked);
   prefs.putString("zip", zip);
   prefs.putString("cc", country);
+  prefs.putUShort("rng", rangeKm);
   prefs.putBool("hOn", here.on);
   prefs.putDouble("hLat", here.lat);
   prefs.putDouble("hLon", here.lon);
@@ -282,39 +291,19 @@ static bool getVerified(const String& url, String& body) {
   return code == 200;
 }
 
-// Outside the US: the country's list from the station-data branch. Streamed, keeping only what's
-// within range, and accepted only if every byte arrived and the SHA-256 matches index.json — a
-// cut-off or garbled download is thrown away and retried later rather than half-used.
-static bool fetchList(Job& j) {
-  j.listTried = true;
-  String idx;
-  JsonDocument d;
-  if (!getVerified(String(STATION_LIST_BASE) + "index.json", idx) || deserializeJson(d, idx)) {
-    j.error = "Couldn't get the station-list index";
-    return false;
-  }
-  JsonObject c = d["countries"][j.country];
-  uint8_t want[32];
-  size_t wantBytes = c["bytes"] | 0;
-  if (c.isNull()) {
-    j.error = "There's no local-station list for " + j.country + " yet; add stations yourself in the app";
-    return false;
-  }
-  if (!philco::parseSha256(c["sha256"] | "", want) || !wantBytes || wantBytes > STATION_LIST_MAX_BYTES) {
-    j.error = "The " + j.country + " station list has no checksum";
-    return false;
-  }
-  j.listSource = (const char*)(c["source"] | "");
+// Stations around the place from the station-data branch's map tiles: one or two small block
+// indexes, then only the 2° tiles that reach within range (a few KB each). Each tile is streamed,
+// keeping what's in range, and accepted only if every byte arrived and its SHA-256 matches the
+// index; a cut-off or garbled tile fails the whole lookup, which is retried later.
+static bool fetchTile(Job& j, const String& url, size_t wantBytes, const uint8_t want[32], float reach) {
   WiFiClientSecure tls;
   tls.setCACertBundle(fwupdate::caBundle(), fwupdate::caBundleLen());
   HTTPClient http;
   http.useHTTP10(true);
   http.setTimeout(20000);
   http.setUserAgent("PhilcoRadio/" FW_VERSION);
-  if (!http.begin(tls, String(STATION_LIST_BASE) + j.country + ".txt")) return false;
-  int code = http.GET();
-  if (code != 200) {
-    j.error = "Station list download failed (" + String(code) + ")";
+  if (!http.begin(tls, url)) return false;
+  if (http.GET() != 200) {
     http.end();
     return false;
   }
@@ -323,9 +312,9 @@ static bool fetchList(Job& j) {
   mbedtls_sha256_starts(&sha, 0);
   WiFiClient* st = http.getStreamPtr();
   std::string line;
+  std::vector<philco::FccRecord> got;
   uint8_t buf[512];
   size_t total = 0;
-  const float reach = (float)std::max(LOCAL_FM_KM, LOCAL_AM_KM);
   uint32_t lastData = millis();
   while ((http.connected() || st->available()) && total <= wantBytes) {
     int n = st->available();
@@ -343,11 +332,9 @@ static bool fetchList(Job& j) {
       char ch = (char)buf[i];
       if (ch == '\n') {
         philco::FccRecord r;
-        if (j.recs.size() < MAX_RECORDS && philco::parseListLine(line, r) &&
-            philco::distanceKm(j.lat, j.lon, r.lat, r.lon) <= reach) {
-          j.recs.push_back(r);
-          (r.band == philco::Band::FM ? j.fm : j.am)++;
-        }
+        if (j.recs.size() + got.size() < MAX_RECORDS && philco::parseListLine(line, r) &&
+            philco::distanceKm(j.lat, j.lon, r.lat, r.lon) <= reach)
+          got.push_back(r);
         line.clear();
       } else if (line.size() < 600) {
         line += ch;
@@ -355,18 +342,82 @@ static bool fetchList(Job& j) {
     }
   }
   http.end();
-  uint8_t got[32];
-  mbedtls_sha256_finish(&sha, got);
+  uint8_t sum[32];
+  mbedtls_sha256_finish(&sha, sum);
   mbedtls_sha256_free(&sha);
-  if (total != wantBytes || memcmp(got, want, 32)) {
-    log_w("Station list %s: %u of %u bytes, checksum %s", j.country.c_str(), (unsigned)total, (unsigned)wantBytes,
-          memcmp(got, want, 32) ? "mismatch" : "ok");
-    j.recs.clear();
-    j.error = "The " + j.country + " station list arrived incomplete or corrupted; trying again later";
+  if (total != wantBytes || memcmp(sum, want, 32)) {
+    log_w("Tile %s: %u of %u bytes, checksum %s", url.c_str(), (unsigned)total, (unsigned)wantBytes,
+          memcmp(sum, want, 32) ? "mismatch" : "ok");
     return false;
   }
-  if (j.recs.empty()) j.error = "The " + j.country + " list has no stations near " + j.place;
-  return j.error.isEmpty();
+  for (auto& r : got) {
+    (r.band == philco::Band::FM ? j.fm : j.am)++;
+    j.recs.push_back(std::move(r));
+  }
+  return true;
+}
+
+static bool fetchTiles(Job& j) {
+  j.listTried = true;
+  const float reach = (float)std::max(fmKm(), amKm());
+  auto tiles = philco::tilesAround(j.lat, j.lon, reach);
+  std::map<std::string, JsonDocument> blocks;  // block key → its index (null: none there)
+  std::map<String, bool> credits;
+  int found = 0;
+  for (const auto& t : tiles) {
+    std::string bk = philco::blockKey(t);
+    if (!blocks.count(bk)) {
+      String body;
+      JsonDocument& d = blocks[bk];
+      int code = 0;
+      {
+        WiFiClientSecure tls;
+        tls.setCACertBundle(fwupdate::caBundle(), fwupdate::caBundleLen());
+        HTTPClient http;
+        http.setTimeout(15000);
+        http.setUserAgent("PhilcoRadio/" FW_VERSION);
+        if (http.begin(tls, String(STATION_LIST_BASE) + "t/" + bk.c_str() + ".json")) {
+          code = http.GET();
+          if (code == 200) body = http.getString();
+          http.end();
+        }
+      }
+      if (code == 404) continue;  // no stations anywhere in that block
+      if (code != 200 || deserializeJson(d, body)) {
+        j.error = "Couldn't get the station index (" + String(code) + "); trying again later";
+        return false;
+      }
+    }
+    JsonDocument& d = blocks[bk];
+    JsonObject meta = d["tiles"][philco::tileKey(t)];
+    if (meta.isNull()) continue;  // no stations in that tile
+    uint8_t want[32];
+    size_t bytes = meta["bytes"] | 0;
+    if (!philco::parseSha256(meta["sha256"] | "", want) || !bytes || bytes > STATION_LIST_MAX_BYTES) {
+      j.error = "The station index has no checksum for a tile";
+      return false;
+    }
+    String url = String(STATION_LIST_BASE) + "t/" + philco::tileKey(t).c_str() + ".txt";
+    if (!fetchTile(j, url, bytes, want, reach)) {
+      j.recs.clear();
+      j.fm = j.am = 0;
+      j.error = "Station data arrived incomplete or corrupted; trying again later";
+      return false;
+    }
+    found++;
+    for (JsonPair kv : d["sources"].as<JsonObject>()) credits[kv.value().as<String>()] = true;
+  }
+  j.listSource = "";
+  for (const auto& c : credits) j.listSource += (j.listSource.length() ? "; " : "") + c.first;
+  if (!found) {
+    j.error = "There's no station data for this area yet; add stations yourself in the app";
+    return false;
+  }
+  if (j.recs.empty()) {
+    j.error = "No stations listed within " + String((int)reach) + " km of " + j.place;
+    return false;
+  }
+  return true;
 }
 
 static void task(void*) {
@@ -392,20 +443,17 @@ static void task(void*) {
     }
     if (j.lat == 0 && j.lon == 0) j.error = "ZIP code " + j.zip + " not found";
   }
-  // Country unknown (no place lookup answered): the FCC, as before lists existed.
   if (j.resolveOnly) {
     // location found; no station search
-  } else if (j.error.isEmpty() && j.country.length() && j.country != "US") {
-    fetchList(j);
-  } else if (j.error.isEmpty() && j.country == "US" && fetchList(j)) {
-    // the weekly US list (names, streams and types matched)
-  } else if (j.error.isEmpty() || (j.country == "US" && j.listTried)) {  // the US list was tried and failed
-    j.error = "";  // no usable US list (or the country isn't known): ask the FCC directly
+  } else if (j.error.isEmpty() && fetchTiles(j)) {
+    // the map tiles around the place (any country, borders included)
+  } else if (j.listTried && (j.country == "US" || j.country.isEmpty())) {
+    j.error = "";  // no usable tiles in the US (or the country isn't known): ask the FCC directly
     j.recs.clear();
     j.fm = j.am = 0;
     j.listSource = "FCC";
-    bool ok = fetchFcc(j, FCC_FM_QUERY, LOCAL_FM_KM, j.fm);
-    ok = fetchFcc(j, FCC_AM_QUERY, LOCAL_AM_KM, j.am) && ok;
+    bool ok = fetchFcc(j, FCC_FM_QUERY, fmKm(), j.fm);
+    ok = fetchFcc(j, FCC_AM_QUERY, amKm(), j.am) && ok;
     if (ok && j.recs.empty()) j.error = "The FCC lists no stations near " + (j.place.length() ? j.place : j.zip);
   }
   finished = true;
@@ -548,7 +596,7 @@ static void finish() {
   uint32_t e = epoch();
   if (j->prefetch) {  // only fills the cache; what's playing is untouched
     if (j->error.isEmpty()) {
-      auto groups = philco::pickLocal(j->recs, j->lat, j->lon, LOCAL_FM_KM, LOCAL_AM_KM);
+      auto groups = philco::pickLocal(j->recs, j->lat, j->lon, fmKm(), amKm());
       JsonDocument doc;
       doc["place"] = j->place;
       doc["country"] = j->country;
@@ -618,7 +666,7 @@ static void finish() {
   } else {
     const String cc = j->country;
     listSource = j->listSource;
-    auto groups = philco::pickLocal(j->recs, j->lat, j->lon, LOCAL_FM_KM, LOCAL_AM_KM);
+    auto groups = philco::pickLocal(j->recs, j->lat, j->lon, fmKm(), amKm());
     JsonDocument doc;
     doc["zip"] = j->content ? String() : zip;
     doc["place"] = j->place;
@@ -664,6 +712,7 @@ void begin() {
   ipChecked = prefs.getUInt("ipChk", 0);
   place = prefs.getString("place", "");
   country = prefs.getString("cc", "");
+  rangeKm = philco::clampRangeKm(prefs.getUShort("rng", LOCAL_FM_KM));
   listSource = prefs.getString("lsrc", "");
   here.on = prefs.getBool("hOn", false);
   here.lat = prefs.getDouble("hLat", 0);
@@ -787,6 +836,30 @@ bool prefetch(double la, double lo, const String& label, const String& cc) {
   return true;
 }
 
+// A new range: what's saved per place no longer applies, so it's all looked up again.
+void setRange(int km) {
+  km = philco::clampRangeKm(km);
+  if (km == rangeKm) return;
+  rangeKm = km;
+  File dir = LittleFS.open("/lc");
+  std::vector<String> old;
+  if (dir) {
+    for (File f = dir.openNextFile(); f; f = dir.openNextFile()) old.push_back(String("/lc/") + f.name());
+    dir.close();
+  }
+  for (const auto& p : old) LittleFS.remove(p);
+  gen++;
+  stations.stations.clear();
+  LittleFS.remove("/local.json");
+  rev++;
+  retryAt = 0;
+  requested = true;
+  status = "Looking up stations within " + String(km) + " km…";
+  savePrefs();
+  touchState(false);
+}
+int range() { return rangeKm; }
+
 void clearHere() {
   if (!here.on) return;
   here.on = false;
@@ -886,6 +959,7 @@ void addStatus(JsonObject o) {
     o["lon"] = round(lon * 10000) / 10000;
   }
   o["updated"] = updated;
+  o["range"] = rangeKm;
   o["count"] = (int)stations.stations.size();
   o["running"] = running.load();
   o["status"] = status;

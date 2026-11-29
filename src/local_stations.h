@@ -26,6 +26,8 @@ void setAutoLocation();              // automatic: estimate from the internet co
 // instead of the radio's own location's. Searches are cached per place, so switching is instant.
 bool setHere(double lat, double lon, const String& label, const String& countryCode);
 void clearHere();                    // back to the radio's own location
+void setRange(int km);               // how far out to look (FM; AM a quarter more), 30–300 km
+int range();
 bool prefetch(double lat, double lon, const String& label, const String& countryCode);  // a favourite, ahead of time
 bool systemLocation(double& lat, double& lon, String& label, String& cc);   // the admin's setting
 bool contentLocation(double& lat, double& lon, String& label, String& cc);  // what stations follow

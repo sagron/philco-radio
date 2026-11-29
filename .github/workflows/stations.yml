@@ -40,17 +40,20 @@ jobs:
       - name: Build
         run: python3 tools/stations/build.py out ${{ github.event.inputs.only }}
       - name: Publish
-        working-directory: out
         run: |
-          rm -rf .git_tmp
-          git init -q -b station-data .git_tmp 2>/dev/null || true
-          cd "$GITHUB_WORKSPACE"
           rm -rf pub && mkdir pub
-          cp out/*.txt out/index.json pub/ 2>/dev/null || cp out/index.json pub/
+          # This week's files only: the index, the map tiles radios read (t/) and the per-country
+          # lists the next build starts from (c/). The branch is one fresh commit, force-pushed, so
+          # earlier versions never pile up.
+          cp out/index.json pub/
+          cp -r out/t pub/t
+          cp -r out/c pub/c
           cat > pub/README.md <<'EOF'
-          Local-station lists for the Philco radio, built weekly by `.github/workflows/stations.yml`
-          from each regulator's published data. One station per line:
-          `band|khz|call|name|city|region|lat|lon|kw|hours`. Sources and licences are in `index.json`.
+          Local-station data for the Philco radio, rebuilt weekly by `.github/workflows/stations.yml`.
+          `t/<lat>_<lon>.txt`: the stations in each 2° map tile (south-west corner), one per line,
+          `band|khz|call|name|city|region|lat|lon|kw|hours|stream|types`; `t/<lat>_<lon>.json`: per
+          10° block, each tile's size and SHA-256 and the sources used. `c/`: per-country lists the
+          build starts from. Sources and licences: `index.json`.
           EOF
           cd pub
           git init -q -b station-data
