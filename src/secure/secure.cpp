@@ -14,6 +14,7 @@ void reloadCertificate() {}
 #else
 
 #include <ArduinoJson.h>
+#include <Update.h>
 #include <ESPmDNS.h>
 #include <HTTPClient.h>
 #include <LittleFS.h>
@@ -31,6 +32,8 @@ void reloadCertificate() {}
 #include "acme.h"
 #include "app_state.h"
 #include "bands.h"
+#include "dial.h"
+#include "fw_update.h"
 #include "hub_logic.h"
 #include "link_proto.h"
 #include "netconfig.h"
@@ -348,17 +351,62 @@ static esp_err_t hPrefs(httpd_req_t* r) {  // display settings of the screen's f
 
 // ------------------------------------------------------------------ certificate
 
-static std::string tlsTokenHash() {
+static std::string tokenHash(const char* key) {
   Preferences p;
   p.begin("secure", true);
-  String h = p.getString("tlstok", "");
+  String h = p.getString(key, "");
   p.end();
   return h.c_str();
 }
+static std::string tlsTokenHash() { return tokenHash("tlstok"); }
 static std::string sha256Hex(const std::string& s) {
   uint8_t out[32];
   mbedtls_sha256((const unsigned char*)s.data(), s.size(), out, 0);
   return philco::toHex(out, 32);
+}
+
+// Laptop uploads (pio run -e philco-ota -t upload / uploadfs): the firmware or the web files
+// image, streamed into flash over HTTPS. An admin session or the upload token (Bearer). The
+// web files image keeps your stations, accounts, profiles, certificates and clips.
+static volatile bool restartAfterUpload = false;
+static esp_err_t hUpdate(httpd_req_t* r) {
+  accounts::Session s;
+  bool admin = sessionOf(r, s) && s.role == Role::Admin;
+  std::string auth = header(r, "Authorization"), want = tokenHash("updtok");
+  bool bearer = auth.rfind("Bearer ", 0) == 0 && !want.empty() && philco::sameSecret(sha256Hex(auth.substr(7)), want);
+  if (!admin && !bearer) return sendErr(r, 403, "Only an admin (or the upload token) can install firmware.");
+  if (fwupdate::installing() || Update.isRunning()) return sendErr(r, 409, "An update is already running.");
+  std::string q = r->uri;
+  bool fs = philco::queryParam(q, "part") == "fs";
+  size_t total = r->content_len;
+  if (total < 1024) return sendErr(r, 400, "Send the image as the request body.");
+  dial::park();
+  fwupdate::Kept kept;
+  if (fs) {
+    kept = fwupdate::keepUserData();
+    LittleFS.end();
+  }
+  bool ok = Update.begin(total, fs ? U_SPIFFS : U_FLASH);
+  static uint8_t buf[4096];
+  size_t got = 0;
+  while (ok && got < total) {
+    int n = httpd_req_recv(r, (char*)buf, std::min(sizeof buf, total - got));
+    if (n == HTTPD_SOCK_ERR_TIMEOUT) continue;
+    if (n <= 0) { ok = false; break; }
+    if (Update.write(buf, n) != (size_t)n) ok = false;
+    got += n;
+  }
+  ok = ok && Update.end(true);
+  String err = ok ? "" : String(Update.errorString());
+  if (!ok) Update.abort();
+  if (fs) {
+    LittleFS.begin(true);
+    fwupdate::restoreUserData(kept);
+  }
+  if (!ok) return sendErr(r, 400, "Upload failed: " + err);
+  restartAfterUpload = true;
+  log_i("secure: %s uploaded (%u bytes), restarting", fs ? "web files" : "firmware", (unsigned)total);
+  return sendJson(r, 200, "{\"ok\":true,\"restarting\":true}");
 }
 
 static esp_err_t hTls(httpd_req_t* r) {
@@ -418,6 +466,17 @@ static esp_err_t hTls(httpd_req_t* r) {
       return sendJson(r, 200, js);
     }
     return sendErr(r, 400, "Unknown action.");
+  }
+  if (d["action"] == "update-token") {  // admin makes a token for laptop firmware uploads
+    if (!admin) return sendErr(r, 403, "Only an admin can make an upload token.");
+    uint8_t raw[24];
+    esp_fill_random(raw, sizeof raw);
+    std::string tok = philco::toHex(raw, sizeof raw);
+    Preferences p;
+    p.begin("secure", false);
+    p.putString("updtok", sha256Hex(tok).c_str());
+    p.end();
+    return sendJson(r, 200, String("{\"token\":\"") + tok.c_str() + "\"}");
   }
   if (d["action"] == "token") {  // admin makes a push token for a renewal script
     if (!admin) return sendErr(r, 403, "Only an admin can make a push token.");
@@ -686,6 +745,7 @@ static bool start() {
   reg("/api/profiles", HTTP_POST, hProfiles);
   reg("/api/me/prefs", HTTP_GET, hPrefs);
   reg("/api/me/prefs", HTTP_PUT, hPrefs);
+  reg("/api/update", HTTP_POST, hUpdate);
   reg("/api/tls", HTTP_GET, hTls);
   reg("/api/tls", HTTP_PUT, hTls);
   reg("/api/tls", HTTP_POST, hTls);
@@ -706,6 +766,10 @@ void reloadCertificate() { restartWanted = true; }
 static void restartTask(void*) {  // a new certificate: restart the server with it
   for (;;) {
     vTaskDelay(pdMS_TO_TICKS(1000));
+    if (restartAfterUpload) {
+      vTaskDelay(pdMS_TO_TICKS(1000));  // let the answer go out
+      ESP.restart();
+    }
     if (!restartWanted) continue;
     restartWanted = false;
     vTaskDelay(pdMS_TO_TICKS(500));  // let the response go out

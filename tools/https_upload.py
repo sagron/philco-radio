@@ -1,0 +1,36 @@
+# PlatformIO upload over HTTPS for the ESP32-P4 (env philco-ota): the radio opens no port but 443,
+# so laptop uploads go to https://<upload_port>/api/update instead of ArduinoOTA.
+#
+#   export PHILCO_UPDATE_TOKEN=...      # app: Setup → Firmware → Laptop upload token
+#   pio run -e philco-ota -t upload     # firmware
+#   pio run -e philco-ota -t uploadfs   # web files (your stations, accounts and certificates stay)
+#
+# With the radio's own (self-signed) certificate, tell curl to trust it, e.g.
+#   export PHILCO_CURL_OPTS="--cacert radio.pem"   (the certificate saved from the browser)
+# A Let's Encrypt certificate (Setup → People → HTTPS certificate) needs nothing extra.
+import os
+import shlex
+import subprocess
+
+Import("env")  # noqa: F821  (provided by PlatformIO)
+
+
+def upload(source, target, env):
+    image = str(source[0])
+    part = "fs" if any(k in os.path.basename(image).lower() for k in ("littlefs", "spiffs", "fs")) else "fw"
+    host = env.subst("$UPLOAD_PORT") or "music.local"
+    token = os.environ.get("PHILCO_UPDATE_TOKEN", "")
+    if not token:
+        print("Set PHILCO_UPDATE_TOKEN first (in the app: Setup → Firmware → Laptop upload token).")
+        return 1
+    cmd = ["curl", "--fail-with-body", "-sS", "--max-time", "300"]
+    cmd += shlex.split(os.environ.get("PHILCO_CURL_OPTS", ""))
+    cmd += ["-X", "POST", "-H", "Authorization: Bearer " + token, "-H", "Content-Type: application/octet-stream",
+            "--data-binary", "@" + image, "https://%s/api/update?part=%s" % (host, part)]
+    print("Uploading %s (%s) to https://%s ..." % (os.path.basename(image), "web files" if part == "fs" else "firmware", host))
+    rc = subprocess.call(cmd)
+    print("" if rc == 0 else "Upload failed (curl exit %d)." % rc)
+    return rc
+
+
+env.Replace(UPLOADCMD=upload)  # noqa: F821
