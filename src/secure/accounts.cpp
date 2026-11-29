@@ -63,7 +63,14 @@ static void writeAtomic(const char* path, JsonDocument& d) {
   if (!f) return;
   size_t n = serializeJson(d, f);
   f.close();
-  if (!n || !LittleFS.rename(tmp, path)) LittleFS.remove(tmp);
+  if (!n) {
+    LittleFS.remove(tmp);
+    return;
+  }
+  if (!LittleFS.rename(tmp, path)) {  // a filesystem that won't rename over a file: replace it
+    LittleFS.remove(path);
+    if (!LittleFS.rename(tmp, path)) LittleFS.remove(tmp);
+  }
 }
 
 static void saveAccounts() {

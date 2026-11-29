@@ -71,6 +71,10 @@ Tune), B4 drawer switch, B5 home switch. All wired switch-to-ground (internal pu
    Without it, the radio starts its own WiFi network **Philco-Setup**: join it from your phone
    and the setup page opens (WiFi, WiiM IP, app password). Give the WiiM a DHCP reservation in
    your router. If the saved WiFi never connects within 45 s of boot, the setup network opens again.
+   On the ESP32-P4, once the radio has been set up, the setup network (which has no password and
+   can change the Wi-Fi) only opens again after the BOOT button is held for 10 s within 2 minutes
+   of switching on — so someone nearby can't knock the radio off your Wi-Fi and point it at theirs.
+   Use that after changing your router or Wi-Fi password.
 3. Plug the board into its **USB** port and flash both parts (`-e philco-s3` for the spare S3):
    ```
    pio run -t upload        # firmware

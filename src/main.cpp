@@ -139,7 +139,9 @@ static void onWifiUp() {
 }
 
 // Admin password recovery: hold the board's BOOT button for 10 s within 2 minutes of power-on.
-// (Not while switching on — that would start the chip's own download mode.)
+// (Not while switching on — that would start the chip's own download mode.) It also lets the
+// setup network open if the radio can't reach the home Wi-Fi (e.g. a new router).
+static bool recoveryHeld = false;
 static void recoveryButton(uint32_t now) {
   if (PIN_RECOVERY_BTN < 0 || now > 130000) return;
   static uint32_t downSince = 0;
@@ -149,6 +151,7 @@ static void recoveryButton(uint32_t now) {
     if (!downSince) downSince = now ? now : 1;
     if (now - downSince >= 10000) {
       done = true;
+      recoveryHeld = true;
       secure::startRecovery();
     }
   } else downSince = 0;
@@ -213,7 +216,11 @@ void loop() {
     if (!offlineSince) offlineSince = now ? now : 1;
     uint32_t limit = everConnected ? SETUP_AFTER_DROPOUT_MS : SETUP_AFTER_BOOT_MS;
     // The home network keeps being retried in the background while the setup network is open.
-    if (!netcfg::inSetupPortal() && now - offlineSince > limit) netcfg::startSetupPortal();
+    // The setup network is open (no password) and can change the Wi-Fi, so on the P4 a radio
+    // that has been set up opens it again only after the BOOT button is held (the recovery
+    // gesture): someone nearby can't knock it off the network and point it at theirs.
+    bool mayOpen = !netcfg::hasWifi() || PIN_RECOVERY_BTN < 0 || recoveryHeld;
+    if (!netcfg::inSetupPortal() && mayOpen && now - offlineSince > limit) netcfg::startSetupPortal();
   }
   netcfg::loopSetupPortal();
   bool netOk = up && net::lastStatus().valid;

@@ -75,7 +75,9 @@ static void save() {
 static void sendCommand(const char* json) { web::enqueueCommand(json, (uint8_t)philco::Role::Admin); }
 
 static void onMessage(char* topic, byte* payload, unsigned int len) {
-  String t = topic, v = String((const char*)payload).substring(0, len);
+  String t = topic, v;
+  if (len > 64) return;  // ON/OFF, a number or a source name
+  v.concat((const char*)payload, len);  // the payload isn't NUL-terminated
   v.trim();
   JsonDocument d;
   if (t == base + "/power/set") {
