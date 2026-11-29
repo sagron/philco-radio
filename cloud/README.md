@@ -35,6 +35,7 @@ sync my devices".
 | Dial lights ("Philco dial lights") | "turn off the Philco dial lights", "set the Philco dial lights to 50 percent", "make the Philco dial lights blue", "set them to warm white", "set the Philco dial lights effect to flicker" | same ("…effect to twinkle") |
 | Drawer light ("Philco drawer light") | "turn off the Philco drawer light", "set it to 40 percent", "make it warm white" | same |
 | Back-wall glow ("Philco back light", once its LED count is set) | "turn on the Philco back light", "set the Philco back light to 30 percent", "make the Philco back light purple" | same |
+| Floor glow ("Philco floor light", once its LED count is set) | "turn on the Philco floor light", "set it to 20 percent", "make it warm white" | same |
 | Lighting scenes (one scene device each, e.g. "Philco Night") | "turn on Philco Night", "set the Philco dial lights scene to Fireside" | "activate Philco Party" |
 
 Stations by name come from your favorites and the named stations in the station list, plus the

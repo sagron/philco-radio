@@ -3,14 +3,16 @@
 //
 // `s` is the radio's reported state from its AWS IoT shadow (src/cloud.cpp):
 //   {name, power, volume, muted, src, khz, station, playing, nowPlaying, profile, profiles[],
-//    treble, bass, subOn, sleepMin, lights, dialHex, fx, drawerOn/Pct/Hex, backN/On/Pct/Hex,
+//    treble, bass, subOn, sleepMin, lights, dialHex, fx, drawerOn/Pct/Hex, backN/On/Pct/Hex, floorN/On/Pct/Hex,
 //    scenes[], scene, stations:[{n,b,k,f}], inet:[names]}
 
 export const DEVICE_ID = 'philco-radio';
 export const LIGHTS_ID = 'philco-dial-lights';  // the dial lights, as their own light device
 export const DRAWER_ID = 'philco-drawer-light';  // the phono drawer light, also a light device
 export const BACK_ID = 'philco-back-light';      // the back-wall glow, offered once it's fitted (backN > 0)
+export const FLOOR_ID = 'philco-floor-light';    // the floor glow under the base, once fitted (floorN > 0)
 export const hasBack = s => (s?.backN || 0) > 0;
+export const hasFloor = s => (s?.floorN || 0) > 0;
 export const SCENE_PREFIX = 'philco-scene-';       // one scene device per lighting scene
 // Scene devices are known by the scene's name (not its place in the list), so removing or
 // reordering scenes on the radio can never make "Philco Night" switch on a different scene.
@@ -178,12 +180,14 @@ export function predict(s, cmds) {
       case 'sub': n.subOn = c.on; break;
       case 'sleep': n.sleepMin = c.minutes; break;
       case 'brightness': n.lights = Math.round(c.value * 100 / 255); n.scene = -1; break;
-      case 'lightColor': if (c.zone === 'back') { n.backOn = true; if (c.hex) n.backHex = c.hex; } else if (c.zone === 'drawer') { n.drawerOn = true; if (c.hex) n.drawerHex = c.hex; } else { if (c.hex) n.dialHex = c.hex; if (!n.lights) n.lights = 71; } n.scene = -1; break;
+      case 'lightColor': if (c.zone === 'back' || c.zone === 'floor') { n[c.zone + 'On'] = true; if (c.hex) n[c.zone + 'Hex'] = c.hex; } else if (c.zone === 'drawer') { n.drawerOn = true; if (c.hex) n.drawerHex = c.hex; } else { if (c.hex) n.dialHex = c.hex; if (!n.lights) n.lights = 71; } n.scene = -1; break;
       case 'lightFx': n.fx = c.fx; n.scene = -1; break;
       case 'drawerLight': n.drawerOn = c.on; n.scene = -1; break;
       case 'drawerBright': n.drawerPct = Math.round(c.value * 100 / 255); n.scene = -1; break;
       case 'backLight': if (c.on !== undefined) n.backOn = c.on; n.scene = -1; break;
       case 'backBright': n.backPct = Math.round(c.value * 100 / 255); n.scene = -1; break;
+      case 'floorLight': if (c.on !== undefined) n.floorOn = c.on; n.scene = -1; break;
+      case 'floorBright': n.floorPct = Math.round(c.value * 100 / 255); n.scene = -1; break;
       case 'lightScene': n.scene = c.index; break;
     }
   }
@@ -194,6 +198,7 @@ export const displayName = s => (s && s.name) || process.env.DEFAULT_NAME || 'Ph
 export const lightsName = s => `${displayName(s)} dial lights`;
 export const drawerName = s => `${displayName(s)} drawer light`;
 export const backName = s => `${displayName(s)} back light`;
+export const floorName = s => `${displayName(s)} floor light`;
 export const sceneName = (s, i) => `${displayName(s)} ${(s.scenes || [])[i] || 'scene ' + (i + 1)}`;
 
 // ---------------------------------------------------------------- colors
@@ -220,12 +225,18 @@ export const drawerBrightCmds = pct => (pct <= 0 ? drawerPowerCmds(false)
 export const backPowerCmds = want => [{ cmd: 'backLight', on: !!want }];
 export const backBrightCmds = pct => (pct <= 0 ? backPowerCmds(false)
   : [{ cmd: 'backLight', on: true }, { cmd: 'backBright', value: clamp(Math.max(2, pct) * 255 / 100, 5, 255) }]);
-// The plain lights (on/off, brightness, color; no effects or scenes): the drawer and the back wall.
+export const floorPowerCmds = want => [{ cmd: 'floorLight', on: !!want }];
+export const floorBrightCmds = pct => (pct <= 0 ? floorPowerCmds(false)
+  : [{ cmd: 'floorLight', on: true }, { cmd: 'floorBright', value: clamp(Math.max(2, pct) * 255 / 100, 5, 255) }]);
+// The plain lights (on/off, brightness, color; no effects or scenes): the drawer, the back wall
+// and the floor.
 export const PLAIN_LIGHTS = {
   [DRAWER_ID]: { zone: 'drawer', on: s => s.drawerOn !== false, pct: s => s.drawerPct ?? 63, hex: s => s.drawerHex,
     power: drawerPowerCmds, bright: drawerBrightCmds },
   [BACK_ID]: { zone: 'back', on: s => !!s.backOn, pct: s => s.backPct ?? 47, hex: s => s.backHex,
     power: backPowerCmds, bright: backBrightCmds },
+  [FLOOR_ID]: { zone: 'floor', on: s => !!s.floorOn, pct: s => s.floorPct ?? 35, hex: s => s.floorHex,
+    power: floorPowerCmds, bright: floorBrightCmds },
 };
 export function effectCmds(name) {
   const q = norm(name).replace(/ /g, '');

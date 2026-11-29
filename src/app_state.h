@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "bands.h"
+#include "ambient.h"
 #include "config.h"
 
 enum class Source : uint8_t { Radio, Phono, Bluetooth, Usb, Network, Internet };
@@ -48,20 +49,17 @@ struct AppState {
   // Back-wall glow, after the drawer on the strip (0 = not fitted): left side, top, right side.
   uint16_t ledBackL = LED_BACK_SIDE_COUNT, ledBack = LED_BACK_COUNT, ledBackR = LED_BACK_SIDE_COUNT;
   uint16_t ledBackTotal() const { return ledBackL + ledBack + ledBackR; }
-  // Back-wall glow: off in Classic, on in most other scenes. Its own color and effect (one for
-  // every mode), lit while the radio is on, or always if backAlways.
-  bool backLight = false;
-  bool backAlways = false;
-  uint8_t backBright = 120;
-  uint32_t backColor = 0x2A0A00FF;  // 0xRRGGBBWW, warm white
-  uint8_t backFx = 0, backFxAmt = 60, backFxSpeed = 50;
+  uint16_t ledFloor = LED_FLOOR_COUNT;  // floor glow under the base, last on the strip (0 = not fitted)
+  // Ambient lights (src/ambient.h): amb[AMB_BACK] the back-wall glow, amb[AMB_FLOOR] the floor glow.
+  AmbientLight amb[AMB_COUNT];
+  uint16_t ambLeds(int a) const { return a == AMB_FLOOR ? ledFloor : ledBackTotal(); }
   // Light colors per mode, 0xRRGGBBWW: [mode][0] dial, [mode][1] cabinet (drawer) light.
   // Modes: FM, AM, SW, Phono, Bluetooth, Other (internet, USB, network), Radio off.
   uint32_t ledColor[7][2];  // set from LED_COLOR_DEFAULTS at start-up
   uint8_t ledFx[7] = {};      // dial effect per mode (philco::LightFx), same modes as ledColor
   uint8_t ledFxAmt[7] = {60, 60, 60, 60, 60, 60, 60};  // effect strength, 0..100
   uint8_t ledFxSpeed[7] = {50, 50, 50, 50, 50, 50, 50};  // effect speed, 0..100 (50 normal)
-  uint8_t ledRev = 0;  // philco::LedLayout::rev: bit per zone reversed (0 SW, 1 AM, 2 drawer, 3 back left, 4 back top, 5 back right) + 0x40 back wired from the right
+  uint8_t ledRev = 0;  // philco::LedLayout::rev: bit per zone reversed (0 SW, 1 AM, 2 drawer, 3 back left, 4 back top, 5 back right, 6 floor) + 0x80 back wired from the right
 
   // Speaker setup (sent to the WiiM)
   int8_t balance = 0;        // -100 (left) .. +100 (right)

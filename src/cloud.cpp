@@ -177,17 +177,21 @@ void loop(uint32_t now) {
   d["subOn"] = state.subOn;
   d["sleepMin"] = state.sleepAt ? (int)(((int32_t)(state.sleepAt - millis()) + 59999) / 60000) : 0;
   d["lights"] = (state.brightness * 100 + 127) / 255;
-  {  // all the lights: dial color and effect for what's showing now, the drawer light, the back-wall glow, scenes
+  {  // all the lights: dial color and effect for what's showing now, the drawer light, the back-wall and floor glows, scenes
     int m = lights::colorMode();
     d["dialHex"] = philco::rgbwToHex(state.ledColor[m < 6 ? m : 0][0]).c_str();
     d["fx"] = philco::lightFxName((philco::LightFx)state.ledFx[m < 6 ? m : 0]);
     d["drawerOn"] = state.drawerLight;
     d["drawerPct"] = (state.drawerBright * 100 + 127) / 255;
     d["drawerHex"] = philco::rgbwToHex(state.ledColor[m][1]).c_str();
-    d["backN"] = state.ledBackTotal();  // 0: no back-wall glow fitted, so it isn't offered by voice
-    d["backOn"] = state.backLight;
-    d["backPct"] = (state.backBright * 100 + 127) / 255;
-    d["backHex"] = philco::rgbwToHex(state.backColor).c_str();
+    for (int a = 0; a < AMB_COUNT; a++) {  // backN/On/Pct/Hex, floorN/...; N 0: not fitted, not offered by voice
+      const AmbientLight& L = state.amb[a];
+      String p = ambName(a);
+      d[p + "N"] = state.ambLeds(a);
+      d[p + "On"] = L.on;
+      d[p + "Pct"] = (L.bright * 100 + 127) / 255;
+      d[p + "Hex"] = philco::rgbwToHex(L.color).c_str();
+    }
     JsonArray sc = d["scenes"].to<JsonArray>();
     for (int i = 0; i < scenes::count(); i++) sc.add(scenes::name(i));
     d["scene"] = scenes::current();

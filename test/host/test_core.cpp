@@ -942,11 +942,20 @@ static void testLedLayout() {
   // Every LED lands on exactly one place.
   bool seen[204] = {};
   for (uint16_t i = 0; i < 204; i++) { uint16_t p = L.phys(i); CHECK(p < 204 && !seen[p]); seen[p] = true; }
+  // Floor glow: always last on the strip, whichever side the back wall is wired from.
+  L.n[ZoneFloor] = 40;
+  CHECK(L.total() == 244 && L.backCount() == 138 && L.start(ZoneFloor) == 204);
+  CHECK(L.phys(204) == 204 && L.phys(243) == 243);
+  L.rev |= 1 << ZoneFloor;
+  CHECK(L.phys(204) == 243 && L.phys(243) == 204 && L.phys(66) == 203);
+  L.rev = 1 << ZoneFloor;  // back wired from the left
+  CHECK(L.phys(204) == 243 && L.phys(66) == 66);
 }
 
 static void testVoice() {
   CHECK(voiceCommandAllowed("power") && voiceCommandAllowed("tune") && voiceCommandAllowed("playInternet"));
-  CHECK(voiceCommandAllowed("backLight") && voiceCommandAllowed("backBright") && !voiceCommandAllowed("backLook") && !voiceCommandAllowed("ledLayout"));
+  CHECK(voiceCommandAllowed("backLight") && voiceCommandAllowed("backBright") && voiceCommandAllowed("floorLight") &&
+        voiceCommandAllowed("floorBright") && !voiceCommandAllowed("floorLook") && !voiceCommandAllowed("backLook") && !voiceCommandAllowed("ledLayout"));
   CHECK(!voiceCommandAllowed("wifiReset") && !voiceCommandAllowed("fwInstall") && !voiceCommandAllowed("guest") &&
         !voiceCommandAllowed("setHostName") && !voiceCommandAllowed("") && !voiceCommandAllowed(nullptr));
   CHECK(validVoiceName("Philco") && validVoiceName("Living room radio") && validVoiceName("Ryan's Philco"));

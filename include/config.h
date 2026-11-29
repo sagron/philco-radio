@@ -131,6 +131,9 @@ constexpr uint16_t LED_DRAWER_COUNT = 8;
 // direction). 0 until fitted (set the counts in the app: Settings -> LED layout).
 constexpr uint16_t LED_BACK_COUNT = 0;  // the top
 constexpr uint16_t LED_BACK_SIDE_COUNT = 0;  // each side
+// Floor glow: strip under the cabinet's base, facing the floor, last on the chain. Not planned
+// yet; 0 until fitted.
+constexpr uint16_t LED_FLOOR_COUNT = 0;
 constexpr uint16_t LED_COUNT = LED_SW_COUNT + LED_AM_COUNT + LED_DRAWER_COUNT;  // start-up length
 // Most the LED strip may draw from the 5 V rail, in mA. Frames that would draw more are
 // dimmed evenly. The 5 V rail is a Mean Well RSD-60G-5 (12 A) fed from the 12 V adapter;

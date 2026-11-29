@@ -76,15 +76,21 @@ void stateLoad() {
   state.ledBack = prefs.getUShort("ledBack", LED_BACK_COUNT);
   state.ledBackL = prefs.getUShort("ledBackL", LED_BACK_SIDE_COUNT);
   state.ledBackR = prefs.getUShort("ledBackR", LED_BACK_SIDE_COUNT);
-  state.ledRev = prefs.getUChar("ledRev", 0) & 0x7F;
-  state.backLight = prefs.getBool("backOn", false);
-  state.backAlways = prefs.getBool("backAlw", false);
-  state.backBright = prefs.getUChar("backBr", 120);
-  state.backColor = prefs.getUInt("backCol", 0x2A0A00FF);
-  state.backFx = prefs.getUChar("backFx", 0);
-  if (state.backFx >= (uint8_t)philco::LightFx::Count) state.backFx = 0;
-  state.backFxAmt = prefs.getUChar("backAmt", 60);
-  state.backFxSpeed = prefs.getUChar("backSpd", 50);
+  state.ledFloor = prefs.getUShort("ledFloor", LED_FLOOR_COUNT);
+  state.ledRev = prefs.getUChar("ledRev", 0);
+  for (int a = 0; a < AMB_COUNT; a++) {  // keys: backOn, backAlw, ... / flrOn, flrAlw, ...
+    const char* p = a == AMB_FLOOR ? "flr" : "back";
+    char k[16];
+    AmbientLight& L = state.amb[a];
+    snprintf(k, sizeof k, "%sOn", p); L.on = prefs.getBool(k, false);
+    snprintf(k, sizeof k, "%sAlw", p); L.always = prefs.getBool(k, false);
+    snprintf(k, sizeof k, "%sBr", p); L.bright = prefs.getUChar(k, 120);
+    snprintf(k, sizeof k, "%sCol", p); L.color = prefs.getUInt(k, 0x2A0A00FF);
+    snprintf(k, sizeof k, "%sFx", p); L.fx = prefs.getUChar(k, 0);
+    if (L.fx >= (uint8_t)philco::LightFx::Count) L.fx = 0;
+    snprintf(k, sizeof k, "%sAmt", p); L.amt = prefs.getUChar(k, 60);
+    snprintf(k, sizeof k, "%sSpd", p); L.spd = prefs.getUChar(k, 50);
+  }
   memcpy(state.ledColor, LED_COLOR_DEFAULTS, sizeof(state.ledColor));
   if (prefs.getBytesLength("ledFx") == sizeof(state.ledFx)) prefs.getBytes("ledFx", state.ledFx, sizeof(state.ledFx));
   if (prefs.getBytesLength("ledFxAmt") == sizeof(state.ledFxAmt))
@@ -94,7 +100,8 @@ void stateLoad() {
   for (auto& f : state.ledFx) if (f >= (uint8_t)philco::LightFx::Count) f = 0;
   if (prefs.getBytesLength("ledColor") == sizeof(state.ledColor))
     prefs.getBytes("ledColor", state.ledColor, sizeof(state.ledColor));
-  if (state.ledSw + state.ledAm + state.ledDrawer + state.ledBackTotal() > LED_MAX) {
+  if (state.ledSw + state.ledAm + state.ledDrawer + state.ledBackTotal() + state.ledFloor > LED_MAX) {
+    state.ledFloor = LED_FLOOR_COUNT;
     state.ledBack = LED_BACK_COUNT;
     state.ledBackL = state.ledBackR = LED_BACK_SIDE_COUNT;
     state.ledSw = LED_SW_COUNT;
@@ -165,13 +172,19 @@ static void stateSave() {
   prefs.putUShort("ledBack", state.ledBack);
   prefs.putUShort("ledBackL", state.ledBackL);
   prefs.putUShort("ledBackR", state.ledBackR);
-  prefs.putBool("backOn", state.backLight);
-  prefs.putBool("backAlw", state.backAlways);
-  prefs.putUChar("backBr", state.backBright);
-  prefs.putUInt("backCol", state.backColor);
-  prefs.putUChar("backFx", state.backFx);
-  prefs.putUChar("backAmt", state.backFxAmt);
-  prefs.putUChar("backSpd", state.backFxSpeed);
+  prefs.putUShort("ledFloor", state.ledFloor);
+  for (int a = 0; a < AMB_COUNT; a++) {
+    const char* p = a == AMB_FLOOR ? "flr" : "back";
+    char k[16];
+    const AmbientLight& L = state.amb[a];
+    snprintf(k, sizeof k, "%sOn", p); prefs.putBool(k, L.on);
+    snprintf(k, sizeof k, "%sAlw", p); prefs.putBool(k, L.always);
+    snprintf(k, sizeof k, "%sBr", p); prefs.putUChar(k, L.bright);
+    snprintf(k, sizeof k, "%sCol", p); prefs.putUInt(k, L.color);
+    snprintf(k, sizeof k, "%sFx", p); prefs.putUChar(k, L.fx);
+    snprintf(k, sizeof k, "%sAmt", p); prefs.putUChar(k, L.amt);
+    snprintf(k, sizeof k, "%sSpd", p); prefs.putUChar(k, L.spd);
+  }
   prefs.putBytes("ledColor", state.ledColor, sizeof(state.ledColor));
   prefs.putBytes("ledFx", state.ledFx, sizeof(state.ledFx));
   prefs.putBytes("ledFxAmt", state.ledFxAmt, sizeof(state.ledFxAmt));

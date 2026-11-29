@@ -420,14 +420,23 @@ side the wire from the drawer reaches first. Left and right are as you face the 
 radio; they still act as one light, and effects climb the left side, cross the top and come down
 the right side. Leave a side at 0 if it isn't fitted (this build starts with the top only).
 
+### Floor glow (not fitted yet)
+
+A strip under the cabinet's base, facing the floor, last on the chain (after the back wall). It
+works like the back-wall glow — its own on/off, color, effect, brightness and "also with the radio
+off" (a night light), off in Classic and on in the other scenes (a little dimmer than the back
+wall), and "Philco floor light" by voice — but stays hidden until its count is set in LED layout.
+The back-wall and floor glows share one implementation (`src/ambient.h`).
+
 LED counts are set in the app (Setup → Settings → LED layout): shortwave scale, broadcast
-scale, drawer and the back wall's left side, top and right side, in that order along the strip
-(or right side, top, left side if the back wall is wired from the right), up to 300 in all.
+scale, drawer, the back wall's left side, top and right side, and the floor glow, in that order
+along the strip (or right side, top, left side if the back wall is wired from the right), up to
+300 in all.
 `lib/core/led_layout.*` maps them onto the strip and is unit-tested. Count them with Hardware
 test → LEDs → one by one, which should run left to right across each part. Any part can be
 marked Reversed, for a strip that runs right to left — handy for a serpentine run from the
 end of one scale back along the next, so no jumper wire is needed. `include/config.h` only
-holds the defaults (20 / 20 / 8, back wall 0 / 0 / 0, none reversed; 0 means not fitted).
+holds the defaults (20 / 20 / 8, back wall 0 / 0 / 0, floor 0, none reversed; 0 means not fitted).
 
 **The strip on this build:** one SK6812 RGBW strip, 1 m at 144 LEDs/m (144 LEDs). Set LED layout
 to about **29 / 29 / 8**, back wall **0 / 78 / 0** (each dial scale ~20 cm, the drawer 8, the
@@ -575,7 +584,7 @@ to expiring or failing to renew.
 ## Lighting scenes
 
 Setup → Settings → **Lighting scenes**: one tap sets every light — dial brightness, the drawer
-light, the back-wall glow, and the color and effect for every mode. Built in: Classic, Warm glow, Night, Fireside,
+light, the back-wall and floor glows, and the color and effect for every mode. Built in: Classic, Warm glow, Night, Fireside,
 Party, Rainbow. Set the lights up the way you like and *Save the current look as…* a new scene
 (or over an old one), remove scenes, or bring the built-in ones back. Changing any light by hand
 leaves the scene. Scenes are in backups and work by voice ("Alexa, turn on Philco Night").

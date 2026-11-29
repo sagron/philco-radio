@@ -1,4 +1,4 @@
-// Alexa smart home skill (payload version 3). Devices: the dial lights, the drawer light and (once fitted) the back-wall glow (on/off,
+// Alexa smart home skill (payload version 3). Devices: the dial lights, the drawer light and (once fitted) the back-wall and floor glows (on/off,
 // brightness, color, color temperature; the dial also effect and scene), one scene device per
 // lighting scene ("Alexa, turn on Philco Night"), and the radio, as a speaker with power,
 // volume/mute, inputs (sources), play/pause/next/previous, channels (stations by frequency,
@@ -92,6 +92,13 @@ export function discovery(s) {
     manufacturerName: 'Philco (refit)',
     friendlyName: M.backName(s),
     description: 'The glow on the wall behind the Philco',
+    displayCategories: ['LIGHT'],
+    capabilities: lightCapabilities(s, false),
+  }] : []), ...(M.hasFloor(s) ? [{
+    endpointId: M.FLOOR_ID,
+    manufacturerName: 'Philco (refit)',
+    friendlyName: M.floorName(s),
+    description: 'The glow on the floor under the Philco',
     displayCategories: ['LIGHT'],
     capabilities: lightCapabilities(s, false),
   }] : []), ...(s.scenes || []).map((n, i) => ({
