@@ -18,5 +18,7 @@ bool running();        // HTTPS is serving
 size_t clientCount();  // WebSocket screens connected over HTTPS
 void broadcastState(const String& stateJson);
 void broadcastMusic(const char* musicJson);
+// A new certificate was installed (automatic renewal): restart the HTTPS server with it.
+void reloadCertificate();
 
 }  // namespace secure

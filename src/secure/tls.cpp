@@ -9,6 +9,7 @@
 #include <mbedtls/pk.h>
 #include <mbedtls/x509_crt.h>
 #include <mbedtls/x509_csr.h>
+#include <time.h>
 
 namespace tls {
 
@@ -143,6 +144,25 @@ bool removeUploaded() {
   cert = key = "";
   return true;
 }
+
+int daysLeft() {
+  mbedtls_x509_crt c;
+  mbedtls_x509_crt_init(&c);
+  int days = -9999;
+  if (!mbedtls_x509_crt_parse(&c, (const unsigned char*)cert.c_str(), cert.length() + 1)) {
+    struct tm t = {};
+    t.tm_year = c.valid_to.year - 1900;
+    t.tm_mon = c.valid_to.mon - 1;
+    t.tm_mday = c.valid_to.day;
+    t.tm_hour = 12;
+    time_t now = time(nullptr);
+    if (now > 1700000000) days = (int)((mktime(&t) - now) / 86400);
+  }
+  mbedtls_x509_crt_free(&c);
+  return days;
+}
+
+bool selfSigned() { return LittleFS.exists("/tls/self"); }
 
 String infoJson() {
   JsonDocument d;

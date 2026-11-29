@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstdlib>
 
+#include "acme_logic.h"
 #include "dial_map.h"
 #include "eibi.h"
 #include "extras.h"
@@ -890,7 +891,50 @@ static void testHubLogic() {
   CHECK(queryParam("/guest?k=ab%20c+d&x=1", "k") == "ab c d" && queryParam("/guest?kk=1", "k") == "" && queryParam("/g", "k") == "");
 }
 
+static std::string hex(const std::string& r) {
+  static const char* H = "0123456789abcdef";
+  std::string o;
+  for (unsigned char c : r) { o += H[c >> 4]; o += H[c & 15]; }
+  return o;
+}
+static void testAcme() {
+  CHECK(hex(sha256Raw("abc")) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  CHECK(hex(sha256Raw("")) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+  CHECK(hex(sha256Raw("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq")) ==
+        "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1");
+  CHECK(hex(sha256Raw(std::string(1000, 'a'))) == "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3");
+  CHECK(b64url("") == "" && b64url("f") == "Zg" && b64url("fo") == "Zm8" && b64url("foo") == "Zm9v");
+  const uint8_t fb[] = {0xfb, 0xff};
+  CHECK(b64url(fb, 2) == "-_8");
+  uint8_t x[32], y[32];
+  for (int i = 0; i < 32; i++) { x[i] = i + 1; y[i] = i + 33; }
+  CHECK(ecJwk(x, y).rfind("{\"crv\":\"P-256\",\"kty\":\"EC\",\"x\":\"", 0) == 0);
+  CHECK(jwkThumbprint(x, y) == "t1ZI8tOt77KZ9YepYcUiqtqXcpIYInMJhkFb6casAFo");
+  CHECK(dns01Value("tok123", jwkThumbprint(x, y)) == "_vNaR7DvKr6dbme6tsqNtu4pkcwz6gHOk5jZiUFfbtM");
+  CHECK(dns01Value("a", "b").size() == 43);
+  // DER: r with a sign byte (33 bytes), s short (31 bytes)
+  std::vector<uint8_t> der = {0x30, 0, 0x02, 33, 0x00};
+  for (int i = 0; i < 32; i++) der.push_back(0x80 + i);
+  der.push_back(0x02); der.push_back(31);
+  for (int i = 0; i < 31; i++) der.push_back(i + 1);
+  der[1] = (uint8_t)(der.size() - 2);
+  uint8_t raw[64];
+  CHECK(derSigToRaw(der.data(), der.size(), raw));
+  CHECK(raw[0] == 0x80 && raw[31] == 0x80 + 31 && raw[32] == 0 && raw[33] == 1 && raw[63] == 31);
+  der[1]++;
+  CHECK(!derSigToRaw(der.data(), der.size(), raw));
+  CHECK(challengeName("music.example.com") == "_acme-challenge.music.example.com");
+  auto z = zoneCandidates("_acme-challenge.music.example.co.uk");
+  CHECK(z.size() == 4 && z[0] == "_acme-challenge.music.example.co.uk" && z[3] == "co.uk");
+  CHECK(zoneCandidates("example.com").size() == 1 && zoneCandidates("com").empty());
+  CHECK(validCertDomain("music.example.com") && !validCertDomain("music.local") && !validCertDomain("*.example.com"));
+  CHECK(!validCertDomain("music") && !validCertDomain("a..b") && !validCertDomain("-a.com") && !validCertDomain("a-.com"));
+  CHECK(renewDue(false, 80) && renewDue(true, 30) && !renewDue(true, 31));
+  CHECK(retryHours(1) == 1 && retryHours(2) == 4 && retryHours(5) == 24);
+}
+
 int main() {
+  testAcme();
   testHubLogic();
   testLinkProto();
   testUpnp();

@@ -44,7 +44,7 @@
   label { font: 13px system-ui, sans-serif; color: var(--muted); display: block; margin: 8px 0 2px; }
   .kv { display: grid; grid-template-columns: 70px 1fr 36px; gap: 8px; align-items: center; }
   .kv span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
-  input[type=text], input[type=number], input[type=password], input:not([type]), textarea, select { width: 100%; font: 15px system-ui, sans-serif; padding: 9px;
+  input[type=text], input[type=number], input[type=password], input[type=email], input:not([type]), textarea, select { width: 100%; font: 15px system-ui, sans-serif; padding: 9px;
            border-radius: 8px; border: 1px solid var(--line); background: #1e130b; color: var(--cream); }
   .list { font: 14px system-ui, sans-serif; }
   .list .item { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
@@ -311,6 +311,29 @@
       <div class="np" id="acctMsg"></div>
       <h2 style="margin-top:18px">HTTPS certificate</h2>
       <div class="np" id="tlsInfo">…</div>
+      <details id="acBox" style="margin-top:6px"><summary class="np">Automatic certificate (Let's Encrypt)</summary>
+        <p class="np">A real certificate for a name on your own domain (no browser warnings), renewed by the radio about 30 days before it expires. Nothing on the internet connects to the radio: it proves the name with a DNS record. Point the name at the radio's fixed IP in Cloudflare (DNS only, not proxied) or in your router's local DNS.</p>
+        <div class="np" id="acStat"></div>
+        <div class="row" style="margin-top:6px"><input id="acDomain" placeholder="music.yourdomain.com" autocapitalize="off" spellcheck="false" style="flex:1"></div>
+        <div class="row" style="margin-top:6px"><select id="acProv" style="flex:1"><option value="cloudflare">Proof: Cloudflare API token</option><option value="acmedns">Proof: acme-dns (no token on the radio)</option></select></div>
+        <div id="acCf">
+          <p class="np">In Cloudflare: My Profile → API Tokens → Create Token → "Edit zone DNS", Zone Resources: only your domain; under Client IP Address Filtering add your home's public IP.</p>
+          <div class="row"><input id="acTok" type="password" placeholder="Cloudflare API token" autocomplete="off" style="flex:1"></div>
+          <details style="margin-top:6px"><summary class="np">Keep the token out of your main domain</summary>
+            <p class="np">Add a CNAME in your main domain: <code id="acLook">_acme-challenge.music.yourdomain.com</code> → a name in a second domain, give the token access to that second domain only, and enter that name here.</p>
+            <div class="row"><input id="acWrite" placeholder="_acme-challenge.music.otherdomain.com (optional)" autocapitalize="off" spellcheck="false" style="flex:1"></div>
+          </details>
+        </div>
+        <div id="acDns" hidden>
+          <div class="row"><input id="acSrv" placeholder="https://auth.acme-dns.io" autocapitalize="off" spellcheck="false" style="flex:1"><button id="acReg" style="flex:0 0 auto">Register</button></div>
+          <div class="np" id="acCname"></div>
+        </div>
+        <div class="row" style="margin-top:6px"><input id="acEmail" type="email" placeholder="Email for expiry warnings (optional)" style="flex:1"></div>
+        <div class="list" style="margin-top:6px"><div class="item"><div>Test mode<small>Let's Encrypt's staging server: certificates browsers don't trust, but no rate limits while you set up</small></div><button id="acStaging">Off</button></div></div>
+        <div class="row" style="margin-top:6px"><button id="acOn">Save and get certificate</button><button id="acTest">Check setup</button></div>
+        <div class="row" style="margin-top:6px"><button id="acRenew">Renew now</button><button id="acOff">Turn off</button></div>
+        <div class="np" id="acMsg"></div>
+      </details>
       <details style="margin-top:6px"><summary class="np">Use your own certificate</summary>
         <p class="np">For a name on your own domain (e.g. a Let's Encrypt certificate for music.yourdomain.com): paste the certificate chain and key (PEM). The radio restarts its HTTPS server with it.</p>
         <textarea id="tlsCert" rows="4" placeholder="-----BEGIN CERTIFICATE-----" style="width:100%;font:12px monospace"></textarea>
@@ -1530,11 +1553,95 @@ $('#newAdd').onclick = async () => {
   try { await PhilcoAuth.api('/api/accounts', { action: 'create', name: $('#newName').value.trim(), password: $('#newPw').value, role: $('#newRole').value }); $('#acctMsg').textContent = 'Account added.'; $('#newName').value = $('#newPw').value = ''; loadAccounts(); }
   catch (e) { $('#acctMsg').textContent = e.message; }
 };
+let AC = null, acPoll = 0, acStaging = false;
+const DEMO_AC = { on: false, domain: '', email: '', provider: 'cloudflare', staging: false, challenge: '_acme-challenge.music.yourdomain.com', writeName: '', cfTokenSet: false,
+  acmeDns: { server: 'https://auth.acme-dns.io', registered: false, fulldomain: '' }, working: false, step: '', error: '', lastOk: 0, next: 0, issued: '', daysLeft: 3600 };
 async function loadTls() {
   try {
-    const t = DEMO ? { selfSigned: true, subject: 'CN=music.local', expires: '2036-01-01' } : await PhilcoAuth.api('/api/tls');
-    $('#tlsInfo').textContent = (t.selfSigned ? 'Self-signed (made by the radio) — browsers warn until each device trusts it. ' : 'Your certificate: ' + (t.subject || '') + ', issued by ' + (t.issuer || '?') + '. ') + 'Expires ' + (t.expires || '?') + '.';
+    const t = DEMO ? { selfSigned: !(window.demoAc && demoAc.issued), subject: window.demoAc && demoAc.issued ? 'CN=' + demoAc.issued : 'CN=music.local', issuer: "C=US, O=Let's Encrypt, CN=R12",
+      expires: window.demoAc && demoAc.issued ? new Date(Date.now() + 89 * 864e5).toISOString().slice(0, 10) : '2036-01-01', acme: window.demoAc || (window.demoAc = { ...DEMO_AC, acmeDns: { ...DEMO_AC.acmeDns } }) } : await PhilcoAuth.api('/api/tls');
+    $('#tlsInfo').textContent = (t.selfSigned ? 'Self-signed (made by the radio) — browsers warn until each device trusts it. ' : 'Certificate for ' + (t.subject || '').replace(/^CN=/, '') + ', issued by ' + ((t.issuer || '?').match(/O=([^,]+)/) || [, t.issuer])[1] + '. ') + 'Expires ' + (t.expires || '?') + '.';
+    if (t.acme) renderAc(t.acme);
   } catch (e) { $('#tlsInfo').textContent = e.message; }
+}
+function renderAc(a) {
+  const first = !AC; AC = a;
+  if (first || document.activeElement !== $('#acDomain')) $('#acDomain').value = a.domain || '';
+  if (first) { $('#acProv').value = a.provider; $('#acEmail').value = a.email || ''; $('#acWrite').value = a.writeName || ''; $('#acSrv').value = a.acmeDns.server || ''; acStaging = !!a.staging; }
+  $('#acTok').placeholder = a.cfTokenSet ? 'Token saved — paste a new one to replace it' : 'Cloudflare API token';
+  $('#acStaging').textContent = acStaging ? 'On' : 'Off'; $('#acStaging').classList.toggle('on', acStaging);
+  acProvShow();
+  const day = s => s ? new Date(s * 1000).toLocaleDateString() : '';
+  let st = a.working ? '⏳ ' + (a.step || 'Working…')
+    : a.error ? '⚠ Last try failed: ' + a.error + (a.next ? ' — trying again ' + new Date(a.next * 1000).toLocaleString() : '')
+    : a.on && a.issued ? `✓ On — certificate for ${a.issued}${a.staging ? ' (test mode)' : ''}, ${a.daysLeft} days left${a.lastOk ? ', last renewed ' + day(a.lastOk) : ''}. Renews about 30 days before it expires.`
+    : a.on ? 'On — getting the first certificate…' : 'Off.';
+  $('#acStat').textContent = st;
+  const reg = a.acmeDns.registered;
+  $('#acCname').innerHTML = reg ? `Registered. In Cloudflare add a <b>CNAME</b> (DNS only): <code>${esc(a.challenge)}</code> → <code style="word-break:break-all">${esc(a.acmeDns.fulldomain)}</code>. This record stays; you never change it again.` : 'Register to get the name your CNAME points to.';
+  $('#acLook').textContent = a.challenge;
+  clearTimeout(acPoll);
+  if (a.working) acPoll = setTimeout(loadTls, 3000);
+}
+function acProvShow() { const d = $('#acProv').value === 'acmedns'; $('#acDns').hidden = !d; $('#acCf').hidden = d; }
+$('#acProv').onchange = acProvShow;
+$('#acDomain').oninput = () => { const v = $('#acDomain').value.trim() || 'music.yourdomain.com'; $('#acLook').textContent = '_acme-challenge.' + v; };
+$('#acStaging').onclick = () => { acStaging = !acStaging; $('#acStaging').textContent = acStaging ? 'On' : 'Off'; $('#acStaging').classList.toggle('on', acStaging); };
+const acCfg = on => ({ domain: $('#acDomain').value.trim(), provider: $('#acProv').value, email: $('#acEmail').value.trim(), writeName: $('#acWrite').value.trim(),
+  cfToken: $('#acTok').value.trim(), acmeDnsServer: $('#acSrv').value.trim() || 'https://auth.acme-dns.io', staging: acStaging, ...(on === undefined ? {} : { on }) });
+async function acAct(body, msg) {
+  $('#acMsg').textContent = '';
+  if (DEMO) return demoAcAct(body);
+  try { const a = await PhilcoAuth.api('/api/tls', body); if (a && a.domain !== undefined) renderAc(a); $('#acTok').value = ''; if (msg) $('#acMsg').textContent = msg; return a; }
+  catch (e) { $('#acMsg').textContent = e.message; }
+}
+$('#acOn').onclick = () => acAct({ action: 'acme-config', acme: acCfg(true) }, 'Saved — the radio is getting the certificate now (about a minute).').then(loadTls);
+$('#acOff').onclick = () => acAct({ action: 'acme-config', acme: { on: false } }, 'Turned off. The current certificate stays until it expires; "Back to self-signed" removes it.');
+$('#acRenew').onclick = () => acAct({ action: 'acme-renew' }, 'Renewing now…').then(() => setTimeout(loadTls, 1500));
+$('#acTest').onclick = async () => {
+  await acAct({ action: 'acme-config', acme: acCfg() });
+  const t = await acAct({ action: 'acme-test' });
+  if (t && t.message) $('#acMsg').textContent = (t.ok ? '✓ ' : '⚠ ') + t.message;
+};
+$('#acReg').onclick = async () => {
+  await acAct({ action: 'acme-config', acme: acCfg() });
+  const r = await acAct({ action: 'acme-register', server: $('#acSrv').value.trim() || 'https://auth.acme-dns.io' });
+  if (r && r.fulldomain) { $('#acMsg').textContent = 'Registered with acme-dns.'; loadTls(); }
+};
+// Demo: a pretend run, so the steps can be seen.
+function demoAcAct(b) {
+  const a = window.demoAc;
+  if (b.action === 'acme-config') {
+    const c = b.acme;
+    if (c.domain !== undefined) { if (c.domain && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(c.domain)) { $('#acMsg').textContent = 'That name won\'t work — use a name on your own domain, like music.yourdomain.com.'; return Promise.resolve(); }
+      a.domain = c.domain; a.challenge = '_acme-challenge.' + (c.domain || 'music.yourdomain.com'); }
+    for (const k of ['provider', 'email', 'writeName', 'staging']) if (c[k] !== undefined) a[k] = c[k];
+    if (c.cfToken) a.cfTokenSet = true;
+    if (c.acmeDnsServer) a.acmeDns.server = c.acmeDnsServer;
+    if (c.on !== undefined) a.on = c.on;
+    if (c.on && !a.domain) { a.on = false; $('#acMsg').textContent = 'Set the name first.'; return Promise.resolve(); }
+    if (c.on) demoAcRun();
+    renderAc(a); $('#acTok').value = '';
+    return Promise.resolve(a);
+  }
+  if (b.action === 'acme-renew') { demoAcRun(); return Promise.resolve(a); }
+  if (b.action === 'acme-register') { a.acmeDns.registered = true; a.acmeDns.fulldomain = 'd420c923-bbd7-4056-ab64-c3ca54c9b3cf.auth.acme-dns.io'; a.provider = 'acmedns'; return Promise.resolve({ fulldomain: a.acmeDns.fulldomain }); }
+  if (b.action === 'acme-test') {
+    if (!a.domain) return Promise.resolve({ ok: false, message: 'Set the name first.' });
+    if (a.provider === 'acmedns') return Promise.resolve(a.acmeDns.registered ? { ok: true, message: 'Ready: ' + a.challenge + ' points to acme-dns. (demo)' } : { ok: false, message: 'Register with acme-dns first.' });
+    return Promise.resolve(a.cfTokenSet ? { ok: true, message: 'Ready: the token can write ' + (a.writeName || a.challenge) + ' in the ' + a.domain.split('.').slice(-2).join('.') + ' zone. (demo)' } : { ok: false, message: 'Paste a Cloudflare API token first.' });
+  }
+  return Promise.resolve();
+}
+function demoAcRun() {
+  const a = window.demoAc, steps = ['Contacting Let\'s Encrypt', 'Asking for a certificate for ' + a.domain, a.provider === 'acmedns' ? 'Writing the check record to acme-dns' : 'Writing the check record in Cloudflare',
+    'Waiting for DNS to show the check record', 'Let\'s Encrypt is checking the record', 'Making the key and the certificate request', 'Waiting for the certificate', 'Installing the certificate'];
+  let i = 0; a.working = true; a.error = '';
+  const tick = () => {
+    if (i < steps.length) { a.step = steps[i++]; renderAc(a); setTimeout(tick, 900); return; }
+    a.working = false; a.step = ''; a.issued = a.domain; a.daysLeft = 89; a.lastOk = Math.round(Date.now() / 1000); loadTls();
+  };
+  tick();
 }
 $('#tlsUp').onclick = async () => {
   try { await PhilcoAuth.api('/api/tls', { cert: $('#tlsCert').value.trim() + '\n', key: $('#tlsKey').value.trim() + '\n' }, 'PUT'); $('#tlsMsg').textContent = 'Installed — the HTTPS server is restarting; reload in a few seconds.'; }

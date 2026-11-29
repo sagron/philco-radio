@@ -18,5 +18,8 @@ bool removeUploaded();  // back to a fresh self-signed certificate on the next e
 
 // For the admin page: who it's for, who issued it, when it expires, self-signed or not.
 String infoJson();
+// Days until the certificate expires (negative once it has); -9999 if there is none.
+int daysLeft();
+bool selfSigned();
 
 }  // namespace tls
