@@ -56,6 +56,12 @@ constexpr int PIN_SUB_RELAY = 12;   // speaker relay between Fosi and sub
 constexpr bool SUB_RELAY_ACTIVE_HIGH = true;  // match the module's trigger jumper
 
 // ---------- Reserved for Stage 2 (real radio)
+// Home hub (ESP32-P4 board, Stage 1.6): wired UART link. 43/44 are UART0's pins, free because
+// the console runs over native USB. Cross them: S3 TX → hub RX, S3 RX ← hub TX, plus GND.
+constexpr int PIN_HUB_TX = 43;
+constexpr int PIN_HUB_RX = 44;
+constexpr uint32_t HUB_BAUD = 2000000;
+
 constexpr int PIN_SI4732_RESET = 13;
 constexpr int PIN_INPUT_RELAY = 14;  // DPDT: radio vs turntable into WiiM line in
 

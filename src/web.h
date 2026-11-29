@@ -8,4 +8,10 @@ namespace web {
 void begin(const char* password);
 void loop(uint32_t now);  // pushes state to all clients when it changes
 
+// For the home hub link (hub_link.cpp): queue a command with the sender's role, and the
+// credentials a proxied request uses on this radio's own web server.
+void enqueueCommand(const char* json, uint8_t role);  // role: philco::Role as a number
+String password();
+String guestToken();
+
 }  // namespace web

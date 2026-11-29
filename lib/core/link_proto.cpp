@@ -1,0 +1,89 @@
+#include "link_proto.h"
+
+#include <stdio.h>
+#include <string.h>
+
+namespace philco {
+
+uint8_t crc8(const char* data, size_t len) {
+  uint8_t c = 0;
+  for (size_t i = 0; i < len; i++) {
+    c ^= (uint8_t)data[i];
+    for (int b = 0; b < 8; b++) c = (c & 0x80) ? (uint8_t)((c << 1) ^ 0x07) : (uint8_t)(c << 1);
+  }
+  return c;
+}
+
+std::string linkEncode(const std::string& json) {
+  char tail[5];
+  snprintf(tail, sizeof tail, "*%02x", crc8(json.data(), json.size()));
+  return json + tail + "\n";
+}
+
+bool linkDecode(const std::string& line, std::string& json) {
+  size_t n = line.size();
+  while (n && (line[n - 1] == '\n' || line[n - 1] == '\r')) n--;
+  if (n < 4 || line[n - 3] != '*') return false;
+  unsigned v = 0;
+  if (sscanf(line.c_str() + n - 2, "%2x", &v) != 1) return false;
+  if (crc8(line.data(), n - 3) != (uint8_t)v) return false;
+  json.assign(line, 0, n - 3);
+  return true;
+}
+
+const char* roleName(Role r) {
+  switch (r) {
+    case Role::Guest: return "guest";
+    case Role::Member: return "member";
+    case Role::Admin: return "admin";
+  }
+  return "guest";
+}
+
+bool roleFromName(const char* s, Role& out) {
+  if (!s) return false;
+  if (!strcmp(s, "guest")) out = Role::Guest;
+  else if (!strcmp(s, "member")) out = Role::Member;
+  else if (!strcmp(s, "admin")) out = Role::Admin;
+  else return false;
+  return true;
+}
+
+static bool inList(const char* c, const char* const* list) {
+  for (; *list; list++)
+    if (!strcmp(c, *list)) return true;
+  return false;
+}
+
+bool commandAllowed(Role r, const char* cmd) {
+  if (!cmd || !*cmd) return false;
+  static const char* const guestOk[] = {"power", "volume", "mute", "source", "tune", "step", "next", "track",
+                                        "playPause", "playInternet", "seek", "musicWanted", nullptr};
+  static const char* const adminOnly[] = {"wifiReset", "setWiim", "ampFind", "setHostName", "setSubnets", "guest",
+                                          "guestNewKey", "fwCheck", "fwInstall", "controlsReset", "knobZero", "test",
+                                          "setTz", nullptr};
+  switch (r) {
+    case Role::Admin: return true;
+    case Role::Member: return !inList(cmd, adminOnly);
+    case Role::Guest: return inList(cmd, guestOk);
+  }
+  return false;
+}
+
+static bool startsWith(const char* s, const char* p) { return strncmp(s, p, strlen(p)) == 0; }
+
+bool requestAllowed(Role r, const char* method, const char* path) {
+  if (!method || !path || !startsWith(path, "/api/")) return false;
+  if (r == Role::Admin) return true;
+  bool get = !strcmp(method, "GET");
+  if (r == Role::Guest)
+    return get && (startsWith(path, "/api/lib/") || !strcmp(path, "/api/lib") || startsWith(path, "/api/guest/stations"));
+  // Members: everything but backups/restore, restart, Wi-Fi setup and adding library servers.
+  static const char* const adminPaths[] = {"/api/backup", "/api/restore", "/api/restart", "/api/setup",
+                                           "/api/scan", "/api/lib/addserver", "/api/lib/rmserver", nullptr};
+  for (const char* const* p = adminPaths; *p; p++)
+    if (startsWith(path, *p)) return false;
+  return true;
+}
+
+}  // namespace philco
