@@ -80,14 +80,16 @@
   }
 
   // ---------------------------------------------------------------- talking to the radio
+  // Guest pages add their session (?t=…) to every library request.
+  const authed = p => { const q = opts.auth ? opts.auth() : ''; return q ? p + (p.includes('?') ? '&' : '?') + q : p; };
   async function ask(path) {
     if (opts.demo) return demoAsk(path);
-    const r = await (await fetch(path)).json();
+    const r = await (await fetch(authed(path))).json();
     if (!r.req) throw new Error('The radio is busy — try again.');
     const t0 = Date.now();
     for (;;) {
       await sleep(250);
-      const s = await (await fetch('/api/lib')).json();
+      const s = await (await fetch(authed('/api/lib'))).json();
       if (s.answered >= r.req) return s;
       if (Date.now() - t0 > 25000) throw new Error('No answer from the library.');
     }
@@ -128,7 +130,7 @@
 
   function loadServers(force) {
     run('Looking for media servers…', async () => {
-      let s = !force && !opts.demo ? await (await fetch('/api/lib')).json() : null;
+      let s = !force && !opts.demo ? await (await fetch(authed('/api/lib'))).json() : null;
       if (!s || !s.servers || !s.servers.length) s = await ask('/api/lib/discover');
       servers = s.servers || [];
       if (!servers.length) { error = s.error || 'No media servers found.'; cur = { kind: 'servers', title: 'Media servers' }; return; }
