@@ -9,7 +9,7 @@
 <title>Philco — Now Playing</title>
 <!--
   Now-playing display for a tablet, an old phone or a TV browser on the same network.
-  Open http://philco.local/display.html (add to the home screen for full screen).
+  Open http://music.local/display.html (add to the home screen for full screen).
   Options in the address: ?controls=0 to hide all controls (default: always shown),
   ?viz=bars|vu|dial (default bars; tap the visualizer to change), ?demo for a preview.
 -->
@@ -280,7 +280,7 @@
     <div class="ownerOnly">
       <div class="it"><span>Guest access<small>Guests scan the QR code (top right) to get a remote in their phone's browser — no app, no password</small></span><button class="sw" id="gOn"></button></div>
       <div class="it"><span>Loudest guests can set</span><select id="gMax"><option>30</option><option>40</option><option>50</option><option>60</option><option>70</option><option>80</option><option>90</option><option>100</option></select></div>
-      <div class="it"><span>Anyone on the Wi-Fi<small>On: anyone on your Wi-Fi can open <b id="gShort">philco.local/guest</b>. Off: only people with the QR code</small></span><button class="sw" id="gOpen"></button></div>
+      <div class="it"><span>Anyone on the Wi-Fi<small>On: anyone on your Wi-Fi can open <b id="gShort">music.local/guest</b>. Off: only people with the QR code</small></span><button class="sw" id="gOpen"></button></div>
       <div class="it"><span>New guest link<small>The old QR code (and any guests using it) stop working</small></span><button id="gNew">Make a new link</button></div>
       <div class="it"><span>Guests can</span><small style="flex:1;text-align:right;color:var(--dim)">turn it on and off, change the source and station, play/pause and skip, and set the volume — not settings</small></div>
     </div>
@@ -657,7 +657,7 @@ function drawGuests() {
   const g = (S && S.guest) || {}, sw = (id, on) => $(id).classList.toggle('on', !!on);
   sw('#gOn', g.on); sw('#gOpen', g.open); sw('#gBtn', GSET.btn);
   $('#gMax').value = String(Math.round((g.maxVol || 70) / 10) * 10);
-  $('#gShort').textContent = `${(S && S.host) || 'philco.local'}/guest`;
+  $('#gShort').textContent = `${(S && S.host) || 'music.local'}/guest`;
   if (document.activeElement !== $('#wSsid')) $('#wSsid').value = GSET.ssid;
   if (document.activeElement !== $('#wPass')) $('#wPass').value = GSET.pass;
   $('#wSec').value = GSET.sec;
@@ -821,7 +821,7 @@ function startDemo() {
     { title: 'Take Five', artist: 'The Dave Brubeck Quartet', album: 'Time Out', dur: 324000 },
   ];
   S = { power: true, source: 'RADIO', band: 'FM', khz: 96900, onStation: true, station: 'Example Country 96.9', volume: 32, muted: false, volStep: 1,
-        ip: '192.168.1.50', host: 'philco.local', guest: { on: true, open: true, maxVol: 70, key: 'k7m2xq9p', count: 0 },
+        ip: '192.168.1.50', host: 'music.local', guest: { on: true, open: true, maxVol: 70, key: 'k7m2xq9p', count: 0 },
         netOk: true, noInternet: false, pairing: false, np: { ...tracks[0], art: '' } };
   window.demoCmd = o => {
     if (o.cmd === 'power') S.power = o.on;

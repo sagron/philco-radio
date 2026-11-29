@@ -5,6 +5,7 @@
 #include <ESPAsyncWebServer.h>
 #include <LittleFS.h>
 #include <WiFi.h>
+#include <ESPmDNS.h>
 #include <esp_random.h>
 #include <time.h>
 
@@ -83,7 +84,7 @@ static String stateJson() {
   d["muted"] = state.muted;
   d["volStep"] = state.volStep;
   d["ip"] = WiFi.localIP().toString();
-  d["host"] = String(MDNS_NAME) + ".local";
+  d["host"] = netcfg::hostName() + ".local";
   JsonObject g = d["guest"].to<JsonObject>();
   g["on"] = state.guestOn;
   g["open"] = state.guestOpen;
@@ -282,7 +283,16 @@ static void handleCommand(const char* text, bool guest = false) {
     if (!host.isEmpty()) net::setHost(host.c_str());
     else net::post(net::JobType::AmpFind);
   } else if (!strcmp(c, "ampFind")) net::post(net::JobType::AmpFind);
-  else if (!strcmp(c, "setSubnets")) {
+  else if (!strcmp(c, "setHostName")) {
+    // New name on the network: mDNS answers to it right away; the router learns it on the next reconnect.
+    if (netcfg::setHostName(d["name"] | "")) {
+      MDNS.end();
+      MDNS.begin(netcfg::hostName().c_str());
+      MDNS.addService("http", "tcp", 80);
+      WiFi.setHostname(netcfg::hostName().c_str());
+    }
+    touchState(false);
+  } else if (!strcmp(c, "setSubnets")) {
     String list = d["list"] | "";
     std::vector<philco::Subnet> chk;
     if (philco::parseSubnets(list.c_str(), chk)) netcfg::setWiimSubnets(list);

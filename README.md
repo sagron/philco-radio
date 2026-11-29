@@ -68,7 +68,8 @@ Tune), B4 drawer switch, B5 home switch. All wired switch-to-ground (internal pu
    pio run -t upload        # firmware
    pio run -t uploadfs      # web app + data files
    ```
-4. Open `http://philco.local` (user `philco`, your UI password). On Android, use the IP from the
+4. Open `http://music.local` (user `philco`, your UI password). The name is yours to change
+   in the app (Setup → Name on the network), e.g. `philco` for `http://philco.local`. On Android, use the IP from the
    serial monitor if `.local` doesn't resolve. "Add to Home Screen" makes it an app.
 5. Later updates over WiFi: `pio run -e philco-ota -t upload`.
 
@@ -419,7 +420,7 @@ later limit guests to QR-code holders), which loads the display page in guest mo
   Guests also get your saved stations and the music library to pick from.
 - The code is made on first boot and kept (and backed up), so a printed card keeps working.
   *New link* changes it; the old code and anyone using it stop working.
-- By default anyone on your Wi-Fi can open `philco.local/guest` (or the IP) and change what's
+- By default anyone on your Wi-Fi can open `music.local/guest` (or the IP) and change what's
   playing; turn *Anyone on the Wi-Fi* off to require the QR code (and its secret code) instead.
 - Optional Wi-Fi code: in the display's ⚙ Settings → Guests, enter your (guest) network and the QR
   sheet shows a second code that joins the phone to the Wi-Fi first. It's saved on that screen only.
@@ -428,7 +429,7 @@ later limit guests to QR-code holders), which loads the display page in guest mo
   library, station lists and the live WebSocket (`/wsg`) all use that one port; allow the replies
   (established/related). Nothing else is needed: guests never talk to the WiiM or the media server,
   the radio does that for them. Keep the radio's OTA port (3232) and everything else blocked.
-  `philco.local` doesn't cross networks (mDNS stays on one subnet), so guests use the QR code or the
+  `music.local` doesn't cross networks (mDNS stays on one subnet), so guests use the QR code or the
   IP. Two things guests won't see: album art served by a media server on your main network (allow
   its port too if you want it), and art from the WiiM's USB drive.
 - The QR uses the radio's IP address, which works on every phone (some Android browsers don't
@@ -467,7 +468,7 @@ shows) or the artwork tile on the now-playing display to pick an album or song.
 ## Now-playing display (optional)
 
 Any tablet, old phone or smart-TV browser on the same network can be a wireless display:
-open `http://philco.local/display.html` (or the radio's IP), sign in once with the app
+open `http://music.local/display.html` (or the radio's IP), sign in once with the app
 password, and add it to the home screen for full screen. Setup → Settings has an Open
 button for it.
 

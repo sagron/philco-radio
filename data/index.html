@@ -302,7 +302,7 @@
     <div class="list" style="margin-top:10px">
       <div class="item"><div>Guest access</div><button id="gOnA">On</button></div>
       <div class="item"><div>Loudest guests can set<small>Volume 0–100</small></div><select id="gMaxA" style="flex:0 0 80px"><option>30</option><option>40</option><option>50</option><option>60</option><option>70</option><option>80</option><option>90</option><option>100</option></select></div>
-      <div class="item"><div>Anyone on the Wi-Fi<small>On: anyone on your Wi-Fi can open <span id="gShortA">philco.local/guest</span>. Off: QR code only</small></div><button id="gOpenA">Off</button></div>
+      <div class="item"><div>Anyone on the Wi-Fi<small>On: anyone on your Wi-Fi can open <span id="gShortA">music.local/guest</span>. Off: QR code only</small></div><button id="gOpenA">Off</button></div>
     </div>
   </section>
   <section>
@@ -476,6 +476,9 @@
       <div class="row"><input id="wiimNets" type="text" autocapitalize="off" spellcheck="false" style="flex:1"><button id="saveNets" style="flex:0 0 auto">Save</button></div>
       <div class="np" id="netsMsg"></div>
     </details>
+    <label>Name on the network <span class="np">(open it as <b id="hostNow">music.local</b>)</span></label>
+    <div class="row"><input id="hostName" type="text" autocapitalize="off" spellcheck="false" placeholder="music" style="flex:1"><span class="np" style="flex:0 0 auto;align-self:center">.local</span><button id="saveHost" style="flex:0 0 auto">Save</button></div>
+    <div class="np" id="hostMsg">Letters, numbers and dashes. Phones and computers on your network can then open http://<i>name</i>.local — the QR codes use the IP, which works everywhere.</div>
     <div class="row" style="margin-top:10px"><button id="wifiReset">Change WiFi network…</button></div>
     <h2 style="margin-top:18px">Accessibility</h2>
     <div class="list">
@@ -557,7 +560,7 @@ function startDemo() {
   const profiles = [['Vintage', -2, 2, true], ['Music', 1, 2, true], ['Voice/News', 2, -3, false], ['Late night', -1, -4, false], ['Phono', 0, 0, true]];
   const khz = { AM: 1010, SW: 9410, FM: 97300 }, favs = { AM: [1010], SW: [], FM: [89900, 97300] }, cal = { AM: [[550, 600], [1700, 11400]], SW: [[9300, 600], [15500, 11400]], FM: [[88000, 600], [108000, 11400]] };
   let settle, pairT, sleepAt = 0, prof = 0;
-  S = { type: 'state', power: true, source: 'RADIO', band: 'FM', khz: 97300, volume: 30, muted: false, volStep: 1, ip: '192.168.1.50', host: 'philco.local', guest: { on: true, open: true, maxVol: 70, key: 'k7m2xq9p', count: 0 }, treble: -2, bass: 2, sub: true,
+  S = { type: 'state', power: true, source: 'RADIO', band: 'FM', khz: 97300, volume: 30, muted: false, volStep: 1, ip: '192.168.1.50', host: 'music.local', guest: { on: true, open: true, maxVol: 70, key: 'k7m2xq9p', count: 0 }, treble: -2, bass: 2, sub: true,
         profile: 0, profileModified: false, profiles: profiles.map(p => p[0]), brightness: 180, onStation: false, station: '', nowPlaying: '',
         streamError: false, netOk: true, pairing: false, dialHomed: true, sleepMin: 0, sleepSet: 0, dialPos: 6000, wiimHost: '', ampHost: '192.168.1.50', ampName: 'WiiM Amp Pro', ampHow: 'found automatically (mDNS)', ampBusy: false, wiimSubnets: '', amps: [], internetIdx: 0, favorites: [], stRev: 0,
         sked: { auto: true, season: 'b26', checked: Math.round(Date.now() / 1000) - 3 * 3600, status: 'Schedule b26: 1 broadcaster updated, 1 no longer listed', running: false },
@@ -627,6 +630,7 @@ function startDemo() {
     else if (c === 'calClear') cal[S.band] = [[R[S.band][0], 600], [R[S.band][1], 11400]];
     else if (c === 'setWiim') { S.wiimHost = m.host; if (m.host) { S.ampHost = m.host; S.ampHow = 'set by you'; } }
     else if (c === 'setSubnets') S.wiimSubnets = m.list;
+    else if (c === 'setHostName') S.host = m.name.toLowerCase().replace(/\.local$/, '') + '.local';
     else if (c === 'ampFind') { S.ampBusy = true; setTimeout(() => { S.ampBusy = false; S.amps = [{ ip: '192.168.1.50', name: 'WiiM Amp Pro', mine: true },
       { ip: '192.168.20.31', name: 'Kitchen WiiM Mini (demo)', mine: false }]; sync(); }, 1500); }
     else if (c === 'setZip' || c === 'localNow') { if (m.zip) S.zip = m.zip; S.local.zip = S.zip; S.local.running = true; sync();
@@ -789,6 +793,8 @@ function render() {
   $('#calList').innerHTML = (S.cal || []).map(([k, st]) => `<div class="item"><div>${fmtF(S.band, k).replace(/<[^>]+>/g, '')}<small>step ${st}</small></div></div>`).join('');
   if (document.activeElement !== $('#wiimHost')) $('#wiimHost').value = S.wiimHost || '';
   if (document.activeElement !== $('#wiimNets')) $('#wiimNets').value = S.wiimSubnets || '';
+  if (document.activeElement !== $('#hostName')) $('#hostName').value = (S.host || 'music.local').replace(/\.local$/, '');
+  $('#hostNow').textContent = S.host || 'music.local';
   renderAmp();
   renderLocal();
 }
@@ -1458,7 +1464,7 @@ function renderGuests() {
   $('#gOnA').textContent = g.on ? 'On' : 'Off'; $('#gOnA').classList.toggle('on', g.on);
   $('#gOpenA').textContent = g.open ? 'On' : 'Off'; $('#gOpenA').classList.toggle('on', g.open);
   if (document.activeElement !== $('#gMaxA')) $('#gMaxA').value = String(Math.round(g.maxVol / 10) * 10);
-  $('#gShortA').textContent = `${S.host || 'philco.local'}/guest`;
+  $('#gShortA').textContent = `${S.host || 'music.local'}/guest`;
   $('#gQr').style.opacity = g.on ? 1 : .3;
 }
 $('#gOnA').onclick = () => send({ cmd: 'guest', on: !S.guest.on });
@@ -1624,6 +1630,12 @@ $('#saveNets').onclick = () => {
   const t = $('#wiimNets').value.trim();
   if (!subnetsOk(t)) { $('#netsMsg').textContent = 'Use a.b.c.d/24 style entries (from /22 to /32), separated by commas.'; return; }
   send({ cmd: 'setSubnets', list: t }); $('#netsMsg').textContent = 'Saved.';
+$('#saveHost').onclick = () => {
+  const n = $('#hostName').value.trim().toLowerCase().replace(/\.local$/, '');
+  if (!/^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$/.test(n)) { $('#hostMsg').textContent = 'Use letters, numbers and dashes (not at the start or end), up to 32.'; return; }
+  send({ cmd: 'setHostName', name: n });
+  $('#hostMsg').textContent = `Saved — open it as http://${n}.local from now on (the router may take a reconnect to learn the new name).`;
+};
 };
 $('#wifiReset').onclick = () => confirm('The radio will restart into its "Philco-Setup" WiFi network so you can pick a new network. Continue?') && send({ cmd: 'wifiReset' });
 
