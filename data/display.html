@@ -181,7 +181,10 @@
   #placeBar .pl { overflow: hidden; text-overflow: ellipsis; }
   #placeBar::after { content: '▾'; opacity: .7; }
   #placeBar:empty { display: none; }
-  #sysWx { font-size: 2.6vmin; color: var(--dim); margin-right: 1.4vmin; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* The radio's own weather sits under its clock (shown when another place is picked). */
+  #clockBox { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+  #sysWx { font-size: 1.9vmin; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #sysWx:empty { display: none; }
   #plc .fav { display: flex; align-items: center; gap: .6em; padding: .55em 0; border-bottom: 1px solid #ffffff10; }
   #plc .fav > span { flex: 1; cursor: pointer; } #plc .fav small { display: block; color: var(--dim); font-size: .8em; }
   #plc .fav.on > span { color: var(--amber); }
@@ -291,7 +294,7 @@
     <button id="bWho" hidden title="Profiles"></button>
     <button id="bAll" class="ownerOnly" title="All controls: sound, stations, schedules, setup" aria-label="All controls"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     <button id="bGear" title="Display settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-    <span id="sysWx" title="Weather where the radio is"></span><span id="clock"></span>
+    <span id="clockBox"><span id="clock"></span><small id="sysWx" title="Weather where the radio is"></small></span>
     <span class="brk"></span>
     <button id="placeBar" title="Local stations, weather and time for a place: tap to pick another"></button>
   </header>
@@ -576,7 +579,7 @@ function fmtFreq(s) {
 let shownArt = '';
 function render() {
   if (!S) return;
-  try { renderPlace(); } catch (e) {}
+  try { renderPlace(); if (!render.ticked && S.wx && S.wx.sys) { render.ticked = true; tick(); } } catch (e) {}
   try { renderAlertChip(); } catch (e) {}
   document.body.classList.toggle('off', !S.power);
   if (!S.power && window.PhilcoVis) PhilcoVis.stop();

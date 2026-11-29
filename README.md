@@ -383,6 +383,18 @@ in backups; changing it is an admin setting. The radio also works out which coun
 
 The result is kept in `/local.json` and refreshed monthly.
 
+**Place bar (the display).** Under the display's header a compact bar shows the place whose
+local stations are playing, with its weather icon, temperature and local time (Open-Meteo, no
+key, refreshed every 30 minutes on the radio). Tapping it opens the place picker: the radio's own
+location, your favourites (☆ to save, ★ marks your default), a city search and *Use this
+device's location*. Anyone can pick a place, guests included; it changes which local stations
+are offered for everyone listening, while the radio's own location, time zone and schedules stay
+the admin's settings. When a place is picked, the radio's own weather shows under the clock,
+and the clock keeps the radio's time. Favourites and the default are saved with each profile's
+display settings (guests: in that browser); a profile's default is picked when it starts using a
+screen. Searches are cached per place (the 8 most recent, up to a month each), so going back to
+a favourite is instant. °F or °C: Display settings → Screen (automatic is °F in the US).
+
 Order on each frequency:
 1. A station in your own list always plays.
 2. Otherwise the local station with the best power ÷ distance² score (full-time AM before
