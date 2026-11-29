@@ -27,8 +27,9 @@
   #stage { position: absolute; inset: 0; padding: max(3vmin, env(safe-area-inset-top)) 4vmin max(3vmin, env(safe-area-inset-bottom));
     display: grid; grid-template-rows: auto 1fr auto; gap: 2vmin; transition: transform 4s ease; }
   /* AM / FM / SW, beside the source chip in the header while on Radio. */
-  #bands { display: none; gap: .8vmin; }
-  body.radio #bands { display: inline-flex; }
+  /* The band row keeps its space when hidden, so the source button never moves. */
+  #bands { display: inline-flex; visibility: hidden; gap: .8vmin; }
+  body.radio #bands { visibility: visible; }
   #bands button { appearance: none; border: 1px solid var(--line); background: none; color: var(--dim); font: inherit; letter-spacing: .15em;
     border-radius: 99px; padding: .3em .8em; cursor: pointer; }
   #bands button.on { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
