@@ -6,6 +6,7 @@
 //    treble, bass, subOn, sleepMin, lights, stations:[{n,b,k,f}], inet:[names]}
 
 export const DEVICE_ID = 'philco-radio';
+export const LIGHTS_ID = 'philco-dial-lights';  // the dial lights, as their own light device
 
 // Sources. Alexa only accepts names from its own list for inputs, so each gets one of those
 // plus friendly names people actually say ("change the input to Bluetooth on the Philco").
@@ -132,7 +133,10 @@ export function profileCmds(s, which) {
 export const toneCmds = (kind, v) => [{ cmd: kind, value: clamp(v, -10, 10) }];          // bass / treble
 export const subCmds = want => [{ cmd: 'sub', on: !!want }];
 export const sleepCmds = min => [{ cmd: 'sleep', minutes: clamp(min, 0, 180) }];
-export const lightsCmds = pct => [{ cmd: 'brightness', value: clamp(Math.max(4, pct) * 2.55, 10, 255) }];
+export const lightsCmds = pct => [{ cmd: 'brightness', value: pct <= 0 ? 0 : clamp(Math.max(4, pct) * 255 / 100, 10, 255) }];
+export const lightsOn = s => (s.lights ?? 70) > 0;
+// "Turn on the dial lights": back to a normal level if they were off; nothing if already on.
+export const lightsPowerCmds = (s, want) => (want ? (lightsOn(s) ? [] : lightsCmds(70)) : lightsCmds(0));
 
 // What the radio will look like after the commands, for the answer sent straight back.
 export function predict(s, cmds) {
@@ -158,3 +162,4 @@ export function predict(s, cmds) {
 }
 
 export const displayName = s => (s && s.name) || process.env.DEFAULT_NAME || 'Philco';
+export const lightsName = s => `${displayName(s)} dial lights`;

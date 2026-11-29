@@ -67,8 +67,11 @@ test('alexa discovery uses the radio\'s name and lists every control', async () 
   const ifs = ep.capabilities.map(c => c.interface + (c.instance ? ':' + c.instance : ''));
   for (const want of ['Alexa.PowerController', 'Alexa.Speaker', 'Alexa.InputController', 'Alexa.PlaybackController', 'Alexa.ChannelController',
     'Alexa.ModeController:Radio.SoundProfile', 'Alexa.RangeController:Radio.Bass', 'Alexa.RangeController:Radio.Treble',
-    'Alexa.RangeController:Radio.SleepTimer', 'Alexa.RangeController:Radio.DialLights', 'Alexa.ToggleController:Radio.Subwoofer'])
+    'Alexa.RangeController:Radio.SleepTimer', 'Alexa.ToggleController:Radio.Subwoofer'])
     assert.ok(ifs.includes(want), want);
+  const lights = r.event.payload.endpoints.find(e => e.endpointId === M.LIGHTS_ID);
+  assert.equal(lights.friendlyName, 'Living room radio dial lights');
+  assert.deepEqual(lights.displayCategories, ['LIGHT']);
   const inputs = ep.capabilities.find(c => c.interface === 'Alexa.InputController').inputs;
   const all = inputs.flatMap(i => [i.name, ...i.friendlyNames].map(x => x.toLowerCase()));
   assert.equal(new Set(all).size, all.length, 'input names unique');
@@ -104,6 +107,31 @@ test('alexa errors: bad token, offline, unknown station', async () => {
   assert.equal((await alexa.handle(bad, deps())).event.payload.type, 'INVALID_AUTHORIZATION_CREDENTIAL');
   assert.equal((await alexa.handle(directive('Alexa.PowerController', 'TurnOn'), deps(S(), false))).event.payload.type, 'ENDPOINT_UNREACHABLE');
   assert.equal((await alexa.handle(directive('Alexa.ChannelController', 'ChangeChannel', { channelMetadata: { name: 'zzz' } }), deps())).event.payload.type, 'INVALID_VALUE');
+});
+
+test('dial lights by voice: on, off, brightness (both assistants)', async () => {
+  const lightDirective = (namespace, name, payload = {}) => {
+    const x = directive(namespace, name, payload); x.directive.endpoint.endpointId = M.LIGHTS_ID; return x;
+  };
+  let d = deps();
+  const r = await alexa.handle(lightDirective('Alexa.PowerController', 'TurnOff'), d);
+  assert.deepEqual(d.sent, [{ cmd: 'brightness', value: 0 }]);
+  assert.equal(r.context.properties.find(p => p.name === 'powerState').value, 'OFF');
+  d = deps({ ...S(), lights: 0 });
+  await alexa.handle(lightDirective('Alexa.PowerController', 'TurnOn'), d);
+  assert.deepEqual(d.sent, [{ cmd: 'brightness', value: 179 }]);
+  d = deps();
+  await alexa.handle(lightDirective('Alexa.BrightnessController', 'SetBrightness', { brightness: 50 }), d);
+  assert.deepEqual(d.sent, [{ cmd: 'brightness', value: 128 }]);
+  d = deps();
+  const g = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.EXECUTE', payload: { commands: [
+    { devices: [{ id: M.LIGHTS_ID }], execution: [{ command: 'action.devices.commands.BrightnessAbsolute', params: { brightness: 20 } }] },
+    { devices: [{ id: M.LIGHTS_ID }], execution: [{ command: 'action.devices.commands.OnOff', params: { on: false } }] }] } }] }, 'ok', d);
+  assert.deepEqual(d.sent, [{ cmd: 'brightness', value: 51 }, { cmd: 'brightness', value: 0 }]);
+  assert.equal(g.body.payload.commands[1].states.on, false);
+  const sync = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.SYNC' }] }, 'ok', d);
+  assert.equal(sync.body.payload.devices[1].type, 'action.devices.types.LIGHT');
+  assert.equal(sync.body.payload.devices[1].name.name, 'Philco dial lights');
 });
 
 // ---- Google
