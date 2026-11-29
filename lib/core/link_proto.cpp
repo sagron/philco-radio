@@ -1,5 +1,7 @@
 #include "link_proto.h"
 
+#include "hub_logic.h"
+
 #include <stdio.h>
 #include <string.h>
 
@@ -74,6 +76,9 @@ static bool startsWith(const char* s, const char* p) { return strncmp(s, p, strl
 
 bool requestAllowed(Role r, const char* method, const char* path) {
   if (!method || !path || !startsWith(path, "/api/")) return false;
+  // The radio's own server decodes %XX and would match "/api/%62ackup" to /api/backup: only
+  // plain paths get past here, so the checks below see what will actually run.
+  if (!plainPath(path)) return false;
   if (r == Role::Admin) return true;
   bool get = !strcmp(method, "GET");
   if (r == Role::Guest)

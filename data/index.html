@@ -973,7 +973,7 @@ function render() {
   renderWiimApp();
   renderLocalAlts(radio);
   const sel = $('#profile');
-  if (sel.options.length !== (S.profiles || []).length) sel.innerHTML = S.profiles.map((p, i) => `<option value="${i}">${p}</option>`).join('');
+  if (sel.options.length !== (S.profiles || []).length) sel.innerHTML = S.profiles.map((p, i) => `<option value="${i}">${esc(p)}</option>`).join('');
   sel.value = S.profile;
   $('#mod').textContent = S.profileModified ? '(modified)' : '';
   renderExtras();

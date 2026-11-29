@@ -110,3 +110,71 @@ std::string deviceName(const std::string& ua) {
 }
 
 }  // namespace philco
+
+namespace philco {
+
+bool plainPath(const std::string& p) {
+  if (p.empty() || p[0] != '/') return false;
+  for (size_t i = 0; i < p.size(); i++) {
+    unsigned char c = p[i];
+    if (c < 0x20 || c == 0x7f || c == '%' || c == '\\') return false;
+    if (c == '/' && i + 1 < p.size() && (p[i + 1] == '/' || p[i + 1] == '.')) return false;
+  }
+  return true;
+}
+
+bool publicAssetPath(const std::string& p) {
+  if (!plainPath(p)) return false;
+  static const char* const pages[] = {"/display.html", "/index.html", "/manifest.json", "/static.wav", nullptr};
+  for (const char* const* x = pages; *x; x++)
+    if (p == *x) return true;
+  auto endsWith = [&](const char* e) {
+    size_t n = strlen(e);
+    return p.size() > n && p.compare(p.size() - n, n, e) == 0;
+  };
+  auto simple = [](const std::string& name) {  // one path segment: letters, digits, - and _ before the extension
+    size_t dot = name.rfind('.');
+    if (dot == 0 || dot == std::string::npos) return false;
+    for (size_t i = 0; i < dot; i++)
+      if (!isalnum((unsigned char)name[i]) && name[i] != '-' && name[i] != '_') return false;
+    return true;
+  };
+  // Top-level scripts, styles and icons.
+  if (p.find('/', 1) == std::string::npos && simple(p.substr(1)) &&
+      (endsWith(".js") || endsWith(".css") || endsWith(".svg") || endsWith(".png") || endsWith(".ico")))
+    return true;
+  // Announcement clips: /announce/<id>.mp3 and the custom recordings.
+  for (const char* dir : {"/announce/", "/announce/custom/"}) {
+    size_t n = strlen(dir);
+    if (p.compare(0, n, dir) == 0 && p.find('/', n) == std::string::npos && simple(p.substr(n)) &&
+        (endsWith(".mp3") || endsWith(".wav")))
+      return true;
+  }
+  return false;
+}
+
+bool validProfileId(const std::string& id) {
+  if (id.size() != 9 || id[0] != 'p') return false;
+  for (size_t i = 1; i < id.size(); i++)
+    if (!isdigit((unsigned char)id[i]) && (id[i] < 'a' || id[i] > 'f')) return false;
+  return true;
+}
+
+bool validHexColor(const std::string& c) {
+  if (c.size() != 7 || c[0] != '#') return false;
+  for (size_t i = 1; i < 7; i++)
+    if (!isxdigit((unsigned char)c[i])) return false;
+  return true;
+}
+
+bool sameOrigin(const std::string& origin, const std::string& host) {
+  if (origin.empty()) return true;  // not a browser cross-site request (curl, the renewal script)
+  if (host.empty()) return false;
+  std::string want = "https://" + host;
+  if (origin.size() != want.size()) return false;
+  for (size_t i = 0; i < want.size(); i++)
+    if (tolower((unsigned char)origin[i]) != tolower((unsigned char)want[i])) return false;
+  return true;
+}
+
+}  // namespace philco

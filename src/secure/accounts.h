@@ -43,6 +43,7 @@ std::string startSession(const std::string& account, philco::Role role, uint32_t
 bool session(const std::string& token, Session& out);
 void endSession(const std::string& token);
 void endSessionsOf(const std::string& account);
+void endSessionsOfExcept(const std::string& account, const std::string& keepToken);  // e.g. after changing your password
 bool setActiveProfiles(const std::string& token, const std::vector<std::string>& ids, std::string& err);
 // Signed-in devices: [{id, account, agent, created, seen, current}] — one account's, or everyone's.
 void sessionsJson(const std::string& account, bool all, const std::string& currentToken, JsonArray out);

@@ -59,15 +59,19 @@ export async function handler(event) {
   const path = event.rawPath || '/', method = http.method, h = event.headers || {};
   if (path === '/google' && method === 'POST') {
     const bearer = (h.authorization || '').replace(/^Bearer\s+/i, '');
-    const body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body, 'base64').toString() : event.body || '{}');
+    let body;
+    try { body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body, 'base64').toString() : event.body || '{}'); }
+    catch { return json(400, { error: 'bad_request' }); }
     const r = await google.handle(body, bearer, deps);
     console.log('google', body.inputs?.[0]?.intent, r.status);
     return json(r.status, r.body);
   }
   if (path === '/auth') {
     const r = oauth.authorize(method, event.queryStringParameters || {}, parseForm(event));
-    if (r.status === 302) return { statusCode: 302, headers: { location: r.location, 'cache-control': 'no-store' } };
-    return { statusCode: r.status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }, body: r.html };
+    // The link page can't be framed by another site (it asks for the link password).
+    const safe = { 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'content-security-policy': "frame-ancestors 'none'; default-src 'none'; style-src 'unsafe-inline'; form-action https:", 'referrer-policy': 'no-referrer' };
+    if (r.status === 302) return { statusCode: 302, headers: { location: r.location, ...safe } };
+    return { statusCode: r.status, headers: { 'content-type': 'text/html; charset=utf-8', ...safe }, body: r.html };
   }
   if (path === '/token' && method === 'POST') {
     const basic = (h.authorization || '').startsWith('Basic ') ? h.authorization.slice(6) : '';
