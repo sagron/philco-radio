@@ -1,0 +1,72 @@
+# Alexa and Google Assistant for the Philco
+
+Voice control through your own AWS account. The radio keeps one **outgoing** MQTT connection to
+AWS IoT Core (TLS, port 8883, its own certificate), so it still accepts no connections. One Lambda
+function answers Alexa and Google, sends commands to the radio and handles account linking.
+
+```
+Echo / Nest ─► Amazon / Google ─► Lambda (philco-voice) ─► AWS IoT Core ◄── radio (outgoing)
+                                     reads the radio's state from its shadow
+```
+
+**Cost:** pennies a year. Lambda stays inside AWS's always-free allowance (1 million requests a
+month). IoT Core is about $0.04 a year for the connection plus $1 per million messages. When you
+create the AWS account, pick the **Paid** plan (the Free plan closes after 6 months) and add a
+$1 budget alert (Billing → Budgets).
+
+## What you can say
+
+The radio's name is set in the app (Setup → Alexa & Google, default **Philco**). After renaming,
+say "Alexa, discover devices" and "Hey Google, sync my devices".
+
+| | Alexa | Google |
+|---|---|---|
+| Power | "turn on / off the Philco" | same |
+| Volume | "set the Philco volume to 30", "turn up the Philco", "mute the Philco" | same |
+| Source | "change the input to FM / AM / Shortwave / Phono / Bluetooth / USB / Music library / Internet radio on the Philco" | "switch the Philco to Bluetooth" |
+| Stations | "change the channel to 101.5 on the Philco", "…to WXRT", "…to channel 3" (favorite #3) | "play KEXP on the Philco", "channel 98.7 on the Philco" |
+| Next / previous | "next on the Philco" (stations on the radio bands and internet radio, tracks on Bluetooth / USB / library) | same |
+| Pause / resume | "pause the Philco" (mutes live radio and records) | same |
+| Sound profile | "set the Philco sound profile to Late night" | same |
+| Bass / treble / sub | "set the Philco bass to 4", "turn up the Philco treble", "turn off the Philco subwoofer" | "turn off the Philco subwoofer" |
+| Sleep timer | "set the Philco sleep timer to 30" | "set a 30-minute timer on the Philco" |
+| Dial lights | "set the Philco dial lights to 50 percent" | — |
+
+Stations by name come from your favorites and the named stations in the station list, plus the
+Internet tab. Settings, accounts, the network, firmware and guests can't be changed by voice.
+
+## Setting it up (about 20 minutes, once)
+
+1. **AWS** — make an account (Paid plan), install the AWS CLI and run `aws configure`.
+2. **Deploy** — from the repo: `./cloud/deploy.sh`. It makes the radio's identity in IoT Core,
+   the Lambda function and the secrets, and writes everything to paste into `cloud/out/SETUP.txt`
+   (private: keep `cloud/out/` safe; it's ignored by git).
+3. **Radio** — Setup → Alexa & Google → Connection: paste the endpoint, thing name, certificate
+   and key, then *Save and connect*. The status turns ✓.
+4. **Alexa** — at developer.amazon.com → Alexa → *Create skill*: name "Philco", *Smart Home*,
+   your own model.
+   - *Smart Home service endpoint*: the Lambda ARN from SETUP.txt.
+   - *Account linking*: Auth Code Grant, with the URIs, client ID and secret from SETUP.txt,
+     HTTP Basic, scope `radio`.
+   - Copy the skill ID and run `ALEXA_SKILL_ID=<id> ./cloud/deploy.sh`.
+   - In the Alexa app: More → Skills & Games → Your Skills → **Dev** → Philco → *Enable to use*,
+     enter the link password from SETUP.txt, then "Alexa, discover devices".
+   The skill stays in development: only your Amazon account (and anyone you add as a beta
+   tester) can use it. No certification needed.
+5. **Google** — at console.home.google.com: create a project → *Cloud-to-cloud* → add an
+   integration, device type *Speaker*, with the fulfillment URL, OAuth client ID / secret and the
+   authorization / token URLs from SETUP.txt. Then in the Google Home app: + → *Works with
+   Google* → find your integration ("[test] …") → link with the link password.
+   Test integrations work on your own Google account.
+
+## Changing things later
+
+- **Rename the radio:** in the app; then "discover devices" / "sync my devices".
+- **New code:** re-run `./cloud/deploy.sh` (keeps the certificate and secrets).
+- **Sign both assistants out:** raise `TOKEN_GEN` in `cloud/out/secrets.env` and re-run; link again.
+- **Replace the radio's certificate:** delete `cloud/out/radio-*.pem`, re-run, paste the new pair.
+  (Deactivate the old one in IoT Core → Security → Certificates.)
+
+## Tests
+
+`cd cloud/lambda && npm test` — runs in CI with the firmware build.

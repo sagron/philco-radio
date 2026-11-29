@@ -470,6 +470,25 @@
     <p class="np" style="margin-top:6px">Updates come from this project's GitHub releases. Stations, calibration, sound profiles and settings are kept.</p>
   </section>
 
+  <section id="voiceSec" class="adminOnly">
+    <h2>Alexa &amp; Google</h2>
+    <p class="np">Control the radio by voice from Echo and Nest speakers. The radio connects out to your own AWS account (no open ports); <code>cloud/deploy.sh</code> sets it up and prints what goes in the boxes below — see the README for the few minutes of clicking in the Alexa and Google consoles.</p>
+    <div class="np" id="vcStat"></div>
+    <div class="row" style="margin-top:6px"><input id="vcName" placeholder="Name to say, e.g. Philco" maxlength="30" style="flex:1"><button id="vcRename" style="flex:0 0 auto">Rename</button></div>
+    <p class="np" style="margin-top:4px">After renaming, say "Alexa, discover devices" and "Hey Google, sync my devices".</p>
+    <details style="margin-top:6px"><summary class="np">Connection (from the deploy script)</summary>
+      <div class="row" style="margin-top:6px"><input id="vcEndpoint" placeholder="AWS IoT endpoint (…-ats.iot.us-east-1.amazonaws.com)" autocapitalize="off" spellcheck="false" style="flex:1"></div>
+      <div class="row" style="margin-top:6px"><input id="vcThing" placeholder="Thing name (philco-radio)" autocapitalize="off" spellcheck="false" style="flex:1"></div>
+      <textarea id="vcCert" rows="3" placeholder="-----BEGIN CERTIFICATE----- (radio-cert.pem)" style="width:100%;font:12px monospace;margin-top:6px"></textarea>
+      <textarea id="vcKey" rows="3" placeholder="-----BEGIN RSA PRIVATE KEY----- (radio-key.pem)" style="width:100%;font:12px monospace;margin-top:6px"></textarea>
+      <div class="row" style="margin-top:6px"><button id="vcOn">Save and connect</button><button id="vcOff">Turn off</button></div>
+    </details>
+    <details style="margin-top:6px"><summary class="np">What you can say</summary>
+      <ul class="np" style="margin:6px 0 0 18px;padding:0;line-height:1.6" id="vcSay"></ul>
+    </details>
+    <div class="np" id="vcMsg"></div>
+  </section>
+
   <section id="haSec" class="adminOnly">
     <h2>Home Assistant</h2>
     <p class="np">The radio shows up in Home Assistant as a device with Power, Volume, Mute and Source controls and Station / Now playing sensors (MQTT discovery). It connects out to your broker, e.g. the Mosquitto add-on, so it still opens no ports.</p>
@@ -655,6 +674,7 @@ function startDemo() {
         streamError: false, netOk: true, pairing: false, dialHomed: true, sleepMin: 0, sleepSet: 0, dialPos: 6000, wiimHost: '', ampHost: '192.168.1.50', ampName: 'WiiM Amp Pro', ampHow: 'found automatically (mDNS)', ampBusy: false, wiimSubnets: '', amps: [], internetIdx: 0, favorites: [], stRev: 0,
         sked: { auto: true, season: 'b26', checked: Math.round(Date.now() / 1000) - 3 * 3600, status: 'Schedule b26: 1 broadcaster updated, 1 no longer listed', running: false },
         streams: { auto: true, running: false, progress: 0, total: 0, checked: Math.round(Date.now() / 1000) - 2 * 86400, bad: 1, rev: 1 },
+        cloud: { on: false, name: 'Philco', endpoint: '', thing: 'philco-radio', certSet: false, keySet: false, connected: false, error: '' },
         ha: { on: false, host: '', port: 1883, user: '', passSet: false, tls: false, connected: false, error: '', device: 'philco_a1b2c3' },
         alerts: [{ id: 'update', text: 'Update to v0.2.0 failed: the download stopped part way. The radio is still on v0.1.0. (demo)' }],
         fw: { auto: true, version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
@@ -827,7 +847,7 @@ async function connect() {
 
 function render() {
   if (DEMO && window.PHILCO_HOST) PHILCO_HOST.demoState(S);  // keep the now-playing page's demo in step
-  try { renderAlerts(); renderHa(); } catch (e) {}
+  try { renderAlerts(); renderHa(); renderVoice(); } catch (e) {}
   try { renderGuests(); } catch (e) {}
   // A key was stored from the panel (or another phone saved): refresh the editor if it's untouched.
   if (S.ctlRev !== undefined && S.ctlRev !== ctlRevSeen) { const first = ctlRevSeen === null; ctlRevSeen = S.ctlRev;
@@ -1743,6 +1763,45 @@ function renderHa() {
 $('#haTls').onclick = () => { haTls = !haTls; $('#haTls').textContent = haTls ? 'On' : 'Off'; $('#haTls').classList.toggle('on', haTls); if (!$('#haPort').value || $('#haPort').value === '1883' || $('#haPort').value === '8883') $('#haPort').value = haTls ? 8883 : 1883; };
 $('#haOn').onclick = () => { send({ cmd: 'haConfig', on: true, host: $('#haHost').value.trim(), port: +$('#haPort').value || (haTls ? 8883 : 1883), user: $('#haUser').value.trim(), pass: $('#haPass').value, tls: haTls }); $('#haPass').value = ''; };
 $('#haOff').onclick = () => send({ cmd: 'haConfig', on: false });
+
+// ---------- Alexa & Google (AWS)
+let vcShown = false;
+function renderVoice() {
+  const v = S.cloud; if (!v) return;
+  if (!vcShown) { vcShown = true; $('#vcName').value = v.name || 'Philco'; $('#vcEndpoint').value = v.endpoint || ''; $('#vcThing').value = v.thing || 'philco-radio'; }
+  $('#vcCert').placeholder = v.certSet ? 'Certificate saved — paste a new one to replace it' : '-----BEGIN CERTIFICATE----- (radio-cert.pem)';
+  $('#vcKey').placeholder = v.keySet ? 'Key saved — paste a new one to replace it' : '-----BEGIN RSA PRIVATE KEY----- (radio-key.pem)';
+  $('#vcStat').textContent = !v.on ? 'Off.' : v.connected ? `✓ Connected — Alexa and Google know the radio as "${v.name}".` : v.error ? '⚠ ' + v.error : 'Connecting…';
+  const n = v.name || 'Philco';
+  $('#vcSay').innerHTML = [
+    `"Alexa, turn on the ${n}" · "turn off"`,
+    `"Alexa, set the ${n} volume to 30" · "turn up the ${n}" · "mute the ${n}"`,
+    `"Alexa, change the input to FM / AM / Shortwave / Phono / Bluetooth / USB / Music library / Internet radio on the ${n}"`,
+    `"Alexa, change the channel to 101.5 on the ${n}" · "…to WXRT" · "…to channel 3" (favorite #3)`,
+    `"Alexa, next / previous on the ${n}" · "pause" · "resume"`,
+    `"Alexa, set the ${n} sound profile to Late night"`,
+    `"Alexa, set the ${n} bass to 4" · "treble" · "turn off the ${n} subwoofer"`,
+    `"Alexa, set the ${n} sleep timer to 30" · "set the ${n} dial lights to 50 percent"`,
+    `"Hey Google, turn on the ${n}" · "set the ${n} volume to 30" · "switch the ${n} to Bluetooth"`,
+    `"Hey Google, play KEXP on the ${n}" · "next on the ${n}" · "set the ${n} sound profile to Music"`,
+    `"Hey Google, set a 30-minute timer on the ${n}" (sleep timer) · "turn off the ${n} subwoofer"`,
+  ].map(t => `<li>${esc(t)}</li>`).join('');
+}
+async function vcSave(body, msg) {
+  $('#vcMsg').textContent = '';
+  if (DEMO) { Object.assign(S.cloud, body.name ? { name: body.name } : {}, body.on !== undefined ? { on: body.on, connected: body.on && !!(S.cloud.endpoint || body.endpoint) } : {}, body.endpoint ? { endpoint: body.endpoint } : {}, body.cert ? { certSet: true } : {}, body.key ? { keySet: true } : {});
+    if (body.on && !S.cloud.connected) S.cloud.error = 'Fill in the endpoint, certificate and key from the deploy script first.'; else S.cloud.error = '';
+    renderVoice(); $('#vcMsg').textContent = msg; return; }
+  try {
+    const r = await fetch('/api/cloud', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Couldn\'t save (' + r.status + ')');
+    S.cloud = j; renderVoice(); $('#vcCert').value = $('#vcKey').value = ''; $('#vcMsg').textContent = msg;
+  } catch (e) { $('#vcMsg').textContent = e.message; }
+}
+$('#vcRename').onclick = () => vcSave({ name: $('#vcName').value.trim() }, 'Renamed. Now say "Alexa, discover devices" and "Hey Google, sync my devices".');
+$('#vcOn').onclick = () => vcSave({ on: true, name: $('#vcName').value.trim(), endpoint: $('#vcEndpoint').value.trim(), thing: $('#vcThing').value.trim(), cert: $('#vcCert').value.trim(), key: $('#vcKey').value.trim() }, 'Saved — connecting to AWS.');
+$('#vcOff').onclick = () => vcSave({ on: false }, 'Voice control is off.');
 
 $('#fwAuto').onclick = () => send({ cmd: 'fwAuto', on: !(S.fw && S.fw.auto) });
 $('#upTok').onclick = async () => {

@@ -4,3 +4,4 @@ include/secrets.h
 test/host/build/
 *.o
 philco-signing-key.pem
+cloud/out/
