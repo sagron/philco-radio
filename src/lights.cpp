@@ -49,7 +49,7 @@ static const RgbwColor FM_TINT(40, 18, 0, 200);      // warmer, amber-leaning gl
 static RgbwColor unpack(uint32_t v) { return RgbwColor(v >> 24, v >> 16, v >> 8, v); }
 
 // Which per-mode color set applies now (see AppState::ledColor).
-static int colorMode() {
+int colorMode() {  // which mode's colors are showing (also used by voice control)
   if (!state.power) return 6;
   switch (state.source) {
     case Source::Radio: return state.band == Band::FM ? 0 : state.band == Band::AM ? 1 : 2;

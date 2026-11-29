@@ -22,6 +22,7 @@
 #include "secure/secure.h"
 #include "cloud.h"
 #include "ha.h"
+#include "light_scenes.h"
 #include "logbuf.h"
 #include "rollback.h"
 #include "net_task.h"
@@ -168,6 +169,7 @@ void setup() {
   inputs::begin();
   knobs::begin();
   panel::begin();
+  scenes::begin();
   lights::begin();
   music::begin();
   library::begin();
