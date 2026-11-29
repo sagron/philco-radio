@@ -1,27 +1,32 @@
 #include "fw_update.h"
 
 #include <HTTPClient.h>
-#include <HTTPUpdate.h>
 #include <LittleFS.h>
 #include <Preferences.h>
 #include <WiFi.h>
+#include <Update.h>
 #include <WiFiClientSecure.h>
+#include <mbedtls/pk.h>
 #include <time.h>
 
+#include <algorithm>
 #include <atomic>
 #include <vector>
 
+#include "acme_logic.h"
 #include "app_state.h"
 #include "ca_bundle.h"
 #include "config.h"
 #include "dial.h"
 #include "extras.h"
+#include "release_key.h"
+#include "rollback.h"
 
 namespace fwupdate {
 
 enum class Phase : uint8_t { Idle, Checking, Installing };
 static std::atomic<Phase> phase{Phase::Idle};
-static String latest, notes, fwUrl, fsUrl, message;
+static String latest, notes, fwUrl, fsUrl, fwSigUrl, fsSigUrl, message;
 static bool available = false;
 static uint32_t lastCheck = 0;   // millis
 static bool everChecked = false;
@@ -31,6 +36,7 @@ static bool requestedCheck = false, requestedInstall = false;
 // Automatic updates: install a new release by itself at night while the radio is off.
 static bool autoInstall = true;
 static String failedTag;  // a release that failed to install isn't retried automatically
+static String installErr;  // why the last install failed, for the admin's alerts
 // Each board installs its own build from the release.
 #if defined(PHILCO_SECURE)
 static const char* FW_ASSET = "firmware.bin";
@@ -59,7 +65,7 @@ static void checkTask(void*) {
   HTTPClient http;
   http.setUserAgent("PhilcoRadio/" FW_VERSION);
   http.setTimeout(15000);
-  String msg, tag, body, fw, fs;
+  String msg, tag, body, fw, fs, fwSig, fsSig;
   if (http.begin(tls, FW_RELEASES_API)) {
     http.addHeader("Accept", "application/vnd.github+json");
     int code = http.GET();
@@ -78,6 +84,8 @@ static void checkTask(void*) {
           String n = a["name"] | "";
           if (n == FW_ASSET) fw = (const char*)(a["browser_download_url"] | "");
           if (n == FS_ASSET) fs = (const char*)(a["browser_download_url"] | "");
+          if (n == String(FW_ASSET) + ".sig") fwSig = (const char*)(a["browser_download_url"] | "");
+          if (n == String(FS_ASSET) + ".sig") fsSig = (const char*)(a["browser_download_url"] | "");
         }
         if (tag.isEmpty() || fw.isEmpty()) msg = "Latest release has no firmware file";
       } else {
@@ -99,6 +107,8 @@ static void checkTask(void*) {
       notes = body;
       fwUrl = fw;
       fsUrl = fs;
+      fwSigUrl = fwSig;
+      fsSigUrl = fsSig;
       available = philco::versionNewer(tag.c_str(), FW_VERSION);
       message = available ? "Version " + tag + " is available" : "Up to date";
     } else {
@@ -149,43 +159,114 @@ void restoreUserData(const Kept& k) {
   }
 }
 
+// Release files are fetched whole into memory (PSRAM), checked, and only then written, so a
+// half-downloaded or wrongly signed file never touches the flash.
+struct Blob {
+  uint8_t* data = nullptr;
+  size_t len = 0;
+  ~Blob() { free(data); }
+};
+
+static bool fetch(const String& url, Blob& b, size_t maxLen, int p0, int span, String& err) {
+  WiFiClientSecure tls;
+  secure(tls);
+  HTTPClient http;
+  http.setUserAgent("PhilcoRadio/" FW_VERSION);
+  http.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);  // GitHub redirects to its file host
+  http.setTimeout(20000);
+  if (!http.begin(tls, url)) return err = "Couldn't reach GitHub", false;
+  int code = http.GET();
+  int size = http.getSize();
+  if (code != 200 || size <= 0 || (size_t)size > maxLen) {
+    http.end();
+    return err = code != 200 ? "Download failed (" + String(code) + ")" : String("The file is the wrong size"), false;
+  }
+  b.data = (uint8_t*)ps_malloc(size);
+  if (!b.data) {
+    http.end();
+    return err = "Not enough memory for the download", false;
+  }
+  WiFiClient* in = http.getStreamPtr();
+  size_t got = 0;
+  uint32_t idle = millis();
+  while (got < (size_t)size && http.connected()) {
+    size_t n = in->available();
+    if (!n) {
+      if (millis() - idle > 20000) break;
+      delay(2);
+      continue;
+    }
+    got += in->readBytes(b.data + got, std::min(n, (size_t)size - got));
+    idle = millis();
+    if (span) progress = p0 + (int)((uint64_t)got * span / size);
+  }
+  http.end();
+  b.len = got;
+  if (got != (size_t)size) return err = "The download stopped part way", false;
+  return true;
+}
+
+// Checks the release's signature when this firmware has a release key; true when it has none.
+static bool signatureOk(const Blob& img, const String& sigUrl, const char* what, String& err) {
+  if (!RELEASE_PUBKEY_PEM[0]) return true;
+  if (sigUrl.isEmpty()) return err = String("The release's ") + what + " isn't signed", false;
+  Blob sig;
+  if (!fetch(sigUrl, sig, 512, 0, 0, err)) return false;
+  uint8_t hash[32];
+  philco::sha256(img.data, img.len, hash);
+  mbedtls_pk_context pk;
+  mbedtls_pk_init(&pk);
+  bool ok = !mbedtls_pk_parse_public_key(&pk, (const unsigned char*)RELEASE_PUBKEY_PEM, sizeof RELEASE_PUBKEY_PEM) &&
+            !mbedtls_pk_verify(&pk, MBEDTLS_MD_SHA256, hash, 32, sig.data, sig.len);
+  mbedtls_pk_free(&pk);
+  if (!ok) err = String("The release's ") + what + " has a bad signature — not installed";
+  return ok;
+}
+
+static bool writeImage(const Blob& img, int kind, int p0, int span, String& err) {
+  if (!Update.begin(img.len, kind)) return err = Update.errorString(), false;
+  for (size_t off = 0; off < img.len; off += 4096) {
+    size_t n = std::min((size_t)4096, img.len - off);
+    if (Update.write(img.data + off, n) != n) {
+      Update.abort();
+      return err = Update.errorString(), false;
+    }
+    progress = p0 + (int)((uint64_t)(off + n) * span / img.len);
+  }
+  if (!Update.end(true)) return err = Update.errorString(), false;
+  return true;
+}
+
 static void installTask(void*) {
-  String fw, fs, msg;
+  String fw, fs, fwSig, fsSig, tag, msg;
   {
     Guard g;
     fw = fwUrl;
     fs = fsUrl;
+    fwSig = fwSigUrl;
+    fsSig = fsSigUrl;
+    tag = latest;
   }
-  WiFiClientSecure tls;
-  secure(tls);
-  httpUpdate.rebootOnUpdate(false);
-  httpUpdate.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);  // GitHub redirects to its file host
-  bool ok = true;
-
-  if (!fs.isEmpty()) {
+  Blob fwImg, fsImg;
+  bool ok = fetch(fw, fwImg, 8u << 20, 0, fs.isEmpty() ? 50 : 30, msg) && signatureOk(fwImg, fwSig, "firmware", msg) &&
+            (fs.isEmpty() || (fetch(fs, fsImg, 12u << 20, 30, 20, msg) && signatureOk(fsImg, fsSig, "web files", msg)));
+  if (ok && fsImg.len) {
     // Keep your files (stations, accounts, certificates, clips…) in memory while the filesystem
     // image is replaced, then put them back.
     Kept kept = keepUserData();
-    httpUpdate.onProgress([](int cur, int total) { progress = total ? cur * 40 / total : 0; });
     LittleFS.end();
-    t_httpUpdate_return r = httpUpdate.updateSpiffs(tls, fs);
+    ok = writeImage(fsImg, U_SPIFFS, 50, 20, msg);
     LittleFS.begin(true);
     restoreUserData(kept);
-    if (r != HTTP_UPDATE_OK) {
-      ok = false;
-      msg = "Web files update failed: " + httpUpdate.getLastErrorString();
-    }
+    if (!ok) msg = "Web files update failed: " + msg;
   }
   if (ok) {
-    httpUpdate.onProgress([](int cur, int total) { progress = 40 + (total ? cur * 60 / total : 0); });
-    t_httpUpdate_return r = httpUpdate.update(tls, fw);
-    if (r != HTTP_UPDATE_OK) {
-      ok = false;
-      msg = "Firmware update failed: " + httpUpdate.getLastErrorString();
-    }
+    ok = writeImage(fwImg, U_FLASH, fsImg.len ? 70 : 50, fsImg.len ? 30 : 50, msg);
+    if (!ok) msg = "Firmware update failed: " + msg;
   }
   if (ok) {
     progress = 100;
+    rollback::markPending(tag);  // goes back by itself if this version won't start properly
     {
       Guard g;
       message = "Installed — restarting";
@@ -197,7 +278,12 @@ static void installTask(void*) {
     Guard g;
     message = msg + ". The radio is still on " FW_VERSION ".";
     failedTag = latest;
+    installErr = "Update to " + latest + " failed: " + msg + ".";
   }
+  Preferences p;
+  p.begin("fw", false);
+  p.putString("bad", failedTag);
+  p.end();
   done = true;
   vTaskDelete(nullptr);
 }
@@ -207,7 +293,9 @@ void begin() {
   Preferences p;
   p.begin("fw", true);
   autoInstall = p.getBool("auto", true);
+  failedTag = p.getString("bad", "");
   p.end();
+  if (rollback::badVersion().length()) failedTag = rollback::badVersion();
 }
 void setAuto(bool on) {
   autoInstall = on;
@@ -218,6 +306,14 @@ void setAuto(bool on) {
   touchState(false);
 }
 bool autoOn() { return autoInstall; }
+String lastError() {
+  Guard g;
+  return installErr;
+}
+void clearError() {
+  Guard g;
+  installErr = "";
+}
 
 // Quiet time for an automatic install: 3–5 am local time, radio off, clock set.
 static bool quietTime() {

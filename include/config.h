@@ -54,6 +54,9 @@ constexpr bool SUB_RELAY_ACTIVE_HIGH = true;
 
 constexpr int PIN_SI4732_RESET = 47;
 constexpr int PIN_INPUT_RELAY = 48;
+// The board's BOOT button, read after start-up: held 10 s within 2 minutes of power-on it opens
+// admin password recovery (VERIFY: GPIO 35 is the P4's BOOT strap on the Waveshare kit).
+#define PIN_RECOVERY_BTN 35
 #else  // ESP32-S3-DevKitC-1 N16R8 (the earlier plan; kept building as a spare)
 // ---------- I2C bus (MCP23017 0x20, INA219 0x40, AS5600 0x36, Stage 2: Si4732 0x11/0x63)
 constexpr int PIN_I2C_SDA = 8;
@@ -104,6 +107,7 @@ constexpr bool SUB_RELAY_ACTIVE_HIGH = true;  // match the module's trigger jump
 // ---------- Reserved for Stage 2 (real radio)
 constexpr int PIN_SI4732_RESET = 13;
 constexpr int PIN_INPUT_RELAY = 14;  // DPDT: radio vs turntable into WiiM line in
+#define PIN_RECOVERY_BTN -1  // no accounts on the S3
 #endif
 
 // ---------- Dial geometry

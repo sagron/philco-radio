@@ -94,3 +94,19 @@ std::string queryParam(const std::string& uri, const char* key) {
 }
 
 }  // namespace philco
+
+namespace philco {
+
+std::string deviceName(const std::string& ua) {
+  auto has = [&](const char* s) { return ua.find(s) != std::string::npos; };
+  if (ua.empty()) return "Unknown device";
+  const char* browser = has("Edg/") ? "Edge" : has("OPR/") ? "Opera" : has("SamsungBrowser") ? "Samsung Internet"
+                        : has("Firefox/") || has("FxiOS") ? "Firefox" : has("CriOS") || has("Chrome/") ? "Chrome"
+                        : has("Safari/") ? "Safari" : has("curl/") ? "curl" : "Browser";
+  const char* os = has("iPhone") ? "iPhone" : has("iPad") ? "iPad" : has("Android") ? "Android"
+                   : has("Windows") ? "Windows" : has("Mac OS X") || has("Macintosh") ? "Mac"
+                   : has("CrOS") ? "Chromebook" : has("Linux") ? "Linux" : "";
+  return *os ? std::string(browser) + " on " + os : browser;
+}
+
+}  // namespace philco

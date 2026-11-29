@@ -9,6 +9,10 @@ size_t clientCount() { return 0; }
 void broadcastState(const String&) {}
 void broadcastMusic(const char*) {}
 void reloadCertificate() {}
+void backupInto(JsonObject) {}
+bool restoreFrom(JsonVariantConst) { return true; }
+void addAlerts(JsonArray) {}
+void startRecovery() {}
 }  // namespace secure
 
 #else
@@ -36,6 +40,8 @@ void reloadCertificate() {}
 #include "fw_update.h"
 #include "hub_logic.h"
 #include "link_proto.h"
+#include "logbuf.h"
+#include "rollback.h"
 #include "netconfig.h"
 #include "tls.h"
 #include "web.h"
@@ -187,6 +193,20 @@ static JsonDocument bodyJson(httpd_req_t* r, bool& ok) {
 
 // ------------------------------------------------------------------ sign-in
 
+static bool requireAccount(httpd_req_t* r, accounts::Session& s, std::string* tok);
+static bool requireAdmin(httpd_req_t* r, accounts::Session& s);
+
+// Recovery window (the board's BOOT button held): the sign-in page can set an admin password.
+static uint32_t recoverUntil = 0;
+static bool recovering() { return recoverUntil && (int32_t)(recoverUntil - millis()) > 0; }
+void startRecovery() {
+  recoverUntil = millis() + 15UL * 60 * 1000;
+  if (!recoverUntil) recoverUntil = 1;
+  log_w("secure: recovery — the sign-in page offers a new admin password for 15 minutes");
+}
+
+static std::string agentOf(httpd_req_t* r) { return header(r, "User-Agent"); }
+
 static esp_err_t hMe(httpd_req_t* r) {
   accounts::Session s;
   if (sessionOf(r, s)) return sendJson(r, 200, meJson(s));
@@ -194,6 +214,7 @@ static esp_err_t hMe(httpd_req_t* r) {
   d["signedIn"] = false;
   d["login"] = true;
   d["setup"] = accounts::needsSetup();
+  d["recover"] = recovering();
   String out;
   serializeJson(d, out);
   return sendJson(r, 401, out);
@@ -217,7 +238,7 @@ static esp_err_t hLogin(httpd_req_t* r) {
     return sendErr(r, 401, "That name and password don't match.");
   }
   fails.erase(ip);
-  std::string tok = accounts::startSession(name, accounts::roleOf(name), 60 * 24);
+  std::string tok = accounts::startSession(name, accounts::roleOf(name), 60 * 24, agentOf(r));
   accounts::Session s;
   accounts::session(tok, s);
   return setCookieAndJson(r, tok, 60 * 24, meJson(s));
@@ -230,10 +251,71 @@ static esp_err_t hSetup(httpd_req_t* r) {  // the very first account (becomes th
   if (!ok) return sendErr(r, 400, "Bad request.");
   std::string name = (const char*)(d["name"] | ""), pw = (const char*)(d["password"] | ""), err;
   if (!accounts::create(name, pw, Role::Admin, err)) return sendErr(r, 400, err.c_str());
-  std::string tok = accounts::startSession(name, Role::Admin, 60 * 24);
+  std::string tok = accounts::startSession(name, Role::Admin, 60 * 24, agentOf(r));
   accounts::Session s;
   accounts::session(tok, s);
   return setCookieAndJson(r, tok, 60 * 24, meJson(s));
+}
+
+static esp_err_t hRecover(httpd_req_t* r) {
+  if (!recovering()) return sendErr(r, 403, "Recovery isn't on. Hold the BOOT button on the radio's board for 10 seconds first.");
+  bool ok;
+  JsonDocument d = bodyJson(r, ok);
+  if (!ok) return sendErr(r, 400, "Bad request.");
+  std::string name = (const char*)(d["name"] | ""), pw = (const char*)(d["password"] | ""), err;
+  if (!accounts::recoverAdmin(name, pw, err)) return sendErr(r, 400, err.c_str());
+  recoverUntil = 0;
+  log_w("secure: admin password set by recovery for %s", name.c_str());
+  std::string tok = accounts::startSession(name, Role::Admin, 60 * 24, agentOf(r));
+  accounts::Session s;
+  accounts::session(tok, s);
+  return setCookieAndJson(r, tok, 60 * 24, meJson(s));
+}
+
+// Signed-in devices: yours (an admin sees everyone's), and signing one out.
+static esp_err_t hSessions(httpd_req_t* r) {
+  accounts::Session s;
+  std::string tok;
+  if (!requireAccount(r, s, &tok)) return ESP_OK;
+  bool admin = s.role == Role::Admin;
+  if (r->method == HTTP_GET) {
+    JsonDocument d;
+    JsonArray a = d["sessions"].to<JsonArray>();
+    accounts::sessionsJson(s.account, admin, tok, a);
+    for (JsonObject o : a) o["device"] = philco::deviceName((const char*)(o["agent"] | ""));
+    String out;
+    serializeJson(d, out);
+    return sendJson(r, 200, out);
+  }
+  bool ok;
+  JsonDocument d = bodyJson(r, ok);
+  if (!ok) return sendErr(r, 400, "Bad request.");
+  std::string err;
+  if (d["action"] == "revoke") {
+    if (!accounts::endSessionById((const char*)(d["id"] | ""), s.account, admin, err)) return sendErr(r, 400, err.c_str());
+    return sendJson(r, 200, "{\"ok\":true}");
+  }
+  if (d["action"] == "revokeOthers") {  // sign out everywhere else
+    JsonDocument l;
+    JsonArray a = l.to<JsonArray>();
+    accounts::sessionsJson(s.account, false, tok, a);
+    for (JsonObject o : a)
+      if (!(o["current"] | false)) accounts::endSessionById((const char*)(o["id"] | ""), s.account, false, err);
+    return sendJson(r, 200, "{\"ok\":true}");
+  }
+  return sendErr(r, 400, "Unknown action.");
+}
+
+// Diagnostics for admins: uptime, memory, Wi-Fi, why it last restarted, and recent log lines.
+static esp_err_t hDiag(httpd_req_t* r) {
+  accounts::Session s;
+  if (!requireAdmin(r, s)) return ESP_OK;
+  JsonDocument d;
+  logbuf::diagJson(d.to<JsonObject>());
+  logbuf::linesJson(d["log"].to<JsonArray>());
+  String out;
+  serializeJson(d, out);
+  return sendJson(r, 200, out);
 }
 
 static esp_err_t hLogout(httpd_req_t* r) {
@@ -404,6 +486,7 @@ static esp_err_t hUpdate(httpd_req_t* r) {
     fwupdate::restoreUserData(kept);
   }
   if (!ok) return sendErr(r, 400, "Upload failed: " + err);
+  if (!fs) rollback::markPending("uploaded from a laptop");
   restartAfterUpload = true;
   log_i("secure: %s uploaded (%u bytes), restarting", fs ? "web files" : "firmware", (unsigned)total);
   return sendJson(r, 200, "{\"ok\":true,\"restarting\":true}");
@@ -746,6 +829,10 @@ static bool start() {
   reg("/api/me/prefs", HTTP_GET, hPrefs);
   reg("/api/me/prefs", HTTP_PUT, hPrefs);
   reg("/api/update", HTTP_POST, hUpdate);
+  reg("/api/recover", HTTP_POST, hRecover);
+  reg("/api/sessions", HTTP_GET, hSessions);
+  reg("/api/sessions", HTTP_POST, hSessions);
+  reg("/api/diag", HTTP_GET, hDiag);
   reg("/api/tls", HTTP_GET, hTls);
   reg("/api/tls", HTTP_PUT, hTls);
   reg("/api/tls", HTTP_POST, hTls);
@@ -762,6 +849,29 @@ static bool start() {
 }
 
 void reloadCertificate() { restartWanted = true; }
+
+void backupInto(JsonObject out) {
+  accounts::exportJson(out["accounts"].to<JsonObject>());
+  acme::exportJson(out["acme"].to<JsonObject>());
+  if (!tls::selfSigned() && tls::certPem().length()) {
+    out["tls"]["cert"] = tls::certPem();
+    out["tls"]["key"] = tls::keyPem();
+  }
+}
+
+bool restoreFrom(JsonVariantConst in) {
+  bool ok = true;
+  if (in["accounts"].is<JsonObjectConst>()) ok = accounts::importJson(in["accounts"]) && ok;
+  if (in["acme"].is<JsonObjectConst>()) acme::importJson(in["acme"]);
+  if (in["tls"]["cert"].is<const char*>()) {
+    String err;
+    if (tls::install(in["tls"]["cert"] | "", in["tls"]["key"] | "", err)) restartWanted = true;
+    else ok = false;
+  }
+  return ok;
+}
+
+void addAlerts(JsonArray out) { acme::addAlerts(out); }
 
 static void restartTask(void*) {  // a new certificate: restart the server with it
   for (;;) {

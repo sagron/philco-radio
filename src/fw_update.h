@@ -18,6 +18,8 @@ void checkNow();
 void install();
 void setAuto(bool on);  // install new releases by themselves (3–5 am, radio off); default on
 bool autoOn();
+String lastError();  // why the last install failed ("" if it didn't), until dismissed
+void clearError();
 void addStatus(JsonObject o);
 bool installing();
 // Mozilla's root list (one copy in flash), for other verified HTTPS clients.

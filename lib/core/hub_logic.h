@@ -32,3 +32,15 @@ std::string pathOnly(const std::string& uri);
 std::string queryParam(const std::string& uri, const char* key);
 
 }  // namespace philco
+
+namespace philco {
+
+// After a firmware update the new version is "on trial" until it has run well for a minute.
+// Each start while on trial counts; after this many it goes back to the previous version.
+constexpr int ROLLBACK_AFTER_STARTS = 3;
+inline bool shouldRollBack(bool onTrial, int starts) { return onTrial && starts > ROLLBACK_AFTER_STARTS; }
+
+// "Chrome on Android", "Safari on iPhone", "Firefox on Windows"… for the signed-in devices list.
+std::string deviceName(const std::string& userAgent);
+
+}  // namespace philco
