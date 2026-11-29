@@ -447,47 +447,78 @@ def build_br(log):
 # Community data, CC0. Fills in every country without a working regulator list above (never the US,
 # which uses the FCC's live search). Location is the station's own, else its headquarters or city.
 
-WD_QUERY = """
+WD_STATIONS = """
 SELECT ?item ?name ?cc ?f ?u ?c1 ?c3 ?call ?cityName WHERE {
-  VALUES ?continent { %CONTINENT% }
-  ?country wdt:P30 ?continent ; wdt:P297 ?cc .
+  %SCOPE%
+  ?country wdt:P297 ?cc .
+  FILTER(?country != wd:Q30)
   ?item wdt:P17 ?country ; wdt:P31 wd:Q14350 ;
         p:P2144/psv:P2144 [ wikibase:quantityAmount ?f ; wikibase:quantityUnit ?u ] .
   VALUES ?u { wd:Q732707 wd:Q3194304 }
   OPTIONAL { ?item wdt:P625 ?c1 }
   OPTIONAL { ?item wdt:P131 ?city . ?city wdt:P625 ?c3 . OPTIONAL { ?city rdfs:label ?cityName FILTER(LANG(?cityName) = "en") } }
-  OPTIONAL { ?item rdfs:label ?name FILTER(LANG(?name) = "en") }
+  OPTIONAL { ?item rdfs:label ?name }
   OPTIONAL { ?item wdt:P2317 ?call }
   MINUS { ?item wdt:P576 ?ended }
 }
 """
-
+WD_COUNTRIES = """
+SELECT DISTINCT ?country WHERE { VALUES ?continent { %CONTINENT% } ?country wdt:P30 ?continent ; wdt:P297 ?cc . }
+"""
 # Africa, Asia, Europe, North America, South America, Oceania (both of Wikidata's items for it)
 WD_CONTINENTS = ["wd:Q15", "wd:Q48", "wd:Q46", "wd:Q49", "wd:Q18", "wd:Q538 wd:Q55643"]
 POINT = re.compile(r"Point\(([-0-9.eE]+) ([-0-9.eE]+)\)")
 
 
+def wd_query(q, tries=2):
+    url = "https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(q)
+    return json.loads(get(url, timeout=180, tries=tries))["results"]["bindings"]
+
+
 def build_wikidata(log, skip):
     rows = []
-    for cont in WD_CONTINENTS:  # one query per continent keeps each under the service's time limit
-        url = "https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(WD_QUERY.replace("%CONTINENT%", cont))
+    for cont in WD_CONTINENTS:
+        # A whole continent in one query when the service manages it, else country by country.
         try:
-            part = json.loads(get(url, timeout=180, tries=2))["results"]["bindings"]
-        except Exception as ex:  # noqa: BLE001
-            log(f"Wikidata {cont}: FAILED {ex}")
+            part = wd_query(WD_STATIONS.replace("%SCOPE%", f"VALUES ?continent {{ {cont} }} ?country wdt:P30 ?continent ."), 1)
+            log(f"Wikidata {cont}: {len(part)} rows")
+            rows += part
+            time.sleep(3)
             continue
-        log(f"Wikidata {cont}: {len(part)} rows")
-        rows += part
-        time.sleep(5)
+        except Exception as ex:  # noqa: BLE001
+            log(f"Wikidata {cont}: {ex}; going country by country")
+        try:
+            countries = [b["country"]["value"].rsplit("/", 1)[-1] for b in wd_query(WD_COUNTRIES.replace("%CONTINENT%", cont))]
+        except Exception as ex:  # noqa: BLE001
+            log(f"Wikidata {cont} countries: FAILED {ex}")
+            continue
+        for q in countries:
+            try:
+                part = wd_query(WD_STATIONS.replace("%SCOPE%", f"VALUES ?country {{ wd:{q} }}"))
+                rows += part
+            except Exception as ex:  # noqa: BLE001
+                log(f"Wikidata {q}: FAILED {ex}")
+            time.sleep(1)
+        log(f"Wikidata {cont}: {len(countries)} countries done")
     if not rows:
         raise RuntimeError("no Wikidata results")
-    per = {}
+    # Rows repeat per label/city; keep one per station and frequency, preferring an English name.
+    best = {}
     for b in rows:
         cc = b["cc"]["value"].upper()
         if cc in skip or cc == "US" or not re.match(r"^[A-Z]{2}$", cc):
             continue
-        f = float(b["f"]["value"])
-        hz = f * (1e6 if b["u"]["value"].endswith("Q732707") else 1e3)  # MHz or kHz
+        key = (b["item"]["value"], b["f"]["value"], b["u"]["value"])
+        nm = b.get("name", {})
+        rank = 0 if nm.get("xml:lang") == "en" else 1 if nm.get("xml:lang") == "mul" else 2 if nm else 3
+        if b.get("c1"):
+            rank -= 0.5
+        if key not in best or rank < best[key][0]:
+            best[key] = (rank, b)
+    per = {}
+    for (_item, fval, unit), (_r, b) in best.items():
+        cc = b["cc"]["value"].upper()
+        hz = float(fval) * (1e6 if unit.endswith("Q732707") else 1e3)  # MHz or kHz
         m = POINT.search(b.get("c1", b.get("c3", {})).get("value", ""))
         if not m:
             continue
@@ -500,7 +531,8 @@ def build_wikidata(log, skip):
                  lat, lon, 0)
         if l:
             per.setdefault(cc, set()).add(l)
-    log(f"Wikidata: {len(rows)} rows; {len(per)} countries: {sorted((k, len(x)) for k, x in per.items())}")
+    log(f"Wikidata: {len(rows)} rows, {len(best)} stations; {len(per)} countries: "
+        f"{sorted((k, len(x)) for k, x in per.items())}")
     return per
 
 
