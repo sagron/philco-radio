@@ -79,12 +79,18 @@
 #pvis .pv-bar button, #pvis .pv-bar select { appearance: none; border: 1px solid #4a3322; background: #2a1a10; color: inherit; border-radius: 99px; height: 7vmin; min-width: 7vmin;
   font: inherit; padding: 0 2vmin; cursor: pointer; }
 #pvis .pv-bar button.on { background: #e8a33c; color: #241509; border-color: #e8a33c; }
-#pvis .pv-bar .nm { min-width: 26vmin; text-align: center; }`;
+#pvis .pv-bar .nm { min-width: 26vmin; text-align: center; }
+#pvis .pv-clock { position: absolute; top: 4vmin; right: 5vmin; text-align: right; color: #f2e6c9; pointer-events: none; display: none;
+  text-shadow: 0 0 3vmin #000, 0 0 1vmin #000; font: 2.6vmin -apple-system, "Segoe UI", Roboto, sans-serif; transition: transform 2s; }
+#pvis .pv-clock .c { font: 300 7vmin -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
+#pvis .pv-clock .w { opacity: .85; margin-top: .4vmin; }
+#pvis.clock-demand.mode-demand .pv-clock, #pvis.clock-saver.mode-saver .pv-clock { display: block; }`;
     document.head.appendChild(css);
     root = document.createElement('div');
     root.id = 'pvis';
     root.innerHTML = `<canvas></canvas><div class="pv-label"></div>
 <div class="pv-info"><div class="t"></div><div class="a"></div></div>
+<div class="pv-clock"><div class="c"></div><div class="w"></div></div>
 <div class="pv-bar"><button data-a="prev" title="Previous effect">‹</button><select class="nm" title="Effect"></select><button data-a="next" title="Next effect">›</button>
 <button data-a="cycle" title="Change effect now and then">🔀</button><select data-a="saver" title="Screensaver"></select><button data-a="exit" title="Close">✕</button></div>`;
     document.body.appendChild(root);
@@ -191,6 +197,7 @@
     running = true;
     root.classList.add('open');
     root.classList.toggle('ui', mode === 'demand'); lastT = 0;
+    root.classList.toggle('mode-demand', mode === 'demand'); root.classList.toggle('mode-saver', mode === 'saver');
     const last = plugins.findIndex(p => p.id === (store('last') || ''));
     const want = new URLSearchParams(location.search).get('fx');
     const wi = want ? plugins.findIndex(p => p.id === want) : -1;
@@ -230,6 +237,18 @@
     list: () => plugins.map(p => ({ id: p.id, name: p.name, author: p.author || '' })),
     attach(h) { hooks = { ...hooks, ...h }; },
     start, stop, isOn: () => running,
+    // Clock and weather in a corner: setClock('3:42 PM', '☀ 65° · Oklahoma City, OK', {demand, saver}).
+    // The page calls it every few seconds; it drifts a little so nothing burns in on the screensaver.
+    setClock(time, weather, show) {
+      if (!root) build();
+      root.classList.toggle('clock-demand', !!(show && show.demand));
+      root.classList.toggle('clock-saver', !!(show && show.saver));
+      const c = root.querySelector('.pv-clock');
+      c.querySelector('.c').textContent = time || '';
+      c.querySelector('.w').textContent = weather || '';
+      const m = new Date().getMinutes();
+      c.style.transform = `translate(${Math.round(Math.sin(m * 0.7) * 12)}px, ${Math.round(Math.cos(m * 1.1) * 10)}px)`;
+    },
     setSaver(min) { saverMin = +min || 0; store('saver', saverMin); drawBar(); },
     saverMinutes: () => saverMin,
     // Settings (kept in this browser): { saver, saverFx, cycle, cycleSecs, off: [ids] }

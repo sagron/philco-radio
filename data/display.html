@@ -344,11 +344,13 @@
     <div class="it"><span>Start after<small>Without a touch, while something is playing; a tap brings the page back</small></span>
       <select id="sSaver"><option value="0">Off</option><option value="1">1 minute</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select></div>
     <div class="it"><span>Effect</span><select id="sSaverFx"></select></div>
+    <div class="it"><span>Show the clock and weather<small>In a corner of the screensaver, moving slightly now and then</small></span><button class="sw" id="sSaverClock"></button></div>
   </section>
   <section data-pg="viz" hidden>
     <div class="it"><span>Visualizer on this page<small>Tapping it also changes it</small></span>
       <select id="sViz"><option value="bars">Bars</option><option value="vu">VU meter</option><option value="dial">Radio dial</option></select></div>
     <div class="it"><span>Change full-screen effect automatically</span><button class="sw" id="sCycle"></button></div>
+    <div class="it"><span>Clock and weather on the full-screen visualizer</span><button class="sw" id="sVizClock"></button></div>
     <div class="it"><span>Change every</span>
       <select id="sCycleSecs"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select></div>
   </section>
@@ -519,6 +521,15 @@ const samePlace = (a, b) => a && b && Math.abs(a.lat - b.lat) < 0.02 && Math.abs
 function pickPlace(p) {
   if (!p) send({ cmd: 'setPlace', follow: true });
   else send({ cmd: 'setPlace', lat: +p.lat, lon: +p.lon, label: String(p.n || '').slice(0, 60), cc: p.cc || '' });
+}
+// The full-screen visualizer / screensaver corner: the radio's time, and the picked place's weather.
+function visClock(t) {
+  if (!window.PhilcoVis || !PhilcoVis.setClock) return;
+  const off = S && S.wx && S.wx.sys ? S.wx.sys.off : null;
+  const time = t || (off != null ? timeAt(off) : new Date().toLocaleTimeString([], DSET.clock24 ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : { hour: 'numeric', minute: '2-digit' }));
+  const P = S && S.place, h = S && S.wx && S.wx.here;
+  const wx = P && h ? `${wxIcon(h)} ${tempText(h, P.cc)} · ${P.label || P.sys || ''}` : '';
+  PhilcoVis.setClock(time, wx, { demand: DSET.vizClock, saver: DSET.saverClock });
 }
 function renderPlaceTime() {
   const el = $('#placeBar .tm'); if (!el || !S || !S.wx || !S.wx.here) return;
@@ -739,7 +750,7 @@ for (const [id, dir] of [['#tDn', -1], ['#tUp', 1]]) {
 }
 
 // ---------- this screen's settings (local storage)
-const DSET_DEF = { clock24: false, drift: true, standby: 'clock', units: 'auto' };
+const DSET_DEF = { clock24: false, drift: true, standby: 'clock', units: 'auto', vizClock: false, saverClock: true };
 let DSET = { ...DSET_DEF };
 try { DSET = { ...DSET_DEF, ...JSON.parse(localStorage.getItem('philcoDisplay') || '{}') }; } catch (e) {}
 function saveDset() { try { localStorage.setItem('philcoDisplay', JSON.stringify(DSET)); } catch (e) {} }
@@ -750,6 +761,7 @@ function tick() {
   const sysOff = S && S.wx && S.wx.sys ? S.wx.sys.off : null;
   const t = sysOff != null ? timeAt(sysOff) : d.toLocaleTimeString([], DSET.clock24 ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : { hour: 'numeric', minute: '2-digit' });
   renderPlaceTime();
+  visClock(t);
   document.body.classList.toggle('sbBlack', DSET.standby === 'black');
   $('#clock').textContent = t; $('#sbTime').textContent = t;
   $('#sbDate').textContent = d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
@@ -778,7 +790,7 @@ function drawSettings() {
     list.filter(p => !vs.off.includes(p.id)).map(p => `<option value="${p.id}">${p.name}</option>`).join('');
   $('#sSaverFx').value = [...$('#sSaverFx').options].some(o => o.value === vs.saverFx) ? vs.saverFx : 'random';
   drawTheme(); drawGuests();
-  sw('#s24', DSET.clock24); $('#sUnits').value = DSET.units || 'auto'; sw('#sDrift', DSET.drift); $('#sStandby').value = DSET.standby;
+  sw('#s24', DSET.clock24); sw('#sVizClock', DSET.vizClock); sw('#sSaverClock', DSET.saverClock); $('#sUnits').value = DSET.units || 'auto'; sw('#sDrift', DSET.drift); $('#sStandby').value = DSET.standby;
   $$('#sFx [data-fx]').forEach(c => c.onchange = () => {
     const off = [...$$('#sFx [data-fx]')].filter(x => !x.checked).map(x => x.dataset.fx);
     if (off.length === list.length) { c.checked = true; return; }  // keep at least one
@@ -873,6 +885,8 @@ $('#sSaver').onchange = e => { PhilcoVis.setSettings({ saver: +e.target.value })
 $('#sSaverFx').onchange = e => PhilcoVis.setSettings({ saverFx: e.target.value });
 $('#s24').onclick = () => { DSET.clock24 = !DSET.clock24; saveDset(); tick(); drawSettings(); };
 $('#sUnits').onchange = e => { DSET.units = e.target.value; saveDset(); renderPlace(); };
+$('#sVizClock').onclick = () => { DSET.vizClock = !DSET.vizClock; saveDset(); visClock(); drawSettings(); };
+$('#sSaverClock').onclick = () => { DSET.saverClock = !DSET.saverClock; saveDset(); visClock(); drawSettings(); };
 $('#sDrift').onclick = () => { DSET.drift = !DSET.drift; saveDset(); tick(); drawSettings(); };
 $('#sStandby').onchange = e => { DSET.standby = e.target.value; saveDset(); tick(); };
 $('#sReset').onclick = () => {
