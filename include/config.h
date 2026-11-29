@@ -167,6 +167,11 @@ constexpr const char* FCC_FM_QUERY = "https://transition.fcc.gov/fcc-bin/fmq?fre
 constexpr const char* FCC_AM_QUERY = "https://transition.fcc.gov/fcc-bin/amq?freq=530&fre2=1700&list=4&size=9";
 constexpr int LOCAL_FM_KM = 120;   // search radius; the ranking keeps what you'd actually hear
 constexpr int LOCAL_AM_KM = 150;
+// Outside the US: per-country lists built weekly from each regulator's data (or Wikidata) by
+// .github/workflows/stations.yml. Only the file for the country the radio is in is downloaded,
+// and it must match the size and SHA-256 in index.json.
+constexpr const char* STATION_LIST_BASE = "https://raw.githubusercontent.com/sagron/philco-radio/station-data/";
+constexpr size_t STATION_LIST_MAX_BYTES = 8u << 20;
 // Internet check (a tiny "204 No Content" page). WiFi can be up while the internet is down.
 constexpr const char* INTERNET_CHECK_URL = "http://connectivitycheck.gstatic.com/generate_204";
 

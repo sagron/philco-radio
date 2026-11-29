@@ -7,10 +7,15 @@
 #include <WiFiClientSecure.h>
 #include <time.h>
 
+#include <mbedtls/sha256.h>
+
+#include <algorithm>
 #include <atomic>
 
 #include "app_state.h"
+#include "checksum.h"
 #include "config.h"
+#include "fw_update.h"
 #include "local_fcc.h"
 #include "location.h"
 
@@ -31,13 +36,15 @@ static String source = "internet";  // internet | zip | coords | phone
 static Preferences prefs;
 static bool autoOn = true;
 static String zip, place, status = "Finding where the radio is…";
+static String country;     // ISO code, "" until known; "US" uses the FCC, anything else a list
+static String listSource;  // credit for the list the stations came from
 static double lat = 0, lon = 0;
 static uint32_t updated = 0, retryAt = 0, rev = 0, ipChecked = 0, gen = 0;
 static bool requested = false;
 static philco::StationTable stations;
 
 struct Job {
-  String zip, place, error;
+  String zip, place, error, country, listSource;
   double lat = 0, lon = 0;
   bool needIp = false, ipOnly = false, needGeocode = false, needReverse = false;
   uint32_t gen = 0;
@@ -58,6 +65,8 @@ static void savePrefs() {
   prefs.putString("src", source);
   prefs.putUInt("ipChk", ipChecked);
   prefs.putString("zip", zip);
+  prefs.putString("cc", country);
+  prefs.putString("lsrc", listSource);
   prefs.putString("place", place);
   prefs.putDouble("lat", lat);
   prefs.putDouble("lon", lon);
@@ -78,11 +87,12 @@ static void loadTable() {
       JsonObject p = o["picks"][0];
       if (p.isNull()) continue;
       const char* call = p["call"] | "";
-      String name = call;
+      const char* given = p["name"] | "";
+      String name = *given ? given : call;
       const char* city = p["city"] | "";
       if (*city) name += String(" · ") + city + ", " + (const char*)(p["st"] | "");
       s.name = name.c_str();
-      s.rbName = call;  // Radio Browser search by call sign
+      s.rbName = *given ? given : call;  // Radio Browser search: the name abroad, the call sign in the US
       stations.stations.push_back(s);
     }
   }
@@ -123,7 +133,7 @@ static bool ipLookup(Job& j) {
     j.lat = d["latitude"];
     j.lon = d["longitude"];
     j.zip = (const char*)(d["postal"] | "");
-    country = (const char*)(d["country_code"] | d["country"] | "");
+    country = (const char*)(d["country_code"] | "");
     j.place = String((const char*)(d["city"] | "")) + ", " + (const char*)(d["region_code"] | d["region"] | "");
   } else if (getText("https://free.freeipapi.com/api/json", body) && !deserializeJson(d, body) &&
              d["latitude"].is<double>()) {
@@ -140,11 +150,8 @@ static bool ipLookup(Job& j) {
     j.error = "The location estimate came back empty; set a ZIP code or use your phone's location";
     return false;
   }
-  if (country.length() && country != "US") {
-    j.error = "Local stations need a US location (the connection looks like it's in " + country +
-              "); set a US ZIP code if that's wrong";
-    return false;
-  }
+  country.toUpperCase();
+  j.country = country;
   if (j.place == ", ") j.place = philco::coordsLabel(j.lat, j.lon).c_str();
   return true;
 }
@@ -175,7 +182,10 @@ static void reverseName(Job& j) {
     const char* iso = a["ISO3166-2-lvl4"] | "";  // "US-IL"
     const char* st = strncmp(iso, "US-", 3) == 0 ? iso + 3 : (const char*)(a["state"] | "");
     if (*town) label = String(town) + (*st ? String(", ") + st : String());
-    if (j.zip.isEmpty()) j.zip = (const char*)(a["postcode"] | "");
+    if (j.zip.isEmpty() && strncmp(iso, "US-", 3) == 0) j.zip = (const char*)(a["postcode"] | "");
+    String cc = (const char*)(a["country_code"] | "");
+    cc.toUpperCase();
+    if (cc.length() == 2) j.country = cc;
   }
   j.place = label.length() ? label : String(philco::coordsLabel(j.lat, j.lon).c_str());
 }
@@ -232,6 +242,105 @@ static bool fetchFcc(Job& j, const char* base, int km, int& count) {
   return true;
 }
 
+static bool getVerified(const String& url, String& body) {
+  WiFiClientSecure tls;
+  tls.setCACertBundle(fwupdate::caBundle(), fwupdate::caBundleLen());
+  HTTPClient http;
+  http.setTimeout(15000);
+  http.setUserAgent("PhilcoRadio/" FW_VERSION);
+  if (!http.begin(tls, url)) return false;
+  int code = http.GET();
+  if (code == 200) body = http.getString();
+  http.end();
+  return code == 200;
+}
+
+// Outside the US: the country's list from the station-data branch. Streamed, keeping only what's
+// within range, and accepted only if every byte arrived and the SHA-256 matches index.json — a
+// cut-off or garbled download is thrown away and retried later rather than half-used.
+static bool fetchList(Job& j) {
+  String idx;
+  JsonDocument d;
+  if (!getVerified(String(STATION_LIST_BASE) + "index.json", idx) || deserializeJson(d, idx)) {
+    j.error = "Couldn't get the station-list index";
+    return false;
+  }
+  JsonObject c = d["countries"][j.country];
+  uint8_t want[32];
+  size_t wantBytes = c["bytes"] | 0;
+  if (c.isNull()) {
+    j.error = "There's no local-station list for " + j.country + " yet; add stations yourself in the app";
+    return false;
+  }
+  if (!philco::parseSha256(c["sha256"] | "", want) || !wantBytes || wantBytes > STATION_LIST_MAX_BYTES) {
+    j.error = "The " + j.country + " station list has no checksum";
+    return false;
+  }
+  j.listSource = (const char*)(c["source"] | "");
+  WiFiClientSecure tls;
+  tls.setCACertBundle(fwupdate::caBundle(), fwupdate::caBundleLen());
+  HTTPClient http;
+  http.useHTTP10(true);
+  http.setTimeout(20000);
+  http.setUserAgent("PhilcoRadio/" FW_VERSION);
+  if (!http.begin(tls, String(STATION_LIST_BASE) + j.country + ".txt")) return false;
+  int code = http.GET();
+  if (code != 200) {
+    j.error = "Station list download failed (" + String(code) + ")";
+    http.end();
+    return false;
+  }
+  mbedtls_sha256_context sha;
+  mbedtls_sha256_init(&sha);
+  mbedtls_sha256_starts(&sha, 0);
+  WiFiClient* st = http.getStreamPtr();
+  std::string line;
+  uint8_t buf[512];
+  size_t total = 0;
+  const float reach = (float)std::max(LOCAL_FM_KM, LOCAL_AM_KM);
+  uint32_t lastData = millis();
+  while ((http.connected() || st->available()) && total <= wantBytes) {
+    int n = st->available();
+    if (n <= 0) {
+      if (millis() - lastData > 20000) break;
+      delay(5);
+      continue;
+    }
+    n = st->read(buf, n < (int)sizeof buf ? n : (int)sizeof buf);
+    if (n <= 0) continue;
+    lastData = millis();
+    mbedtls_sha256_update(&sha, buf, n);
+    total += n;
+    for (int i = 0; i < n; i++) {
+      char ch = (char)buf[i];
+      if (ch == '\n') {
+        philco::FccRecord r;
+        if (j.recs.size() < MAX_RECORDS && philco::parseListLine(line, r) &&
+            philco::distanceKm(j.lat, j.lon, r.lat, r.lon) <= reach) {
+          j.recs.push_back(r);
+          (r.band == philco::Band::FM ? j.fm : j.am)++;
+        }
+        line.clear();
+      } else if (line.size() < 600) {
+        line += ch;
+      }
+    }
+  }
+  http.end();
+  uint8_t got[32];
+  mbedtls_sha256_finish(&sha, got);
+  mbedtls_sha256_free(&sha);
+  if (total != wantBytes || memcmp(got, want, 32)) {
+    log_w("Station list %s: %u of %u bytes, checksum %s", j.country.c_str(), (unsigned)total, (unsigned)wantBytes,
+          memcmp(got, want, 32) ? "mismatch" : "ok");
+    j.recs.clear();
+    j.error = "The " + j.country + " station list arrived incomplete or corrupted; trying again later";
+    return false;
+  }
+  if (j.recs.empty()) j.error = "The " + j.country + " list has no stations near " + j.place;
+  return j.error.isEmpty();
+}
+
 static void task(void*) {
   Job& j = *job;
   if (j.needIp) ipLookup(j);
@@ -250,11 +359,16 @@ static void task(void*) {
         j.lat = atof(p["latitude"] | "0");
         j.lon = atof(p["longitude"] | "0");
         j.place = String((const char*)(p["place name"] | "")) + ", " + (const char*)(p["state abbreviation"] | "");
+        j.country = "US";
       }
     }
     if (j.lat == 0 && j.lon == 0) j.error = "ZIP code " + j.zip + " not found";
   }
-  if (j.error.isEmpty()) {
+  // Country unknown (no place lookup answered): the FCC, as before lists existed.
+  if (j.error.isEmpty() && j.country.length() && j.country != "US") {
+    fetchList(j);
+  } else if (j.error.isEmpty()) {
+    j.listSource = "FCC";
     bool ok = fetchFcc(j, FCC_FM_QUERY, LOCAL_FM_KM, j.fm);
     ok = fetchFcc(j, FCC_AM_QUERY, LOCAL_AM_KM, j.am) && ok;
     if (ok && j.recs.empty()) j.error = "The FCC lists no stations near " + (j.place.length() ? j.place : j.zip);
@@ -274,12 +388,13 @@ static void start(bool ipOnly = false) {
   job->lat = lat;
   job->lon = lon;
   job->place = place;
+  job->country = country;
   job->ipOnly = ipOnly;
   if (ipOnly) job->needIp = true;
   else if (!haveLocation()) {
     if (mode == Mode::Auto) job->needIp = true;
     else if (source == "zip") job->needGeocode = true;
-  } else if (place.isEmpty()) {
+  } else if (place.isEmpty() || country.isEmpty()) {
     job->needReverse = true;
   }
   if (!ipOnly) job->recs.reserve(400);
@@ -317,6 +432,7 @@ static void finish() {
       lon = j->lon;
       place = j->place;
       zip = j->zip;
+      country = j->country;
       state.zip = zip;
       gen++;
       requested = true;
@@ -334,6 +450,8 @@ static void finish() {
     lat = j->lat;
     lon = j->lon;
     place = j->place;
+    country = j->country;
+    listSource = j->listSource;
     if (j->zip.length() && source != "zip") {
       zip = j->zip;
       state.zip = zip;
@@ -342,6 +460,8 @@ static void finish() {
     JsonDocument doc;
     doc["zip"] = zip;
     doc["place"] = place;
+    doc["country"] = country;
+    doc["source"] = listSource;
     doc["updated"] = e;
     JsonArray arr = doc["stations"].to<JsonArray>();
     for (const auto& g : groups) {
@@ -352,7 +472,8 @@ static void finish() {
       for (const auto& p : g.picks) {
         JsonObject q = picks.add<JsonObject>();
         q["call"] = p.call;
-        q["city"] = titleCase(p.city);
+        if (!p.name.empty() && p.name != p.call) q["name"] = p.name;
+        q["city"] = country.isEmpty() || country == "US" ? titleCase(p.city) : String(p.city.c_str());
         q["st"] = p.state;
         q["km"] = (int)lroundf(p.km);
         q["kw"] = p.kw;
@@ -371,7 +492,8 @@ static void finish() {
     rev++;
     status = String(groups.size()) + " frequencies with local stations near " + place +
              (mode == Mode::Auto ? " (from your internet connection)" : "");
-    log_i("Local stations: %u frequencies (%d FM, %d AM records)", (unsigned)groups.size(), j->fm, j->am);
+    log_i("Local stations (%s): %u frequencies (%d FM, %d AM records)", country.c_str(), (unsigned)groups.size(), j->fm,
+          j->am);
   }
   delete j;
   savePrefs();
@@ -387,6 +509,8 @@ void begin() {
   source = prefs.getString("src", mode == Mode::Fixed ? "zip" : "internet");
   ipChecked = prefs.getUInt("ipChk", 0);
   place = prefs.getString("place", "");
+  country = prefs.getString("cc", "");
+  listSource = prefs.getString("lsrc", "");
   lat = prefs.getDouble("lat", 0);
   lon = prefs.getDouble("lon", 0);
   updated = prefs.getUInt("upd", 0);
@@ -418,6 +542,7 @@ void setZip(const String& z) {
   state.zip = z;
   lat = lon = 0;  // geocode the new one
   place = "";
+  country = "US";
   status = "Looking up ZIP code " + z + "…";
   relocate();
 }
@@ -431,6 +556,7 @@ bool setCoords(double la, double lo, const char* from) {
   zip = "";
   state.zip = "";
   place = "";  // named by the next search
+  country = "";  // and its country found then
   status = "Looking up stations near " + String(philco::coordsLabel(la, lo).c_str()) + "…";
   relocate();
   return true;
@@ -443,6 +569,7 @@ void setAutoLocation() {
   zip = "";
   state.zip = "";
   place = "";
+  country = "";
   status = "Finding where the radio is…";
   relocate();
 }
@@ -492,6 +619,8 @@ void addStatus(JsonObject o) {
   o["place"] = place;
   o["mode"] = mode == Mode::Auto ? "auto" : "fixed";
   o["source"] = source;
+  if (country.length()) o["country"] = country;
+  if (listSource.length()) o["list"] = listSource;
   if (haveLocation()) {
     o["lat"] = round(lat * 10000) / 10000;
     o["lon"] = round(lon * 10000) / 10000;

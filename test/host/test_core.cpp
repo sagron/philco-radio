@@ -1092,6 +1092,32 @@ static void testChecksum() {
   CHECK(!philco::parseSha256("<html>Not Found</html>", h));
 }
 
+static void testListLine() {
+  philco::FccRecord r;
+  CHECK(philco::parseListLine("FM|97700|BBC R2|BBC Radio 2|Wrotham|UK|51.31830|0.30690|250|Unlimited", r));
+  CHECK(r.band == philco::Band::FM && r.khz == 97700 && r.call == "BBC R2" && r.name == "BBC Radio 2");
+  CHECK(r.status == "LIC" && r.service == "FM" && r.hasPos && r.kw == 250.0f && r.city == "Wrotham");
+  CHECK(philco::parseListLine("AM|1010|CFRB||Toronto|ON|43.50472|-79.63028|50|Unlimited\r", r));
+  CHECK(r.band == philco::Band::AM && r.call == "CFRB" && r.name.empty() && r.hours == "Unlimited");
+  CHECK(philco::parseListLine("AM|1550|CJBC||Toronto|ON|43.5|-79.6|0.25|Daytime", r) && r.hours == "Daytime");
+  CHECK(philco::parseListLine("FM|101100||Radio X|London|GB|51.5|-0.1|0|Unlimited", r) && r.call == "Radio X");
+  CHECK(!philco::parseListLine("FM|80000|JOAK|NHK|Tokyo|JP|35.6|139.7|10|Unlimited", r));  // off the dial
+  CHECK(!philco::parseListLine("SW|9500|X|X|X|X|1|1|1|Unlimited", r));
+  CHECK(!philco::parseListLine("FM|97700|X|X|X|X|0|0|1|Unlimited", r));                    // no position
+  CHECK(!philco::parseListLine("FM|97700|X|X|X|X|91|0|1|Unlimited", r));
+  CHECK(!philco::parseListLine("FM|977x0|X|X|X|X|51|0|1|Unlimited", r));
+  CHECK(!philco::parseListLine("FM|97700|X|X|X|X|51|0|1", r));                              // short
+  CHECK(!philco::parseListLine("FM|97700|X|X|X|X|51|0|1|Unlimited|extra", r));
+  CHECK(!philco::parseListLine("FM|97700|||X|X|51|0|1|Unlimited", r));                      // no name at all
+  CHECK(!philco::parseListLine("<html>", r) && !philco::parseListLine("", r));
+  // Ranked like FCC records.
+  std::vector<philco::FccRecord> recs(2);
+  CHECK(philco::parseListLine("FM|97700|A|Station A|X|X|51.0|0.0|50|Unlimited", recs[0]));
+  CHECK(philco::parseListLine("FM|97700|B|Station B|X|X|51.5|0.0|50|Unlimited", recs[1]));
+  auto g = philco::pickLocal(recs, 51.0, 0.0, 120, 150);
+  CHECK(g.size() == 1 && g[0].picks.size() == 2 && g[0].picks[0].call == "A" && g[0].picks[0].name == "Station A");
+}
+
 int main() {
   testAcme();
   testDevicesAndRollback();
@@ -1099,6 +1125,7 @@ int main() {
   testLedLayout();
   testLocation();
   testChecksum();
+  testListLine();
   testPathSafety();
   testUpnpHostile();
   testLightColor();

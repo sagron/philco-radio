@@ -93,6 +93,47 @@ double distanceKm(double lat1, double lon1, double lat2, double lon2) {
   return 2 * R * asin(sqrt(h));
 }
 
+bool parseListLine(const std::string& line, FccRecord& out) {
+  std::vector<std::string> f;
+  size_t start = 0;
+  for (;;) {
+    size_t bar = line.find('|', start);
+    f.push_back(line.substr(start, bar == std::string::npos ? std::string::npos : bar - start));
+    if (bar == std::string::npos || f.size() > 10) break;
+    start = bar + 1;
+  }
+  if (f.size() != 10) return false;
+  if (!f[9].empty() && f[9].back() == '\r') f[9].pop_back();
+  Band band;
+  if (!bandFromName(f[0].c_str(), band) || band == Band::SW) return false;
+  char* end = nullptr;
+  unsigned long khz = strtoul(f[1].c_str(), &end, 10);
+  if (end == f[1].c_str() || *end) return false;
+  const BandInfo& bi = bandInfo(band);
+  if (khz < bi.minKhz || khz > bi.maxKhz) return false;  // off this dial (e.g. Japan's 76–90 MHz)
+  double la = strtod(f[6].c_str(), &end);
+  if (end == f[6].c_str()) return false;
+  double lo = strtod(f[7].c_str(), &end);
+  if (end == f[7].c_str()) return false;
+  if (la < -90 || la > 90 || lo < -180 || lo > 180 || (la == 0 && lo == 0)) return false;
+  if (f[2].empty() && f[3].empty()) return false;
+  out = FccRecord();
+  out.band = band;
+  out.khz = (uint32_t)khz;
+  out.call = f[2].empty() ? f[3] : f[2];
+  out.name = f[3];
+  out.city = f[4];
+  out.state = f[5];
+  out.lat = la;
+  out.lon = lo;
+  out.hasPos = true;
+  out.kw = (float)strtod(f[8].c_str(), nullptr);
+  out.status = "LIC";
+  out.service = band == Band::FM ? "FM" : "AM";
+  out.hours = f[9] == "Daytime" ? "Daytime" : "Unlimited";
+  return true;
+}
+
 static float score(const LocalPick& p) {
   float km = std::max(p.km, 1.0f);
   float kw = p.kw > 0 ? p.kw : 0.1f;  // power missing: treat as a small station
@@ -119,6 +160,7 @@ std::vector<LocalFrequency> pickLocal(const std::vector<FccRecord>& recs, double
     if (it != byCall.end() && r.kw <= it->second.kw) continue;
     LocalPick p;
     p.call = r.call;
+    p.name = r.name;
     p.city = r.city;
     p.state = r.state;
     p.service = r.service;
