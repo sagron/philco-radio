@@ -33,6 +33,7 @@
 #include "selftest.h"
 #include "sked_update.h"
 #include "local_stations.h"
+#include "weather.h"
 #include "stream_health.h"
 #include "wake.h"
 #include "web.h"
@@ -246,6 +247,7 @@ void loop() {
   radio::update(now);
   sked::loop(now);
   local::loop(now);
+  weather::loop(now);
   streams::loop(now);
   fwupdate::loop(now);
   rollback::loop(now, up);

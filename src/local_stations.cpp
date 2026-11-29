@@ -38,6 +38,17 @@ static bool autoOn = true;
 static String zip, place, status = "Finding where the radio is…";
 static String country;     // ISO code, "" until known; "US" uses the FCC, anything else a list
 static String listSource;  // credit for the list the stations came from
+
+// The content location: a place picked on a screen (anyone, guests included) whose local
+// stations the radio offers instead of its own location's. Off = follow the radio's location,
+// which stays the admin's setting (and the clock's and schedules' reference).
+struct Here {
+  bool on = false;
+  double lat = 0, lon = 0;
+  String label, cc;
+};
+static Here here;
+static bool useHere() { return here.on && philco::validCoords(here.lat, here.lon); }
 static double lat = 0, lon = 0;
 static uint32_t updated = 0, retryAt = 0, rev = 0, ipChecked = 0, gen = 0;
 static bool requested = false;
@@ -47,6 +58,8 @@ struct Job {
   String zip, place, error, country, listSource;
   double lat = 0, lon = 0;
   bool needIp = false, ipOnly = false, needGeocode = false, needReverse = false;
+  bool content = false;      // searching the content location, not the radio's own
+  bool resolveOnly = false;  // just pin down the radio's own location (while a content location is in use)
   uint32_t gen = 0;
   std::vector<philco::FccRecord> recs;
   int fm = 0, am = 0;
@@ -66,6 +79,11 @@ static void savePrefs() {
   prefs.putUInt("ipChk", ipChecked);
   prefs.putString("zip", zip);
   prefs.putString("cc", country);
+  prefs.putBool("hOn", here.on);
+  prefs.putDouble("hLat", here.lat);
+  prefs.putDouble("hLon", here.lon);
+  prefs.putString("hLbl", here.label);
+  prefs.putString("hCc", here.cc);
   prefs.putString("lsrc", listSource);
   prefs.putString("place", place);
   prefs.putDouble("lat", lat);
@@ -187,6 +205,7 @@ static void reverseName(Job& j) {
     cc.toUpperCase();
     if (cc.length() == 2) j.country = cc;
   }
+  if (j.content && j.place.length()) return;  // the picked place keeps the name it was picked by
   j.place = label.length() ? label : String(philco::coordsLabel(j.lat, j.lon).c_str());
 }
 
@@ -365,7 +384,9 @@ static void task(void*) {
     if (j.lat == 0 && j.lon == 0) j.error = "ZIP code " + j.zip + " not found";
   }
   // Country unknown (no place lookup answered): the FCC, as before lists existed.
-  if (j.error.isEmpty() && j.country.length() && j.country != "US") {
+  if (j.resolveOnly) {
+    // location found; no station search
+  } else if (j.error.isEmpty() && j.country.length() && j.country != "US") {
     fetchList(j);
   } else if (j.error.isEmpty()) {
     j.listSource = "FCC";
@@ -381,7 +402,7 @@ static bool haveLocation() { return philco::validCoords(lat, lon); }
 
 // ipOnly: just re-check the automatic location (weekly); otherwise a station search, finding
 // the location first if it isn't known yet.
-static void start(bool ipOnly = false) {
+static void start(bool ipOnly = false, bool resolveOnly = false) {
   job = new Job();
   job->gen = gen;
   job->zip = zip;
@@ -390,17 +411,27 @@ static void start(bool ipOnly = false) {
   job->place = place;
   job->country = country;
   job->ipOnly = ipOnly;
+  job->resolveOnly = resolveOnly;
   if (ipOnly) job->needIp = true;
-  else if (!haveLocation()) {
+  else if (!resolveOnly && useHere()) {
+    job->content = true;
+    job->lat = here.lat;
+    job->lon = here.lon;
+    job->place = here.label;
+    job->country = here.cc;
+    job->zip = "";
+    job->needReverse = here.cc.isEmpty();
+  } else if (!haveLocation()) {
     if (mode == Mode::Auto) job->needIp = true;
     else if (source == "zip") job->needGeocode = true;
   } else if (place.isEmpty() || country.isEmpty()) {
     job->needReverse = true;
   }
-  if (!ipOnly) job->recs.reserve(400);
+  if (!ipOnly && !resolveOnly) job->recs.reserve(400);
   finished = false;
   running = true;
-  if (!ipOnly)
+  if (job->content) status = "Looking up stations near " + here.label + "…";
+  else if (!ipOnly && !resolveOnly)
     status = haveLocation() || source == "zip"
                  ? "Looking up stations near " + (place.length() ? place : zip.length() ? zip : String("you")) + "…"
                  : String("Finding where the radio is, then its local stations…");
@@ -412,6 +443,44 @@ static void start(bool ipOnly = false) {
     status = "Could not start the lookup";
     touchState(false);
   }
+}
+
+// Recent searches are kept per place (rounded to ~1 km), so switching between favourite places
+// is instant and only a place not seen for a month is looked up again.
+static constexpr int CACHE_MAX = 8;
+static String cachePath(double la, double lo) {
+  char b[48];
+  snprintf(b, sizeof b, "/lc/%.2f_%.2f.json", la, lo);
+  return b;
+}
+static void cachePrune() {
+  File dir = LittleFS.open("/lc");
+  if (!dir) return;
+  std::vector<std::pair<time_t, String>> files;
+  for (File f = dir.openNextFile(); f; f = dir.openNextFile()) files.push_back({f.getLastWrite(), String("/lc/") + f.name()});
+  dir.close();
+  std::sort(files.begin(), files.end());
+  for (size_t i = 0; i + CACHE_MAX < files.size(); i++) LittleFS.remove(files[i].second);
+}
+static bool fromCache(double la, double lo) {
+  File f = LittleFS.open(cachePath(la, lo), "r");
+  if (!f) return false;
+  JsonDocument doc;
+  bool ok = !deserializeJson(doc, f);
+  f.close();
+  uint32_t e = epoch(), at = doc["updated"] | 0;
+  if (!ok || !at || (e && e - at >= MONTH)) return false;
+  File out = LittleFS.open("/local.json", "w");
+  if (!out) return false;
+  serializeJson(doc, out);
+  out.close();
+  loadTable();
+  updated = at;
+  listSource = (const char*)(doc["source"] | "");
+  retryAt = 0;
+  rev++;
+  status = String(stations.stations.size()) + " frequencies with local stations near " + (const char*)(doc["place"] | "");
+  return true;
 }
 
 static void finish() {
@@ -435,9 +504,28 @@ static void finish() {
       country = j->country;
       state.zip = zip;
       gen++;
-      requested = true;
-      log_i("Location moved to %s: new station search", place.c_str());
+      if (!useHere()) requested = true;  // a picked content location stays as it is
+      log_i("Location moved to %s", place.c_str());
     }
+    delete j;
+    savePrefs();
+    touchState(false);
+    return;
+  }
+  // The radio's own location, found (a search of it, or just resolving it).
+  if (!j->content && j->error.isEmpty()) {
+    lat = j->lat;
+    lon = j->lon;
+    place = j->place;
+    country = j->country;
+    if (j->zip.length() && source != "zip") {
+      zip = j->zip;
+      state.zip = zip;
+    }
+  }
+  if (j->content && j->error.isEmpty() && here.cc.isEmpty()) here.cc = j->country;
+  if (j->resolveOnly) {
+    if (!j->error.isEmpty()) retryAt = e + RETRY_AFTER;
     delete j;
     savePrefs();
     touchState(false);
@@ -447,20 +535,13 @@ static void finish() {
     status = j->error;
     retryAt = e + RETRY_AFTER;
   } else {
-    lat = j->lat;
-    lon = j->lon;
-    place = j->place;
-    country = j->country;
+    const String cc = j->country;
     listSource = j->listSource;
-    if (j->zip.length() && source != "zip") {
-      zip = j->zip;
-      state.zip = zip;
-    }
-    auto groups = philco::pickLocal(j->recs, lat, lon, LOCAL_FM_KM, LOCAL_AM_KM);
+    auto groups = philco::pickLocal(j->recs, j->lat, j->lon, LOCAL_FM_KM, LOCAL_AM_KM);
     JsonDocument doc;
-    doc["zip"] = zip;
-    doc["place"] = place;
-    doc["country"] = country;
+    doc["zip"] = j->content ? String() : zip;
+    doc["place"] = j->place;
+    doc["country"] = cc;
     doc["source"] = listSource;
     doc["updated"] = e;
     JsonArray arr = doc["stations"].to<JsonArray>();
@@ -473,7 +554,7 @@ static void finish() {
         JsonObject q = picks.add<JsonObject>();
         q["call"] = p.call;
         if (!p.name.empty() && p.name != p.call) q["name"] = p.name;
-        q["city"] = country.isEmpty() || country == "US" ? titleCase(p.city) : String(p.city.c_str());
+        q["city"] = cc.isEmpty() || cc == "US" ? titleCase(p.city) : String(p.city.c_str());
         q["st"] = p.state;
         q["km"] = (int)lroundf(p.km);
         q["kw"] = p.kw;
@@ -486,13 +567,20 @@ static void finish() {
       serializeJson(doc, f);
       f.close();
     }
+    LittleFS.mkdir("/lc");
+    File c = LittleFS.open(cachePath(j->lat, j->lon), "w");
+    if (c) {
+      serializeJson(doc, c);
+      c.close();
+      cachePrune();
+    }
     loadTable();
     updated = e;
     retryAt = 0;
     rev++;
-    status = String(groups.size()) + " frequencies with local stations near " + place +
-             (mode == Mode::Auto ? " (from your internet connection)" : "");
-    log_i("Local stations (%s): %u frequencies (%d FM, %d AM records)", country.c_str(), (unsigned)groups.size(), j->fm,
+    status = String(groups.size()) + " frequencies with local stations near " + j->place +
+             (!j->content && mode == Mode::Auto ? " (from your internet connection)" : "");
+    log_i("Local stations (%s): %u frequencies (%d FM, %d AM records)", cc.c_str(), (unsigned)groups.size(), j->fm,
           j->am);
   }
   delete j;
@@ -511,6 +599,11 @@ void begin() {
   place = prefs.getString("place", "");
   country = prefs.getString("cc", "");
   listSource = prefs.getString("lsrc", "");
+  here.on = prefs.getBool("hOn", false);
+  here.lat = prefs.getDouble("hLat", 0);
+  here.lon = prefs.getDouble("hLon", 0);
+  here.label = prefs.getString("hLbl", "");
+  here.cc = prefs.getString("hCc", "");
   lat = prefs.getDouble("lat", 0);
   lon = prefs.getDouble("lon", 0);
   updated = prefs.getUInt("upd", 0);
@@ -521,6 +614,12 @@ void begin() {
 // Forget the old location and its stations; the next search starts from the new one.
 static void relocate() {
   gen++;
+  if (useHere()) {  // the screens are showing a picked place: just pin down the radio's own
+    retryAt = 0;
+    savePrefs();
+    touchState(false);
+    return;
+  }
   stations.stations.clear();
   LittleFS.remove("/local.json");
   rev++;
@@ -572,6 +671,74 @@ void setAutoLocation() {
   country = "";
   status = "Finding where the radio is…";
   relocate();
+}
+
+bool setHere(double la, double lo, const String& label, const String& cc) {
+  if (!philco::validCoords(la, lo)) return false;
+  String l = label.substring(0, 60), c = cc.substring(0, 2);
+  c.toUpperCase();
+  if (c.length() != 2 || !isalpha((unsigned char)c[0]) || !isalpha((unsigned char)c[1])) c = "";
+  if (here.on && fabs(here.lat - la) < 0.005 && fabs(here.lon - lo) < 0.005 && here.label == l) return true;
+  here = {true, la, lo, l.length() ? l : String(philco::coordsLabel(la, lo).c_str()), c};
+  gen++;
+  if (!fromCache(la, lo)) {
+    stations.stations.clear();
+    LittleFS.remove("/local.json");
+    rev++;
+    retryAt = 0;
+    requested = true;
+    status = "Looking up stations near " + here.label + "…";
+  }
+  savePrefs();
+  touchState(false);
+  return true;
+}
+
+void clearHere() {
+  if (!here.on) return;
+  here.on = false;
+  gen++;
+  if (!(haveLocation() && fromCache(lat, lon))) {
+    stations.stations.clear();
+    LittleFS.remove("/local.json");
+    rev++;
+    retryAt = 0;
+    requested = true;
+  }
+  savePrefs();
+  touchState(false);
+}
+
+bool systemLocation(double& la, double& lo, String& label, String& cc) {
+  la = lat;
+  lo = lon;
+  label = place;
+  cc = country;
+  return haveLocation();
+}
+
+bool contentLocation(double& la, double& lo, String& label, String& cc) {
+  if (!useHere()) return systemLocation(la, lo, label, cc);
+  la = here.lat;
+  lo = here.lon;
+  label = here.label;
+  cc = here.cc;
+  return true;
+}
+
+void addPlace(JsonObject o) {
+  double la, lo;
+  String label, cc;
+  bool have = contentLocation(la, lo, label, cc);
+  o["picked"] = useHere();
+  if (have) {
+    o["lat"] = round(la * 1000) / 1000;
+    o["lon"] = round(lo * 1000) / 1000;
+  }
+  o["label"] = label;
+  if (cc.length()) o["cc"] = cc;
+  o["sys"] = place;
+  if (country.length()) o["sysCc"] = country;
 }
 
 void toJson(JsonObject o) {
@@ -640,13 +807,20 @@ void loop(uint32_t now) {
   lastEval = now;
   uint32_t e = epoch();
   if (!e || WiFi.status() != WL_CONNECTED) return;
-  bool canSearch = haveLocation() || mode == Mode::Auto || (source == "zip" && zip.length());
+  bool canSearch = useHere() || haveLocation() || mode == Mode::Auto || (source == "zip" && zip.length());
   if (requested) {
     requested = false;
     if (canSearch) start();
     return;
   }
   if (retryAt && e < retryAt) return;
+  // A picked place is in use but the radio's own location isn't known yet (the clock, weather
+  // and schedules want it): find it without searching its stations.
+  bool sysResolvable = mode == Mode::Auto || (source == "zip" && zip.length()) || haveLocation();
+  if (useHere() && sysResolvable && (!haveLocation() || place.isEmpty())) {
+    start(false, true);
+    return;
+  }
   if (canSearch && (!updated || e - updated >= MONTH) && (!state.power || !updated)) {
     start();  // first time, then monthly while the radio is off
     return;

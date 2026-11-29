@@ -60,7 +60,7 @@ static bool inList(const char* c, const char* const* list) {
 bool commandAllowed(Role r, const char* cmd) {
   if (!cmd || !*cmd) return false;
   static const char* const guestOk[] = {"power", "volume", "mute", "source", "tune", "step", "next", "track",
-                                        "playPause", "playInternet", "seek", "musicWanted", nullptr};
+                                        "playPause", "playInternet", "seek", "musicWanted", "setPlace", nullptr};
   static const char* const adminOnly[] = {"wifiReset", "setWiim", "ampFind", "setHostName", "setSubnets", "guest",
                                           "guestNewKey", "fwCheck", "fwInstall", "fwAuto", "controlsReset", "knobZero", "test",
                                           "setTz", "setZip", "setLocation", "locationAuto", nullptr};
