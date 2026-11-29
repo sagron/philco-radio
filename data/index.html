@@ -52,6 +52,9 @@
   .list .item button { min-height: 34px; padding: 4px 10px; flex: 0 0 auto; }
   details summary { cursor: pointer; color: var(--muted); font: 14px system-ui, sans-serif; }
   header { position: sticky; top: 0; z-index: 5; background: var(--walnut); }
+  #alertBar { margin: 8px 12px 0; }
+  #alertBar .al { display: flex; gap: 10px; align-items: flex-start; background: #3a1d10; border: 1px solid var(--bad); color: var(--cream); border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; font: 14px/1.4 system-ui, sans-serif; }
+  #alertBar .al span { flex: 1; } #alertBar .al button { flex: 0 0 auto; padding: 2px 10px; }
   .hpower { min-height: 40px; width: 40px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
   main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; justify-content: center;
@@ -89,6 +92,7 @@
   </div>
 </header>
 <main>
+  <div id="alertBar" hidden></div>
   <div class="tab" data-tab="radio" hidden>
 
   <section>
@@ -302,6 +306,10 @@
       <div class="row" style="margin-top:6px"><input id="pwNew" type="password" placeholder="New password (6+ characters)" autocomplete="new-password" style="flex:1"><button id="pwSave" style="flex:0 0 auto">Save</button></div>
     </div>
     <div class="np" id="pwMsg"></div>
+    <h2 style="margin-top:18px">Signed-in devices</h2>
+    <div class="list" id="devList"></div>
+    <div class="row" style="margin-top:6px"><button id="devOthers">Sign out everywhere else</button></div>
+    <div class="np" id="devMsg"></div>
     <div id="adminBox" hidden>
       <h2 style="margin-top:18px">Accounts</h2>
       <p class="np" style="margin-top:0">Admins change settings, accounts and guest access; members use the radio. Each account can have several profiles (picked per screen).</p>
@@ -462,10 +470,28 @@
     <p class="np" style="margin-top:6px">Updates come from this project's GitHub releases. Stations, calibration, sound profiles and settings are kept.</p>
   </section>
 
+  <section id="haSec" class="adminOnly">
+    <h2>Home Assistant</h2>
+    <p class="np">The radio shows up in Home Assistant as a device with Power, Volume, Mute and Source controls and Station / Now playing sensors (MQTT discovery). It connects out to your broker, e.g. the Mosquitto add-on, so it still opens no ports.</p>
+    <div class="np" id="haStat"></div>
+    <div class="row" style="margin-top:6px"><input id="haHost" placeholder="Broker, e.g. homeassistant.local" autocapitalize="off" spellcheck="false" style="flex:2"><input id="haPort" type="number" placeholder="1883" style="flex:1"></div>
+    <div class="row" style="margin-top:6px"><input id="haUser" placeholder="MQTT user" autocapitalize="off" style="flex:1"><input id="haPass" type="password" placeholder="Password" autocomplete="off" style="flex:1"></div>
+    <div class="list" style="margin-top:6px"><div class="item"><div>Encrypted (TLS)<small>For a broker with a real certificate, usually port 8883</small></div><button id="haTls">Off</button></div></div>
+    <div class="row" style="margin-top:6px"><button id="haOn">Save and connect</button><button id="haOff">Turn off</button></div>
+  </section>
+
+  <section id="diagSec" class="adminOnly" hidden>
+    <h2>Diagnostics</h2>
+    <p class="np">What the radio is doing, for when something's wrong and the USB port is out of reach inside the cabinet.</p>
+    <div class="np" id="diagStat"></div>
+    <pre id="diagLog" style="max-height:320px;overflow:auto;font:11px/1.4 ui-monospace,Menlo,monospace;background:#1e130b;border:1px solid var(--line);border-radius:8px;padding:8px;white-space:pre-wrap;margin:8px 0 0"></pre>
+    <div class="row" style="margin-top:6px"><button id="diagRef">Refresh</button><button id="diagCopy">Copy</button></div>
+  </section>
+
   <section>
     <h2>Backup</h2>
-    <p class="np">Everything you've set up — stations, dial calibration, sound profiles, favourites, alarm and settings — in one file.
-      Restore it after replacing the controller or to undo a mistake.</p>
+    <p class="np">Everything you've set up — stations, dial calibration, sound profiles, favourites, alarm and settings, plus accounts, profiles, the certificate and Home Assistant — in one file.
+      Restore it after replacing the controller or to undo a mistake. The file holds password hashes and tokens: keep it private.</p>
     <div class="row"><button id="bkDown">Download backup</button><button id="bkUp">Restore from file…</button></div>
     <input id="bkFile" type="file" accept=".json,application/json" hidden>
     <div class="np" id="bkMsg"></div>
@@ -629,6 +655,8 @@ function startDemo() {
         streamError: false, netOk: true, pairing: false, dialHomed: true, sleepMin: 0, sleepSet: 0, dialPos: 6000, wiimHost: '', ampHost: '192.168.1.50', ampName: 'WiiM Amp Pro', ampHow: 'found automatically (mDNS)', ampBusy: false, wiimSubnets: '', amps: [], internetIdx: 0, favorites: [], stRev: 0,
         sked: { auto: true, season: 'b26', checked: Math.round(Date.now() / 1000) - 3 * 3600, status: 'Schedule b26: 1 broadcaster updated, 1 no longer listed', running: false },
         streams: { auto: true, running: false, progress: 0, total: 0, checked: Math.round(Date.now() / 1000) - 2 * 86400, bad: 1, rev: 1 },
+        ha: { on: false, host: '', port: 1883, user: '', passSet: false, tls: false, connected: false, error: '', device: 'philco_a1b2c3' },
+        alerts: [{ id: 'update', text: 'Update to v0.2.0 failed: the download stopped part way. The radio is still on v0.1.0. (demo)' }],
         fw: { auto: true, version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
         alarm: { on: false, minute: 420, days: 0x3E, band: 'FM', khz: 0, volume: 20, ramp: 60, tz: 'UTC0', tzName: 'UTC' },
         announce: { on: false, onPower: false, custom: [] }, wiimPresets: [], presetsBusy: false, drawerLight: true, drawerBright: 160, leds: { sw: 20, am: 20, drawer: 8, rev: 0, max: 300, colors: LC_DEF.map(p => p.slice()), fx: Array(7).fill('steady'), fxAmt: Array(7).fill(60), fxSpeed: Array(7).fill(50), music: true }, knobs: [{ h: true, pos: 0, ok: true }, { h: true, pos: 15, ok: true }, { h: true, pos: 2, ok: true }, { h: true, pos: 93, ok: true }], localStation: false, local: { auto: true, zip: '', place: '', updated: 0, count: 0, running: false, status: 'Set your ZIP code to find local stations', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
@@ -746,6 +774,8 @@ function startDemo() {
         const now = Math.round(Date.now() / 1000); keys.forEach(k => health[k] = { s: k === 'demo-dead' ? 2 : 1, t: now });
         Object.assign(S.streams, { running: false, band: undefined }); renderStations(); } sync(); }, 250); }
     else if (c === 'fwAuto') S.fw.auto = m.on;
+    else if (c === 'alertDismiss') S.alerts = S.alerts.filter(a => a.id !== m.id);
+    else if (c === 'haConfig') { Object.assign(S.ha, { on: m.on, ...(m.host !== undefined ? { host: m.host, port: m.port, user: m.user, tls: m.tls } : {}) }); if (m.pass) S.ha.passSet = true; S.ha.connected = !!(m.on && S.ha.host); S.ha.error = m.on && !S.ha.host ? 'Set the broker first.' : ''; }
     else if (c === 'fwCheck') { S.fw.message = 'Checking…'; S.fw.phase = 'checking'; setTimeout(() => { S.fw.phase = 'idle'; S.fw.message = S.fw.available ? `Version ${S.fw.latest} is available` : 'Up to date'; sync(); }, 1200); }
     else if (c === 'fwInstall') { Object.assign(S.fw, { phase: 'installing', progress: 0, message: `Installing ${S.fw.latest}…` });
       const tick = setInterval(() => { S.fw.progress += 5; if (S.fw.progress >= 100) { clearInterval(tick);
@@ -797,6 +827,7 @@ async function connect() {
 
 function render() {
   if (DEMO && window.PHILCO_HOST) PHILCO_HOST.demoState(S);  // keep the now-playing page's demo in step
+  try { renderAlerts(); renderHa(); } catch (e) {}
   try { renderGuests(); } catch (e) {}
   // A key was stored from the panel (or another phone saved): refresh the editor if it's untouched.
   if (S.ctlRev !== undefined && S.ctlRev !== ctlRevSeen) { const first = ctlRevSeen === null; ctlRevSeen = S.ctlRev;
@@ -1537,7 +1568,9 @@ function renderWho() {
   const lab = PhilcoAuth.label() || authMe.account;
   $('#who').textContent = lab; $('#whoNow').textContent = lab + ' · signed in as ' + authMe.account + ' (' + authMe.role + ')';
   $('#adminBox').hidden = authMe.role !== 'admin';
-  if (authMe.role === 'admin') { loadAccounts(); loadTls(); }
+  if (authMe.role === 'admin') { loadAccounts(); loadTls(); loadDiag(); }
+  loadDevices();
+  $$('.adminOnly').forEach(x => x.hidden = authMe.role !== 'admin');
   $('#upBox').hidden = authMe.role !== 'admin';
 }
 if (window.PhilcoAuth) { PhilcoAuth.init({ demo: DEMO }); PhilcoAuth.onChange(me => { authMe = me; renderWho(); }); }
@@ -1657,6 +1690,60 @@ $('#tlsUp').onclick = async () => {
   catch (e) { $('#tlsMsg').textContent = e.message; }
 };
 $('#tlsSelf').onclick = async () => { if (!confirmInline($('#tlsSelf'), 'Sure? Tap again')) return; try { await PhilcoAuth.api('/api/tls', null, 'DELETE'); $('#tlsMsg').textContent = 'Back to a self-signed certificate; reload in a few seconds.'; } catch (e) { $('#tlsMsg').textContent = e.message; } };
+// ---------- alerts for admins (failed update, rolled-back version, certificate trouble)
+function renderAlerts() {
+  const list = (authMe && authMe.role === 'admin' && S.alerts) || [];
+  $('#alertBar').hidden = !list.length;
+  $('#alertBar').innerHTML = list.map(a => `<div class="al"><span>⚠ ${esc(a.text)}</span>${a.id === 'cert' ? '' : `<button data-adis="${esc(a.id)}">OK</button>`}</div>`).join('');
+  $$('[data-adis]').forEach(b => b.onclick = () => send({ cmd: 'alertDismiss', id: b.dataset.adis }));
+}
+// ---------- signed-in devices
+async function loadDevices() {
+  let list = [];
+  try { list = DEMO ? [{ id: 'a1', account: authMe.account, device: 'Safari on iPhone', seen: Date.now() / 1000 - 60, current: true },
+                       { id: 'b2', account: authMe.account, device: 'Chrome on Android', seen: Date.now() / 1000 - 3 * 86400 },
+                       { id: 'c3', account: 'Sam', device: 'Safari on iPad', seen: Date.now() / 1000 - 7200 }]
+                     : (await PhilcoAuth.api('/api/sessions')).sessions; } catch (e) { $('#devMsg').textContent = e.message; return; }
+  const ago = t => { const s = Date.now() / 1000 - t; return !t ? '' : s < 120 ? 'just now' : s < 7200 ? Math.round(s / 60) + ' min ago' : s < 172800 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' days ago'; };
+  list.sort((a, b) => (b.current - a.current) || (b.seen - a.seen));
+  $('#devList').innerHTML = list.map(d => `<div class="item"><div>${esc(d.device)}${d.account !== authMe.account ? ' · ' + esc(d.account) : ''}<small>${d.current ? 'This device' : 'Last used ' + ago(d.seen)}</small></div>${d.current ? '' : `<button data-drev="${esc(d.id)}">Sign out</button>`}</div>`).join('') || '<div class="item"><div>Only this device</div></div>';
+  $$('[data-drev]').forEach(b => b.onclick = async () => {
+    try { if (!DEMO) await PhilcoAuth.api('/api/sessions', { action: 'revoke', id: b.dataset.drev }); $('#devMsg').textContent = 'Signed out.'; if (DEMO) b.closest('.item').remove(); else loadDevices(); }
+    catch (e) { $('#devMsg').textContent = e.message; }
+  });
+}
+$('#devOthers').onclick = async () => {
+  if (!confirmInline($('#devOthers'), 'Sure? Tap again')) return;
+  try { if (!DEMO) await PhilcoAuth.api('/api/sessions', { action: 'revokeOthers' }); $('#devMsg').textContent = 'Every other device is signed out.'; if (DEMO) $$('[data-drev]').forEach(b => b.closest('.item').remove()); else loadDevices(); }
+  catch (e) { $('#devMsg').textContent = e.message; }
+};
+// ---------- diagnostics
+async function loadDiag() {
+  try {
+    const d = DEMO ? { version: S.fw ? S.fw.version : 'demo', uptime: 3 * 86400 + 4000, reset: 'power on', heapFree: 214000, heapMin: 160000, psramFree: 29e6, psramSize: 32e6, rssi: -58, ssid: 'Home', ip: '192.168.1.50', chip: 'ESP32-P4',
+      log: ['11-28 03:12:01 I (1203) ARDUINO: fw: up to date', '11-28 07:40:15 I (1500) ARDUINO: acme: certificate is good for 61 days', '11-28 08:02:44 I (1600) ARDUINO: radio: tuned 97.3 FM'] } : await PhilcoAuth.api('/api/diag');
+    const up = d.uptime, dur = up > 86400 ? Math.floor(up / 86400) + ' d ' + Math.floor(up % 86400 / 3600) + ' h' : Math.floor(up / 3600) + ' h ' + Math.floor(up % 3600 / 60) + ' min';
+    const sig = d.rssi ? (d.rssi > -60 ? 'strong' : d.rssi > -72 ? 'fair' : 'weak') + ` (${d.rssi} dBm)` : 'not connected';
+    $('#diagStat').innerHTML = `${esc(d.chip || '')} · version ${esc(d.version)} · up ${dur} (last start: ${esc(d.reset)})<br>Memory free ${Math.round(d.heapFree / 1024)} KB (lowest ${Math.round(d.heapMin / 1024)} KB)${d.psramSize ? `, PSRAM ${Math.round(d.psramFree / 1048576)} of ${Math.round(d.psramSize / 1048576)} MB` : ''}<br>Wi-Fi ${esc(d.ssid || '')} ${sig}, ${esc(d.ip)}`;
+    $('#diagLog').textContent = (d.log || []).join('\n') || '(no log lines yet)';
+    $('#diagLog').scrollTop = 1e9;
+  } catch (e) { $('#diagStat').textContent = e.message; }
+}
+$('#diagRef').onclick = loadDiag;
+$('#diagCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#diagStat').innerText + '\n\n' + $('#diagLog').textContent); $('#diagCopy').textContent = 'Copied'; setTimeout(() => $('#diagCopy').textContent = 'Copy', 1500); } catch (e) {} };
+// ---------- Home Assistant
+let haTls = false, haShown = false;
+function renderHa() {
+  const h = S.ha; if (!h) return;
+  if (!haShown) { haShown = true; $('#haHost').value = h.host || ''; $('#haPort').value = h.port || ''; $('#haUser').value = h.user || ''; haTls = !!h.tls; }
+  $('#haPass').placeholder = h.passSet ? 'Password saved — type to replace' : 'Password';
+  $('#haTls').textContent = haTls ? 'On' : 'Off'; $('#haTls').classList.toggle('on', haTls);
+  $('#haStat').textContent = !h.on ? 'Off.' : h.connected ? `✓ Connected to ${h.host} — the radio is "Philco Radio" in Home Assistant (${h.device}).` : h.error ? '⚠ ' + h.error : 'Connecting…';
+}
+$('#haTls').onclick = () => { haTls = !haTls; $('#haTls').textContent = haTls ? 'On' : 'Off'; $('#haTls').classList.toggle('on', haTls); if (!$('#haPort').value || $('#haPort').value === '1883' || $('#haPort').value === '8883') $('#haPort').value = haTls ? 8883 : 1883; };
+$('#haOn').onclick = () => { send({ cmd: 'haConfig', on: true, host: $('#haHost').value.trim(), port: +$('#haPort').value || (haTls ? 8883 : 1883), user: $('#haUser').value.trim(), pass: $('#haPass').value, tls: haTls }); $('#haPass').value = ''; };
+$('#haOff').onclick = () => send({ cmd: 'haConfig', on: false });
+
 $('#fwAuto').onclick = () => send({ cmd: 'fwAuto', on: !(S.fw && S.fw.auto) });
 $('#upTok').onclick = async () => {
   try {
