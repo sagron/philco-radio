@@ -530,6 +530,7 @@ $('#art').onclick = e => {
 };
 if (window.PhilcoLibrary) PhilcoLibrary.init({ demo: DEMO, send: o => send(o),
   stationsUrl: () => (GUEST ? '/api/guest/stations?t=' + guestToken : '/api/stations'),
+  auth: () => (GUEST ? 't=' + guestToken : ''),
   state: () => (S ? { source: S.source, band: S.band, khz: S.khz, favorites: S.favorites || [], internetIdx: S.internetIdx } : {}),
   onPlay: (src, t) => {
   if (!DEMO || !t) return;  // the radio's status brings the real now-playing

@@ -423,6 +423,14 @@ later limit guests to QR-code holders), which loads the display page in guest mo
   playing; turn *Anyone on the Wi-Fi* off to require the QR code (and its secret code) instead.
 - Optional Wi-Fi code: in the display's ⚙ Settings → Guests, enter your (guest) network and the QR
   sheet shows a second code that joins the phone to the Wi-Fi first. It's saved on that screen only.
+- **Guests on an isolated guest network**: allow just the radio. In the router (or firewall), add a
+  rule from the guest network/VLAN to the radio's fixed IP, **TCP port 80** only — the page, the
+  library, station lists and the live WebSocket (`/wsg`) all use that one port; allow the replies
+  (established/related). Nothing else is needed: guests never talk to the WiiM or the media server,
+  the radio does that for them. Keep the radio's OTA port (3232) and everything else blocked.
+  `philco.local` doesn't cross networks (mDNS stays on one subnet), so guests use the QR code or the
+  IP. Two things guests won't see: album art served by a media server on your main network (allow
+  its port too if you want it), and art from the WiiM's USB drive.
 - The QR uses the radio's IP address, which works on every phone (some Android browsers don't
   resolve `.local` names). Give the radio a fixed address in your router (DHCP reservation) so a
   printed card doesn't go stale.

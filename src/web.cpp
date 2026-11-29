@@ -706,6 +706,14 @@ void begin(const char* password) {
   // Live music levels for the app's meter (polled only while Light colors is open).
   // Music library (media servers on the network, the WiiM's USB drive). Specific paths first:
   // "/api/lib" alone would also match them.
+  // Owners (password) or guest pages (?t=<guest session>) only, so a phone on the guest network
+  // can't play things once guest access is off.
+  auto libOk = [](AsyncWebServerRequest* r) {
+    if (state.guestOn && r->hasParam("t") && r->getParam("t")->value() == guestSession) return true;
+    if (r->authenticate("philco", uiPassword.c_str())) return true;
+    r->requestAuthentication();
+    return false;
+  };
   auto libReply = [](AsyncWebServerRequest* r, uint32_t req) {
     r->send(req ? 200 : 503, "application/json", String("{\"req\":") + req + "}");
   };
@@ -715,16 +723,17 @@ void begin(const char* password) {
   server.on("/api/lib/queue.m3u", HTTP_GET, [](AsyncWebServerRequest* r) {
     r->send(200, "audio/x-mpegurl", library::queueM3u());
   });
-  server.on("/api/lib/discover", HTTP_GET, [=](AsyncWebServerRequest* r) { libReply(r, library::discover()); });
+  server.on("/api/lib/discover", HTTP_GET, [=](AsyncWebServerRequest* r) { if (libOk(r)) libReply(r, library::discover()); });
   server.on("/api/lib/browse", HTTP_GET, [=](AsyncWebServerRequest* r) {
-    libReply(r, library::browse(arg(r, "server", "0").toInt(), arg(r, "id", "0"), arg(r, "start", "0").toInt()));
+    if (libOk(r)) libReply(r, library::browse(arg(r, "server", "0").toInt(), arg(r, "id", "0"), arg(r, "start", "0").toInt()));
   });
-  server.on("/api/lib/usb", HTTP_GET, [=](AsyncWebServerRequest* r) { libReply(r, library::usbList()); });
+  server.on("/api/lib/usb", HTTP_GET, [=](AsyncWebServerRequest* r) { if (libOk(r)) libReply(r, library::usbList()); });
   server.on("/api/lib/play", HTTP_GET, [=](AsyncWebServerRequest* r) {
-    libReply(r, library::playDlna(arg(r, "server", "0").toInt(), arg(r, "id", "0"), arg(r, "i", "0").toInt()));
+    if (libOk(r)) libReply(r, library::playDlna(arg(r, "server", "0").toInt(), arg(r, "id", "0"), arg(r, "i", "0").toInt()));
   });
-  server.on("/api/lib/usbplay", HTTP_GET, [=](AsyncWebServerRequest* r) { libReply(r, library::playUsb(arg(r, "i", "1").toInt())); });
-  server.on("/api/lib", HTTP_GET, [](AsyncWebServerRequest* r) {
+  server.on("/api/lib/usbplay", HTTP_GET, [=](AsyncWebServerRequest* r) { if (libOk(r)) libReply(r, library::playUsb(arg(r, "i", "1").toInt())); });
+  server.on("/api/lib", HTTP_GET, [=](AsyncWebServerRequest* r) {
+    if (!libOk(r)) return;
     JsonDocument d;
     library::toJson(d.to<JsonObject>());
     String out;
