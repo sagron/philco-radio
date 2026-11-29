@@ -691,30 +691,51 @@ def wd_batch(qids):
     return out
 
 
-def build_wikidata(log):
-    """Every country, one small query each (batches of countries time out on the public service),
-    within a time budget. Returns ({cc: lines}, [countries that failed or weren't reached])."""
+def build_wikidata(log, outdir="out"):
+    """Every country's Wikidata stations, one small query each (batches time out on the public
+    service). Answers are kept on the data branch (w/<CC>.txt, w/index.json) and the stalest
+    countries are asked again first, within a time budget, so a slow week only delays some
+    refreshes and never loses data. Returns ({cc: lines}, set of countries with nothing at all)."""
+    import os
+    wdir = os.path.join(outdir, "w")
+    os.makedirs(wdir, exist_ok=True)
+    try:
+        seen = json.load(open(os.path.join(wdir, "index.json")))
+    except Exception:  # noqa: BLE001
+        seen = {}
     countries = {}
     for b in wd_query(WD_ALL_COUNTRIES, 3):
         cc = b["cc"]["value"].upper()
         if re.match(r"^[A-Z]{2}$", cc):
             countries[b["country"]["value"].rsplit("/", 1)[-1]] = cc
-    log(f"Wikidata: {len(countries)} countries")
-    per, failed = {}, []
-    deadline = time.time() + 20 * 60
-    for q, cc in sorted(countries.items(), key=lambda x: x[1]):
+    order = sorted(countries.items(), key=lambda x: (seen.get(x[1], 0), x[1]))  # never asked / oldest first
+    deadline, asked, failed = time.time() + 20 * 60, 0, []
+    for q, cc in order:
         if time.time() > deadline:
-            failed.append(cc)
-            continue
+            break
         try:
-            for c, got in wd_batch([q]).items():
-                per.setdefault(c, set()).update(got)
+            got = wd_batch([q]).get(cc, set())
+            with open(os.path.join(wdir, f"{cc}.txt"), "w", encoding="utf-8") as fh:
+                fh.write("".join(l + "\n" for l in sorted(got)))
+            seen[cc] = int(time.time())
+            asked += 1
         except Exception as ex:  # noqa: BLE001
             failed.append(cc)
             log(f"Wikidata {cc}: FAILED {ex}")
         time.sleep(0.5)
-    log(f"Wikidata: {sum(len(v) for v in per.values())} stations in {len(per)} countries; not done: {failed}")
-    return per, set(failed)
+    with open(os.path.join(wdir, "index.json"), "w") as fh:
+        json.dump(seen, fh, indent=0, sort_keys=True)
+    per, missing = {}, set()
+    for cc in countries.values():
+        try:
+            lines = {l.rstrip("\n") for l in open(os.path.join(wdir, f"{cc}.txt"), encoding="utf-8") if l.strip()}
+            if lines:
+                per[cc] = lines
+        except OSError:
+            missing.add(cc)
+    log(f"Wikidata: asked {asked} countries this week (stalest first), {len(failed)} failed; "
+        f"{sum(len(v) for v in per.values())} stations in {len(per)} countries on hand; never answered yet: {len(missing)}")
+    return per, missing
 
 
 # --------------------------------------------------------------------------- names and streams
@@ -1185,7 +1206,7 @@ def main():
     wd, wd_missing = {}, set()
     if not only or "WD" in only or official:
         try:
-            wd, wd_missing = build_wikidata(print)
+            wd, wd_missing = build_wikidata(print, outdir)
         except Exception as ex:  # noqa: BLE001
             failed.append("WD")
             wd_missing = {"*"}
