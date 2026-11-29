@@ -1,0 +1,160 @@
+// What the radio can do by voice, and how Alexa / Google requests turn into radio commands.
+// Pure functions (no AWS), so they're tested in CI (cd cloud/lambda && npm test).
+//
+// `s` is the radio's reported state from its AWS IoT shadow (src/cloud.cpp):
+//   {name, power, volume, muted, src, khz, station, playing, nowPlaying, profile, profiles[],
+//    treble, bass, subOn, sleepMin, lights, stations:[{n,b,k,f}], inet:[names]}
+
+export const DEVICE_ID = 'philco-radio';
+
+// Sources. Alexa only accepts names from its own list for inputs, so each gets one of those
+// plus friendly names people actually say ("change the input to Bluetooth on the Philco").
+export const SOURCES = [
+  { code: 'FM', label: 'FM', alexa: 'TUNER', names: ['FM', 'FM radio', 'Radio'] },
+  { code: 'AM', label: 'AM', alexa: 'LINE 1', names: ['AM', 'AM radio'] },
+  { code: 'SW', label: 'Shortwave', alexa: 'LINE 2', names: ['Shortwave', 'Short wave', 'SW'] },
+  { code: 'PHONO', label: 'Phono', alexa: 'PHONO', names: ['Phono', 'Record player', 'Turntable', 'Records'] },
+  { code: 'BT', label: 'Bluetooth', alexa: 'AUX 1', names: ['Bluetooth'] },
+  { code: 'USB', label: 'USB', alexa: 'AUX 2', names: ['USB', 'USB drive'] },
+  { code: 'NET', label: 'Music library', alexa: 'MEDIA PLAYER', names: ['Music library', 'Network', 'Plex', 'Library'] },
+  { code: 'INTERNET', label: 'Internet radio', alexa: 'AUX 3', names: ['Internet radio', 'Internet', 'Streaming'] },
+];
+const BANDS = ['AM', 'FM', 'SW'];
+const LIVE = new Set(['AM', 'FM', 'SW', 'INTERNET', 'PHONO']);  // can't pause: play/pause mutes
+
+const norm = t => String(t ?? '').toLowerCase().replace(/[^a-z0-9.]+/g, ' ').trim();
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
+
+export function sourceFromSpoken(text) {
+  const t = norm(text);
+  if (!t) return null;
+  for (const s of SOURCES)
+    if ([s.code, s.label, s.alexa, ...s.names].some(n => norm(n) === t)) return s.code;
+  return null;
+}
+
+export function freqLabel(src, khz) {
+  if (src === 'FM') return (khz / 1000).toFixed(1);
+  if (src === 'SW') return (khz / 1000).toFixed(2).replace(/0$/, '');
+  if (src === 'AM') return String(khz);
+  return '';
+}
+
+// ---------------------------------------------------------------- building commands
+const on = s => (s.power ? [] : [{ cmd: 'power', on: true }]);
+
+export function powerCmds(want) { return [{ cmd: 'power', on: !!want }]; }
+
+export function sourceCmds(s, code) {
+  if (!SOURCES.some(x => x.code === code)) return null;
+  return [...on(s), { cmd: 'source', name: code }];
+}
+
+export function tuneCmds(s, band, khz) {
+  const c = [...on(s)];
+  if (s.src !== band) c.push({ cmd: 'source', name: band });
+  c.push({ cmd: 'tune', khz });
+  return c;
+}
+
+export function volumeCmds(s, { set, delta, mute }) {
+  if (mute !== undefined) return [{ cmd: 'mute', on: !!mute }];
+  const v = set !== undefined ? set : (s.volume ?? 25) + delta;
+  const c = [{ cmd: 'volume', value: clamp(v, 0, 100) }];
+  if (s.muted && (set !== undefined || delta > 0)) c.push({ cmd: 'mute', on: false });
+  return c;
+}
+
+export function isPlaying(s) {
+  if (!s.power) return false;
+  return LIVE.has(s.src) ? !s.muted : !!s.playing;
+}
+
+// Next / previous: stations on the radio bands and internet radio, tracks for Bluetooth,
+// USB and the music library; nothing on a record.
+export function stepCmds(s, dir) {
+  if (s.src === 'PHONO') return null;
+  if (['BT', 'USB', 'NET'].includes(s.src)) return [{ cmd: 'track', dir }];
+  return [...on(s), { cmd: 'next', dir }];
+}
+
+export function transportCmds(s, action) {
+  switch (action) {
+    case 'play': case 'resume':
+      return !s.power ? on(s) : isPlaying(s) ? [] : [{ cmd: 'playPause' }];
+    case 'pause': case 'stop':
+      return isPlaying(s) ? [{ cmd: 'playPause' }] : [];
+    case 'next': return stepCmds(s, 1);
+    case 'previous': return stepCmds(s, -1);
+    default: return null;
+  }
+}
+
+// "Tune the Philco to 97.3" / "change the channel to WXRT" / "channel 3" (favorite #3) /
+// "put on BBC World Service" (internet radio by name).
+export function channelCmds(s, { number, name } = {}) {
+  const stations = s.stations || [], inet = s.inet || [];
+  if (number !== undefined && number !== null && String(number).trim() !== '') {
+    const t = String(number).trim().replace(',', '.');
+    const x = parseFloat(t);
+    if (!isNaN(x)) {
+      if (!t.includes('.') && x >= 1 && x < 100) {             // favorite by position
+        const favs = stations.filter(st => st.f);
+        const f = favs[x - 1];
+        if (f) return tuneCmds(s, f.b, f.k);
+      }
+      if (x >= 87.5 && x <= 108) return tuneCmds(s, 'FM', Math.round(x * 10) * 100);
+      if (x >= 520 && x <= 1710 && Number.isInteger(x)) return tuneCmds(s, 'AM', x);
+      if (x >= 2.3 && x <= 30) return tuneCmds(s, 'SW', Math.round(x * 1000));
+      if (x >= 2300 && x <= 30000) return tuneCmds(s, 'SW', Math.round(x));
+    }
+  }
+  const q = norm(name);
+  if (q) {
+    const pick = list => list.find(v => norm(v) === q) ?? list.find(v => norm(v).includes(q) || (q.length > 3 && q.includes(norm(v)) && norm(v).length > 3));
+    const st = pick(stations.map(x => x.n || ''));
+    if (st) { const x = stations.find(v => (v.n || '') === st); return tuneCmds(s, x.b, x.k); }
+    const ni = pick(inet);
+    if (ni !== undefined) return [...on(s), { cmd: 'source', name: 'INTERNET' }, { cmd: 'playInternet', i: inet.indexOf(ni) }];
+    if (/^\d/.test(q)) return channelCmds(s, { number: q });
+  }
+  return null;
+}
+
+export function profileCmds(s, which) {
+  const list = s.profiles || [];
+  let i = typeof which === 'number' ? which : list.findIndex(p => norm(p) === norm(which));
+  if (i < 0) i = list.findIndex(p => norm(p).includes(norm(which)));
+  if (i < 0 || i >= list.length) return null;
+  return [{ cmd: 'profile', index: i }];
+}
+
+export const toneCmds = (kind, v) => [{ cmd: kind, value: clamp(v, -10, 10) }];          // bass / treble
+export const subCmds = want => [{ cmd: 'sub', on: !!want }];
+export const sleepCmds = min => [{ cmd: 'sleep', minutes: clamp(min, 0, 180) }];
+export const lightsCmds = pct => [{ cmd: 'brightness', value: clamp(Math.max(4, pct) * 2.55, 10, 255) }];
+
+// What the radio will look like after the commands, for the answer sent straight back.
+export function predict(s, cmds) {
+  const n = structuredClone(s || {});
+  for (const c of cmds || []) {
+    switch (c.cmd) {
+      case 'power': n.power = c.on; break;
+      case 'volume': n.volume = c.value; break;
+      case 'mute': n.muted = c.on; break;
+      case 'source': n.src = c.name; n.power = true; if (!BANDS.includes(c.name)) n.station = ''; break;
+      case 'tune': n.khz = c.khz; { const st = (n.stations || []).find(v => v.b === n.src && v.k === c.khz); n.station = st ? st.n : ''; } break;
+      case 'playInternet': n.station = (n.inet || [])[c.i] || ''; break;
+      case 'playPause': if (LIVE.has(n.src)) n.muted = !n.muted; else n.playing = !n.playing; break;
+      case 'profile': n.profile = c.index; break;
+      case 'bass': n.bass = c.value; break;
+      case 'treble': n.treble = c.value; break;
+      case 'sub': n.subOn = c.on; break;
+      case 'sleep': n.sleepMin = c.minutes; break;
+      case 'brightness': n.lights = Math.round(c.value * 100 / 255); break;
+    }
+  }
+  return n;
+}
+
+export const displayName = s => (s && s.name) || process.env.DEFAULT_NAME || 'Philco';

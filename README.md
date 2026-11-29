@@ -546,6 +546,16 @@ Things that need an admin's attention show as a **⚠** chip on the display and 
 of the app: a failed update, a version that was rolled back, or an HTTPS certificate that is close
 to expiring or failing to renew.
 
+## Alexa and Google Assistant
+
+Voice control from Echo and Nest speakers through your own AWS account: "Alexa, turn on the
+Philco", "set the Philco volume to 30", "change the input to Phono on the Philco", "change the
+channel to 101.5", "next on the Philco", "set the Philco sleep timer to 30"; "Hey Google, play KEXP
+on the Philco"… The radio connects out to AWS IoT Core (no open ports) and one Lambda function
+answers both assistants; it costs pennies a year. The name the assistants use is set in Setup →
+Alexa & Google (default **Philco**). Setup steps, everything you can say and the deploy script:
+[cloud/README.md](cloud/README.md).
+
 ## Home Assistant
 
 **Setup → Home Assistant**: enter your MQTT broker (e.g. the Mosquitto add-on: host

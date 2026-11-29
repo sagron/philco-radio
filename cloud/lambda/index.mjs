@@ -1,0 +1,78 @@
+// The one Lambda function behind voice control (deployed by cloud/deploy.sh):
+//   - Alexa smart home directives (invoked by the skill, by ARN)
+//   - Google Home fulfillment at <function URL>/google
+//   - account linking for both at <function URL>/auth and /token
+// It talks to the radio through AWS IoT Core: reads the thing's shadow for the radio's state
+// and publishes commands to philco/<thing>/cmd. Settings come from environment variables.
+import * as alexa from './alexa.mjs';
+import * as google from './google.mjs';
+import * as oauth from './oauth.mjs';
+
+const THING = process.env.THING_NAME || 'philco-radio';
+const ONLINE_SEC = 11 * 60;  // the radio reports at least every 5 minutes
+
+let iot;
+async function client() {
+  if (!iot) {
+    const sdk = await import('@aws-sdk/client-iot-data-plane');
+    iot = { sdk, c: new sdk.IoTDataPlaneClient({ endpoint: `https://${process.env.IOT_ENDPOINT}` }) };
+  }
+  return iot;
+}
+
+async function getState() {
+  try {
+    const { sdk, c } = await client();
+    const r = await c.send(new sdk.GetThingShadowCommand({ thingName: THING }));
+    const doc = JSON.parse(Buffer.from(r.payload).toString());
+    const state = doc.state?.reported || {};
+    const ts = doc.metadata?.reported?.power?.timestamp || 0;
+    return { state, online: Date.now() / 1000 - ts < ONLINE_SEC };
+  } catch (e) {
+    console.log('shadow read failed:', e.name || e.message);
+    return { state: {}, online: false };
+  }
+}
+
+async function send(cmds) {
+  const { sdk, c } = await client();
+  await c.send(new sdk.PublishCommand({ topic: `philco/${THING}/cmd`, qos: 1, payload: Buffer.from(JSON.stringify({ cmds })) }));
+}
+
+const deps = { verify: oauth.verifyAccess, getState, send, version: process.env.RADIO_VERSION || '' };
+
+function parseForm(event) {
+  if (!event.body) return {};
+  const raw = event.isBase64Encoded ? Buffer.from(event.body, 'base64').toString() : event.body;
+  return Object.fromEntries(new URLSearchParams(raw));
+}
+const json = (status, body) => ({ statusCode: status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }, body: JSON.stringify(body) });
+
+export async function handler(event) {
+  if (event.directive) {  // Alexa
+    const out = await alexa.handle(event, deps);
+    console.log('alexa', event.directive.header.namespace, event.directive.header.name, out.event?.header?.name);
+    return out;
+  }
+  const http = event.requestContext?.http;
+  if (!http) return { error: 'unknown event' };
+  const path = event.rawPath || '/', method = http.method, h = event.headers || {};
+  if (path === '/google' && method === 'POST') {
+    const bearer = (h.authorization || '').replace(/^Bearer\s+/i, '');
+    const body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body, 'base64').toString() : event.body || '{}');
+    const r = await google.handle(body, bearer, deps);
+    console.log('google', body.inputs?.[0]?.intent, r.status);
+    return json(r.status, r.body);
+  }
+  if (path === '/auth') {
+    const r = oauth.authorize(method, event.queryStringParameters || {}, parseForm(event));
+    if (r.status === 302) return { statusCode: 302, headers: { location: r.location, 'cache-control': 'no-store' } };
+    return { statusCode: r.status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }, body: r.html };
+  }
+  if (path === '/token' && method === 'POST') {
+    const basic = (h.authorization || '').startsWith('Basic ') ? h.authorization.slice(6) : '';
+    const r = oauth.token(parseForm(event), basic);
+    return json(r.status, r.body);
+  }
+  return { statusCode: 200, headers: { 'content-type': 'text/plain' }, body: 'Philco voice bridge' };
+}

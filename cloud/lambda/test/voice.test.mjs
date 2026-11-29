@@ -1,0 +1,152 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as M from '../model.mjs';
+import * as alexa from '../alexa.mjs';
+import * as google from '../google.mjs';
+import * as oauth from '../oauth.mjs';
+
+const S = () => ({
+  name: 'Philco', power: true, volume: 30, muted: false, src: 'FM', khz: 97300, station: 'WXRT', playing: false,
+  profile: 1, profiles: ['Vintage', 'Music', 'Voice', 'Late night'], treble: 0, bass: 2, subOn: true, sleepMin: 0, lights: 70,
+  stations: [{ n: 'WXRT', b: 'FM', k: 93100, f: 1 }, { n: 'WBBM Newsradio', b: 'AM', k: 780, f: 1 }, { n: 'WFMT', b: 'FM', k: 98700 }],
+  inet: ['BBC World Service', 'KEXP'],
+});
+
+test('sources by any name', () => {
+  assert.equal(M.sourceFromSpoken('bluetooth'), 'BT');
+  assert.equal(M.sourceFromSpoken('AUX 1'), 'BT');
+  assert.equal(M.sourceFromSpoken('record player'), 'PHONO');
+  assert.equal(M.sourceFromSpoken('TUNER'), 'FM');
+  assert.equal(M.sourceFromSpoken('vinyl please'), null);
+});
+
+test('channels: frequency, favorite number, station and internet names', () => {
+  const s = S();
+  assert.deepEqual(M.channelCmds(s, { number: '101.5' }), [{ cmd: 'tune', khz: 101500 }]);
+  assert.deepEqual(M.channelCmds(s, { number: '780' }), [{ cmd: 'source', name: 'AM' }, { cmd: 'tune', khz: 780 }]);
+  assert.deepEqual(M.channelCmds(s, { number: '2' }), [{ cmd: 'source', name: 'AM' }, { cmd: 'tune', khz: 780 }]);
+  assert.deepEqual(M.channelCmds(s, { number: '9.58' }), [{ cmd: 'source', name: 'SW' }, { cmd: 'tune', khz: 9580 }]);
+  assert.deepEqual(M.channelCmds(s, { name: 'wfmt' }), [{ cmd: 'tune', khz: 98700 }]);
+  assert.deepEqual(M.channelCmds(s, { name: 'newsradio' }), [{ cmd: 'source', name: 'AM' }, { cmd: 'tune', khz: 780 }]);
+  assert.deepEqual(M.channelCmds(s, { name: 'BBC world service' }), [{ cmd: 'source', name: 'INTERNET' }, { cmd: 'playInternet', i: 0 }]);
+  assert.equal(M.channelCmds(s, { name: 'nothing like it' }), null);
+  assert.deepEqual(M.channelCmds({ ...s, power: false }, { number: '101.5' })[0], { cmd: 'power', on: true });
+});
+
+test('volume, transport and next by source', () => {
+  const s = S();
+  assert.deepEqual(M.volumeCmds(s, { delta: 10 }), [{ cmd: 'volume', value: 40 }]);
+  assert.deepEqual(M.volumeCmds({ ...s, muted: true }, { set: 120 }), [{ cmd: 'volume', value: 100 }, { cmd: 'mute', on: false }]);
+  assert.deepEqual(M.transportCmds(s, 'pause'), [{ cmd: 'playPause' }]);       // live radio: mutes
+  assert.deepEqual(M.transportCmds(s, 'play'), []);
+  assert.deepEqual(M.transportCmds({ ...s, src: 'BT', playing: true }, 'next'), [{ cmd: 'track', dir: 1 }]);
+  assert.deepEqual(M.transportCmds(s, 'previous'), [{ cmd: 'next', dir: -1 }]);
+  assert.equal(M.transportCmds({ ...s, src: 'PHONO' }, 'next'), null);
+});
+
+test('predict follows the commands', () => {
+  const n = M.predict(S(), [{ cmd: 'source', name: 'AM' }, { cmd: 'tune', khz: 780 }, { cmd: 'volume', value: 12 }]);
+  assert.equal(n.src, 'AM'); assert.equal(n.station, 'WBBM Newsradio'); assert.equal(n.volume, 12);
+});
+
+// ---- Alexa
+const deps = (s = S(), online = true) => {
+  const sent = [];
+  return { sent, verify: t => t === 'ok', getState: async () => ({ state: s, online }), send: async c => sent.push(...c) };
+};
+const directive = (namespace, name, payload = {}, instance) => ({
+  directive: { header: { namespace, name, payloadVersion: '3', messageId: 'm', correlationToken: 'c', ...(instance ? { instance } : {}) },
+    endpoint: { endpointId: M.DEVICE_ID, scope: { type: 'BearerToken', token: 'ok' } }, payload },
+});
+
+test('alexa discovery uses the radio\'s name and lists every control', async () => {
+  const d = deps({ ...S(), name: 'Living room radio' });
+  const r = await alexa.handle({ directive: { header: { namespace: 'Alexa.Discovery', name: 'Discover', payloadVersion: '3', messageId: 'm' }, payload: { scope: { type: 'BearerToken', token: 'ok' } } } }, d);
+  const ep = r.event.payload.endpoints[0];
+  assert.equal(ep.friendlyName, 'Living room radio');
+  const ifs = ep.capabilities.map(c => c.interface + (c.instance ? ':' + c.instance : ''));
+  for (const want of ['Alexa.PowerController', 'Alexa.Speaker', 'Alexa.InputController', 'Alexa.PlaybackController', 'Alexa.ChannelController',
+    'Alexa.ModeController:Radio.SoundProfile', 'Alexa.RangeController:Radio.Bass', 'Alexa.RangeController:Radio.Treble',
+    'Alexa.RangeController:Radio.SleepTimer', 'Alexa.RangeController:Radio.DialLights', 'Alexa.ToggleController:Radio.Subwoofer'])
+    assert.ok(ifs.includes(want), want);
+  const inputs = ep.capabilities.find(c => c.interface === 'Alexa.InputController').inputs;
+  const all = inputs.flatMap(i => [i.name, ...i.friendlyNames].map(x => x.toLowerCase()));
+  assert.equal(new Set(all).size, all.length, 'input names unique');
+});
+
+test('alexa directives send the right commands', async () => {
+  let d = deps();
+  await alexa.handle(directive('Alexa.InputController', 'SelectInput', { input: 'Bluetooth' }), d);
+  assert.deepEqual(d.sent, [{ cmd: 'source', name: 'BT' }]);
+  d = deps();
+  const r = await alexa.handle(directive('Alexa.Speaker', 'SetVolume', { volume: 45 }), d);
+  assert.deepEqual(d.sent, [{ cmd: 'volume', value: 45 }]);
+  assert.equal(r.context.properties.find(p => p.name === 'volume').value, 45);
+  d = deps();
+  await alexa.handle(directive('Alexa.ChannelController', 'ChangeChannel', { channel: { number: '98.7' } }), d);
+  assert.deepEqual(d.sent, [{ cmd: 'tune', khz: 98700 }]);
+  d = deps();
+  await alexa.handle(directive('Alexa.ModeController', 'SetMode', { mode: 'Profile.3' }, 'Radio.SoundProfile'), d);
+  assert.deepEqual(d.sent, [{ cmd: 'profile', index: 3 }]);
+  d = deps();
+  await alexa.handle(directive('Alexa.RangeController', 'SetRangeValue', { rangeValue: 30 }, 'Radio.SleepTimer'), d);
+  assert.deepEqual(d.sent, [{ cmd: 'sleep', minutes: 30 }]);
+  d = deps();
+  await alexa.handle(directive('Alexa.RangeController', 'AdjustRangeValue', { rangeValueDelta: 1, rangeValueDeltaDefault: true }, 'Radio.Bass'), d);
+  assert.deepEqual(d.sent, [{ cmd: 'bass', value: 4 }]);
+  d = deps();
+  await alexa.handle(directive('Alexa.ToggleController', 'TurnOff', {}, 'Radio.Subwoofer'), d);
+  assert.deepEqual(d.sent, [{ cmd: 'sub', on: false }]);
+});
+
+test('alexa errors: bad token, offline, unknown station', async () => {
+  const bad = directive('Alexa.PowerController', 'TurnOn'); bad.directive.endpoint.scope.token = 'nope';
+  assert.equal((await alexa.handle(bad, deps())).event.payload.type, 'INVALID_AUTHORIZATION_CREDENTIAL');
+  assert.equal((await alexa.handle(directive('Alexa.PowerController', 'TurnOn'), deps(S(), false))).event.payload.type, 'ENDPOINT_UNREACHABLE');
+  assert.equal((await alexa.handle(directive('Alexa.ChannelController', 'ChangeChannel', { channelMetadata: { name: 'zzz' } }), deps())).event.payload.type, 'INVALID_VALUE');
+});
+
+// ---- Google
+test('google sync, query and execute', async () => {
+  const d = deps();
+  const sync = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.SYNC' }] }, 'ok', d);
+  const dev = sync.body.payload.devices[0];
+  assert.equal(dev.type, 'action.devices.types.SPEAKER');
+  assert.equal(dev.name.name, 'Philco');
+  assert.ok(dev.attributes.availableChannels.some(c => c.number === '98.7'));
+  const q = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.QUERY' }] }, 'ok', d);
+  assert.equal(q.body.payload.devices[M.DEVICE_ID].currentVolume, 30);
+  const ex = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.EXECUTE', payload: { commands: [{ devices: [{ id: M.DEVICE_ID }], execution: [
+    { command: 'action.devices.commands.SetInput', params: { newInput: 'PHONO' } },
+    { command: 'action.devices.commands.volumeRelative', params: { relativeSteps: -2 } },
+    { command: 'action.devices.commands.TimerStart', params: { timerTimeSec: 1800 } },
+    { command: 'action.devices.commands.selectChannel', params: { channelName: 'KEXP' } },
+  ] }] } }] }, 'ok', d);
+  assert.deepEqual(d.sent, [{ cmd: 'source', name: 'PHONO' }, { cmd: 'volume', value: 20 }, { cmd: 'sleep', minutes: 30 },
+    { cmd: 'source', name: 'INTERNET' }, { cmd: 'playInternet', i: 1 }]);
+  assert.ok(ex.body.payload.commands.every(c => c.status === 'SUCCESS'));
+  assert.equal((await google.handle({ requestId: 'r', inputs: [] }, 'bad', d)).status, 401);
+});
+
+// ---- account linking
+test('oauth: link, token, refresh, and only Amazon/Google redirects', () => {
+  Object.assign(process.env, { TOKEN_SECRET: 'x'.repeat(32), LINK_PASSWORD: 'pw-123456', GOOGLE_CLIENT_ID: 'g', GOOGLE_CLIENT_SECRET: 'gs', ALEXA_CLIENT_ID: 'a', ALEXA_CLIENT_SECRET: 'as', TOKEN_GEN: '1' });
+  const redirect = 'https://oauth-redirect.googleusercontent.com/r/proj';
+  assert.equal(oauth.authorize('GET', { client_id: 'g', redirect_uri: 'https://evil.example/cb' }, {}).status, 400);
+  assert.equal(oauth.authorize('POST', {}, { client_id: 'g', redirect_uri: redirect, password: 'wrong' }).status, 401);
+  const ok = oauth.authorize('POST', {}, { client_id: 'g', redirect_uri: redirect, state: 'st', password: 'pw-123456' });
+  assert.equal(ok.status, 302);
+  const code = new URL(ok.location).searchParams.get('code');
+  assert.equal(oauth.token({ grant_type: 'authorization_code', code, client_id: 'g', client_secret: 'nope' }).status, 401);
+  assert.equal(oauth.token({ grant_type: 'authorization_code', code, client_id: 'a', client_secret: 'as' }).status, 400);  // other client's code
+  const t = oauth.token({ grant_type: 'authorization_code', code, redirect_uri: redirect }, Buffer.from('g:gs').toString('base64'));
+  assert.equal(t.status, 200);
+  assert.ok(oauth.verifyAccess(t.body.access_token));
+  assert.ok(!oauth.verifyAccess(t.body.refresh_token));
+  const r = oauth.token({ grant_type: 'refresh_token', refresh_token: t.body.refresh_token, client_id: 'g', client_secret: 'gs' });
+  assert.ok(oauth.verifyAccess(r.body.access_token));
+  process.env.TOKEN_GEN = '2';
+  assert.ok(!oauth.verifyAccess(t.body.access_token), 'raising TOKEN_GEN signs everyone out');
+  assert.ok(oauth.redirectAllowed('https://layla.amazon.com/api/skill/link/M2X'));
+  assert.ok(oauth.redirectAllowed('https://pitangui.amazon.com/api/skill/link/M2X'));
+});
