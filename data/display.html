@@ -114,15 +114,28 @@
   #vizNote { position: absolute; right: 0; bottom: 0; font-size: 1.8vmin; color: var(--dim); opacity: .7; }
 
   /* Volume: − mute + at the top right, beside the clock. While changing it the mute button shows the level. */
-  #volCtl { display: none; gap: 1vmin; margin-right: 2vmin; }
+  #volCtl { display: none; gap: 1vmin; margin-right: 2vmin; position: relative; }
   body:not(.noctl) #volCtl { display: inline-flex; }
   #volCtl button { appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); border-radius: 99px; font: inherit;
     letter-spacing: 0; min-width: 7vmin; height: 7vmin; font-size: 3.2vmin; display: flex; align-items: center; justify-content: center; padding: 0 1.5vmin;
     cursor: pointer; touch-action: none; font-variant-numeric: tabular-nums; }
   #volCtl button:active { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
-  #volCtl #bMute { min-width: 9vmin; font-size: 2.8vmin; }
-  #volCtl #bMute svg { width: 1.35em; height: 1.35em; }
-  #volCtl #bMute.on { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
+  #volCtl #bVol { min-width: 9vmin; font-size: 2.8vmin; }
+  #volCtl #bVol svg, #volCtl #bMute svg { width: 1.35em; height: 1.35em; }
+  #volCtl #bVol.muted, #volCtl #bMute.on { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
+  #volCtl #bVol[aria-expanded="true"] { border-color: var(--amber); }
+  /* The speaker button drops down a vertical slider with + on top, − and mute below. */
+  #volPop { position: absolute; top: calc(100% + 1.2vmin); left: 50%; transform: translateX(-50%); z-index: 6; display: none; flex-direction: column;
+    align-items: center; gap: 1.2vmin; padding: 1.4vmin; background: rgba(var(--bg-rgb),.96); border: 1px solid var(--line); border-radius: 99px;
+    box-shadow: 0 2vmin 5vmin #000a; }
+  #volPop.open { display: flex; }
+  #volTrack { position: relative; width: 6vmin; min-width: 30px; height: 34vmin; min-height: 150px; border-radius: 99px; background: #ffffff14; cursor: pointer;
+    touch-action: none; outline: none; }
+  #volFill { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 99px; background: var(--amber); }
+  #volKnob { position: absolute; left: 50%; width: 5vmin; min-width: 24px; height: 5vmin; min-height: 24px; margin: 0 0 0 calc(-2.5vmin); border-radius: 50%;
+    background: var(--glow); box-shadow: 0 0 1.5vmin rgba(var(--amber-rgb),.6); transform: translateY(50%); pointer-events: none; }
+  #volNum { font-variant-numeric: tabular-nums; color: var(--cream); font-size: 2.4vmin; min-height: 1.2em; }
+  body.muted #volFill { background: var(--dim); }
   /* Playback (previous / play-pause / next) sits under the track progress. */
   #trans { display: none; gap: 1.5vmin; margin-top: 2.5vmin; max-width: 70vmin; justify-content: center; }
   body.ctl #trans:has(button:not([hidden])) { display: flex; }
@@ -179,15 +192,18 @@
   #plc select { padding-right: 2em; background: #00000040 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23a8987a'/%3E%3C/svg%3E") no-repeat right .8em center; }
   #plc select:disabled, #plc button:disabled { opacity: .4; }
   /* Place bar: the picked place's weather, temperature and local time; tap to pick another. */
-  /* Centred between the now-playing info and the visualizer. */
-  #placeBar { display: flex; align-items: center; justify-content: center; gap: 1.4vmin; appearance: none; background: none; border: 0;
+  /* Centred between the now-playing info and the visualizer, on three lines: weather and place,
+     local time, range. */
+  #placeBar { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3vmin; appearance: none; background: none; border: 0;
     color: var(--dim); font: inherit; font-size: clamp(12px, 2.2vmin, 30px); letter-spacing: .04em; padding: .6vmin 1.6vmin; cursor: pointer;
     white-space: nowrap; overflow: hidden; min-width: 0; max-width: 100%; margin: 1.2vmin auto; width: fit-content; border-radius: 99px; }
   #placeBar:active { background: var(--walnut2); }
   #placeBar .wi { font-size: 1.25em; line-height: 1; }
   #placeBar b { color: var(--cream); font-weight: 600; font-variant-numeric: tabular-nums; }
   #placeBar .pl { overflow: hidden; text-overflow: ellipsis; }
-  #placeBar::after { content: '▾'; opacity: .7; }
+  #placeBar .ln { display: flex; align-items: center; gap: 1.2vmin; max-width: 100%; }
+  #placeBar .rg { font-size: .85em; opacity: .85; }
+  #placeBar .rg::after { content: ' ▾'; opacity: .7; }
   #placeBar:empty { display: none; }
   /* The radio's own weather sits under its clock (shown when another place is picked). */
   #clockBox { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
@@ -296,7 +312,10 @@
     <span id="bands"><button data-band="AM">AM</button><button data-band="FM">FM</button><button data-band="SW">SW</button></span></span>
     <span id="warn"></span>
     <span class="grow"></span>
-    <span id="volCtl"><button id="bVolDn" title="Quieter">−</button><button id="bMute" title="Mute"></button><button id="bVolUp" title="Louder">+</button></span>
+    <span id="volCtl"><button id="bVol" title="Volume" aria-haspopup="true" aria-expanded="false"></button>
+      <div id="volPop" role="dialog" aria-label="Volume"><button id="bVolUp" title="Louder">+</button>
+        <div id="volTrack" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" tabindex="0"><div id="volFill"></div><div id="volKnob"></div></div>
+        <div id="volNum"></div><button id="bVolDn" title="Quieter">−</button><button id="bMute" title="Mute"></button></div></span>
     <button id="bShare" title="Guest access: scan to control the radio" aria-label="Guest QR code"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 18.5v2M18.5 14h2" stroke-linecap="round"/></svg></button>
     <button id="bAlert" hidden title="Something needs attention"></button>
     <button id="bWho" hidden title="Profiles"></button>
@@ -543,8 +562,8 @@ function renderPlace() {
   if (!P || (!P.label && !P.sys)) { b.innerHTML = ''; $('#sysWx').textContent = ''; return; }
   const h = S.wx && S.wx.here, sy = S.wx && S.wx.sys;
   const label = P.label || P.sys || '';
-  b.innerHTML = `<span class="wi">${wxIcon(h)}</span><b>${esc(tempText(h, P.cc))}</b><span class="pl">${esc(label)}</span>` +
-    (h ? `<span>·</span><b class="tm"></b>` : '') + (P.range ? `<span>·</span><span>within ${+P.range} km</span>` : '');
+  b.innerHTML = `<span class="ln"><span class="wi">${wxIcon(h)}</span><b>${esc(tempText(h, P.cc))}</b><span class="pl">${esc(label)}</span></span>` +
+    (h ? '<span class="ln"><b class="tm"></b></span>' : '') + `<span class="ln rg">${P.range ? `Stations within ${+P.range} km` : 'Pick a place'}</span>`;
   renderPlaceTime();
   $('#sysWx').textContent = P.picked && sy ? `${wxIcon(sy)} ${tempText(sy, P.sysCc)}` : '';
   if ($('#plc').classList.contains('open')) drawPlaces();
@@ -652,9 +671,14 @@ function render() {
   if ($('#bPlay').dataset.icon !== pi) { $('#bPlay').dataset.icon = pi; $('#bPlay').innerHTML = ICONS[pi]; }
   $('#bPrev').hidden = $('#bNext').hidden = !['BT', 'USB', 'NET'].includes(S.source);  // stations step from the artwork tile
   const mi = Date.now() < volShowUntil ? 'n' + S.volume : S.muted ? 'muted' : 'spk';
-  if ($('#bMute').dataset.icon !== mi) { $('#bMute').dataset.icon = mi; $('#bMute').innerHTML = mi[0] === 'n' ? String(S.volume) : ICONS[mi]; }
+  if ($('#bVol').dataset.icon !== mi) { $('#bVol').dataset.icon = mi; $('#bVol').innerHTML = mi[0] === 'n' ? String(S.volume) : ICONS[mi]; }
+  $('#bVol').classList.toggle('muted', !!S.muted);
+  const mm = S.muted ? 'muted' : 'spk';
+  if ($('#bMute').dataset.icon !== mm) { $('#bMute').dataset.icon = mm; $('#bMute').innerHTML = ICONS[mm]; }
   $('#bMute').classList.toggle('on', !!S.muted);
   $('#bMute').title = S.muted ? 'Unmute' : 'Mute';
+  document.body.classList.toggle('muted', !!S.muted);
+  if (!volDragging) drawVol(S.volume);
   $$('[data-src]').forEach(b => b.classList.toggle('on', b.dataset.src === S.source));
   drawProgress();
   $$('[data-band]').forEach(b => b.classList.toggle('on', b.dataset.band === S.band));
@@ -694,18 +718,50 @@ $('#cfNo').onclick = e => { e.stopPropagation(); confirmOff(false); };
 $('#cfYes').onclick = e => { e.stopPropagation(); confirmOff(false); send({ cmd: 'power', on: false }); };
 $('#confirm').onclick = e => { if (e.target.id === 'confirm') { e.stopPropagation(); confirmOff(false); } };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') confirmOff(false); });
-$('#bMute').onclick = () => send({ cmd: 'mute', on: !S.muted });
+$('#bMute').onclick = e => { e.stopPropagation(); send({ cmd: 'mute', on: !S.muted }); volPoke(); };
+// Volume drop-down: the speaker button opens a vertical slider (drag or tap anywhere on it),
+// + / − step by the radio's volume step, and mute. It closes on a tap elsewhere or after 6 s idle.
+var volDragging = false, volPopT = 0, volSendT = 0, volPending = null;
+function drawVol(v) {
+  v = Math.max(0, Math.min(100, Math.round(v)));
+  $('#volFill').style.height = v + '%';
+  $('#volKnob').style.bottom = v + '%';
+  $('#volNum').textContent = S && S.muted ? 'Muted' : String(v);
+  $('#volTrack').setAttribute('aria-valuenow', v);
+}
+function volPoke() { clearTimeout(volPopT); volPopT = setTimeout(() => openVol(false), 6000); }
+function openVol(on) {
+  $('#volPop').classList.toggle('open', on); $('#bVol').setAttribute('aria-expanded', on);
+  if (on) { drawVol(S.volume); volPoke(); } else clearTimeout(volPopT);
+}
+function volSet(v) {  // while dragging: show at once, send at most ten times a second
+  v = Math.max(0, Math.min(100, Math.round(v)));
+  S.volume = v; drawVol(v); volPending = v; volPoke();
+  if (!volSendT) volSendT = setTimeout(function flush() { volSendT = 0; if (volPending != null) { send({ cmd: 'volume', value: volPending }); volPending = null; } }, 100);
+}
+$('#bVol').onclick = e => { e.stopPropagation(); openVol(!$('#volPop').classList.contains('open')); };
+$('#volPop').onclick = e => e.stopPropagation();
+$('#volPop').onpointerdown = e => e.stopPropagation();
+document.addEventListener('pointerdown', e => { if (!$('#volCtl').contains(e.target)) openVol(false); }, true);
+{
+  const tr = $('#volTrack');
+  const at = e => { const r = tr.getBoundingClientRect(); return (r.bottom - e.clientY) / r.height * 100; };
+  tr.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); volDragging = true; tr.setPointerCapture(e.pointerId); volSet(at(e)); };
+  tr.onpointermove = e => { if (volDragging) volSet(at(e)); };
+  tr.onpointerup = tr.onpointercancel = () => { volDragging = false; };
+  tr.onkeydown = e => { if (e.key === 'ArrowUp' || e.key === 'ArrowRight') volStep(1); else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') volStep(-1); else return; e.preventDefault(); };
+}
 $('#sbOn').onclick = () => send({ cmd: 'power', on: true });
 $('#bPlay').onclick = () => send({ cmd: 'playPause' });
 $('#bPrev').innerHTML = ICONS.prev; $('#bNext').innerHTML = ICONS.next; $('#sDn').innerHTML = ICONS.prev; $('#sUp').innerHTML = ICONS.next;
 $('#bNext').onclick = () => send(S.source === 'RADIO' || S.source === 'INTERNET' ? { cmd: 'next', dir: 1 } : { cmd: 'track', dir: 1 });
 $('#bPrev').onclick = () => send(S.source === 'RADIO' || S.source === 'INTERNET' ? { cmd: 'next', dir: -1 } : { cmd: 'track', dir: -1 });
-// − / + step by the radio's volume step setting (hold to keep going); the mute button shows the level for a moment.
+// − / + step by the radio's volume step setting (hold to keep going); the speaker button shows the level for a moment.
 var volShowUntil = 0, volHideT = 0;
 function volStep(d) {
   d *= S.volStep || 1;
   S.volume = Math.max(0, Math.min(100, S.volume + d)); send({ cmd: 'volume', value: S.volume });
-  volShowUntil = Date.now() + 1500; render(); clearTimeout(volHideT); volHideT = setTimeout(render, 1550);
+  volShowUntil = Date.now() + 1500; render(); clearTimeout(volHideT); volHideT = setTimeout(render, 1550); volPoke();
 }
 // Holding speeds up: repeats start after 0.45 s at 4 a second and quicken to 20 a second.
 for (const [id, d] of [['#bVolDn', -1], ['#bVolUp', 1]]) {
