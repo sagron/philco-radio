@@ -923,7 +923,7 @@ void begin(const char* password) {
   // The WiiM fetches the static clip itself, so it must be reachable without a password.
   server.serveStatic("/static.wav", LittleFS, "/static.wav");
   server.serveStatic("/", LittleFS, "/")
-      .setDefaultFile("index.html")
+      .setDefaultFile("display.html")
       .setAuthentication("philco", uiPassword.c_str());
 
   server.onNotFound([](AsyncWebServerRequest* r) { r->send(404, "text/plain", "Not found"); });

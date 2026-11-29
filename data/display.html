@@ -2,22 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script>
-// One address for every screen (same rule as the remote): phones go to the remote unless this
-// browser picked the display. Guests always stay here.
-(function () {
-  var q = new URLSearchParams(location.search);
-  if (q.has('guest') || q.has('k')) return;
-  var v = q.get('view');
-  try { if (v) localStorage.setItem('philcoView', v); else v = localStorage.getItem('philcoView') || 'auto'; } catch (e) { v = v || 'auto'; }
-  var big = Math.min(screen.width, screen.height) >= 700;
-  if (v === 'remote' || (v === 'auto' && !big)) {
-    q.delete('view'); var s = q.toString();
-    location.replace((window.PHILCO_APP_URL || 'index.html') + (s ? '?' + s : ''));
-  }
-})();
-</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<link rel="manifest" href="manifest.json" crossorigin="use-credentials">
 <meta name="theme-color" content="#140c07">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -202,7 +188,9 @@
   #all .hd { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); color: var(--cream); font-size: 17px; }
   #all .hd b { flex: 1; font-weight: normal; letter-spacing: .08em; }
   #all .hd button { appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); border-radius: 99px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; }
-  #all iframe { flex: 1; width: 100%; border: 0; background: #2a1a10; }
+  #all .pane { transform: translateZ(0); }  /* the remote's fixed tab bar stays inside the panel */
+  #premote { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; position: relative; }
+  #all .loading { padding: 24px; color: var(--dim); font: 15px system-ui, sans-serif; }
   #bShare { appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); border-radius: 99px; width: 7vmin; height: 7vmin;
     min-width: 32px; min-height: 32px; font-size: 3.4vmin; display: flex; align-items: center; justify-content: center; padding: 0; margin-right: 1vmin; cursor: pointer; }
   #bShare:active { background: var(--amber); color: var(--walnut); }
@@ -286,7 +274,8 @@
 </div>
 
 <div id="all" role="dialog" aria-modal="true" aria-label="All controls"><div class="pane">
-  <div class="hd"><b>ALL CONTROLS</b><button id="allRemote" title="Use this screen as the phone-style remote">Remote view</button><button id="allClose" title="Close">✕</button></div>
+  <div class="hd"><b>ALL CONTROLS</b><button id="allClose" title="Close">✕</button></div>
+  <div id="premote"><div class="loading">Loading…</div></div>
 </div></div>
 <div id="set" role="dialog" aria-modal="true" aria-label="Display settings"><div class="sheet">
   <div class="hd"><h3>Display settings</h3><button id="setClose" title="Close">✕</button></div>
@@ -295,7 +284,6 @@
     <div class="it"><span>24-hour clock</span><button class="sw" id="s24"></button></div>
     <div class="it"><span>Gentle drift<small>Moves everything a few pixels now and then so nothing burns in</small></span><button class="sw" id="sDrift"></button></div>
     <div class="it"><span>When the radio is off</span><select id="sStandby"><option value="clock">Show a dim clock</option><option value="black">Black screen</option></select></div>
-    <div class="it"><span>Layout on this screen<small>Auto: phones get the remote; tablets, TVs and computers this display</small></span><select id="sView"><option value="auto">Auto</option><option value="display">Now-playing display</option><option value="remote">Phone remote</option></select></div>
     <div class="it"><span>Reset all display settings</span><button id="sReset">Reset</button></div>
     <div class="note">These settings are saved in this browser only, so each tablet or screen keeps its own.</div>
   </section>
@@ -428,7 +416,7 @@ const SRC = { RADIO: 'Radio', PHONO: 'Phono', BT: 'Bluetooth', USB: 'USB', NET: 
 const ICON = { PHONO: '◉', BT: 'ᛒ', USB: '⌁', NET: '♫', INTERNET: '◎' };
 
 function send(o) {
-  if (DEMO) return demoCmd(o);
+  if (DEMO) { demoCmd(o); if (demoRemote) demoRemote(o); return; }
   if (ws && ws.readyState === 1) ws.send(JSON.stringify(o));
 }
 
@@ -854,39 +842,79 @@ if (window.PhilcoAuth) {
 }
 $('#bWho').onclick = () => PhilcoAuth.openMenu();
 
-// ---------- one page for every screen: the full remote (sound, stations, schedules, setup,
-// people) opens beside the display; it is the same app page, so nothing is duplicated.
+// ---------- All controls: the full remote (sound, stations, schedules, setup, people, guests)
+// lives in this page. It is the phone app's own page (index.html), loaded once and run here with
+// its lookups kept inside the panel and sharing this page's connection, so the two never differ.
 const APP_URL = window.PHILCO_APP_URL || 'index.html';
-try { const v = Q.get('view'); if (v) localStorage.setItem('philcoView', v); } catch (e) {}
+let remoteMsg = null, remoteOpen = null, lastState = null, demoRemote = null, authReady;
+const authWait = new Promise(res => { authReady = res; });
+const remoteSock = {
+  get readyState() { return ws ? ws.readyState : 0; },
+  send(t) { if (ws && ws.readyState === 1) ws.send(t); },
+  set onmessage(f) { remoteMsg = f; }, get onmessage() { return remoteMsg; },
+  set onopen(f) { remoteOpen = f; }, get onopen() { return remoteOpen; },
+  onclose: null,
+};
+function scopeCss(css, pre) {
+  const sh = new CSSStyleSheet(); sh.replaceSync(css);
+  const sel = t => t.split(',').map(x => {
+    x = x.trim();
+    if (/^(:root|html|body)$/.test(x)) return pre;
+    return pre + ' ' + x.replace(/^(html|body|:root)(?=[\s.#:\[>])\s*/, '');
+  }).join(', ');
+  const walk = rules => [...rules].map(r => r.selectorText !== undefined && r.style ? sel(r.selectorText) + '{' + r.style.cssText + '}'
+    : r.media ? '@media ' + r.media.mediaText + '{' + walk(r.cssRules) + '}' : r.cssText).join('\n');
+  return walk(sh.cssRules);
+}
+let mounting = null;
+function mountRemote() {
+  if (mounting) return mounting;
+  return mounting = (async () => {
+    const box = $('#premote');
+    try {
+      const html = await (await fetch(APP_URL, { credentials: 'same-origin' })).text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const st = document.createElement('style');
+      st.textContent = scopeCss([...doc.querySelectorAll('style')].map(x => x.textContent).join('\n'), '#premote') +
+        '\n#premote > header { display: none; }\n#premote main { display: block; grid-template-columns: none; gap: 0; min-height: 0; }';
+      document.head.appendChild(st);
+      const code = [...doc.querySelectorAll('script:not([src])')].map(x => x.textContent).sort((a, b) => b.length - a.length)[0];
+      doc.querySelectorAll('script').forEach(x => x.remove());
+      box.innerHTML = doc.body.innerHTML;
+      window.PHILCO_HOST = {
+        root: box,
+        auth: () => authWait,
+        socket: () => { setTimeout(() => { if (ws && ws.readyState === 1 && remoteOpen) remoteOpen(); if (lastState && remoteMsg) remoteMsg({ data: lastState }); }, 0); return remoteSock; },
+        demoLink: f => { demoRemote = f; },
+        demoState: fromRemoteDemo,
+      };
+      new Function(code)();
+    } catch (e) { box.innerHTML = '<div class="loading">Couldn\'t load the controls.</div>'; console.error(e); mounting = null; }
+  })();
+}
+// Demo: the remote's demo radio is the one in charge; this page follows its power, volume,
+// source and tuning, and keeps its own made-up track details.
+function fromRemoteDemo(a) {
+  if (!DEMO || !S) return;
+  const srcWas = S.source;
+  for (const k of ['power', 'volume', 'muted', 'band', 'khz', 'onStation', 'favorites', 'volStep', 'guest']) if (a[k] !== undefined) S[k] = a[k];
+  S.station = a.station || '';
+  if (a.source !== srcWas) { S.source = a.source; if (window.demoCmdLocal) demoCmdLocal({ cmd: 'source', name: a.source }, true); }
+  if (S.source === 'RADIO' && !S.onStation) S.np = {};
+  else if (S.source === 'RADIO' && a.nowPlaying && (!S.np || !S.np.title)) S.np = { title: S.station, artist: a.nowPlaying, art: '' };
+  render();
+}
 function openAll() {
-  const pane = $('#all .pane');
-  if (!pane.querySelector('iframe')) {
-    const f = document.createElement('iframe');
-    f.title = 'All controls'; f.src = APP_URL + '?embed=1' + (DEMO && !window.PHILCO_DEMO ? '&demo' : '');
-    pane.appendChild(f);
-  }
   $('#all').classList.add('on');
+  mountRemote();
 }
-let allTimer = 0;
-function closeAll() {
-  $('#all').classList.remove('on');
-  // keep it a little while (quick reopen keeps its tab), then drop it so it frees its connection
-  clearTimeout(allTimer);
-  allTimer = setTimeout(() => { if (!$('#all').classList.contains('on')) { const f = $('#all iframe'); if (f) f.remove(); } }, 120000);
-}
+function closeAll() { $('#all').classList.remove('on'); }
 $('#bAll').onclick = openAll;
 $('#allClose').onclick = closeAll;
 $('#all').onclick = e => { if (e.target.id === 'all') closeAll(); };
-const goRemote = () => { location.href = APP_URL + '?view=remote' + (DEMO && !window.PHILCO_DEMO ? '&demo' : ''); };
-$('#allRemote').onclick = goRemote;
-try { $('#sView').value = localStorage.getItem('philcoView') || 'auto'; } catch (e) {}
-$('#sView').onchange = e => {
-  try { localStorage.setItem('philcoView', e.target.value); } catch (x) {}
-  if (e.target.value === 'remote') goRemote();
-};
 
 async function connect() {
-  if (DEMO) { if (window.PhilcoAuth) PhilcoAuth.check().then(m => { authMe = m; renderWho(); }); return startDemo(); }
+  if (DEMO) { if (window.PhilcoAuth) PhilcoAuth.check().then(m => { authMe = m; renderWho(); authReady(m); }); startDemo(); mountRemote(); return; }
   try {
     let t, path = '/ws';
     if (GUEST) {
@@ -899,13 +927,17 @@ async function connect() {
       t = (await r.json()).token; path = '/wsg'; guestToken = t;
     } else {
       if (!authMe && window.PhilcoAuth) { authMe = await PhilcoAuth.check(); renderWho(); await pullPrefs(); }
+      authReady(authMe || { legacy: true });
+      if (!mounting) mountRemote();
       t = (await (await fetch('/api/token')).json()).token;
     }
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${path}?t=${t}`);
-    ws.onopen = () => { send({ cmd: 'musicWanted' }); };
+    ws.onopen = () => { send({ cmd: 'musicWanted' }); if (remoteOpen) remoteOpen(); };
     ws.onclose = () => { $('#warn').textContent = 'Reconnecting to the radio…'; $('#warn').style.display = ''; setTimeout(connect, 2000); };
     ws.onmessage = e => {
+      if (remoteMsg) remoteMsg(e);
       const m = JSON.parse(e.data);
+      if (m.type === 'state') lastState = e.data;
       if (m.type === 'state') { if (m.my && m.my.fav) m.favorites = m.my.fav[m.band] || []; S = m; npAt = performance.now(); render(); }
       else if (m.type === 'music') M = m;
     };
@@ -929,7 +961,7 @@ function startDemo() {
   S = { power: true, source: 'RADIO', band: 'FM', khz: 96900, onStation: true, station: 'WRSA 96.9', volume: 32, muted: false, volStep: 1,
         ip: '192.168.1.50', host: 'music.local', guest: { on: true, open: false, maxVol: 70, key: 'k7m2xq9p', count: 0 },
         netOk: true, noInternet: false, pairing: false, np: { ...tracks[0], art: '' } };
-  window.demoCmd = o => {
+  window.demoCmdLocal = window.demoCmd = o => {
     if (o.cmd === 'power') S.power = o.on;
     else if (o.cmd === 'volume') S.volume = o.value;
     else if (o.cmd === 'playPause') { if (S.np.dur) { S.np.pos = trackPos(); S.np.playing = !S.np.playing; } }

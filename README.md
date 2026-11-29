@@ -531,14 +531,14 @@ shows) or the artwork tile on the now-playing display to pick an album or song.
   then poll `/api/lib`).
 - Other kinds of library (Plex's own API, Subsonic/Navidrome) can be added behind the same requests.
 
-## One address for every screen
+## One page for every screen
 
-`https://music.local` adapts to the screen: phones get the remote; tablets, TVs and computers get the
-now-playing display (by screen size, so resizing a window doesn't flip it). On the display, **☰ All controls** opens the
-full remote beside it — sound, stations, schedules, setup, people and guests, everything the phone
-has. Each browser can pin its layout: *Remote view* in that panel or ⚙ Settings → Screen → *Layout
-on this screen* on the display, and the screen icon at the top of the remote. Links: `?view=remote`,
-`?view=display`, `?view=auto`. Guests always get the display page with guest controls.
+`https://music.local` opens the now-playing page on every device: phones, tablets, TVs and
+computers. **☰ All controls** opens the full remote in a panel on the same page (sound, stations,
+schedules, setup, people and guests), full-screen on a phone. The panel is the remote page itself
+(`index.html`), loaded into the now-playing page and sharing its connection to the radio, so
+there is one set of features to maintain; `/index.html` still opens it on its own. Guests get the
+same page with guest controls and no ☰.
 
 ## Now-playing display (optional)
 
