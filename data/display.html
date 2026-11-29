@@ -52,6 +52,8 @@
   header { display: flex; align-items: center; gap: 2vmin; font-size: 2.4vmin; color: var(--dim); letter-spacing: .12em; text-transform: uppercase; }
   header .brand { font-family: Georgia, "Times New Roman", serif; font-style: italic; text-transform: none; letter-spacing: .02em; font-size: 3.4vmin; color: var(--amber); }
   header .chip { border: 1px solid var(--line); border-radius: 99px; padding: .3em .9em; }
+  /* Fixed sizes so nothing shifts when a label or number changes. */
+  #srcChip { width: 24vmin; min-width: 120px; height: 7vmin; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
   #srcChip { appearance: none; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: .5em; }
   #srcChip::after { content: '▾'; font-size: .8em; opacity: .7; }
   #srcChip[aria-expanded="true"] { border-color: var(--amber); color: var(--amber); }
@@ -65,7 +67,7 @@
   #srcMenu button:hover, #srcMenu button:active { background: var(--walnut2); }
   #srcMenu button.on { color: var(--amber); }
   header .grow { flex: 1; }
-  #clock { font-variant-numeric: tabular-nums; font-size: 3vmin; color: var(--cream); letter-spacing: .05em; }
+  #clock { font-variant-numeric: tabular-nums; font-size: 3vmin; color: var(--cream); letter-spacing: .05em; display: inline-block; min-width: 7.2em; text-align: center; }
   #warn { color: #ff7b6b; display: none; }
 
   main { display: grid; grid-template-columns: auto 1fr; gap: 5vmin; align-items: center; min-height: 0; }
@@ -77,14 +79,14 @@
   #art .ph .unit { font-size: 2.4vmin; letter-spacing: .3em; color: var(--dim); }
   #art .ph .icon { font-size: 12vmin; line-height: 1; filter: drop-shadow(0 0 2vmin rgba(var(--amber-rgb),.38)); }
   .meta { min-width: 0; }
-  #src { font-size: 2.2vmin; letter-spacing: .3em; color: var(--amber); text-transform: uppercase; margin-bottom: 1.5vmin; }
+  #src { min-height: 1.3em; font-size: 2.2vmin; letter-spacing: .3em; color: var(--amber); text-transform: uppercase; margin-bottom: 1.5vmin; }
   #title { font-family: Georgia, "Times New Roman", serif; font-size: clamp(28px, 7vmin, 96px); line-height: 1.05; margin: 0;
     display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  #artist { font-size: clamp(18px, 4vmin, 52px); color: var(--cream); opacity: .85; margin-top: 1.5vmin; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #artist { min-height: 1.25em; font-size: clamp(18px, 4vmin, 52px); color: var(--cream); opacity: .85; margin-top: 1.5vmin; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* Track progress, for sources that play tracks (Bluetooth, USB, library). Tap to seek. */
-  #prog { display: none; align-items: center; gap: 1.5vmin; margin-top: 2.5vmin; max-width: 70vmin; font-size: clamp(12px, 2.2vmin, 28px);
+  #prog { display: flex; visibility: hidden; align-items: center; gap: 1.5vmin; margin-top: 2.5vmin; max-width: 70vmin; font-size: clamp(12px, 2.2vmin, 28px);
     color: var(--dim); font-variant-numeric: tabular-nums; }
-  #prog.show { display: flex; }
+  #prog.show { visibility: visible; }  /* keeps its space when hidden, so the text above doesn't move */
   #progBar { flex: 1; height: 1vmin; min-height: 4px; border-radius: 99px; background: #ffffff1c; position: relative; cursor: pointer; touch-action: none; }
   #progBar::before { content: ''; position: absolute; inset: -2vmin 0; }  /* a taller tap target */
   #progFill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--amber); width: 0; }
@@ -94,11 +96,16 @@
   header { flex-wrap: nowrap; row-gap: 2vmin; align-items: center; }
   header > * { flex-shrink: 0; }
   header .brk { display: none; }
-  header .srcCol { display: inline-flex; flex-direction: column; align-items: center; gap: 1vmin; }
+  /* The source button is in line with the other header buttons; the bands hang under it, centred,
+     in space the header keeps for them. */
+  header .srcCol { position: relative; display: inline-flex; align-items: center; }
+  header .srcCol #bands { position: absolute; top: calc(100% + 1vmin); left: 50%; transform: translateX(-50%); white-space: nowrap; }
+  header { padding-bottom: 6.5vmin; }
   /* Left: power, brand, source. Centre: the clock. Right: volume … settings, then the profile. */
   header > * { order: 20; }
   header #bPower { order: 1; } header .brand { order: 2; } header .srcCol { order: 3; } header #warn { order: 4; }
   header .grow { order: 5; } header #clockBox { order: 6; } header .g2 { order: 7; }
+  header #bAlert { order: 19; }  /* first of the right-hand group, so it appearing moves nothing */
   header #bGear { order: 30; } header #bWho { order: 31; }
   #clockBox { align-items: center !important; }
   @media (orientation: landscape) and (min-width: 1000px) {  /* exactly centred when there's room */
@@ -110,9 +117,9 @@
     /* Top row: power, brand, the clock in the middle, settings and the profile. The rest below. */
     header { flex-wrap: wrap; }
     header .brk { display: block; flex-basis: 100%; order: 40; }
-    header .srcCol { order: 41; } header #volCtl { order: 42; } header #bShare { order: 43; } header #bAlert { order: 44; } header #bAll { order: 45; }
+    header .srcCol { order: 41; } header #bAlert { order: 41; } header #volCtl { order: 42; } header #bShare { order: 43; }
     header #volCtl { margin-left: auto; } #prog { margin-left: auto; margin-right: auto; width: 80vw; } }
-  #album { font-size: clamp(14px, 2.8vmin, 36px); color: var(--dim); margin-top: .8vmin; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #album { min-height: 1.25em; font-size: clamp(14px, 2.8vmin, 36px); color: var(--dim); margin-top: .8vmin; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   #vizwrap { position: relative; height: 18vh; min-height: 70px; }
   #viz { width: 100%; height: 100%; display: block; }
@@ -129,7 +136,7 @@
     letter-spacing: 0; min-width: 7vmin; height: 7vmin; font-size: 3.2vmin; display: flex; align-items: center; justify-content: center; padding: 0 1.5vmin;
     cursor: pointer; touch-action: none; font-variant-numeric: tabular-nums; }
   #volCtl button:active { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
-  #volCtl #bVol { min-width: 9vmin; font-size: 2.8vmin; }
+  #volCtl #bVol { width: 10vmin; min-width: 44px; font-size: 2.8vmin; }
   #volCtl #bVol svg, #volCtl #bMute svg { width: 1.35em; height: 1.35em; }
   #volCtl #bVol.muted, #volCtl #bMute.on { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
   #volCtl #bVol[aria-expanded="true"] { border-color: var(--amber); }
@@ -154,8 +161,8 @@
     #volKnob { left: auto; top: 50%; margin: calc(-2.5vmin) 0 0 calc(-2.5vmin); transform: none; bottom: auto !important; }
   }
   /* Playback (previous / play-pause / next) sits under the track progress. */
-  #trans { display: none; gap: 1.5vmin; margin-top: 2.5vmin; max-width: 70vmin; justify-content: center; }
-  body.ctl #trans:has(button:not([hidden])) { display: flex; }
+  #trans { display: flex; visibility: hidden; gap: 1.5vmin; margin-top: 2.5vmin; max-width: 70vmin; justify-content: center; min-height: max(6.5vmin, 34px); }
+  body.ctl #trans:has(button:not([hidden])) { visibility: visible; }
   #trans button { appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); border-radius: 99px;
     width: max(6.5vmin, 34px); height: max(6.5vmin, 34px); font-size: max(2.4vmin, 12px); display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
   #trans button:active { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
@@ -183,6 +190,11 @@
     #set { align-items: flex-end; padding: 0; }
     #set .sheet { width: 100%; height: 88%; border-radius: 1.2em 1.2em 0 0; border-bottom: 0; font-size: 15px; }
   }
+  #set .tabs .tgrp { font-size: .72em; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); align-self: center; padding: 0 .3em 0 .6em; }
+  #set .tabs .tgrp:first-child { padding-left: 0; }
+  #set .tabs { flex-wrap: wrap; overflow: visible; row-gap: .5em; }
+  #set .tabs .tbrk { flex-basis: 100%; height: 0; }
+  #set .tabs .tgrp { min-width: 5.5em; padding-left: 0; }
   #set .hd { display: flex; align-items: center; position: sticky; top: 0; background: var(--walnut); padding: .8em 0 .5em; z-index: 2; }
   #set h3 { flex: 1; margin: 0; font: italic 600 1.35em Georgia, serif; color: var(--amber); }
   #set .it { display: flex; align-items: center; gap: .8em; padding: .7em 0; border-bottom: 1px solid #ffffff10; }
@@ -256,7 +268,7 @@
   #bAlert { appearance: none; border: 1px solid #d9643a; background: #3a1d10; color: #ffb48a; border-radius: 99px; height: 7vmin;
     padding: 0 2vmin; font: inherit; font-size: 2.6vmin; cursor: pointer; white-space: nowrap; }
   #bWho { appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); border-radius: 99px; height: 7vmin;
-    padding: 0 2.2vmin; font: inherit; font-size: 2.6vmin; max-width: 28vmin; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+    padding: 0 2.2vmin; font: inherit; font-size: 2.6vmin; width: 18vmin; min-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
   #bWho:active { background: var(--amber); color: var(--walnut); }
   #bAll { appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); border-radius: 99px; width: 7vmin; height: 7vmin;
     font-size: 3.2vmin; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
@@ -266,7 +278,7 @@
   #all .pane { position: absolute; top: 0; right: 0; bottom: 0; width: min(560px, 100vw); background: var(--bg2, #1c120b);
     border-left: 1px solid var(--line); display: flex; flex-direction: column; box-shadow: -12px 0 40px rgba(0,0,0,.5); }
   #all .hd { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); color: var(--cream); font-size: 17px; }
-  #all .hd b { flex: 1; font-weight: normal; letter-spacing: .08em; }
+  #all .hd b { flex: 1; font-weight: normal; letter-spacing: .08em; text-align: center; }
   #all .hd button { appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); border-radius: 99px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; }
   #all .pane { transform: translateZ(0); }  /* the remote's fixed tab bar stays inside the panel */
   #premote { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; position: relative; }
@@ -336,7 +348,6 @@
     <button id="bShare" title="Guest access: scan to control the radio" aria-label="Guest QR code"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 18.5v2M18.5 14h2" stroke-linecap="round"/></svg></button>
     <button id="bAlert" hidden title="Something needs attention"></button>
     <button id="bWho" hidden title="Profiles"></button>
-    <button id="bAll" class="ownerOnly" title="All controls: sound, stations, schedules, setup" aria-label="All controls"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     <button id="bGear" title="Display settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <span class="grow g2"></span><span id="clockBox"><span id="clock"></span><small id="sysWx" title="Weather where the radio is"></small></span>
     <span class="brk"></span>
@@ -359,7 +370,7 @@
 </div>
 
 <div id="all" role="dialog" aria-modal="true" aria-label="All controls"><div class="pane">
-  <div class="hd"><b>ALL CONTROLS</b><button id="allClose" title="Close">✕</button></div>
+  <div class="hd"><button id="allBack" title="Back to settings">‹ Settings</button><b>RADIO SETTINGS</b><button id="allClose" title="Close">✕</button></div>
   <div id="premote"><div class="loading">Loading…</div></div>
 </div></div>
 <div id="plc" role="dialog" aria-modal="true" aria-label="Place"><div class="sheet">
@@ -372,8 +383,9 @@
   <div class="note">Place search: Open-Meteo geocoding (GeoNames). Weather: Open-Meteo.</div>
 </div></div>
 <div id="set" role="dialog" aria-modal="true" aria-label="Display settings"><div class="sheet">
-  <div class="hd"><h3>Display settings</h3><button id="setClose" title="Close">✕</button></div>
-  <div class="tabs" role="tablist"><button data-pg="screen" class="on">Screen</button><button data-pg="saver">Screensaver</button><button data-pg="viz">Visualizer</button><button data-pg="theme">Theme</button><button data-pg="guests">Guests</button><button data-pg="fx">Effects</button></div>
+  <div class="hd"><h3>Settings</h3><button id="setClose" title="Close">✕</button></div>
+  <div class="tabs" role="tablist"><span class="tgrp">This screen</span><button data-pg="screen" class="on">Screen</button><button data-pg="saver">Screensaver</button><button data-pg="viz">Visualizer</button><button data-pg="theme">Theme</button><button data-pg="guests">Guests</button><button data-pg="fx">Effects</button>
+    <span class="tbrk ownerOnly"></span><span class="tgrp ownerOnly">Radio</span><button class="ownerOnly" data-radio="sound">Sound</button><button class="ownerOnly" data-radio="stations">Stations</button><button class="ownerOnly" data-radio="setup">Schedules &amp; setup</button></div>
   <section data-pg="screen">
     <div class="it"><span>24-hour clock</span><button class="sw" id="s24"></button></div>
     <div class="it"><span>Temperature</span><select id="sUnits"><option value="auto">Automatic (°F in the US)</option><option value="F">°F</option><option value="C">°C</option></select></div>
@@ -1110,7 +1122,7 @@ function renderAlertChip() {
   $('#bAlert').hidden = !n;
   if (n) { $('#bAlert').textContent = '⚠ ' + n; $('#bAlert').title = S.alerts.map(a => a.text).join('\n'); }
 }
-$('#bAlert').onclick = () => openAll();
+$('#bAlert').onclick = () => openAll('setup');
 
 // ---------- All controls: the full remote (sound, stations, schedules, setup, people, guests)
 // lives in this page. It is the phone app's own page (index.html), loaded once and run here with
@@ -1174,12 +1186,17 @@ function fromRemoteDemo(a) {
   else if (S.source === 'RADIO' && a.nowPlaying && (!S.np || !S.np.title)) S.np = { title: S.station, artist: a.nowPlaying, art: '' };
   render();
 }
-function openAll() {
+// Radio settings (sound, stations, schedules, setup) are the phone app's sections, opened from ⚙.
+function openAll(tab) {
   $('#all').classList.add('on');
-  mountRemote();
+  mountRemote().then(() => {
+    const b = tab && $('#premote').querySelector(`[data-go="${tab}"]`);
+    if (b) b.click();
+  });
 }
+$$('[data-radio]').forEach(b => b.onclick = () => { openSettings(false); openAll(b.dataset.radio); });
 function closeAll() { $('#all').classList.remove('on'); }
-$('#bAll').onclick = openAll;
+$('#allBack').onclick = () => { closeAll(); openSettings(true); };
 $('#allClose').onclick = closeAll;
 $('#all').onclick = e => { if (e.target.id === 'all') closeAll(); };
 
