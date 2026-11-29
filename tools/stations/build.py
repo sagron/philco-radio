@@ -451,27 +451,34 @@ def build_ch(log):
     kE = header_index(keys, "_x", "e", "x", "ost", "est", "east", "lv95e", "koord_e", "longitude", "lon")
     kN = header_index(keys, "_y", "n", "y", "nord", "north", "lv95n", "koord_n", "latitude", "lat")
     kW = header_index(keys, "erp", "leistung", "power", "puissance")
-    kS = header_index(keys, "standort", "site", "location", "ort", "lieu")
+    kS = header_index(keys, "standort", "site", "location", "ort", "lieu", "name")
     out = []
     for r in rows:
-        kind = str(r.get(keys[kT], "")) if kT is not None else ""
-        if kind and re.search(r"dab|tv|dvb|fernseh|t-dab", kind, re.I):
-            continue  # digital radio and television
-        m = re.search(r"(\d{2,3}[.,]\d{1,2})", str(r.get(kF, "")))
-        f = num(m.group(1)) if m else 0
-        if not 87.5 <= f <= 108.0:
-            continue
+        # A site lists its services, programmes and frequencies side by side, comma-separated:
+        # service "DAB+,RADIO,RADIO", programme "DIG I02,Radio X,SRF 1", freqchan "12A,97.7 MHz,101.2 MHz".
+        svc = [x.strip() for x in str(r.get(keys[kT], "") if kT is not None else "").split(",")]
+        prog = [x.strip() for x in str(r.get(kP, "")).split(",")]
+        fq = [x.strip() for x in str(r.get(kF, "")).split(",")]
         try:
             ex, ny = float(r[keys[kE]]), float(r[keys[kN]])
         except (TypeError, ValueError, KeyError):
             continue
         lat, lon = (ny, ex) if abs(ex) < 180 and abs(ny) < 90 else swiss_to_wgs84(ex, ny)
-        kw = num(r.get(keys[kW], 0)) if kW is not None else 0
-        kw = kw / 1000 if kw > 500 else kw
-        name = clean(r.get(kP, ""))
-        l = line("FM", f * 1000, name, name, r.get(keys[kS], "") if kS is not None else "", "CH", lat, lon, kw)
-        if l:
-            out.append(l)
+        kw_txt = str(r.get(keys[kW], "")) if kW is not None else ""
+        kw = num(re.sub(r"[^0-9.,]", "", kw_txt)) / (1000 if re.search(r"\bW\b", kw_txt) and "kW" not in kw_txt else 1)
+        radio_progs = [p for k, p in zip(svc, prog) if k.upper() == "RADIO"] if len(svc) == len(prog) else prog
+        mhz = [f for f in fq if "MHz" in f]
+        for i, fx in enumerate(mhz):
+            m = re.search(r"(\d{2,3}(?:[.,]\d{1,2})?)", fx)
+            f = num(m.group(1)) if m else 0
+            if not 87.5 <= f <= 108.0:
+                continue
+            name = clean(radio_progs[i] if i < len(radio_progs) else (radio_progs[0] if radio_progs else ""))
+            if not name or name.startswith("???"):
+                continue
+            l = line("FM", f * 1000, name, name, str(r.get(keys[kS], "")).title() if kS is not None else "", "CH", lat, lon, kw)
+            if l:
+                out.append(l)
     return out, "BAKOM, Swiss radio and TV broadcasters (opendata.swiss, source: BAKOM)"
 
 
@@ -685,38 +692,29 @@ def wd_batch(qids):
 
 
 def build_wikidata(log):
-    """Every country, about 20 to a query; a batch the service times out on is split in half and
-    retried, down to single countries. (One worldwide query always times out: 60 s limit.)"""
+    """Every country, one small query each (batches of countries time out on the public service),
+    within a time budget. Returns ({cc: lines}, [countries that failed or weren't reached])."""
     countries = {}
     for b in wd_query(WD_ALL_COUNTRIES, 3):
         cc = b["cc"]["value"].upper()
         if re.match(r"^[A-Z]{2}$", cc):
             countries[b["country"]["value"].rsplit("/", 1)[-1]] = cc
     log(f"Wikidata: {len(countries)} countries")
-    per, failed, queries = {}, [], 0
-    todo = [sorted(countries)[i:i + 20] for i in range(0, len(countries), 20)]
-    deadline = time.time() + 15 * 60  # the job has other work; what's left keeps last week's lists
-    while todo:
+    per, failed = {}, []
+    deadline = time.time() + 20 * 60
+    for q, cc in sorted(countries.items(), key=lambda x: x[1]):
         if time.time() > deadline:
-            failed += [countries[q] for b in todo for q in b]
-            log(f"Wikidata: time budget used up with {sum(len(b) for b in todo)} countries left")
-            break
-        batch = todo.pop(0)
-        queries += 1
+            failed.append(cc)
+            continue
         try:
-            for cc, got in wd_batch(batch).items():
-                per.setdefault(cc, set()).update(got)
+            for c, got in wd_batch([q]).items():
+                per.setdefault(c, set()).update(got)
         except Exception as ex:  # noqa: BLE001
-            if len(batch) > 1:
-                half = len(batch) // 2
-                todo[:0] = [batch[:half], batch[half:]]
-            else:
-                failed.append(countries[batch[0]])
-                log(f"Wikidata {countries[batch[0]]}: FAILED {ex}")
-        time.sleep(1)
-    log(f"Wikidata: {sum(len(v) for v in per.values())} stations in {len(per)} countries, {queries} queries; "
-        f"failed {failed}: {sorted((k, len(x)) for k, x in per.items())}")
-    return per
+            failed.append(cc)
+            log(f"Wikidata {cc}: FAILED {ex}")
+        time.sleep(0.5)
+    log(f"Wikidata: {sum(len(v) for v in per.values())} stations in {len(per)} countries; not done: {failed}")
+    return per, set(failed)
 
 
 # --------------------------------------------------------------------------- names and streams
@@ -1071,18 +1069,20 @@ def carry_over(lines, old_path, cc, log):
         old = {}
         for l in open(old_path, encoding="utf-8"):
             f = fields(l.rstrip("\n"))
-            if f[10] or f[11]:
-                old[(f[0], f[1], f[2])] = (f[10], f[11])
+            if f[10] or f[11] or f[3]:
+                old[(f[0], f[1], f[2])] = (f[10], f[11], f[3])
     except OSError:
         return lines
     out, kept = [], 0
     for l in lines:
         f = fields(l)
         prev = old.get((f[0], f[1], f[2]))
+        if prev and not f[3] and prev[2]:
+            f[3] = prev[2]  # a name from last week (Wikidata down this week)
         if prev and not f[10] and prev[0]:
             f[10], f[11] = prev[0], f[11] or prev[1]
             kept += 1
-        out.append("|".join(f[:12] if f[11] else f[:11] if f[10] else f[:10]))
+        out.append("|".join(f[:12] if f[11] else f[:11] if f[10] else f[:10]))  # noqa: E501
     if kept:
         log(f"{cc}: kept last week's stream for {kept} stations")
     return out
@@ -1182,13 +1182,23 @@ def main():
             if cc in old and os.path.exists(cfile(outdir, cc)) and not old[cc].get("community"):
                 index["countries"][cc] = old[cc]  # keep last week's list
 
-    wd = {}
+    wd, wd_missing = {}, set()
     if not only or "WD" in only or official:
         try:
-            wd = build_wikidata(print)
+            wd, wd_missing = build_wikidata(print)
         except Exception as ex:  # noqa: BLE001
             failed.append("WD")
+            wd_missing = {"*"}
             print(f"Wikidata: FAILED: {type(ex).__name__}: {ex}", flush=True)
+    # A country Wikidata couldn't answer for this week keeps last week's community list as its base.
+    for cc, meta in old.items():
+        if meta.get("community") and (cc in wd_missing or "*" in wd_missing) and cc not in wd:
+            try:
+                wd[cc] = {fields(l.rstrip("\n"))[:10] and "|".join(fields(l.rstrip("\n"))[:10])
+                          for l in open(cfile(outdir, cc), encoding="utf-8") if l.strip()}
+                print(f"{cc}: Wikidata unavailable, last week's {len(wd[cc])} stations kept", flush=True)
+            except OSError:
+                pass
 
     final = {}
     for cc, (lines, source) in official.items():
