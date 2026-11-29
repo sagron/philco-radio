@@ -20,6 +20,7 @@
 #include "music_in.h"
 #include "library.h"
 #include "secure/secure.h"
+#include "cloud.h"
 #include "ha.h"
 #include "logbuf.h"
 #include "rollback.h"
@@ -180,6 +181,7 @@ void setup() {
   wake::begin();
   startNetwork();
   ha::begin();
+  cloud::begin();
   if (!netcfg::hasWifi()) netcfg::startSetupPortal();
   web::begin(netcfg::uiPassword().c_str());
   offlineSince = millis();
@@ -234,6 +236,7 @@ void loop() {
   rollback::loop(now, up);
   recoveryButton(now);
   ha::loop(now);
+  cloud::loop(now);
   wake::loop(now);
   announce::loop();
   fx::loop(now);

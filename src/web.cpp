@@ -15,6 +15,7 @@
 #include "dial.h"
 #include "net_task.h"
 #include "netconfig.h"
+#include "cloud.h"
 #include "ha.h"
 #include "rollback.h"
 #include "panel.h"
@@ -109,6 +110,7 @@ static String stateJson() {
   d["volume"] = state.volume;
   d["muted"] = state.muted;
   ha::addStatus(d["ha"].to<JsonObject>());
+  cloud::addStatus(d["cloud"].to<JsonObject>());
   // Things an admin should know about: a failed update, a version that was rolled back, a
   // certificate that is close to expiring or failing to renew. The pages show them to admins.
   JsonArray alerts = d["alerts"].to<JsonArray>();
@@ -583,6 +585,7 @@ static String backupJson() {
   // Home Assistant. The file holds password hashes and tokens: keep it private.
   secure::backupInto(d["secure"].to<JsonObject>());
   ha::exportJson(d["ha"].to<JsonObject>());
+  cloud::exportJson(d["cloud"].to<JsonObject>());
   String out;
   serializeJson(d, out);
   return out;
@@ -683,6 +686,10 @@ static bool applyRestore(const String& body) {
   }
   if (d["secure"].is<JsonObject>() && !secure::restoreFrom(d["secure"])) ok = false;
   if (d["ha"].is<JsonObject>()) ha::configure(d["ha"]);
+  if (d["cloud"].is<JsonObject>()) {
+    String err;
+    if (!cloud::configure(d["cloud"], err)) ok = false;
+  }
   touchState();
   return ok;
 }
@@ -899,6 +906,35 @@ void begin(const char* password) {
     serializeJson(d, out);
     r->send(200, "application/json", out);
   }).setAuthentication("philco", uiPassword.c_str());
+  // Alexa and Google through AWS: settings (admin; the certificate and key are too big for a
+  // WebSocket command).
+  server.on("/api/cloud", HTTP_GET, [](AsyncWebServerRequest* r) {
+    JsonDocument d;
+    cloud::addStatus(d.to<JsonObject>());
+    String out;
+    serializeJson(d, out);
+    r->send(200, "application/json", out);
+  }).setAuthentication("philco", uiPassword.c_str());
+  auto* cloudHandler = new AsyncCallbackJsonWebHandler("/api/cloud", [](AsyncWebServerRequest* r, JsonVariant& json) {
+    String err;
+    if (!cloud::configure(json, err)) {
+      JsonDocument e;
+      e["error"] = err;
+      String out;
+      serializeJson(e, out);
+      r->send(400, "application/json", out);
+      return;
+    }
+    JsonDocument d;
+    cloud::addStatus(d.to<JsonObject>());
+    String out;
+    serializeJson(d, out);
+    r->send(200, "application/json", out);
+  });
+  cloudHandler->setMethod(HTTP_POST);
+  cloudHandler->setMaxContentLength(12288);
+  cloudHandler->setAuthentication("philco", uiPassword.c_str());
+  server.addHandler(cloudHandler);
   auto* controlsHandler = new AsyncCallbackJsonWebHandler(
       "/api/controls", [](AsyncWebServerRequest* r, JsonVariant& json) {
         String body;

@@ -4,6 +4,7 @@
 #include <cstdlib>
 
 #include "acme_logic.h"
+#include "voice_logic.h"
 #include "dial_map.h"
 #include "eibi.h"
 #include "extras.h"
@@ -897,6 +898,15 @@ static std::string hex(const std::string& r) {
   for (unsigned char c : r) { o += H[c >> 4]; o += H[c & 15]; }
   return o;
 }
+static void testVoice() {
+  CHECK(voiceCommandAllowed("power") && voiceCommandAllowed("tune") && voiceCommandAllowed("playInternet"));
+  CHECK(!voiceCommandAllowed("wifiReset") && !voiceCommandAllowed("fwInstall") && !voiceCommandAllowed("guest") &&
+        !voiceCommandAllowed("setHostName") && !voiceCommandAllowed("") && !voiceCommandAllowed(nullptr));
+  CHECK(validVoiceName("Philco") && validVoiceName("Living room radio") && validVoiceName("Ryan's Philco"));
+  CHECK(!validVoiceName("") && !validVoiceName(" Philco") && !validVoiceName("Phil<co>") && !validVoiceName("   ") &&
+        !validVoiceName(std::string(31, 'a')));
+}
+
 static void testDevicesAndRollback() {
   CHECK(deviceName("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1") == "Safari on iPhone");
   CHECK(deviceName("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36") == "Chrome on Android");
@@ -945,6 +955,7 @@ static void testAcme() {
 int main() {
   testAcme();
   testDevicesAndRollback();
+  testVoice();
   testHubLogic();
   testLinkProto();
   testUpnp();
