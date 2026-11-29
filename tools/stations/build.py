@@ -804,6 +804,7 @@ def station_types(rb_tags, name):
 
 
 _RB = None
+_RB_DEADLINE = [0.0]  # Radio Browser gets a time budget; past it, last week's stream ids are kept
 
 
 def radio_browser(log):
@@ -812,12 +813,14 @@ def radio_browser(log):
     global _RB
     if _RB is None:
         _RB = False
-        for host in ("de1", "nl1", "at1", "de2", "fi1"):
+        for host in ("de1", "nl1"):
             try:
                 allst, offset = [], 0
                 while True:
+                    t0 = time.time()
                     page = json.loads(get(f"https://{host}.api.radio-browser.info/json/stations?hidebroken=false"
-                                          f"&order=stationuuid&limit=10000&offset={offset}", timeout=120, tries=2))
+                                          f"&order=stationuuid&limit=10000&offset={offset}", timeout=90, tries=1))
+                    log(f"Radio Browser ({host}): page at {offset}: {len(page)} in {time.time() - t0:.0f} s")
                     allst += page
                     offset += len(page)
                     if len(page) < 10000:
@@ -854,11 +857,16 @@ def radio_browser_country(cc, log):
         return directory.get(cc, [])
     if cc in _RB_CC:
         return _RB_CC[cc]
+    if not _RB_DEADLINE[0]:
+        _RB_DEADLINE[0] = time.time() + 15 * 60
+    if time.time() > _RB_DEADLINE[0]:
+        log(f"{cc}: Radio Browser time budget used up; keeping last week's streams")
+        return None
     got = None
-    for host in ("de1", "nl1", "at1"):  # the directory has several mirrors
+    for host in ("de1", "nl1"):  # the directory has several mirrors
         try:
             got = json.loads(get(f"https://{host}.api.radio-browser.info/json/stations/bycountrycodeexact/{cc}"
-                                 "?hidebroken=false&limit=100000", timeout=180, tries=1))
+                                 "?hidebroken=false&limit=100000", timeout=60, tries=1))
             break
         except Exception as ex:  # noqa: BLE001
             log(f"{cc}: Radio Browser {host}: {ex}")
@@ -1184,7 +1192,7 @@ def main():
                     index["countries"][cc] = meta
 
     # Countries with no list at all still get Radio Browser's estimated stations below.
-    if not only or "WD" in only:
+    if (not only or "WD" in only) and radio_browser(print):  # only with the whole directory in hand
         for cc in rb_countries(print):
             if re.match(r"^[A-Z]{2}$", cc) and cc != "US" and cc not in final and \
                     not (cc in index["countries"] and not index["countries"][cc].get("community")):
