@@ -1,5 +1,7 @@
 #include "netconfig.h"
 
+#include "config.h"
+
 #include <DNSServer.h>
 #include <Preferences.h>
 #include <WiFi.h>
@@ -14,7 +16,7 @@
 
 namespace netcfg {
 
-static String s_ssid, s_pass, s_wiim, s_ui, s_wiimId, s_subnets;
+static String s_ssid, s_pass, s_wiim, s_ui, s_wiimId, s_subnets, s_host;
 static bool portal = false;
 static std::mutex mu;  // the net task updates the WiiM fields while the web server reads them
 static DNSServer dns;
@@ -29,6 +31,7 @@ void load() {
   s_wiim = p.getString("wiim", isPlaceholder(WIIM_HOST) ? "" : WIIM_HOST);
   s_wiimId = p.getString("wiimId", "");
   s_subnets = p.getString("subnets", "");
+  s_host = p.getString("host", MDNS_NAME);
   s_ui = p.getString("ui", UI_PASSWORD);
   p.end();
 }
@@ -83,6 +86,25 @@ void setWiimId(const String& id) {
   std::lock_guard<std::mutex> l(mu);
   s_wiimId = id;
 }
+String hostName() {
+  std::lock_guard<std::mutex> l(mu);
+  return s_host.isEmpty() ? String(MDNS_NAME) : s_host;
+}
+
+bool setHostName(const String& in) {
+  String n = in;
+  n.trim();
+  n.toLowerCase();
+  if (n.endsWith(".local")) n.remove(n.length() - 6);
+  if (n.isEmpty() || n.length() > 32 || n[0] == '-' || n[n.length() - 1] == '-') return false;
+  for (char c : n)
+    if (!isalnum((unsigned char)c) && c != '-') return false;
+  putStr("host", n);
+  std::lock_guard<std::mutex> l(mu);
+  s_host = n;
+  return true;
+}
+
 void setWiimSubnets(const String& list) {
   putStr("subnets", list);
   std::lock_guard<std::mutex> l(mu);

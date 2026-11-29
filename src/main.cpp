@@ -106,7 +106,7 @@ static void followAmp() {
 
 static void startNetwork() {
   WiFi.mode(WIFI_STA);
-  WiFi.setHostname(MDNS_NAME);
+  WiFi.setHostname(netcfg::hostName().c_str());  // also what many routers' own DNS answers to
   WiFi.setAutoReconnect(true);
   if (netcfg::hasWifi()) WiFi.begin(netcfg::ssid().c_str(), netcfg::password().c_str());
 }
@@ -116,15 +116,15 @@ static void onWifiUp() {
   if (servicesStarted) return;
   servicesStarted = true;
   configTime(0, 0, NTP_SERVER);  // UTC; SW schedules are in UTC
-  MDNS.begin(MDNS_NAME);
+  MDNS.begin(netcfg::hostName().c_str());
   MDNS.addService("http", "tcp", 80);
-  ArduinoOTA.setHostname(MDNS_NAME);
+  ArduinoOTA.setHostname(netcfg::hostName().c_str());
   ArduinoOTA.setPassword(netcfg::uiPassword().c_str());
   ArduinoOTA.onStart([] { dial::park(); });
   // configTime() resets TZ to UTC; the alarm needs local time.
   wake::applyTimeZone();
   ArduinoOTA.begin();
-  log_i("Online at http://%s.local (%s)", MDNS_NAME, WiFi.localIP().toString().c_str());
+  log_i("Online at http://%s.local (%s)", netcfg::hostName().c_str(), WiFi.localIP().toString().c_str());
 }
 
 void setup() {
