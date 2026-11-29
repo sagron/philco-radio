@@ -95,14 +95,23 @@
   header > * { flex-shrink: 0; }
   header .brk { display: none; }
   header .srcCol { display: inline-flex; flex-direction: column; align-items: center; gap: 1vmin; }
-  header #clockBox { margin-left: auto; order: 9; }
+  /* Left: power, brand, source. Centre: the clock. Right: volume … settings, then the profile. */
+  header > * { order: 20; }
+  header #bPower { order: 1; } header .brand { order: 2; } header .srcCol { order: 3; } header #warn { order: 4; }
+  header .grow { order: 5; } header #clockBox { order: 6; } header .g2 { order: 7; }
+  header #bGear { order: 30; } header #bWho { order: 31; }
+  #clockBox { align-items: center !important; }
+  @media (orientation: landscape) and (min-width: 1000px) {  /* exactly centred when there's room */
+    header { position: relative; }
+    header #clockBox { position: absolute; left: 50%; transform: translateX(-50%); }
+  }
   @media (orientation: portrait) {
     /* Narrow screens: power, brand, settings and clock on top; the source, bands and volume on a second line. */
+    /* Top row: power, brand, the clock in the middle, settings and the profile. The rest below. */
     header { flex-wrap: wrap; }
-    header .brk { display: block; flex-basis: 100%; order: 10; }
-    header .srcCol { order: 11; }
-    header #bShare, header #bWho { order: 14; }  /* room for the clock on the top row */
-    header #volCtl { order: 13; margin-left: auto; margin-right: 0; }  /* volume follows the source line */ #prog { margin-left: auto; margin-right: auto; width: 80vw; } }
+    header .brk { display: block; flex-basis: 100%; order: 40; }
+    header .srcCol { order: 41; } header #volCtl { order: 42; } header #bShare { order: 43; } header #bAlert { order: 44; } header #bAll { order: 45; }
+    header #volCtl { margin-left: auto; } #prog { margin-left: auto; margin-right: auto; width: 80vw; } }
   #album { font-size: clamp(14px, 2.8vmin, 36px); color: var(--dim); margin-top: .8vmin; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   #vizwrap { position: relative; height: 18vh; min-height: 70px; }
@@ -136,6 +145,14 @@
     background: var(--glow); box-shadow: 0 0 1.5vmin rgba(var(--amber-rgb),.6); transform: translateY(50%); pointer-events: none; }
   #volNum { font-variant-numeric: tabular-nums; color: var(--cream); font-size: 2.4vmin; min-height: 1.2em; }
   body.muted #volFill { background: var(--dim); }
+  /* With room (landscape), the slider lies flat: − [slider] + mute. */
+  @media (orientation: landscape) and (min-width: 700px) {
+    #volPop { flex-direction: row; border-radius: 99px; }
+    #volPop #bVolDn { order: 1; } #volPop #volTrack { order: 2; } #volPop #bVolUp { order: 3; } #volPop #volNum { order: 4; min-width: 3.5em; text-align: center; } #volPop #bMute { order: 5; }
+    #volTrack { width: 40vmin; min-width: 180px; height: 6vmin; min-height: 30px; }
+    #volFill { top: 0; right: auto; bottom: 0; left: 0; height: auto !important; }
+    #volKnob { left: auto; top: 50%; margin: calc(-2.5vmin) 0 0 calc(-2.5vmin); transform: none; bottom: auto !important; }
+  }
   /* Playback (previous / play-pause / next) sits under the track progress. */
   #trans { display: none; gap: 1.5vmin; margin-top: 2.5vmin; max-width: 70vmin; justify-content: center; }
   body.ctl #trans:has(button:not([hidden])) { display: flex; }
@@ -321,7 +338,7 @@
     <button id="bWho" hidden title="Profiles"></button>
     <button id="bAll" class="ownerOnly" title="All controls: sound, stations, schedules, setup" aria-label="All controls"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     <button id="bGear" title="Display settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-    <span id="clockBox"><span id="clock"></span><small id="sysWx" title="Weather where the radio is"></small></span>
+    <span class="grow g2"></span><span id="clockBox"><span id="clock"></span><small id="sysWx" title="Weather where the radio is"></small></span>
     <span class="brk"></span>
   </header>
   <main>
@@ -722,10 +739,14 @@ $('#bMute').onclick = e => { e.stopPropagation(); send({ cmd: 'mute', on: !S.mut
 // Volume drop-down: the speaker button opens a vertical slider (drag or tap anywhere on it),
 // + / − step by the radio's volume step, and mute. It closes on a tap elsewhere or after 6 s idle.
 var volDragging = false, volPopT = 0, volSendT = 0, volPending = null;
+const volFlat = () => getComputedStyle($('#volPop')).flexDirection === 'row';
 function drawVol(v) {
   v = Math.max(0, Math.min(100, Math.round(v)));
-  $('#volFill').style.height = v + '%';
-  $('#volKnob').style.bottom = v + '%';
+  const flat = volFlat();
+  $('#volFill').style.height = flat ? '' : v + '%';
+  $('#volFill').style.width = flat ? v + '%' : '';
+  $('#volKnob').style.bottom = flat ? '' : v + '%';
+  $('#volKnob').style.left = flat ? v + '%' : '';
   $('#volNum').textContent = S && S.muted ? 'Muted' : String(v);
   $('#volTrack').setAttribute('aria-valuenow', v);
 }
@@ -745,7 +766,7 @@ $('#volPop').onpointerdown = e => e.stopPropagation();
 document.addEventListener('pointerdown', e => { if (!$('#volCtl').contains(e.target)) openVol(false); }, true);
 {
   const tr = $('#volTrack');
-  const at = e => { const r = tr.getBoundingClientRect(); return (r.bottom - e.clientY) / r.height * 100; };
+  const at = e => { const r = tr.getBoundingClientRect(); return volFlat() ? (e.clientX - r.left) / r.width * 100 : (r.bottom - e.clientY) / r.height * 100; };
   tr.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); volDragging = true; tr.setPointerCapture(e.pointerId); volSet(at(e)); };
   tr.onpointermove = e => { if (volDragging) volSet(at(e)); };
   tr.onpointerup = tr.onpointercancel = () => { volDragging = false; };
