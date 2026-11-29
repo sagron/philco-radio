@@ -1114,7 +1114,9 @@ static void testListLine() {
   CHECK(philco::parseListLine("FM|97700|X|X|X|X|51|0|1|Unlimited|960e57c5-0601-11e8-ae97-52543be04c81", r) &&
         r.rb == "960e57c5-0601-11e8-ae97-52543be04c81");
   CHECK(philco::parseListLine("FM|97700|X|X|X|X|51|0|1|Unlimited|not-an-id", r) && r.rb.empty());
-  CHECK(!philco::parseListLine("FM|97700|X|X|X|X|51|0|1|Unlimited|a|b", r));
+  CHECK(philco::parseListLine("FM|97700|X|X|X|X|51|0|1|Unlimited||news,talk", r) && r.rb.empty() && r.types == "news,talk");
+  CHECK(philco::parseListLine("FM|97700|X|X|X|X|51|0|1|Unlimited||<b>", r) && r.types.empty());
+  CHECK(!philco::parseListLine("FM|97700|X|X|X|X|51|0|1|Unlimited|a|b|c", r));
   CHECK(!philco::parseListLine("FM|97700|||X|X|51|0|1|Unlimited", r));                      // no name at all
   CHECK(!philco::parseListLine("<html>", r) && !philco::parseListLine("", r));
   // Ranked like FCC records.

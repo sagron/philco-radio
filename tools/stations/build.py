@@ -443,6 +443,82 @@ def build_br(log):
     return out, "Ministério das Comunicações, Conjunto de Dados de Radiodifusão (dados abertos)"
 
 
+# --------------------------------------------------------------------------- United States
+# FCC AM Query and FM Query, the whole country (public domain). The radio used to ask the FCC live
+# for its area; a weekly list lets US stations carry names, streams and types like everyone else's
+# (the live FCC search stays as the fallback).
+
+def fcc_line(line):
+    """Same reading as lib/core/local_fcc.cpp parseFccLine: fields found by content."""
+    f = [x.strip() for x in line.split("|")]
+    if len(f) < 12:
+        return None
+    i = 0
+    while i < len(f) and not f[i]:
+        i += 1
+    if i + 2 >= len(f):
+        return None
+    call = f[i]
+    if not (3 <= len(call) <= 12) or not re.match(r"^[A-Za-z0-9()-]+$", call):
+        return None
+    m = re.match(r"^([0-9.]+)\s*(MHz|kHz)$", f[i + 1])
+    if not m:
+        return None
+    band = "FM" if m.group(2) == "MHz" else "AM"
+    khz = round(float(m.group(1)) * (1000 if band == "FM" else 1))
+    r = {"call": call.replace("(FM)", "-FM"), "band": band, "khz": khz, "service": f[i + 2], "status": "",
+         "city": "", "state": "", "hours": "", "kw": 0.0, "lat": None, "lon": None}
+    k = i + 3
+    while k < len(f):
+        x = f[k]
+        if not r["status"] and x in ("LIC", "CP", "APP", "STA", "CP MOD"):
+            r["status"] = x
+            if k + 2 < len(f) and re.match(r"^[A-Z]{2}$", f[k + 2]):
+                r["city"], r["state"] = f[k + 1], f[k + 2]
+        elif not r["hours"] and x in ("Daytime", "Nighttime", "Unlimited", "Critical Hours"):
+            r["hours"] = x
+        elif x.endswith("kW") and len(x) > 2:
+            r["kw"] = max(r["kw"], num(x[:-2]))
+        elif r["lat"] is None and x in ("N", "S") and k + 7 < len(f) and f[k + 4] in ("W", "E"):
+            try:
+                la = float(f[k + 1]) + float(f[k + 2]) / 60 + float(f[k + 3]) / 3600
+                lo = float(f[k + 5]) + float(f[k + 6]) / 60 + float(f[k + 7]) / 3600
+                r["lat"], r["lon"] = (-la if x == "S" else la), (-lo if f[k + 4] == "W" else lo)
+                k += 7
+            except ValueError:
+                pass
+        k += 1
+    return r if r["lat"] is not None else None
+
+
+def build_us(log):
+    recs = []
+    for url in ("https://transition.fcc.gov/fcc-bin/fmq?freq=88.1&fre2=107.9&list=4&size=9",
+                "https://transition.fcc.gov/fcc-bin/amq?freq=530&fre2=1700&list=4&size=9"):
+        text = get(url, timeout=600).decode("latin-1")
+        got = [r for r in map(fcc_line, text.splitlines()) if r]
+        log(f"US: {url.split('?')[0].rsplit('/', 1)[-1]}: {len(got)} records of {text.count(chr(10))} lines")
+        recs += got
+    # Licensed stations only, no boosters / backups / allotments; one line per station, its
+    # strongest record, Daytime only if no record lets it stay on at night (as pickLocal does).
+    best, night = {}, set()
+    for r in recs:
+        if r["status"] != "LIC" or r["service"] in ("FB", "FS", "FA"):
+            continue
+        key = (r["call"], r["khz"])
+        if r["band"] == "FM" or r["hours"] in ("Nighttime", "Unlimited"):
+            night.add(key)
+        if key not in best or r["kw"] > best[key]["kw"]:
+            best[key] = r
+    out = []
+    for key, r in best.items():
+        l = line(r["band"], r["khz"], r["call"], "", r["city"].title(), r["state"], r["lat"], r["lon"], r["kw"],
+                 "Unlimited" if key in night else "Daytime")
+        if l:
+            out.append(l)
+    return out, "FCC AM Query and FM Query (public domain)"
+
+
 # --------------------------------------------------------------------------- Wikidata (everywhere else)
 # Community data, CC0. Fills in every country without a working regulator list above (never the US,
 # which uses the FCC's live search). Location is the station's own, else its headquarters or city.
@@ -501,11 +577,11 @@ def wd_country(q, cc):
 
 
 def build_wikidata(log):
-    """Every country but the US (the FCC covers it), one query each."""
+    """Every country, one query each (for the US and other official lists: names only)."""
     countries = {}
     for b in wd_query(WD_ALL_COUNTRIES, 3):
         cc = b["cc"]["value"].upper()
-        if re.match(r"^[A-Z]{2}$", cc) and cc != "US":
+        if re.match(r"^[A-Z]{2}$", cc):
             countries[cc] = b["country"]["value"].rsplit("/", 1)[-1]
     log(f"Wikidata: {len(countries)} countries")
     per, failed = {}, []
@@ -553,13 +629,13 @@ def merge_names(lines, wd_lines, log, cc):
     for w in wd_lines:
         f = fields(w)
         if f[3] and call_key(f[2]) and call_key(f[2]) != call_key(f[3]):
-            by_call.setdefault(call_key(f[2]), f[3])
+            by_call.setdefault((f[0], call_key(f[2])), f[3])  # WXYZ (AM) and WXYZ-FM are different stations
         if f[3]:
             by_freq.setdefault((f[0], f[1]), []).append((float(f[6]), float(f[7]), f[3]))
     out, named = [], 0
     for l in lines:
         f = fields(l)[:10]
-        name = by_call.get(call_key(f[2]))
+        name = by_call.get((f[0], call_key(f[2])))
         if not name:
             la, lo = float(f[6]), float(f[7])
             near = [n for (wla, wlo, n) in by_freq.get((f[0], f[1]), []) if km(la, lo, wla, wlo) < 50]
@@ -578,6 +654,48 @@ def km(a, b, c, d):
     return 12742 * math.asin(math.sqrt(min(1, h)))
 
 
+# Station types for the app's filter, from the stream's Radio Browser tags and the station's name.
+TYPES = {
+    "news": ["news", "noticias", "nachrichten", "informacion", "information", "actualites", "notizie"],
+    "talk": ["talk", "talk radio", "news talk", "news/talk", "politics", "public affairs", "discussion", "call-in"],
+    "sports": ["sport", "sports", "espn", "deportes", "football", "baseball", "soccer", "futbol"],
+    "public": ["public radio", "npr", "public", "pbs", "bbc", "cbc", "radio-canada", "ard", "abc australia", "rai",
+               "rne", "nhk", "pacifica", "public broadcasting"],
+    "college": ["college", "university", "campus", "student", "universitaria", "universidad"],
+    "religious": ["christian", "gospel", "religious", "religion", "catholic", "worship", "church", "praise",
+                  "evangelical", "islamic", "quran", "bible", "ccm", "christian contemporary", "sermons"],
+    "country": ["country", "bluegrass", "americana", "country music"],
+    "rock": ["rock", "classic rock", "alternative", "metal", "indie", "punk", "hard rock", "alternative rock"],
+    "pop": ["pop", "top 40", "top40", "hits", "chr", "adult contemporary", "hot ac", "contemporary hits"],
+    "hiphop": ["hip hop", "hip-hop", "hiphop", "rap", "urban", "rnb", "r&b", "soul", "urban contemporary"],
+    "jazz": ["jazz", "blues", "smooth jazz"],
+    "classical": ["classical", "opera", "klassik", "baroque", "classical music", "musica clasica"],
+    "oldies": ["oldies", "classic hits", "60s", "70s", "80s", "90s", "retro", "golden oldies"],
+    "dance": ["dance", "electronic", "edm", "house", "techno", "club"],
+    "latin": ["latin", "latino", "spanish", "regional mexican", "tejano", "salsa", "reggaeton", "espanol", "mexican",
+              "banda", "musica latina"],
+    "kids": ["kids", "children", "family", "childrens"],
+    "community": ["community", "community radio"],
+}
+NAME_HINTS = {"news": ["news"], "talk": ["talk"], "sports": ["sports", "espn", "sport"], "public": ["npr", "public radio"],
+              "religious": ["gospel", "christian", "catholic", "praise", "faith", "salem"], "country": ["country"],
+              "jazz": ["jazz"], "classical": ["classical"], "oldies": ["oldies"], "latin": ["latino", "la ley", "tejano"],
+              "college": ["university", "college"]}
+TAG_TO_TYPE = {t: k for k, ts in TYPES.items() for t in ts}
+
+
+def station_types(rb_tags, name):
+    found = set()
+    for t in (x.strip().lower() for x in (rb_tags or "").split(",")):
+        if t in TAG_TO_TYPE:
+            found.add(TAG_TO_TYPE[t])
+    low = " " + strip_accents(name or "").lower() + " "
+    for k, hints in NAME_HINTS.items():
+        if any(re.search(r"\b" + re.escape(h) + r"\b", low) for h in hints):
+            found.add(k)
+    return ",".join(sorted(found)[:4])
+
+
 def match_streams(lines, cc, log):
     """Radio Browser's streams for the country, matched to each station by call sign, name,
     frequency and place; the stream's id goes in the 11th field. The radio checks the streams
@@ -587,7 +705,12 @@ def match_streams(lines, cc, log):
                             "?hidebroken=false&limit=100000", timeout=180))
     except Exception as ex:  # noqa: BLE001
         log(f"{cc}: Radio Browser unavailable ({ex}); no stream ids this week")
-        return [l if l.count("|") == 9 else "|".join(fields(l)[:10]) for l in lines]
+        out = []
+        for l in lines:
+            f = fields(l)[:10]
+            types = station_types("", f[3] or f[2])
+            out.append("|".join(f + (["", types] if types else [])))
+        return out
     idx = {}
     info = []
     for i, r in enumerate(rb):
@@ -635,9 +758,15 @@ def match_streams(lines, cc, log):
             sc += min(r.get("clickcount", 0) or 0, 1000) / 10000
             if sc > best_score:
                 best, best_score = r, sc
+        rb_id, rb_tags = "", ""
         if best is not None and best_score >= 3:
-            f.append(best["stationuuid"])
+            rb_id, rb_tags = best["stationuuid"], best.get("tags", "")
             matched += 1
+        types = station_types(rb_tags, f[3] or f[2])
+        if rb_id or types:
+            f.append(rb_id)
+        if types:
+            f.append(types)
         out.append("|".join(f))
     log(f"{cc}: streams found for {matched} of {len(lines)} stations ({len(rb)} streams listed for {cc})")
     return out
@@ -645,7 +774,7 @@ def match_streams(lines, cc, log):
 
 # ---------------------------------------------------------------------------
 
-BUILDERS = {"GB": build_gb, "CA": build_ca, "AU": build_au, "BR": build_br}
+BUILDERS = {"US": build_us, "GB": build_gb, "CA": build_ca, "AU": build_au, "BR": build_br}
 
 
 def main():
@@ -654,7 +783,7 @@ def main():
     outdir = sys.argv[1] if len(sys.argv) > 1 else "out"
     only = set(sys.argv[2:])
     os.makedirs(outdir, exist_ok=True)
-    index = {"updated": int(time.time()), "format": "band|khz|call|name|city|region|lat|lon|kw|hours|stream",
+    index = {"updated": int(time.time()), "format": "band|khz|call|name|city|region|lat|lon|kw|hours|stream|types",
              "countries": {}}
     old = {}
     try:
@@ -698,7 +827,7 @@ def main():
         final[cc] = (merge_names(lines, wd.get(cc, ()), print, cc), {"source": source})
     if not only or "WD" in only:
         for cc, lines in wd.items():
-            if cc in final or cc in index["countries"] and not index["countries"][cc].get("community"):
+            if cc == "US" or cc in final or cc in index["countries"] and not index["countries"][cc].get("community"):
                 continue  # an official list (this week's or last week's) wins
             if len(lines) >= 3:
                 final[cc] = (sorted(lines), {"source": "Wikidata (CC0), community-maintained", "community": True})
@@ -712,7 +841,7 @@ def main():
         time.sleep(1)
         with open(os.path.join(outdir, f"{cc}.txt"), "w", encoding="utf-8") as f:
             f.write("\n".join(sorted(lines)) + "\n")
-        streams = sum(1 for l in lines if l.count("|") == 10)
+        streams = sum(1 for l in lines if l.count("|") >= 10 and fields(l)[10])
         index["countries"][cc] = {"count": len(lines), "streams": streams, "updated": index["updated"], **meta}
 
     # Size and SHA-256 of every list, so a radio can reject a cut-off or garbled download.

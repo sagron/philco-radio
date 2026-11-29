@@ -253,6 +253,7 @@
         <div class="item"><div>Tune to local stations automatically<small id="localStatus">—</small></div><button id="localAuto">On</button></div>
       </div>
       <div class="row" style="margin-top:8px"><button id="localNow">Update now</button></div>
+      <div class="chips" id="localTypes" style="margin-top:8px"></div>
       <div class="list" id="localList"></div>
     </details>
     <details style="margin-top:10px" id="addBox">
@@ -726,11 +727,11 @@ const demoStations = { stations: [
 ] };
 // Demo: what /api/local returns once a ZIP code is set (made-up call signs).
 const DEMO_LOCAL = { zip: '06103', place: 'Hartford, CT', stations: [
-  { band: 'FM', khz: 93700, picks: [{ call: 'WXMP', city: 'Hartford', st: 'CT', km: 4, kw: 50 }] },
-  { band: 'FM', khz: 99100, picks: [{ call: 'WXQB', city: 'Hartford', st: 'CT', km: 6, kw: 20 }, { call: 'WXQN', city: 'New London', st: 'CT', km: 68, kw: 3 }, { call: 'W256XX', city: 'Middletown', st: 'CT', km: 24, kw: 0.25, svc: 'FX' }] },
-  { band: 'FM', khz: 106900, picks: [{ call: 'WXRC', city: 'Springfield', st: 'MA', km: 38, kw: 6 }] },
-  { band: 'AM', khz: 840, picks: [{ call: 'WXAL', city: 'Bristol', st: 'CT', km: 22, kw: 5 }, { call: 'WXAD', city: 'Waterbury', st: 'CT', km: 45, kw: 1, day: true }] },
-  { band: 'AM', khz: 1290, picks: [{ call: 'WXHC', city: 'Hartford', st: 'CT', km: 3, kw: 5 }] },
+  { band: 'FM', khz: 93700, picks: [{ call: 'WXMP', name: 'Mix 93.7', city: 'Hartford', st: 'CT', km: 4, kw: 50, rb: 'demo-wxmp', types: 'pop' }] },
+  { band: 'FM', khz: 99100, picks: [{ call: 'WXQB', name: 'Q99 Country', city: 'Hartford', st: 'CT', km: 6, kw: 20, rb: 'demo-wxqb', types: 'country' }, { call: 'WXQN', city: 'New London', st: 'CT', km: 68, kw: 3, types: 'religious' }, { call: 'W256XX', city: 'Middletown', st: 'CT', km: 24, kw: 0.25, svc: 'FX' }] },
+  { band: 'FM', khz: 106900, picks: [{ call: 'WXRC', name: 'Classic Rock 106.9', city: 'Springfield', st: 'MA', km: 38, kw: 6, rb: 'demo-wxrc', types: 'oldies,rock' }] },
+  { band: 'AM', khz: 840, picks: [{ call: 'WXAL', name: 'ESPN Bristol', city: 'Bristol', st: 'CT', km: 22, kw: 5, rb: 'demo-wxal', types: 'sports' }, { call: 'WXAD', city: 'Waterbury', st: 'CT', km: 45, kw: 1, day: true }] },
+  { band: 'AM', khz: 1290, picks: [{ call: 'WXHC', name: 'NewsTalk 1290', city: 'Hartford', st: 'CT', km: 3, kw: 5, rb: 'demo-wxhc', types: 'news,talk' }] },
 ] };
 let demoLocalOn = false;
 const demoLocal = () => demoLocalOn ? JSON.parse(JSON.stringify(DEMO_LOCAL)) : { stations: [] };
@@ -754,7 +755,7 @@ function startDemo() {
         fw: { auto: true, version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
         alarm: { on: false, minute: 420, days: 0x3E, band: 'FM', khz: 0, volume: 20, ramp: 60, tz: 'UTC0', tzName: 'UTC' },
         announce: { on: false, onPower: false, custom: [] }, wiimPresets: [], presetsBusy: false, drawerLight: true, drawerBright: 160, back: { on: false, always: false, bright: 120, color: 0x2A0A00FF, fx: 'steady', amt: 60, spd: 50 }, floor: { on: false, always: false, bright: 90, color: 0x2A0A00FF, fx: 'steady', amt: 60, spd: 50 }, leds: { sw: 29, am: 29, drawer: 8, backL: 0, back: 78, backR: 0, floor: 0, rev: 0, max: 300, colors: LC_DEF.map(p => p.slice()), fx: Array(7).fill('steady'), fxAmt: Array(7).fill(60), fxSpeed: Array(7).fill(50), music: true }, knobs: [{ h: true, pos: 0, ok: true }, { h: true, pos: 15, ok: true }, { h: true, pos: 2, ok: true }, { h: true, pos: 93, ok: true }], localStation: false, local: { auto: true, mode: 'auto', source: 'internet', zip: '', place: '', updated: 0, count: 0, running: false, status: 'Finding where the radio is…', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
-  health = { 'demo-dead': { s: 2, t: Math.round(Date.now() / 1000) - 2 * 86400 }, 'demo': { s: 1, t: Math.round(Date.now() / 1000) - 2 * 86400 } };
+  { const t = Math.round(Date.now() / 1000) - 2 * 86400; health = { 'demo-dead': { s: 2, t }, 'demo': { s: 1, t }, 'demo-wxmp': { s: 1, t }, 'demo-wxqb': { s: 1, t }, 'demo-wxrc': { s: 2, t }, 'demo-wxal': { s: 1, t }, 'demo-wxhc': { s: 1, t } }; }
   const counts = { knobs: [0, 0, 0, 0], presses: Array(12).fill(0), drawerChanges: 0 };
   let testSim;
   const localNow = () => { const d = new Date(); return [d.getHours() * 60 + d.getMinutes(), d.getDay()]; };
@@ -1297,6 +1298,12 @@ function sdot(key) {
     : '<span class="sdot" title="Stream not checked yet"></span>';
 }
 const pickKey = p => p.rb || 'name:' + (p.name || p.call);
+// Station types for the local list's filter (from each station's stream tags and name).
+const TYPE_NAMES = { news: 'News', talk: 'Talk', sports: 'Sports', public: 'Public radio', college: 'College', religious: 'Religious',
+  country: 'Country', rock: 'Rock', pop: 'Pop & hits', hiphop: 'Hip-hop & R&B', jazz: 'Jazz & blues', classical: 'Classical', oldies: 'Oldies',
+  dance: 'Dance', latin: 'Latin', kids: 'Kids', community: 'Community' };
+let localType = '', localOnline = false;
+const pickTypes = p => (p.types || '').split(',').filter(Boolean);
 function winText(w) { return (w || []).map(x => `${x.from}-${x.to}${x.days ? ' ' + x.days : ''}${x.dateFrom || x.dateTo ? ` (${x.dateFrom ? fmtDate(x.dateFrom) : ''}–${x.dateTo ? fmtDate(x.dateTo) : ''})` : ''}`).join('; '); }
 const isNet = () => stBand === 'INTERNET';
 // Stations on the tab being shown (the Internet tab has its own list, in play order).
@@ -2168,7 +2175,7 @@ async function loadLocal() {
 }
 const localAt = (band, khz) => localData.stations.find(x => x.band === band && x.khz === khz);
 const pickName = p => (p.name || p.call) + (p.city ? ` · ${p.city}${p.st && p.st !== p.city ? ', ' + p.st : ''}` : '');
-const pickInfo = p => [p.km != null ? p.km + ' km' : '', p.kw ? (p.kw < 1 ? Math.round(p.kw * 1000) + ' W' : p.kw + ' kW') : '',
+const pickInfo = p => [pickTypes(p).map(t => TYPE_NAMES[t] || t).join(', '), p.km != null ? p.km + ' km' : '', p.kw ? (p.kw < 1 ? Math.round(p.kw * 1000) + ' W' : p.kw + ' kW') : '',
   p.svc === 'FX' ? 'translator' : p.svc === 'FL' ? 'low power' : '', p.day ? 'daytime only' : ''].filter(Boolean).join(' · ');
 // Pin a local station: it goes into your own list (so it wins on that frequency) and is saved now.
 async function pinLocal(band, khz, p) {
@@ -2193,11 +2200,22 @@ function renderLocal() {
   if (document.activeElement !== $('#zip') && !locTyped) $('#zip').value = auto ? '' : src === 'zip' ? (L.zip || '') : src === 'coords' && L.lat != null ? `${L.lat}, ${L.lon}` : '';
   if (isNet() || stBand === 'SW') { $('#localList').innerHTML = ''; return; }
   const mine = new Set(stations.stations.filter(x => x.band === stBand).map(x => x.khz));
-  const list = localData.stations.filter(x => x.band === stBand);
+  const all = localData.stations.filter(x => x.band === stBand);
+  // Filter chips: the types present on this band, plus "Stream online".
+  const present = [...new Set(all.flatMap(x => x.picks.flatMap(pickTypes)))].sort((a, b) => (TYPE_NAMES[a] || a).localeCompare(TYPE_NAMES[b] || b));
+  if (localType && !present.includes(localType)) localType = '';
+  $('#localTypes').innerHTML = all.length ? [`<button class="chip${!localType ? ' on' : ''}" data-ltype="">All (${all.length})</button>`,
+    ...present.map(t => `<button class="chip${localType === t ? ' on' : ''}" data-ltype="${esc(t)}">${esc(TYPE_NAMES[t] || t)} (${all.filter(x => x.picks.some(p => pickTypes(p).includes(t))).length})</button>`),
+    `<button class="chip${localOnline ? ' on' : ''}" id="ltOnline"><span class="sdot on"></span>Online only</button>`].join('') : '';
+  $$('[data-ltype]').forEach(b => b.onclick = () => { localType = b.dataset.ltype; renderLocal(); });
+  if ($('#ltOnline')) $('#ltOnline').onclick = () => { localOnline = !localOnline; renderLocal(); };
+  // A frequency shows when any station on it fits; that station is the one named.
+  const fits = p => (!localType || pickTypes(p).includes(localType)) && (!localOnline || (health[pickKey(p)] || {}).s === 1);
+  const list = all.map(x => ({ ...x, picks: [...x.picks.filter(fits), ...x.picks.filter(p => !fits(p))], n: x.picks.filter(fits).length })).filter(x => x.n);
   const on = list.filter(x => (health[pickKey(x.picks[0])] || {}).s === 1).length, off = list.filter(x => (health[pickKey(x.picks[0])] || {}).s === 2).length;
   $('#localList').innerHTML = list.length ? list.map(x => { const p = x.picks[0], more = x.picks.length - 1;
     return `<div class="item"><div>${sdot(pickKey(p))}${fmtF(x.band, x.khz).replace(/<[^>]+>/g, '')} · ${esc(pickName(p))}<small>${esc(pickInfo(p))}${more ? ` · ${more} more on this frequency` : ''}${mine.has(x.khz) ? ' · <b>your station plays here</b>' : ''}</small></div>
-      <button data-ltune="${x.khz}">Tune</button></div>`; }).join('') + (on || off ? `<div class="np">${on} of ${list.length} streams online${off ? `, ${off} offline` : ''} · checked by the radio after each search and weekly</div>` : '') : (localData.stations.length ? '<div class="np">No local stations on this band.</div>' : '');
+      <button data-ltune="${x.khz}">Tune</button></div>`; }).join('') + (on || off ? `<div class="np">${on} of ${list.length} streams online${off ? `, ${off} offline` : ''} · checked by the radio after each search and weekly</div>` : '') : (all.length ? '<div class="np">No station here fits that filter.</div>' : localData.stations.length ? '<div class="np">No local stations on this band.</div>' : '');
   $$('[data-ltune]').forEach(b => b.onclick = () => { send({ cmd: 'source', name: stBand }); send({ cmd: 'tune', khz: +b.dataset.ltune }); });
 }
 // Location: a 5-digit ZIP code or "lat, lon" fixes it; Automatic goes back to the internet estimate.

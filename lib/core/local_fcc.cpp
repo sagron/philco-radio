@@ -99,10 +99,10 @@ bool parseListLine(const std::string& line, FccRecord& out) {
   for (;;) {
     size_t bar = line.find('|', start);
     f.push_back(line.substr(start, bar == std::string::npos ? std::string::npos : bar - start));
-    if (bar == std::string::npos || f.size() > 11) break;
+    if (bar == std::string::npos || f.size() > 12) break;
     start = bar + 1;
   }
-  if (f.size() != 10 && f.size() != 11) return false;
+  if (f.size() < 10 || f.size() > 12) return false;
   if (!f.back().empty() && f.back().back() == '\r') f.back().pop_back();
   Band band;
   if (!bandFromName(f[0].c_str(), band) || band == Band::SW) return false;
@@ -131,7 +131,12 @@ bool parseListLine(const std::string& line, FccRecord& out) {
   out.status = "LIC";
   out.service = band == Band::FM ? "FM" : "AM";
   out.hours = f[9] == "Daytime" ? "Daytime" : "Unlimited";
-  if (f.size() == 11) {  // a Radio Browser id: 36 hex digits and dashes, nothing else
+  if (f.size() == 12) {  // types: lower-case words and commas only
+    bool ok = f[11].size() <= 64;
+    for (char c : f[11]) ok = ok && ((c >= 'a' && c <= 'z') || c == ',');
+    if (ok) out.types = f[11];
+  }
+  if (f.size() >= 11) {  // a Radio Browser id: 36 hex digits and dashes, nothing else
     bool ok = f[10].size() == 36;
     for (char c : f[10]) ok = ok && (isxdigit((unsigned char)c) || c == '-');
     if (ok) out.rb = f[10];
@@ -167,6 +172,7 @@ std::vector<LocalFrequency> pickLocal(const std::vector<FccRecord>& recs, double
     p.call = r.call;
     p.name = r.name;
     p.rb = r.rb;
+    p.types = r.types;
     p.city = r.city;
     p.state = r.state;
     p.service = r.service;

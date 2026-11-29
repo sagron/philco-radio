@@ -360,8 +360,9 @@ A ZIP code set before automatic location existed is kept as a fixed location. Th
 in backups; changing it is an admin setting. The radio also works out which country it's in
 (from the internet location, or the OpenStreetMap place lookup for a fixed or phone location).
 
-- **In the US**, the FCC's AM and FM Query databases list every licensed station within 120 km
-  (FM) / 150 km (AM).
+- **In the US**, the weekly list built from the FCC's AM and FM Query databases (every licensed
+  station, with names, streams and types matched); if it can't be had, the radio asks the FCC
+  live for every licensed station within 120 km (FM) / 150 km (AM).
 - **Anywhere else**, the radio downloads that one country's list — nothing for countries it
   isn't in — from the `station-data` branch of this repository, keeps what's within range, and
   uses it only if the file's size and SHA-256 match the index (a cut-off or garbled download is
@@ -370,6 +371,7 @@ in backups; changing it is an admin setting. The radio also works out which coun
 
   | Country | Source | Licence |
   |---|---|---|
+  | United States | FCC AM Query / FM Query, whole country (the live FCC search is the fallback) | Public domain |
   | Canada | ISED Broadcasting database (`baserad.zip`) | Open Government Licence – Canada |
   | Brazil | Ministério das Comunicações, radiodifusão open data | Dados abertos |
   | United Kingdom | Ofcom transmitter parameters (when Ofcom lets the build download it) | OGL v3 |
@@ -385,6 +387,10 @@ in backups; changing it is an admin setting. The radio also works out which coun
   located by city rather than transmitter); `index.json` on that branch has the count per country.
   Where there's no list, the app says so and your own stations still work.
 - Stations without a matched stream are searched for by name (by call sign in the US).
+- **Station types:** each station gets types (news, talk, sports, public, college, religious,
+  country, rock, pop, hip-hop, jazz, classical, oldies, dance, latin, kids, community) from its
+  stream's Radio Browser tags and its name. Stations → Local stations has a chip for each type
+  on the band (with counts) and *Online only*; a frequency shows when any of its stations fits.
 - **Stream indicator:** every station list in the app shows a dot — green on the air, red not
   working, hollow not checked yet. The radio checks the local stations' streams itself after each
   search (and when you switch back to a place), all streams weekly while it's off, and whenever
