@@ -29,7 +29,7 @@
   }
   function demoApi(path, body) {
     const d = dget();
-    if (path === '/api/login' || path === '/api/first-account') {
+    if (path === '/api/login' || path === '/api/first-account' || path === '/api/recover') {
       if (!body.name) throw new Error('Type a name.');
       if ((body.password || '').length < 6) throw new Error('Passwords need at least 6 characters (any will do in the demo).');
       if (path === '/api/first-account') { delete d.profiles; delete d.active; dset(d); }
@@ -49,7 +49,7 @@
   }
 
   async function api(path, body, method) {
-    if (demo && /^\/api\/(login|first-account|logout|profiles|me)$/.test(path)) {
+    if (demo && /^\/api\/(login|first-account|recover|logout|profiles|me)$/.test(path)) {
       await new Promise(res => setTimeout(res, 250));
       return demoApi(path, body || {});
     }
@@ -112,31 +112,42 @@
   function close() { root.classList.remove('open', 'sheet'); }
 
   // ---------------------------------------------------------------- sign in / first account
-  function loginForm(setup) {
+  // mode: false = sign in, true = first account, 'recover' = set an admin password (the board's
+  // BOOT button was held, so someone is at the radio).
+  function loginForm(mode) {
+    const setup = mode === true, recover = mode === 'recover', fresh = setup || recover;
     return new Promise(resolve => {
       if (!root) build();
       root.className = 'open';
+      const intro = setup ? 'Welcome! Make the first account — it runs the radio (settings, accounts, guests). You can add more people later.'
+        : recover ? 'Recovery: set a new admin password. Use an admin\'s name to reset theirs, or a new name to make a new admin. That account is signed out everywhere else.'
+        : 'Sign in to use the radio.';
+      const modes = [[false, 'sign-in'], [true, 'first-run'], ['recover', 'recovery']].filter(m => m[0] !== mode);
       root.innerHTML = `<form class="pa-box" autocomplete="on">
-        <h2>Philco</h2>
-        <p>${setup ? 'Welcome! Make the first account — it runs the radio (settings, accounts, guests). You can add more people later.' : 'Sign in to use the radio.'}</p>
+        <h2>${recover ? 'Recovery' : 'Philco'}</h2>
+        <p>${intro}</p>
         <label>Name</label><input type="text" name="username" autocomplete="username" autocapitalize="off" required>
-        <label>Password</label><input type="password" name="password" autocomplete="${setup ? 'new-password' : 'current-password'}" required>
-        ${setup ? '<label>Password again</label><input type="password" name="password2" autocomplete="new-password" required>' : ''}
-        <button class="pa-main" type="submit">${setup ? 'Create account' : 'Sign in'}</button>
+        <label>${recover ? 'New password' : 'Password'}</label><input type="password" name="password" autocomplete="${fresh ? 'new-password' : 'current-password'}" required>
+        ${fresh ? '<label>Password again</label><input type="password" name="password2" autocomplete="new-password" required>' : ''}
+        <button class="pa-main" type="submit">${setup ? 'Create account' : recover ? 'Set password and sign in' : 'Sign in'}</button>
         <div class="pa-err"></div>
-        ${setup ? '' : '<div class="pa-note">Guests: scan the QR code on the radio\'s display instead.</div>'}
-        ${demo ? `<div class="pa-note">Demo: any name and a password of 6+ characters. <a href="#" class="pa-flip" style="color:var(--amber,#e8a33c)">${setup ? 'Show the sign-in screen' : 'Show the first-run screen'}</a></div>` : ''}
+        ${fresh ? '' : '<div class="pa-note">Guests: scan the QR code on the radio\'s display instead.<br>Forgot the admin password? Hold the BOOT button on the radio\'s board for 10 seconds (within 2 minutes of switching it on), then reload this page.</div>'}
+        ${demo ? `<div class="pa-note">Demo: any name and a password of 6+ characters. Show the ${modes.map(m => `<a href="#" class="pa-flip" data-m="${m[1]}" style="color:var(--amber,#e8a33c)">${m[1]}</a>`).join(' or ')} screen.</div>` : ''}
       </form>`;
       const f = $('form', root);
       setTimeout(() => f.username.focus(), 50);
-      const flip = $('.pa-flip', root);
-      if (flip) flip.onclick = e => { e.preventDefault(); const d = dget(); d.state = setup ? 'out' : 'new'; dset(d); loginForm(!setup).then(resolve); };
+      root.querySelectorAll('.pa-flip').forEach(a => a.onclick = e => {
+        e.preventDefault();
+        const m = a.dataset.m === 'first-run' ? true : a.dataset.m === 'recovery' ? 'recover' : false;
+        const d = dget(); d.state = m === true ? 'new' : m === 'recover' ? 'recover' : 'out'; dset(d);
+        loginForm(m).then(resolve);
+      });
       f.onsubmit = async e => {
         e.preventDefault();
         const err = $('.pa-err', root);
-        if (setup && f.password.value !== f.password2.value) { err.textContent = 'The passwords don\'t match.'; return; }
+        if (fresh && f.password.value !== f.password2.value) { err.textContent = 'The passwords don\'t match.'; return; }
         try {
-          me = await api(setup ? '/api/first-account' : '/api/login', { name: f.username.value.trim(), password: f.password.value });
+          me = await api(setup ? '/api/first-account' : recover ? '/api/recover' : '/api/login', { name: f.username.value.trim(), password: f.password.value });
           close(); resolve(me);
         } catch (x) { err.textContent = x.message; }
       };
@@ -148,13 +159,13 @@
   async function doCheck() {
     if (demo) {
       const st = dget().state;
-      me = st === 'out' || st === 'new' ? await loginForm(st === 'new') : demoMe();
+      me = st === 'out' || st === 'new' || st === 'recover' ? await loginForm(st === 'recover' ? 'recover' : st === 'new') : demoMe();
     } else {
       if (location.protocol !== 'https:') return { legacy: true };
       try { me = await api('/api/me'); }
       catch (e) {
         if (e.status === 404) return { legacy: true };
-        me = await loginForm(e.data && e.data.setup);
+        me = await loginForm(e.data && e.data.recover ? 'recover' : !!(e.data && e.data.setup));
       }
     }
     // More than one profile → "Who's listening?" each time the page opens (like Netflix).

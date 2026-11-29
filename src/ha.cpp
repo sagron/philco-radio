@@ -28,6 +28,7 @@ static PubSubClient mqtt;
 static String devId, base, lastError;
 static bool announced = false;
 static uint32_t lastTry = 0;
+static void task(void*);
 
 // What Home Assistant shows as sources, and the radio's own names for them.
 static const char* const LABELS[] = {"AM", "FM", "Shortwave", "Phono", "Bluetooth", "USB", "Network", "Internet radio"};

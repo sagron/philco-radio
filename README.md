@@ -216,6 +216,10 @@ Setup → **Backup** downloads one JSON file with stations, dial calibration, so
 favourites, alarm and settings (`GET /api/backup`); **Restore from file** puts it back
 (`POST /api/restore`). WiFi and the app password aren't included.
 
+The backup also carries accounts (salted password hashes), profiles and their settings, the
+automatic-certificate settings and the certificate, the network name and Home Assistant
+settings — keep the file private. Restoring it signs everyone out.
+
 ## Firmware updates
 
 To publish a release, open the repo on GitHub → **Actions** → **build** → **Run workflow** and
@@ -233,6 +237,18 @@ on (the default; Setup → Firmware), installs a new one by itself between 3 and
 while the radio is off — your settings, stations, accounts and certificates stay. Turn it off to
 update only when you tap *Update*. A release that fails to install isn't retried automatically.
 Each board installs its own build (`firmware.bin` for the P4, `firmware-s3.bin` for the spare S3).
+
+**If an update goes wrong** the radio goes back by itself: a new version runs on trial until it
+has been online for a minute; three failed starts (crashes, or 10 minutes without getting online)
+and it switches back to the version it had, says so at the top of the app and on the display, and
+won't install that release again by itself.
+
+**Signed releases.** Release files are downloaded whole and checked before anything is written.
+To also sign them with your own key, run `tools/make_signing_key.sh` once (needs `openssl` and `gh`):
+it stores the private key as the GitHub secret `PHILCO_SIGNING_KEY` (keep the `.pem` it leaves
+somewhere safe and offline) and writes the public key into `include/release_key.h` — commit that.
+From then on the release build signs every file and the radio refuses unsigned or wrongly signed
+ones, so even someone who got into the GitHub account couldn't push firmware to it.
 Laptop uploads (`pio run -e philco-ota -t upload`, over HTTPS with the upload token) are only for
 trying unreleased builds.
 
@@ -477,6 +493,12 @@ a real certificate for your own domain fixes it.
   to the one marked 1) and display settings (theme, clock, visualizers, screensaver) come from the
   one marked 1 and follow that profile to any screen. *Manage profiles* adds, renames, recolours
   and removes them.
+- **Signed-in devices** (Setup → People): each device's browser and when it was last used; sign
+  one out (a lost phone) or *Sign out everywhere else*. Admins see everyone's.
+- **Forgot the admin password?** Switch the radio on, then within 2 minutes hold the **BOOT** button
+  on its board for 10 seconds (not while switching on — that starts the chip's download mode). For
+  15 minutes the sign-in page offers *Recovery*: an admin's name and a new password (or a new name
+  for a new admin). It needs someone at the radio, so nobody can do it over the network.
 - Sign-ins last 60 days per device (*Sign out* in the profile sheet ends it). Five wrong passwords
   pause sign-in for 30 s. Passwords are stored salted and hashed (PBKDF2-SHA256).
 - **Certificate**: out of the box the radio makes its own (self-signed, for `music.local`, the
@@ -513,6 +535,25 @@ a real certificate for your own domain fixes it.
        -d "$(jq -n --rawfile cert fullchain.pem --rawfile key privkey.pem '{cert:$cert,key:$key}')"
   ```
   *Back to self-signed* undoes either.
+
+## Diagnostics and alerts
+
+Admins get **Setup → Diagnostics**: version, uptime and why the radio last restarted (power on,
+crash, watchdog, brownout…), free memory, Wi-Fi signal, and the last 300 log lines (*Copy* to paste
+them into a bug report) — useful once the USB port is out of reach inside the cabinet.
+
+Things that need an admin's attention show as a **⚠** chip on the display and a banner at the top
+of the app: a failed update, a version that was rolled back, or an HTTPS certificate that is close
+to expiring or failing to renew.
+
+## Home Assistant
+
+**Setup → Home Assistant**: enter your MQTT broker (e.g. the Mosquitto add-on: host
+`homeassistant.local`, port 1883, a Home Assistant user) and *Save and connect*. The radio appears
+as **Philco Radio** (MQTT discovery) with Power, Volume, Mute and Source controls and Station / Now
+playing sensors, for dashboards and automations ("turn on the radio at 7", "pause when the doorbell
+rings"). The radio connects out to the broker, so it still opens no ports; *Encrypted (TLS)* is for
+a broker with a real certificate (port 8883).
 
 ## Guests (no app, no password)
 
