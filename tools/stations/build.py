@@ -318,7 +318,9 @@ def build_au(log):
     import openpyxl
     zips = []
     try:  # the regulator's page names the current file …
-        zips = links("https://www.acma.gov.au/list-transmitters-licence-broadcast", r"BroadcastTransmitterExcel.*\.zip")
+        html = get("https://www.acma.gov.au/list-transmitters-licence-broadcast", timeout=30, tries=1).decode("utf-8", "replace")
+        zips = [urllib.request.urljoin("https://www.acma.gov.au/", h.replace("&amp;", "&"))
+                for h in re.findall(r'href="([^"]+)"', html) if re.search(r"BroadcastTransmitterExcel.*\.zip", h, re.I)]
     except Exception as ex:  # noqa: BLE001
         log(f"AU: ACMA page: {ex}")
     try:  # … and the government data portal lists it too (and answers when that page doesn't)
@@ -335,7 +337,7 @@ def build_au(log):
     data = None
     for u in zips:
         try:
-            data = get(u, timeout=600)
+            data = get(u, timeout=60, tries=1)  # it answers quickly or not at all
             break
         except Exception as ex:  # noqa: BLE001
             log(f"AU: {u}: {ex}")
@@ -439,7 +441,10 @@ def build_ch(log):
     if not rows:
         raise RuntimeError("no rows")
     keys = list(rows[0].keys())
-    log(f"CH: {len(rows)} rows; fields {keys}; first {rows[0]}")
+    log(f"CH: {len(rows)} rows; fields {keys}")
+    for k in keys:
+        if k != "description":
+            log(f"CH:   {k}: {sorted({str(r.get(k))[:40] for r in rows})[:12]}")
     kF = keys[header_index(keys, "frequenz", "frequency", "frequence", "freq") or 0]
     kP = keys[header_index(keys, "programm", "program", "programme", "sender", "station", "name") or 0]
     kT = header_index(keys, "technologie", "technology", "typ", "type", "art", "dienst", "service")
@@ -450,9 +455,10 @@ def build_ch(log):
     out = []
     for r in rows:
         kind = str(r.get(keys[kT], "")) if kT is not None else ""
-        if kind and not re.search(r"ukw|vhf|fm|ouc", kind, re.I):
-            continue  # DAB, TV
-        f = num(str(r.get(kF, "")).replace("MHz", ""))
+        if kind and re.search(r"dab|tv|dvb|fernseh|t-dab", kind, re.I):
+            continue  # digital radio and television
+        m = re.search(r"(\d{2,3}[.,]\d{1,2})", str(r.get(kF, "")))
+        f = num(m.group(1)) if m else 0
         if not 87.5 <= f <= 108.0:
             continue
         try:
@@ -625,7 +631,7 @@ WD_STATIONS = """
 SELECT ?item ?cc ?name ?f ?u ?c1 ?c3 ?call ?cityName WHERE {
   VALUES ?country { %COUNTRIES% }
   ?country wdt:P297 ?cc .
-  ?item wdt:P17 ?country ; wdt:P31/wdt:P279* wd:Q14350 ;
+  ?item wdt:P17 ?country ; wdt:P31 wd:Q14350 ;
         p:P2144/psv:P2144 [ wikibase:quantityAmount ?f ; wikibase:quantityUnit ?u ] .
   VALUES ?u { wd:Q732707 wd:Q3194304 }
   OPTIONAL { ?item wdt:P625 ?c1 }
@@ -648,7 +654,9 @@ def wd_query(q, tries=2):
 
 def wd_batch(qids):
     """Stations of several countries in one query: {cc: set(lines)}."""
-    rows = wd_query(WD_STATIONS.replace("%COUNTRIES%", " ".join("wd:" + q for q in qids)), 1)
+    url = "https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(
+        WD_STATIONS.replace("%COUNTRIES%", " ".join("wd:" + q for q in qids)))
+    rows = json.loads(get(url, timeout=75, tries=1))["results"]["bindings"]
     # Rows repeat per label/city; keep one per station and frequency, preferring an English name.
     best = {}
     for b in rows:
@@ -687,7 +695,12 @@ def build_wikidata(log):
     log(f"Wikidata: {len(countries)} countries")
     per, failed, queries = {}, [], 0
     todo = [sorted(countries)[i:i + 20] for i in range(0, len(countries), 20)]
+    deadline = time.time() + 15 * 60  # the job has other work; what's left keeps last week's lists
     while todo:
+        if time.time() > deadline:
+            failed += [countries[q] for b in todo for q in b]
+            log(f"Wikidata: time budget used up with {sum(len(b) for b in todo)} countries left")
+            break
         batch = todo.pop(0)
         queries += 1
         try:
