@@ -54,7 +54,11 @@ jobs:
       - name: Build web filesystem image
         run: pio run -e philco -t buildfs
       - name: Build for the ESP32-S3 (spare board)
-        run: pio run -e philco-s3
+        run: |
+          pio run -e philco-s3
+          pio run -e philco-s3 -t buildfs
+          cp .pio/build/philco-s3/firmware.bin firmware-s3.bin
+          cp .pio/build/philco-s3/littlefs.bin littlefs-s3.bin
       - name: Build haptic knob firmware
         run: pio run -e knob
       - uses: actions/upload-artifact@v7
@@ -71,5 +75,5 @@ jobs:
         run: |
           case "$PHILCO_VERSION" in v[0-9]*) ;; *) echo "Version must look like v0.2.0"; exit 1;; esac
           gh release create "$PHILCO_VERSION" \
-            .pio/build/philco/firmware.bin .pio/build/philco/littlefs.bin \
+            .pio/build/philco/firmware.bin .pio/build/philco/littlefs.bin firmware-s3.bin littlefs-s3.bin \
             --target "$GITHUB_SHA" --title "$PHILCO_VERSION" --generate-notes

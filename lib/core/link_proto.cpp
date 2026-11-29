@@ -60,7 +60,7 @@ bool commandAllowed(Role r, const char* cmd) {
   static const char* const guestOk[] = {"power", "volume", "mute", "source", "tune", "step", "next", "track",
                                         "playPause", "playInternet", "seek", "musicWanted", nullptr};
   static const char* const adminOnly[] = {"wifiReset", "setWiim", "ampFind", "setHostName", "setSubnets", "guest",
-                                          "guestNewKey", "fwCheck", "fwInstall", "controlsReset", "knobZero", "test",
+                                          "guestNewKey", "fwCheck", "fwInstall", "fwAuto", "controlsReset", "knobZero", "test",
                                           "setTz", nullptr};
   switch (r) {
     case Role::Admin: return true;

@@ -3,6 +3,7 @@
 #include <HTTPClient.h>
 #include <HTTPUpdate.h>
 #include <LittleFS.h>
+#include <Preferences.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <time.h>
@@ -27,6 +28,17 @@ static bool everChecked = false;
 static std::atomic<int> progress{0};  // 0..100 while installing
 static std::atomic<bool> done{false};
 static bool requestedCheck = false, requestedInstall = false;
+// Automatic updates: install a new release by itself at night while the radio is off.
+static bool autoInstall = true;
+static String failedTag;  // a release that failed to install isn't retried automatically
+// Each board installs its own build from the release.
+#if defined(PHILCO_SECURE)
+static const char* FW_ASSET = "firmware.bin";
+static const char* FS_ASSET = "littlefs.bin";
+#else
+static const char* FW_ASSET = "firmware-s3.bin";
+static const char* FS_ASSET = "littlefs-s3.bin";
+#endif
 static SemaphoreHandle_t lock;
 struct Guard {
   Guard() { xSemaphoreTake(lock, portMAX_DELAY); }
@@ -64,8 +76,8 @@ static void checkTask(void*) {
         if (body.length() > 400) body = body.substring(0, 400) + "…";
         for (JsonObject a : doc["assets"].as<JsonArray>()) {
           String n = a["name"] | "";
-          if (n == "firmware.bin") fw = (const char*)(a["browser_download_url"] | "");
-          if (n == "littlefs.bin") fs = (const char*)(a["browser_download_url"] | "");
+          if (n == FW_ASSET) fw = (const char*)(a["browser_download_url"] | "");
+          if (n == FS_ASSET) fs = (const char*)(a["browser_download_url"] | "");
         }
         if (tag.isEmpty() || fw.isEmpty()) msg = "Latest release has no firmware file";
       } else {
@@ -184,12 +196,37 @@ static void installTask(void*) {
   {
     Guard g;
     message = msg + ". The radio is still on " FW_VERSION ".";
+    failedTag = latest;
   }
   done = true;
   vTaskDelete(nullptr);
 }
 
-void begin() { lock = xSemaphoreCreateMutex(); }
+void begin() {
+  lock = xSemaphoreCreateMutex();
+  Preferences p;
+  p.begin("fw", true);
+  autoInstall = p.getBool("auto", true);
+  p.end();
+}
+void setAuto(bool on) {
+  autoInstall = on;
+  Preferences p;
+  p.begin("fw", false);
+  p.putBool("auto", on);
+  p.end();
+  touchState(false);
+}
+bool autoOn() { return autoInstall; }
+
+// Quiet time for an automatic install: 3–5 am local time, radio off, clock set.
+static bool quietTime() {
+  time_t t = time(nullptr);
+  if (t < 1700000000 || state.power) return false;
+  struct tm lt;
+  localtime_r(&t, &lt);
+  return lt.tm_hour >= 3 && lt.tm_hour < 5;
+}
 void checkNow() { requestedCheck = true; }
 void install() { requestedInstall = true; }
 bool installing() { return phase == Phase::Installing; }
@@ -210,6 +247,17 @@ void loop(uint32_t now) {
     return;
   }
   if (WiFi.status() != WL_CONNECTED) return;
+  if (autoInstall && !requestedInstall) {
+    bool ready;
+    {
+      Guard g;
+      ready = available && !fwUrl.isEmpty() && latest != failedTag;
+    }
+    if (ready && quietTime()) {
+      log_i("fw: installing %s automatically", latest.c_str());
+      requestedInstall = true;
+    }
+  }
   if (requestedInstall) {
     requestedInstall = false;
     bool ready;
@@ -229,8 +277,8 @@ void loop(uint32_t now) {
     if (xTaskCreatePinnedToCore(installTask, "fwinstall", 12288, nullptr, 1, nullptr, 0) != pdPASS) phase = Phase::Idle;
     return;
   }
-  // Check shortly after startup, then daily.
-  bool due = (!everChecked && now > 60000) || (everChecked && now - lastCheck > 24UL * 3600 * 1000);
+  // Check shortly after startup, then every 6 hours (so a release is known before the quiet time).
+  bool due = (!everChecked && now > 60000) || (everChecked && now - lastCheck > 6UL * 3600 * 1000);
   if (requestedCheck || due) {
     requestedCheck = false;
     everChecked = true;
@@ -250,6 +298,7 @@ void addStatus(JsonObject o) {
   o["message"] = phase == Phase::Checking ? String("Checking…") : message;
   o["phase"] = phase == Phase::Installing ? "installing" : phase == Phase::Checking ? "checking" : "idle";
   o["progress"] = progress.load();
+  o["auto"] = autoInstall;
 }
 
 }  // namespace fwupdate
