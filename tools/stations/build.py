@@ -316,10 +316,32 @@ def build_ca(log):
 
 def build_au(log):
     import openpyxl
-    page = "https://www.acma.gov.au/list-transmitters-licence-broadcast"
-    zips = links(page, r"BroadcastTransmitterExcel.*\.zip")
+    zips = []
+    try:  # the regulator's page names the current file …
+        zips = links("https://www.acma.gov.au/list-transmitters-licence-broadcast", r"BroadcastTransmitterExcel.*\.zip")
+    except Exception as ex:  # noqa: BLE001
+        log(f"AU: ACMA page: {ex}")
+    try:  # … and the government data portal lists it too (and answers when that page doesn't)
+        pkg = json.loads(get("https://data.gov.au/data/api/3/action/package_show"
+                             "?id=https-acma-govcms-gov-au-list-transmitters-licence-broadcast-data-files", timeout=60))
+        for res in pkg["result"]["resources"]:
+            u = res.get("url", "")
+            if re.search(r"BroadcastTransmitterExcel.*\.zip", u, re.I) and u not in zips:
+                zips.append(u)
+    except Exception as ex:  # noqa: BLE001
+        log(f"AU: data.gov.au: {ex}")
+    zips.sort(key=lambda u: re.findall(r"/(20\d\d-\d\d)/", u) or [""], reverse=True)  # newest first
     log(f"AU: {zips}")
-    z = zipfile.ZipFile(io.BytesIO(get(zips[0], timeout=600)))
+    data = None
+    for u in zips:
+        try:
+            data = get(u, timeout=600)
+            break
+        except Exception as ex:  # noqa: BLE001
+            log(f"AU: {u}: {ex}")
+    if data is None:
+        raise RuntimeError("no copy of the ACMA file could be downloaded")
+    z = zipfile.ZipFile(io.BytesIO(data))
     out = []
     for n in z.namelist():
         if not n.lower().endswith((".xlsx", ".xlsm")):
@@ -369,6 +391,82 @@ def build_au(log):
                 if l:
                     out.append(l)
     return out, "Australian Communications and Media Authority, Broadcast transmitter data (CC BY)"
+
+
+# --------------------------------------------------------------------------- Switzerland
+# BAKOM, Swiss radio and TV broadcasters (opendata.swiss / geo.admin.ch). Terms: open use, source
+# must be given. Swiss grid coordinates (LV95 / LV03) are converted with swisstopo's formulas.
+
+def swiss_to_wgs84(e, n):
+    if e > 2_000_000:  # LV95
+        e, n = e - 2_000_000, n - 1_000_000
+    y, x = (e - 600_000) / 1e6, (n - 200_000) / 1e6
+    lon = 2.6779094 + 4.728982 * y + 0.791484 * y * x + 0.1306 * y * x * x - 0.0436 * y ** 3
+    lat = 16.9023892 + 3.238272 * x - 0.270978 * y * y - 0.002528 * x * x - 0.0447 * y * y * x - 0.0140 * x ** 3
+    return lat * 100 / 36, lon * 100 / 36
+
+
+def build_ch(log):
+    items = json.loads(get("https://data.geo.admin.ch/api/stac/v0.9/collections/ch.bakom.radio-fernsehsender/items",
+                           timeout=60))
+    assets = [a for f in items.get("features", []) for a in f.get("assets", {}).values()]
+    log(f"CH: assets {[(a.get('href'), a.get('type')) for a in assets]}")
+    pick = (next((a for a in assets if re.search(r"\.csv(\.zip)?$", a.get("href", ""), re.I)), None)
+            or next((a for a in assets if re.search(r"json", a.get("type", "") + a.get("href", ""), re.I)), None))
+    if not pick:
+        raise RuntimeError("no CSV or JSON asset")
+    raw = get(pick["href"], timeout=300)
+    if pick["href"].lower().endswith(".zip"):
+        z = zipfile.ZipFile(io.BytesIO(raw))
+        names = [n for n in z.namelist() if re.search(r"\.(csv|json|geojson)$", n, re.I)]
+        log(f"CH: zip has {z.namelist()}")
+        raw = z.read(names[0])
+        href = names[0]
+    else:
+        href = pick["href"]
+    rows = []
+    if re.search(r"json", href, re.I):
+        d = json.loads(raw)
+        for ft in d.get("features", []):
+            pr = dict(ft.get("properties") or {})
+            c = (ft.get("geometry") or {}).get("coordinates") or []
+            if len(c) >= 2:
+                pr["_x"], pr["_y"] = c[0], c[1]
+            rows.append(pr)
+    else:
+        table = read_csv_guess(raw)
+        rows = [dict(zip(table[0], r)) for r in table[1:]]
+    if not rows:
+        raise RuntimeError("no rows")
+    keys = list(rows[0].keys())
+    log(f"CH: {len(rows)} rows; fields {keys}; first {rows[0]}")
+    kF = keys[header_index(keys, "frequenz", "frequency", "frequence", "freq") or 0]
+    kP = keys[header_index(keys, "programm", "program", "programme", "sender", "station", "name") or 0]
+    kT = header_index(keys, "technologie", "technology", "typ", "type", "art", "dienst", "service")
+    kE = header_index(keys, "_x", "e", "x", "ost", "est", "east", "lv95e", "koord_e", "longitude", "lon")
+    kN = header_index(keys, "_y", "n", "y", "nord", "north", "lv95n", "koord_n", "latitude", "lat")
+    kW = header_index(keys, "erp", "leistung", "power", "puissance")
+    kS = header_index(keys, "standort", "site", "location", "ort", "lieu")
+    out = []
+    for r in rows:
+        kind = str(r.get(keys[kT], "")) if kT is not None else ""
+        if kind and not re.search(r"ukw|vhf|fm|ouc", kind, re.I):
+            continue  # DAB, TV
+        f = num(str(r.get(kF, "")).replace("MHz", ""))
+        if not 87.5 <= f <= 108.0:
+            continue
+        try:
+            ex, ny = float(r[keys[kE]]), float(r[keys[kN]])
+        except (TypeError, ValueError, KeyError):
+            continue
+        lat, lon = (ny, ex) if abs(ex) < 180 and abs(ny) < 90 else swiss_to_wgs84(ex, ny)
+        kw = num(r.get(keys[kW], 0)) if kW is not None else 0
+        kw = kw / 1000 if kw > 500 else kw
+        name = clean(r.get(kP, ""))
+        l = line("FM", f * 1000, name, name, r.get(keys[kS], "") if kS is not None else "", "CH", lat, lon, kw)
+        if l:
+            out.append(l)
+    return out, "BAKOM, Swiss radio and TV broadcasters (opendata.swiss, source: BAKOM)"
 
 
 # --------------------------------------------------------------------------- Brazil
@@ -725,23 +823,109 @@ def radio_browser(log):
     return _RB
 
 
+def rb_countries(log):
+    """Country codes Radio Browser has streams for."""
+    directory = radio_browser(log)
+    if directory:
+        return sorted(directory)
+    for host in ("de1", "de2", "fi1", "at1"):
+        try:
+            return sorted({(c.get("iso_3166_1") or "").upper() for c in
+                           json.loads(get(f"https://{host}.api.radio-browser.info/json/countries", timeout=60, tries=1))
+                           if (c.get("stationcount") or 0) >= 3})
+        except Exception as ex:  # noqa: BLE001
+            log(f"Radio Browser countries ({host}): {ex}")
+    return []
+
+
 def radio_browser_country(cc, log):
     directory = radio_browser(log)
     if directory:
         return directory.get(cc, [])
+    if cc in _RB_CC:
+        return _RB_CC[cc]
+    got = None
     for host in ("de1", "de2", "fi1", "at1"):  # the directory has several mirrors
         try:
-            return json.loads(get(f"https://{host}.api.radio-browser.info/json/stations/bycountrycodeexact/{cc}"
-                                  "?hidebroken=false&limit=100000", timeout=180, tries=1))
+            got = json.loads(get(f"https://{host}.api.radio-browser.info/json/stations/bycountrycodeexact/{cc}"
+                                 "?hidebroken=false&limit=100000", timeout=180, tries=1))
+            break
         except Exception as ex:  # noqa: BLE001
             log(f"{cc}: Radio Browser {host}: {ex}")
-    return None
+    _RB_CC[cc] = got
+    return got
+
+
+_ST = """AL alabama|AK alaska|AZ arizona|AR arkansas|CA california|CO colorado|CT connecticut|DE delaware|
+DC district of columbia|FL florida|GA georgia|HI hawaii|ID idaho|IL illinois|IN indiana|IA iowa|KS kansas|KY kentucky|
+LA louisiana|ME maine|MD maryland|MA massachusetts|MI michigan|MN minnesota|MS mississippi|MO missouri|MT montana|
+NE nebraska|NV nevada|NH new hampshire|NJ new jersey|NM new mexico|NY new york|NC north carolina|ND north dakota|
+OH ohio|OK oklahoma|OR oregon|PA pennsylvania|RI rhode island|SC south carolina|SD south dakota|TN tennessee|TX texas|
+UT utah|VT vermont|VA virginia|WA washington|WV west virginia|WI wisconsin|WY wyoming|PR puerto rico|GU guam|
+VI virgin islands|AB alberta|BC british columbia|MB manitoba|NB new brunswick|NL newfoundland and labrador|
+NS nova scotia|NT northwest territories|NU nunavut|ON ontario|PE prince edward island|QC quebec|SK saskatchewan|YT yukon"""
+REGION_BY_NAME = {"newfoundland": "NL"}
+for _x in _ST.replace("\n", "").split("|"):
+    _code, _name = _x.split(" ", 1)
+    REGION_BY_NAME[_name] = _code
+    REGION_BY_NAME[_code.lower()] = _code
+
+
+def region_code(s):
+    s = strip_accents(str(s or "")).strip().lower()
+    return REGION_BY_NAME.get(s, "")
+
+
+FREQ_RE = re.compile(r"(?<![0-9.,])(8[7-9]|9[0-9]|10[0-8])[.,]([0-9])(?![0-9])|(?<![0-9.,])(5[3-9][0-9]|[6-9][0-9]{2}|1[0-6][0-9]{2}|1700)\s*(?:am\b|khz\b|kHz\b)", re.I)
+
+
+def freqs_in(text):
+    """Frequencies written in a stream's name or tags: ("FM", 101300) for "101.3", ("AM", 1010) for "1010 AM"."""
+    out = set()
+    for m in FREQ_RE.finditer(text):
+        if m.group(1):
+            out.add(("FM", int(m.group(1)) * 1000 + int(m.group(2)) * 100))
+        else:
+            out.add(("AM", int(m.group(3))))
+    return out
+
+
+def home_label(url):
+    m = re.match(r"^(?:https?://)?(?:www\.)?([^/:?#]+)", str(url or "").strip().lower())
+    if not m:
+        return ""
+    parts = m.group(1).split(".")
+    return parts[-2] if len(parts) >= 2 else parts[0]
+
+
+def rb_index(rb):
+    idx, idx_f, info = {}, {}, []
+    for i, r in enumerate(rb):
+        toks = set(tokens(r.get("name", "")))
+        tag_toks = set(tokens(r.get("tags", "")))
+        try:
+            g = (float(r["geo_lat"]), float(r["geo_long"])) if r.get("geo_lat") not in (None, "") else None
+        except (TypeError, ValueError):
+            g = None
+        text = r.get("name", "") + " " + r.get("tags", "")
+        home = home_label(r.get("homepage"))
+        fq = freqs_in(text)
+        info.append({"toks": toks, "all": toks | tag_toks | set(tokens(home)), "g": g, "fq": fq, "home": home,
+                     "region": region_code(r.get("state")), "r": r})
+        for t in toks | tag_toks | ({home} if home else set()):
+            idx.setdefault(t, []).append(i)
+        for q in fq:
+            idx_f.setdefault(q, []).append(i)
+    return idx, idx_f, info
+
+
+_RB_CC = {}
 
 
 def match_streams(lines, cc, log):
-    """Radio Browser's streams for the country, matched to each station by call sign, name,
-    frequency and place; the stream's id goes in the 11th field. The radio checks the streams
-    itself, so this only has to find them."""
+    """Radio Browser's streams for the country, matched to each station by call sign (in the name,
+    tags or website address), name, frequency, state/province, town and position; the stream's id
+    goes in the 11th field. The radio checks the streams itself, so this only has to find them."""
     rb = radio_browser_country(cc, log)
     if rb is None:
         out = []
@@ -750,36 +934,29 @@ def match_streams(lines, cc, log):
             types = station_types("", f[3] or f[2])
             out.append("|".join(f + (["", types] if types else [])))
         return out
-    idx = {}
-    info = []
-    for i, r in enumerate(rb):
-        toks = set(tokens(r.get("name", "")))
-        tag_toks = set(tokens(r.get("tags", "")))
-        try:
-            g = (float(r["geo_lat"]), float(r["geo_long"])) if r.get("geo_lat") not in (None, "") else None
-        except (TypeError, ValueError):
-            g = None
-        text = (r.get("name", "") + " " + r.get("tags", "")).lower()
-        info.append((toks, tag_toks, g, text, r))
-        for t in toks | tag_toks:
-            idx.setdefault(t, []).append(i)
+    _RB_CC[cc] = rb
+    idx, idx_f, info = rb_index(rb)
     out, matched = [], 0
     for l in lines:
         f = fields(l)[:10]
         name_toks = set(tokens(f[3]))
+        city_toks = set(tokens(f[4]))
         ck = call_key(f[2]).lower()
+        call_ok = len(ck) >= 3 and not ck.isdigit()
         cands = set()
-        for t in name_toks | ({ck} if len(ck) >= 3 else set()):
+        for t in name_toks | ({ck} if call_ok else set()):
             if len(idx.get(t, [])) < 400:  # skip words every station has
                 cands.update(idx.get(t, []))
-        khz = int(f[1])
-        freq_txt = [f"{khz / 1000:.1f}", f"{khz / 1000:g}"] if f[0] == "FM" else [str(khz)]
+        band, khz = f[0], int(f[1])
+        cands.update(idx_f.get((band, khz), []))
         la, lo = float(f[6]), float(f[7])
+        region = f[5].upper() if len(f[5]) == 2 else ""
         best, best_score = None, 0
         for i in cands:
-            toks, tag_toks, g, text, r = info[i]
+            x = info[i]
+            r, toks = x["r"], x["toks"]
             sc = 0.0
-            if len(ck) >= 3 and ck in toks | tag_toks:
+            if call_ok and (ck in x["all"] or (x["home"].startswith(ck) and len(ck) >= 4)):
                 sc += 3
             if name_toks and toks == name_toks:
                 sc += 4
@@ -787,10 +964,14 @@ def match_streams(lines, cc, log):
                 sc += 2.5
             elif name_toks and len(name_toks & toks) >= max(2, len(name_toks) - 1):
                 sc += 1.5
-            if any(re.search(r"(?<![0-9.])" + re.escape(ft) + r"(?![0-9])", text) for ft in freq_txt):
+            if (band, khz) in x["fq"]:
                 sc += 1.5
-            if g:
-                d = km(la, lo, g[0], g[1])
+            if region and x["region"]:
+                sc += 1 if x["region"] == region else -1.5
+            if city_toks and city_toks <= x["all"]:
+                sc += 1
+            if x["g"]:
+                d = km(la, lo, x["g"][0], x["g"][1])
                 sc += 1 if d < 100 else -2 if d > 300 else 0
             if r.get("lastcheckok") == 1:
                 sc += 0.5
@@ -808,6 +989,47 @@ def match_streams(lines, cc, log):
             f.append(types)
         out.append("|".join(f))
     log(f"{cc}: streams found for {matched} of {len(lines)} stations ({len(rb)} streams listed for {cc})")
+    return out
+
+
+def rb_estimated(lines, cc, log):
+    """Where there's no official list: streams whose name or tags give a frequency and whose
+    directory entry has a position become estimated stations (unless a listed station already
+    has that frequency within 50 km)."""
+    rb = _RB_CC.get(cc) or radio_browser_country(cc, log) or []
+    have = {}
+    for l in lines:
+        f = fields(l)
+        have.setdefault((f[0], f[1]), []).append((float(f[6]), float(f[7])))
+    out, added = list(lines), 0
+    seen = set()
+    for r in rb:
+        try:
+            g = (float(r["geo_lat"]), float(r["geo_long"])) if r.get("geo_lat") not in (None, "") else None
+        except (TypeError, ValueError):
+            g = None
+        if not g or (abs(g[0]) < 1e-6 and abs(g[1]) < 1e-6):
+            continue
+        fq = freqs_in(r.get("name", "") + " " + r.get("tags", ""))
+        if len(fq) != 1:  # none, or several (a network listing all its frequencies): can't tell
+            continue
+        band, khz = next(iter(fq))
+        if any(km(g[0], g[1], a, b) < 50 for (a, b) in have.get((band, str(khz)), [])):
+            continue
+        key = (band, khz, round(g[0], 1), round(g[1], 1))
+        if key in seen:
+            continue
+        seen.add(key)
+        name = re.sub(r"\s+", " ", r.get("name", "")).strip()[:60]
+        l = line(band, khz, name, name, "", cc, g[0], g[1], 0)
+        if not l:
+            continue
+        types = station_types(r.get("tags", ""), name)
+        out.append(l + "|" + r["stationuuid"] + ("|" + types if types else ""))
+        have.setdefault((band, str(khz)), []).append(g)
+        added += 1
+    if added:
+        log(f"{cc}: {added} estimated stations from Radio Browser (frequency in the name, directory position)")
     return out
 
 
@@ -837,7 +1059,7 @@ def carry_over(lines, old_path, cc, log):
 
 # ---------------------------------------------------------------------------
 
-BUILDERS = {"US": build_us, "GB": build_gb, "CA": build_ca, "AU": build_au, "BR": build_br}
+BUILDERS = {"US": build_us, "GB": build_gb, "CA": build_ca, "AU": build_au, "BR": build_br, "CH": build_ch}
 
 
 def main():
@@ -892,15 +1114,25 @@ def main():
         for cc, lines in wd.items():
             if cc == "US" or cc in final or cc in index["countries"] and not index["countries"][cc].get("community"):
                 continue  # an official list (this week's or last week's) wins
-            if len(lines) >= 3:
-                final[cc] = (sorted(lines), {"source": "Wikidata (CC0), community-maintained", "community": True})
+            final[cc] = (sorted(lines), {"source": "Wikidata (CC0) and Radio Browser, community-maintained",
+                                         "community": True})
         if "WD" in failed:
             for cc, meta in old.items():
                 if meta.get("community") and cc not in index["countries"] and cc not in final:
                     index["countries"][cc] = meta
 
+    # Countries with no list at all still get Radio Browser's estimated stations below.
+    if not only or "WD" in only:
+        for cc in rb_countries(print):
+            if re.match(r"^[A-Z]{2}$", cc) and cc != "US" and cc not in final and \
+                    not (cc in index["countries"] and not index["countries"][cc].get("community")):
+                final[cc] = ([], {"source": "Radio Browser (estimated), community-maintained", "community": True})
     for cc, (lines, meta) in sorted(final.items()):
         lines = match_streams(lines, cc, print)
+        if meta.get("community"):
+            lines = rb_estimated(lines, cc, print)
+        if len(lines) < 3:
+            continue
         lines = carry_over(lines, os.path.join(outdir, f"{cc}.txt"), cc, print)
         with open(os.path.join(outdir, f"{cc}.txt"), "w", encoding="utf-8") as f:
             f.write("\n".join(sorted(lines)) + "\n")
