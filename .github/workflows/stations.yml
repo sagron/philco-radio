@@ -1,0 +1,61 @@
+name: Station lists
+
+# Builds the per-country local-station lists (tools/stations/build.py) and publishes them on the
+# `station-data` branch. A radio downloads only the one file for the country it's in.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Country codes to rebuild (space separated, blank = all)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: station-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install openpyxl==3.1.5
+      - name: Check out the current lists (kept if a source fails)
+        run: |
+          if git ls-remote --exit-code origin station-data >/dev/null; then
+            git fetch -q origin station-data
+            git worktree add out origin/station-data
+          else
+            mkdir out
+          fi
+      - name: Build
+        run: python3 tools/stations/build.py out ${{ github.event.inputs.only }}
+      - name: Publish
+        working-directory: out
+        run: |
+          rm -rf .git_tmp
+          git init -q -b station-data .git_tmp 2>/dev/null || true
+          cd "$GITHUB_WORKSPACE"
+          rm -rf pub && mkdir pub
+          cp out/*.txt out/index.json pub/ 2>/dev/null || cp out/index.json pub/
+          cat > pub/README.md <<'EOF'
+          Local-station lists for the Philco radio, built weekly by `.github/workflows/stations.yml`
+          from each regulator's published data. One station per line:
+          `band|khz|call|name|city|region|lat|lon|kw|hours`. Sources and licences are in `index.json`.
+          EOF
+          cd pub
+          git init -q -b station-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Station lists $(date -u +%F)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" station-data
