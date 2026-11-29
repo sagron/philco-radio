@@ -420,7 +420,7 @@ static void start(bool ipOnly = false, bool resolveOnly = false) {
     job->place = here.label;
     job->country = here.cc;
     job->zip = "";
-    job->needReverse = here.cc.isEmpty();
+    job->needReverse = here.cc.isEmpty() || here.label.isEmpty();
   } else if (!haveLocation()) {
     if (mode == Mode::Auto) job->needIp = true;
     else if (source == "zip") job->needGeocode = true;
@@ -430,7 +430,8 @@ static void start(bool ipOnly = false, bool resolveOnly = false) {
   if (!ipOnly && !resolveOnly) job->recs.reserve(400);
   finished = false;
   running = true;
-  if (job->content) status = "Looking up stations near " + here.label + "…";
+  if (job->content)
+    status = "Looking up stations near " + (here.label.length() ? here.label : String(philco::coordsLabel(here.lat, here.lon).c_str())) + "…";
   else if (!ipOnly && !resolveOnly)
     status = haveLocation() || source == "zip"
                  ? "Looking up stations near " + (place.length() ? place : zip.length() ? zip : String("you")) + "…"
@@ -462,7 +463,7 @@ static void cachePrune() {
   std::sort(files.begin(), files.end());
   for (size_t i = 0; i + CACHE_MAX < files.size(); i++) LittleFS.remove(files[i].second);
 }
-static bool fromCache(double la, double lo) {
+static bool fromCache(double la, double lo, String* placeOut = nullptr) {
   File f = LittleFS.open(cachePath(la, lo), "r");
   if (!f) return false;
   JsonDocument doc;
@@ -480,6 +481,7 @@ static bool fromCache(double la, double lo) {
   retryAt = 0;
   rev++;
   status = String(stations.stations.size()) + " frequencies with local stations near " + (const char*)(doc["place"] | "");
+  if (placeOut) *placeOut = (const char*)(doc["place"] | "");
   return true;
 }
 
@@ -523,7 +525,8 @@ static void finish() {
       state.zip = zip;
     }
   }
-  if (j->content && j->error.isEmpty() && here.cc.isEmpty()) here.cc = j->country;
+  if (j->content && here.cc.isEmpty()) here.cc = j->country;
+  if (j->content && here.label.isEmpty()) here.label = j->place;
   if (j->resolveOnly) {
     if (!j->error.isEmpty()) retryAt = e + RETRY_AFTER;
     delete j;
@@ -678,16 +681,19 @@ bool setHere(double la, double lo, const String& label, const String& cc) {
   String l = label.substring(0, 60), c = cc.substring(0, 2);
   c.toUpperCase();
   if (c.length() != 2 || !isalpha((unsigned char)c[0]) || !isalpha((unsigned char)c[1])) c = "";
-  if (here.on && fabs(here.lat - la) < 0.005 && fabs(here.lon - lo) < 0.005 && here.label == l) return true;
-  here = {true, la, lo, l.length() ? l : String(philco::coordsLabel(la, lo).c_str()), c};
+  if (here.on && fabs(here.lat - la) < 0.005 && fabs(here.lon - lo) < 0.005 && (l.isEmpty() || here.label == l)) return true;
+  here = {true, la, lo, l, c};  // no name (a device's location): named by the place lookup
   gen++;
-  if (!fromCache(la, lo)) {
+  String cachedName;
+  if (fromCache(la, lo, &cachedName)) {
+    if (here.label.isEmpty()) here.label = cachedName;
+  } else {
     stations.stations.clear();
     LittleFS.remove("/local.json");
     rev++;
     retryAt = 0;
     requested = true;
-    status = "Looking up stations near " + here.label + "…";
+    status = "Looking up stations near " + (l.length() ? l : String(philco::coordsLabel(la, lo).c_str())) + "…";
   }
   savePrefs();
   touchState(false);
@@ -721,7 +727,7 @@ bool contentLocation(double& la, double& lo, String& label, String& cc) {
   if (!useHere()) return systemLocation(la, lo, label, cc);
   la = here.lat;
   lo = here.lon;
-  label = here.label;
+  label = here.label.length() ? here.label : String(philco::coordsLabel(here.lat, here.lon).c_str());
   cc = here.cc;
   return true;
 }
