@@ -445,8 +445,8 @@ later limit guests to QR-code holders), which loads the display page in guest mo
   Guests also get your saved stations and the music library to pick from.
 - The code is made on first boot and kept (and backed up), so a printed card keeps working.
   *New link* changes it; the old code and anyone using it stop working.
-- By default anyone on your Wi-Fi can open `music.local/guest` (or the IP) and change what's
-  playing; turn *Anyone on the Wi-Fi* off to require the QR code (and its secret code) instead.
+- Guests need the code in the QR (the link carries it). *Anyone on the Wi-Fi* (off by default)
+  would let anyone on your network open `music.local/guest` without it.
 - Optional Wi-Fi code: in the display's ⚙ Settings → Guests, enter your (guest) network and the QR
   sheet shows a second code that joins the phone to the Wi-Fi first. It's saved on that screen only.
 - **Guests on an isolated guest network**: allow just the radio. In the router (or firewall), add a

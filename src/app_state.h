@@ -66,7 +66,7 @@ struct AppState {
   // Accessibility
   // Guests: a link (QR code) that opens the display page with limited controls, no password.
   bool guestOn = true;           // guest links work at all
-  bool guestOpen = true;         // true (default): anyone on the Wi-Fi can open /guest; false: needs the code
+  bool guestOpen = false;        // false (default): guests need the code in the QR; true: anyone on the Wi-Fi
   uint8_t guestMaxVol = 70;      // guests can't turn it up past this
   String guestKey;               // the code in the guest link (made on first boot; "new link" changes it)
   uint8_t volStep = 1;           // volume change per knob click or −/+ tap, 1..10
