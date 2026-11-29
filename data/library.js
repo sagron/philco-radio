@@ -42,6 +42,12 @@
 #plib .pl-bands button.on { background: var(--amber, #e8a33c); color: #241509; border-color: var(--amber, #e8a33c); }
 #plib .pl-freq { font: 600 12px Georgia, serif; letter-spacing: -.02em; color: var(--glow, #ffcf7a); }
 #plib .pl-freq.on { background: var(--amber, #e8a33c); color: #241509; }
+#plib .pl-add { margin: 14px 10px 4px; padding-top: 12px; border-top: 1px solid #ffffff12; }
+#plib .pl-addrow { display: flex; gap: 8px; margin-top: 8px; }
+#plib .pl-addrow input { flex: 1; min-width: 0; margin: 0; width: auto; background: #00000040; border: 1px solid var(--line, #4a3322); color: inherit; border-radius: 99px; padding: 0 14px; height: 40px; font-size: 15px; }
+#plib .pl-addrow button, #plib .pl-man button { appearance: none; border: 1px solid var(--line, #4a3322); background: #00000030; color: inherit; border-radius: 99px; height: 40px; padding: 0 16px; cursor: pointer; }
+#plib .pl-man { display: flex; align-items: center; gap: 8px; padding: 6px 4px; font-size: 14px; } #plib .pl-man span { flex: 1; }
+#plib .pl-man button { height: 32px; padding: 0 12px; }
 #plib .pl-count { padding: 0 20px 6px; font-size: 12px; color: var(--dim, #a8987a); min-height: 18px; }
 #plib .pl-tools input { flex: 1 1 220px; width: auto; min-width: 0; margin: 0; background: #00000040; border: 1px solid var(--line, #4a3322); color: inherit; border-radius: 99px; padding: 0 14px; height: 40px; font-size: 15px; }
 #plib .pl-tools .pl-play { background: var(--amber, #e8a33c); color: #241509; border-color: var(--amber, #e8a33c); font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
@@ -132,8 +138,8 @@
     run('Looking for media servers…', async () => {
       let s = !force && !opts.demo ? await (await fetch(authed('/api/lib'))).json() : null;
       if (!s || !s.servers || !s.servers.length) s = await ask('/api/lib/discover');
-      servers = s.servers || [];
-      if (!servers.length) { error = s.error || 'No media servers found.'; cur = { kind: 'servers', title: 'Media servers' }; return; }
+      servers = s.servers || []; manualServers = s.manual || [];
+      if (!servers.length) { error = s.error || 'No media servers found.'; cur = { kind: 'servers', title: 'Media servers' }; return; }  // the add-by-address box still shows
       cur = { kind: 'servers', title: 'Media servers' };
       let last = null; try { last = localStorage.getItem('philcoLibServer'); } catch (e) {}
       const pick = servers.length === 1 ? 0 : servers.findIndex(x => x.name === last);
@@ -166,6 +172,23 @@
   }
   // Saved stations (the same list the app's Stations tab edits).
   let saved = { stations: [], internet: [] };
+  let manualServers = [];
+  // Owners can add a media server by address (one on another VLAN/subnet, which discovery can't see).
+  function addServer(addr) {
+    run('Looking for media servers…', async () => {
+      const s = await ask('/api/lib/addserver?addr=' + encodeURIComponent(addr));
+      servers = s.servers || []; manualServers = s.manual || [];
+      if (!servers.length) error = s.error || 'No media servers found at that address.';
+      cur = { kind: 'servers', title: 'Media servers' };
+    });
+  }
+  function removeServer(addr) {
+    run('Updating…', async () => {
+      const s = await ask('/api/lib/rmserver?addr=' + encodeURIComponent(addr));
+      servers = s.servers || []; manualServers = s.manual || [];
+      cur = { kind: 'servers', title: 'Media servers' };
+    });
+  }
   function loadStations() {
     run('Loading your stations…', async () => {
       const have = opts.getStations && opts.getStations();
@@ -275,7 +298,7 @@
     playBtn.hidden = true;
     let h = '', count = '';
     if (loading) h = `<div class="pl-msg"><span class="pl-spin"></span>${esc(loading)}</div>`;
-    else if (error) h = `<div class="pl-msg">${esc(error)}${mode === 'NET' && (!cur || cur.kind === 'servers') ? '<br><br><button class="pl-more" data-act="rescan">Search again</button>' : ''}</div>`;
+    else if (error) h = `<div class="pl-msg">${esc(error)}${mode === 'NET' && (!cur || cur.kind === 'servers') && !servers.length ? '<br><br><button class="pl-more" data-act="rescan">Search again</button>' : ''}</div>`;
     const all = !loading && cur ? itemsFor(cur) : [];
     // controls for this list
     if (cur) {
@@ -324,6 +347,9 @@
       if (!all.length && !error) h += `<div class="pl-msg">${cur.kind === 'servers' ? '' : cur.kind === 'stations' ? `No ${cur.band} stations saved yet — add them on the app's Stations tab.` : cur.kind === 'inet' ? 'No internet stations saved yet — add them on the app\'s Stations tab.' : 'Nothing here.'}</div>`;
       else if (!items.length && !error) h += '<div class="pl-msg">Nothing matches.</div>';
       if (cur.kind === 'servers' && servers.length) h += '<button class="pl-more" data-act="rescan">Search again</button>';
+      if (cur.kind === 'servers' && (!opts.owner || opts.owner())) h += `<div class="pl-add"><div class="pl-s">On another network (VLAN)? Add the server by address:</div>
+        <div class="pl-addrow"><input class="pl-addr" placeholder="e.g. 192.168.10.5 or nas.lan:32469" autocapitalize="off" spellcheck="false"><button data-act="add">Add</button></div>
+        ${manualServers.map(a => `<div class="pl-man"><span>${esc(a)}</span><button data-rm="${esc(a)}" title="Remove">✕</button></div>`).join('')}</div>`;
       if (cur.kind === 'browse' && cur.entries.length < cur.total && !cur.loadingAll) h += `<button class="pl-more" data-act="more">Load more (${cur.entries.length} of ${cur.total})</button>`;
       // Play all plays the list as the server or drive orders it.
       if (cur.kind === 'browse' && cur.entries.some(e => !e.c)) { playBtn.hidden = false; playBtn.onclick = () => playDlna(cur, 0); }
@@ -346,6 +372,9 @@
     });
     list.querySelectorAll('[data-usb]').forEach(el => el.onclick = () => playUsb(usbTracks[+el.dataset.usb - 1]));
     list.querySelectorAll('[data-act=more]').forEach(el => el.onclick = () => loadBrowse(cur, cur.entries.length));
+    list.querySelectorAll('[data-act=add]').forEach(el => el.onclick = () => { const v = list.querySelector('.pl-addr').value.trim(); if (v) addServer(v); });
+    list.querySelectorAll('.pl-addr').forEach(el => el.onkeydown = e => { if (e.key === 'Enter' && el.value.trim()) addServer(el.value.trim()); });
+    list.querySelectorAll('[data-rm]').forEach(el => el.onclick = () => removeServer(el.dataset.rm));
     list.querySelectorAll('[data-act=rescan]').forEach(el => el.onclick = () => { stack = []; cur = null; loadServers(true); });
   }
 
@@ -372,10 +401,13 @@
     { band: 'FM', khz: 101100, name: 'Example Jazz 101.1' }, { band: 'FM', khz: 104500, name: 'Example Hits 104.5' },
     { band: 'SW', khz: 9410, name: 'Example World Service', windows: [{ from: '18:00', to: '23:00' }] }, { band: 'SW', khz: 9580, name: 'Radio Australia' },
   ], internet: [{ name: 'SomaFM Groove Salad' }, { name: 'WWOZ New Orleans' }, { name: 'Jazz24' }, { name: 'BBC World Service', preset: 2, src: 'TuneIn' }] };
+  let demoManual = [];
   async function demoAsk(path) {
     await sleep(350);
     const p = new URL(path, location.href), g = k => p.searchParams.get(k);
-    if (p.pathname.endsWith('/discover')) return { servers: [{ name: 'Plex Media Server: Den', kind: 'dlna' }, { name: 'Jellyfin', kind: 'dlna' }] };
+    if (p.pathname.endsWith('/addserver')) { demoManual.push(g('addr')); return { servers: [{ name: 'Plex Media Server: Den', kind: 'dlna' }, { name: 'Jellyfin', kind: 'dlna' }, { name: 'NAS (' + g('addr') + ')', kind: 'dlna' }], manual: demoManual }; }
+    if (p.pathname.endsWith('/rmserver')) { demoManual = demoManual.filter(a => a !== g('addr')); return { servers: [{ name: 'Plex Media Server: Den', kind: 'dlna' }, { name: 'Jellyfin', kind: 'dlna' }], manual: demoManual }; }
+    if (p.pathname.endsWith('/discover')) return { manual: demoManual, servers: [{ name: 'Plex Media Server: Den', kind: 'dlna' }, { name: 'Jellyfin', kind: 'dlna' }] };
     if (p.pathname.endsWith('/browse')) { const e = DEMO_TREE[g('id')] || []; return { entries: e, total: e.length }; }
     if (p.pathname.endsWith('/usb')) return { tracks: DEMO_USB };
     return {};
