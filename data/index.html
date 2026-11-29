@@ -233,19 +233,20 @@
     <div class="list" id="stList"></div>
     <details style="margin-top:10px" id="localBox">
       <summary>Local stations (near you)</summary>
-      <div class="np" style="margin-top:6px">Tune to any frequency and the radio plays the local station there — the FCC's list of stations near the radio. Where two share a frequency, the strongest for your area plays and the others are offered. A station you add yourself always wins.</div>
+      <div class="np" style="margin-top:6px">Tune to any frequency and the radio plays the local station there — from the FCC in the US, elsewhere from that country's published list (only the list for where the radio is gets downloaded). Where two share a frequency, the strongest for your area plays and the others are offered. A station you add yourself always wins.</div>
       <label>Location</label>
       <div class="np" id="locNow" style="margin-top:0">—</div>
       <div class="row" style="margin-top:6px">
         <button id="locAuto">Automatic</button>
         <button id="locMine">Use my location</button>
       </div>
-      <div class="np" style="margin-top:6px">Automatic estimates the area from your internet connection and re-checks weekly (a VPN on your router throws it off). Use my location takes this phone's position once. Or fix it yourself with a ZIP code or coordinates such as 41.88, -87.63; a fixed location never changes by itself.</div>
+      <div class="np" style="margin-top:6px">Automatic estimates the area from your internet connection and re-checks weekly (a VPN on your router throws it off). Use my location takes this phone's position once. Or fix it yourself with a US ZIP code or coordinates such as 41.88, -87.63 (anywhere); a fixed location never changes by itself.</div>
       <div class="row" style="margin-top:8px">
         <input id="zip" type="text" maxlength="40" placeholder="ZIP code or coordinates" autocapitalize="off" spellcheck="false" style="flex:1">
         <button id="findLocal" style="flex:0 0 auto">Set</button>
       </div>
       <div class="np" id="locCredit" hidden>Place name © OpenStreetMap contributors</div>
+      <div class="np" id="listCredit" hidden></div>
       <div class="list" style="margin-top:8px">
         <div class="item"><div>Tune to local stations automatically<small id="localStatus">—</small></div><button id="localAuto">On</button></div>
       </div>
@@ -2156,7 +2157,7 @@ async function loadLocal() {
   renderLocal(); render();
 }
 const localAt = (band, khz) => localData.stations.find(x => x.band === band && x.khz === khz);
-const pickName = p => p.call + (p.city ? ` · ${p.city}, ${p.st}` : '');
+const pickName = p => (p.name || p.call) + (p.city ? ` · ${p.city}${p.st && p.st !== p.city ? ', ' + p.st : ''}` : '');
 const pickInfo = p => [p.km != null ? p.km + ' km' : '', p.kw ? (p.kw < 1 ? Math.round(p.kw * 1000) + ' W' : p.kw + ' kW') : '',
   p.svc === 'FX' ? 'translator' : p.svc === 'FL' ? 'low power' : '', p.day ? 'daytime only' : ''].filter(Boolean).join(' · ');
 // Pin a local station: it goes into your own list (so it wins on that frequency) and is saved now.
@@ -2177,6 +2178,8 @@ function renderLocal() {
     zip: 'fixed ZIP code', coords: 'fixed coordinates', phone: "fixed, from your phone's location" }[src] || '');
   $('#locAuto').classList.toggle('on', auto); $('#locMine').classList.toggle('on', src === 'phone');
   $('#locCredit').hidden = !(src === 'phone' || src === 'coords') || !L.place;
+  $('#listCredit').hidden = !L.list || L.list === 'FCC';
+  $('#listCredit').textContent = L.list ? `Stations for ${L.country || 'here'}: ${L.list}` : '';
   if (document.activeElement !== $('#zip') && !locTyped) $('#zip').value = auto ? '' : src === 'zip' ? (L.zip || '') : src === 'coords' && L.lat != null ? `${L.lat}, ${L.lon}` : '';
   if (isNet() || stBand === 'SW') { $('#localList').innerHTML = ''; return; }
   const mine = new Set(stations.stations.filter(x => x.band === stBand).map(x => x.khz));
