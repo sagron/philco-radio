@@ -13,7 +13,45 @@
   const $ = (s, el = document) => el.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+  // Demo: a pretend radio in the browser, so the sign-in, first-run and profile screens can be tried.
+  // Any name and password work; signing out comes back to the sign-in screen.
+  const DKEY = 'philcoDemoAuth';
+  const dget = () => { try { return JSON.parse(localStorage.getItem(DKEY) || '{}'); } catch (e) { return {}; } };
+  const dset = o => { try { localStorage.setItem(DKEY, JSON.stringify(o)); } catch (e) {} };
+  function demoMe(name) {
+    const d = dget();
+    d.state = 'in'; d.account = name || d.account || 'Demo';
+    if (!d.profiles) d.profiles = [{ id: 'p1', name: d.account, color: '#e8a33c' }, { id: 'p2', name: 'Kids', color: '#6fa8ff' }];
+    if (!d.active) d.active = ['p1'];
+    dset(d);
+    return { signedIn: true, account: d.account, role: 'admin', profiles: d.profiles, active: d.active, fav: {} };
+  }
+  function demoApi(path, body) {
+    const d = dget();
+    if (path === '/api/login' || path === '/api/first-account') {
+      if (!body.name) throw new Error('Type a name.');
+      if ((body.password || '').length < 6) throw new Error('Passwords need at least 6 characters (any will do in the demo).');
+      if (path === '/api/first-account') { delete d.profiles; delete d.active; dset(d); }
+      return demoMe(body.name);
+    }
+    if (path === '/api/logout') { d.state = 'out'; dset(d); return {}; }
+    if (path === '/api/profiles') {
+      const ps = d.profiles || [];
+      if (body.action === 'add') { if (ps.length >= 8) throw new Error('8 profiles at most.'); ps.push({ id: 'p' + Date.now(), name: body.name, color: ['#7fc98f', '#d98cc4', '#e6d36a', '#8fd0e0'][ps.length % 4] }); }
+      else if (body.action === 'rename') { const p = ps.find(x => x.id === body.id); if (p) p.name = body.name; }
+      else if (body.action === 'remove') { if (ps.length < 2) throw new Error('An account keeps at least one profile.'); d.profiles = ps.filter(x => x.id !== body.id); d.active = (d.active || []).filter(x => x !== body.id); if (!d.active.length) d.active = [d.profiles[0].id]; }
+      else if (body.action === 'active') d.active = body.ids;
+      dset(d);
+      return demoMe();
+    }
+    return demoMe();
+  }
+
   async function api(path, body, method) {
+    if (demo && /^\/api\/(login|first-account|logout|profiles|me)$/.test(path)) {
+      await new Promise(res => setTimeout(res, 250));
+      return demoApi(path, body || {});
+    }
     const r = await fetch(path, { method: method || (body ? 'POST' : 'GET'), headers: body ? { 'Content-Type': 'application/json' } : {},
       body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
     let j = {};
@@ -70,9 +108,12 @@
         <button class="pa-main" type="submit">${setup ? 'Create account' : 'Sign in'}</button>
         <div class="pa-err"></div>
         ${setup ? '' : '<div class="pa-note">Guests: scan the QR code on the radio\'s display instead.</div>'}
+        ${demo ? `<div class="pa-note">Demo: any name and a password of 6+ characters. <a href="#" class="pa-flip" style="color:var(--amber,#e8a33c)">${setup ? 'Show the sign-in screen' : 'Show the first-run screen'}</a></div>` : ''}
       </form>`;
       const f = $('form', root);
       setTimeout(() => f.username.focus(), 50);
+      const flip = $('.pa-flip', root);
+      if (flip) flip.onclick = e => { e.preventDefault(); const d = dget(); d.state = setup ? 'out' : 'new'; dset(d); loginForm(!setup).then(resolve); };
       f.onsubmit = async e => {
         e.preventDefault();
         const err = $('.pa-err', root);
@@ -85,13 +126,19 @@
     });
   }
 
-  async function check() {
-    if (demo) { me = { signedIn: true, account: 'Demo', role: 'admin', profiles: [{ id: 'p1', name: 'Demo', color: '#e8a33c' }, { id: 'p2', name: 'Kids', color: '#6fa8ff' }], active: ['p1'], fav: {} }; return me; }
-    if (location.protocol !== 'https:') return { legacy: true };
-    try { me = await api('/api/me'); }
-    catch (e) {
-      if (e.status === 404) return { legacy: true };
-      me = await loginForm(e.data && e.data.setup);
+  let checking = null;   // the page and its All controls panel both ask; one sign-in serves both
+  function check() { return checking || (checking = doCheck()); }
+  async function doCheck() {
+    if (demo) {
+      const st = dget().state;
+      me = st === 'out' || st === 'new' ? await loginForm(st === 'new') : demoMe();
+    } else {
+      if (location.protocol !== 'https:') return { legacy: true };
+      try { me = await api('/api/me'); }
+      catch (e) {
+        if (e.status === 404) return { legacy: true };
+        me = await loginForm(e.data && e.data.setup);
+      }
     }
     // More than one profile and nothing picked on this screen yet → ask once.
     let picked = null; try { picked = localStorage.getItem('philcoPicked.' + me.account); } catch (e) {}
@@ -140,11 +187,11 @@
           try { me = await api('/api/profiles', { action: 'add', name: n }); draw(); notify(); } catch (x) { $('.pa-err', root).textContent = x.message; }
         };
         const out = $('[data-out]', root);
-        if (out) out.onclick = async () => { try { await api('/api/logout', {}); } catch (x) {} location.reload(); };
+        if (out) out.onclick = async () => { try { await api('/api/logout', {}); } catch (x) {} if (demo) try { localStorage.removeItem('philcoPicked.' + me.account); } catch (x) {} location.reload(); };
         $('[data-ok]', root).onclick = async () => {
           if (!sel.length) { $('.pa-err', root).textContent = 'Pick at least one profile.'; return; }
           try {
-            if (!demo) me = await api('/api/profiles', { action: 'active', ids: sel }); else me.active = sel;
+            me = await api('/api/profiles', { action: 'active', ids: sel });
             try { localStorage.setItem('philcoPicked.' + me.account, '1'); } catch (e) {}
             close(); notify(); resolve(me);
           } catch (x) { $('.pa-err', root).textContent = x.message; }
