@@ -88,7 +88,7 @@ export function discovery(s) {
     displayCategories: ['LIGHT'],
     capabilities: lightCapabilities(s, false),
   }, ...(s.scenes || []).map((n, i) => ({
-    endpointId: M.sceneId(i),
+    endpointId: M.sceneId(s, i),
     manufacturerName: 'Philco (refit)',
     friendlyName: M.sceneName(s, i),
     description: `Philco lighting scene: ${n}`,
@@ -117,7 +117,7 @@ function properties(s, online, endpointId = M.DEVICE_ID) {
     p('Alexa.BrightnessController', 'brightness', s.drawerOn === false ? 0 : s.drawerPct ?? 63),
     p('Alexa.ColorController', 'color', M.hexToHsb(s.drawerHex)),
   ];
-  if (M.sceneIndex(endpointId) >= 0) return [health];
+  if (M.isScene(endpointId)) return [health];
   const src = M.SOURCES.find(x => x.code === s.src);
   return [
     p('Alexa.EndpointHealth', 'connectivity', { value: online ? 'OK' : 'UNREACHABLE' }),
@@ -138,7 +138,7 @@ function properties(s, online, endpointId = M.DEVICE_ID) {
 export function commandsFor(d, s) {
   const { namespace: ns, name } = d.header, p = d.payload || {}, inst = d.header.instance;
   const id = d.endpoint?.endpointId;
-  if (M.sceneIndex(id) >= 0) return ns === 'Alexa.SceneController' && name === 'Activate' ? M.sceneCmds(s, M.sceneIndex(id)) : null;
+  if (M.isScene(id)) return ns === 'Alexa.SceneController' && name === 'Activate' ? M.sceneCmds(s, M.sceneIndexOf(s, id)) : null;
   if (id === M.LIGHTS_ID || id === M.DRAWER_ID) {
     const dial = id === M.LIGHTS_ID, zone = dial ? 'dial' : 'drawer';
     const cur = dial ? s.lights ?? 70 : s.drawerOn === false ? 0 : s.drawerPct ?? 63;
@@ -229,6 +229,7 @@ export async function handle(event, deps) {
   }
   if (cmds === null) {
     if (ns === 'Alexa.ChannelController') return error(d, 'INVALID_VALUE', 'No station like that on the radio.');
+    if (M.isScene(d.endpoint?.endpointId)) return error(d, 'NO_SUCH_ENDPOINT', 'That lighting scene isn\'t on the radio any more. Say "Alexa, discover devices".');
     if (ns === 'Alexa.PlaybackController' && s.src === 'PHONO') return error(d, 'NOT_SUPPORTED_IN_CURRENT_MODE', 'A record has no next track.');
     return error(d, 'INVALID_DIRECTIVE', `Not supported: ${ns}.${name}`);
   }

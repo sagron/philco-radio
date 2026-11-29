@@ -152,7 +152,7 @@ test('all lights: colors, temperature, effects, drawer, scenes', async () => {
   await alexa.handle(at(M.DRAWER_ID, 'Alexa.PowerController', 'TurnOff'), d);
   assert.deepEqual(d.sent, [{ cmd: 'drawerLight', on: false }]);
   d = deps();
-  const sc = await alexa.handle(at(M.sceneId(2), 'Alexa.SceneController', 'Activate'), d);
+  const sc = await alexa.handle(at(M.sceneId(S(), 2), 'Alexa.SceneController', 'Activate'), d);
   assert.deepEqual(d.sent, [{ cmd: 'lightScene', index: 2 }]);
   assert.equal(sc.event.header.name, 'ActivationStarted');
   const disc = await alexa.handle({ directive: { header: { namespace: 'Alexa.Discovery', name: 'Discover', payloadVersion: '3', messageId: 'm' }, payload: { scope: { type: 'BearerToken', token: 'ok' } } } }, deps());
@@ -165,7 +165,7 @@ test('all lights: colors, temperature, effects, drawer, scenes', async () => {
     { devices: [{ id: M.LIGHTS_ID }], execution: [{ command: 'action.devices.commands.ColorAbsolute', params: { color: { spectrumRGB: 16711680 } } }] },
     { devices: [{ id: M.LIGHTS_ID }], execution: [{ command: 'action.devices.commands.SetModes', params: { updateModeSettings: { effect: 'twinkle' } } }] },
     { devices: [{ id: M.DRAWER_ID }], execution: [{ command: 'action.devices.commands.BrightnessAbsolute', params: { brightness: 40 } }] },
-    { devices: [{ id: M.sceneId(3) }], execution: [{ command: 'action.devices.commands.ActivateScene', params: { deactivate: false } }] },
+    { devices: [{ id: M.sceneId(S(), 3) }], execution: [{ command: 'action.devices.commands.ActivateScene', params: { deactivate: false } }] },
   ] } }] }, 'ok', d);
   assert.deepEqual(d.sent, [{ cmd: 'lightColor', zone: 'dial', hex: '#ff0000' }, { cmd: 'lightFx', fx: 'twinkle' },
     { cmd: 'drawerLight', on: true }, { cmd: 'drawerBright', value: 102 }, { cmd: 'lightScene', index: 3 }]);
@@ -178,6 +178,17 @@ test('all lights: colors, temperature, effects, drawer, scenes', async () => {
   assert.equal(q.body.payload.devices[M.LIGHTS_ID].color.spectrumRgb, 0xff8040);
   assert.equal(q.body.payload.devices[M.DRAWER_ID].on, true);
   assert.equal(M.hsbToHex(30, 1, 1), '#ff8000');
+  // A scene removed on the radio: its old device must not switch on a different scene.
+  const nightId = M.sceneId(S(), 2);
+  const fewer = { ...S(), scenes: ['Classic', 'Party'] };
+  d = deps(fewer);
+  const gone = await alexa.handle(at(nightId, 'Alexa.SceneController', 'Activate'), d);
+  assert.deepEqual(d.sent, []);
+  assert.equal(gone.event.payload.type, 'NO_SUCH_ENDPOINT');
+  const reordered = { ...S(), scenes: ['Night', 'Classic'] };
+  d = deps(reordered);
+  await alexa.handle(at(nightId, 'Alexa.SceneController', 'Activate'), d);
+  assert.deepEqual(d.sent, [{ cmd: 'lightScene', index: 0 }]);
 });
 
 // ---- Google
