@@ -173,9 +173,11 @@
   #plc select { padding-right: 2em; background: #00000040 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23a8987a'/%3E%3C/svg%3E") no-repeat right .8em center; }
   #plc select:disabled, #plc button:disabled { opacity: .4; }
   /* Place bar: the picked place's weather, temperature and local time; tap to pick another. */
-  #placeBar { order: 20; flex-basis: 100%; display: flex; align-items: center; gap: 1.4vmin; appearance: none; background: none; border: 0;
-    color: var(--dim); font: inherit; font-size: clamp(12px, 2.2vmin, 30px); letter-spacing: .04em; padding: 0; cursor: pointer; text-align: left;
-    white-space: nowrap; overflow: hidden; min-width: 0; }
+  /* Centred between the now-playing info and the visualizer. */
+  #placeBar { display: flex; align-items: center; justify-content: center; gap: 1.4vmin; appearance: none; background: none; border: 0;
+    color: var(--dim); font: inherit; font-size: clamp(12px, 2.2vmin, 30px); letter-spacing: .04em; padding: .6vmin 1.6vmin; cursor: pointer;
+    white-space: nowrap; overflow: hidden; min-width: 0; max-width: 100%; margin: 1.2vmin auto; width: fit-content; border-radius: 99px; }
+  #placeBar:active { background: var(--walnut2); }
   #placeBar .wi { font-size: 1.25em; line-height: 1; }
   #placeBar b { color: var(--cream); font-weight: 600; font-variant-numeric: tabular-nums; }
   #placeBar .pl { overflow: hidden; text-overflow: ellipsis; }
@@ -296,7 +298,6 @@
     <button id="bGear" title="Display settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <span id="clockBox"><span id="clock"></span><small id="sysWx" title="Weather where the radio is"></small></span>
     <span class="brk"></span>
-    <button id="placeBar" title="Local stations, weather and time for a place: tap to pick another"></button>
   </header>
   <main>
     <div id="art"><img id="artImg" alt=""><div class="ph" id="ph"></div>
@@ -311,6 +312,7 @@
       <div id="trans"><button id="bPrev" title="Previous">⏮</button><button id="bPlay" title="Play / pause">⏯</button><button id="bNext" title="Next">⏭</button></div>
     </div>
   </main>
+  <button id="placeBar" title="Local stations, weather and time for a place: tap to pick another"></button>
   <div id="vizwrap"><canvas id="viz"></canvas><div id="vizNote"></div><button id="bFull" title="Full-screen visualizer"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
 </div>
 
@@ -528,7 +530,7 @@ function renderPlace() {
   const h = S.wx && S.wx.here, sy = S.wx && S.wx.sys;
   const label = P.label || P.sys || '';
   b.innerHTML = `<span class="wi">${wxIcon(h)}</span><b>${esc(tempText(h, P.cc))}</b><span class="pl">${esc(label)}</span>` +
-    (h ? `<span>·</span><b class="tm"></b>` : '') + (P.picked ? '' : '<small>(the radio\'s location)</small>');
+    (h ? `<span>·</span><b class="tm"></b>` : '') + (P.range ? `<span>·</span><span>within ${+P.range} km</span>` : '');
   renderPlaceTime();
   $('#sysWx').textContent = P.picked && sy ? `${wxIcon(sy)} ${tempText(sy, P.sysCc)}` : '';
   if ($('#plc').classList.contains('open')) drawPlaces();
@@ -1135,7 +1137,7 @@ function startDemo() {
     { title: 'Take Five', artist: 'The Dave Brubeck Quartet', album: 'Time Out', dur: 324000 },
   ];
   S = { power: true, source: 'RADIO', band: 'FM', khz: 96900, onStation: true, station: 'WRSA 96.9', volume: 32, muted: false, volStep: 1,
-        place: { picked: false, lat: 34.73, lon: -86.59, label: 'Huntsville, AL', cc: 'US', sys: 'Huntsville, AL', sysCc: 'US' },
+        place: { picked: false, lat: 34.73, lon: -86.59, label: 'Huntsville, AL', cc: 'US', sys: 'Huntsville, AL', sysCc: 'US', range: 120 },
         wx: { sys: { t: 18.5, code: 1, day: true, off: -21600 }, here: { t: 18.5, code: 1, day: true, off: -21600 } },
         ip: '192.168.1.50', host: 'music.local', guest: { on: true, open: false, maxVol: 70, key: 'k7m2xq9p', count: 0 },
         netOk: true, noInternet: false, pairing: false, np: { ...tracks[0], art: '' } };
