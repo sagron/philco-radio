@@ -318,7 +318,11 @@ static esp_err_t hProfiles(httpd_req_t* r) {
   JsonDocument d = bodyJson(r, ok);
   if (!ok) return sendErr(r, 400, "Bad request.");
   std::string action = (const char*)(d["action"] | ""), err, id = (const char*)(d["id"] | "");
-  if (action == "add") ok = accounts::addProfile(s.account, (const char*)(d["name"] | ""), id, err);
+  if (action == "add") {
+    ok = accounts::addProfile(s.account, (const char*)(d["name"] | ""), id, err);
+    const char* color = d["color"] | "";
+    if (ok && *color) accounts::renameProfile(s.account, id, (const char*)(d["name"] | ""), color, err);
+  }
   else if (action == "rename") ok = accounts::renameProfile(s.account, id, (const char*)(d["name"] | ""), (const char*)(d["color"] | ""), err);
   else if (action == "remove") ok = accounts::removeProfile(s.account, id, err);
   else if (action == "active") {

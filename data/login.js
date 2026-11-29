@@ -3,10 +3,11 @@
 //   await PhilcoAuth.check()   → {signedIn, account, role, profiles:[{id,name,color}], active:[ids]}
 //                                or {legacy:true} when the page isn't served over HTTPS (the older
 //                                password-prompt way on port 80 keeps working).
-//   PhilcoAuth.openMenu()      → the profiles sheet: pick one or several, add, rename, sign out.
+//   PhilcoAuth.openMenu()      → "Who's listening?": switch profile, listen together, manage, sign out.
 //   PhilcoAuth.onChange(fn)    → called with the new "me" after profiles change.
-// An account can own several profiles; a screen can have more than one picked at once (their
-// favorites merge; display settings come from the first picked).
+// Like Netflix: an account signs in once per device and owns several profiles; each time the page
+// opens it asks "Who's listening?", and the name chip switches profile. Several can listen
+// together (favorites merge; display settings come from the first picked).
 (function () {
   'use strict';
   let me = null, listeners = [], root = null, demo = false;
@@ -37,8 +38,8 @@
     if (path === '/api/logout') { d.state = 'out'; dset(d); return {}; }
     if (path === '/api/profiles') {
       const ps = d.profiles || [];
-      if (body.action === 'add') { if (ps.length >= 8) throw new Error('8 profiles at most.'); ps.push({ id: 'p' + Date.now(), name: body.name, color: ['#7fc98f', '#d98cc4', '#e6d36a', '#8fd0e0'][ps.length % 4] }); }
-      else if (body.action === 'rename') { const p = ps.find(x => x.id === body.id); if (p) p.name = body.name; }
+      if (body.action === 'add') { if (ps.length >= 8) throw new Error('8 profiles at most.'); ps.push({ id: 'p' + Date.now(), name: body.name, color: body.color || ['#7fc98f', '#d98cc4', '#e6d36a', '#8fd0e0'][ps.length % 4] }); }
+      else if (body.action === 'rename') { const p = ps.find(x => x.id === body.id); if (p) { p.name = body.name; if (body.color) p.color = body.color; } }
       else if (body.action === 'remove') { if (ps.length < 2) throw new Error('An account keeps at least one profile.'); d.profiles = ps.filter(x => x.id !== body.id); d.active = (d.active || []).filter(x => x !== body.id); if (!d.active.length) d.active = [d.profiles[0].id]; }
       else if (body.action === 'active') d.active = body.ids;
       dset(d);
@@ -77,11 +78,27 @@
   font: inherit; font-size: 15px; cursor: pointer; margin: 0; width: auto; }
 #pauth button.pa-main { width: 100%; margin-top: 18px; background: var(--amber, #e8a33c); border-color: var(--amber, #e8a33c); color: #241509; font-weight: 600; }
 #pauth .pa-err { color: #ff8a73; font-size: 14px; min-height: 20px; margin-top: 10px; }
-#pauth .pa-prof { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line, #4a3322); border-radius: 12px; margin-top: 8px; cursor: pointer; }
-#pauth .pa-prof.on { border-color: var(--amber, #e8a33c); box-shadow: 0 0 0 1px var(--amber, #e8a33c) inset; }
-#pauth .pa-dot { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #241509; flex: 0 0 34px; }
-#pauth .pa-prof span { flex: 1; } #pauth .pa-prof .pa-tick { font-size: 18px; color: var(--amber, #e8a33c); }
-#pauth .pa-prof button { height: 30px; padding: 0 10px; font-size: 13px; }
+#pauth .pa-box.pa-wide { width: min(100%, 640px); text-align: center; }
+#pauth .pa-wide h2 { font-size: 32px; }
+#pauth .pa-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin: 18px 0 6px; }
+#pauth .pa-tile { width: 112px; height: auto; border-radius: 0; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; position: relative;
+  background: none; border: 0; color: inherit; padding: 0; font: inherit; }
+#pauth .pa-tile .pa-av { width: 96px; height: 96px; border-radius: 22px; display: flex; align-items: center; justify-content: center;
+  font: 700 42px Georgia, serif; color: #241509; border: 3px solid transparent; transition: transform .12s, border-color .12s; }
+#pauth .pa-tile:hover .pa-av, #pauth .pa-tile:focus-visible .pa-av { transform: scale(1.05); border-color: var(--cream, #f2e6c9); }
+#pauth .pa-tile.cur .pa-av { border-color: var(--amber, #e8a33c); }
+#pauth .pa-tile.sel .pa-av { border-color: var(--amber, #e8a33c); }
+#pauth .pa-tile .pa-nm { font-size: 15px; max-width: 112px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim, #a8987a); }
+#pauth .pa-tile.cur .pa-nm, #pauth .pa-tile.sel .pa-nm { color: var(--cream, #f2e6c9); }
+#pauth .pa-tile .pa-badge { position: absolute; top: -6px; right: 2px; width: 28px; height: 28px; border-radius: 50%; background: var(--amber, #e8a33c);
+  color: #241509; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; }
+#pauth .pa-tile .pa-edit { position: absolute; inset: 0 8px auto; height: 96px; border-radius: 22px; background: #0008; display: flex; align-items: center; justify-content: center; font-size: 28px; color: #fff; }
+#pauth .pa-tile.pa-addt .pa-av { background: none; border: 2px dashed var(--line, #4a3322); color: var(--dim, #a8987a); font: 300 48px system-ui, sans-serif; }
+#pauth .pa-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 14px; }
+#pauth .pa-count { font-size: 13px; color: var(--dim, #a8987a); margin-top: 12px; min-height: 18px; }
+#pauth .pa-x { position: absolute; top: 14px; right: 14px; }
+#pauth .pa-box { position: relative; }
+#pauth .pa-ed { text-align: left; }
 #pauth .pa-row { display: flex; gap: 8px; margin-top: 12px; } #pauth .pa-row input { flex: 1; }
 #pauth .pa-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 20px; }
 #pauth .pa-note { font-size: 12px; color: var(--dim, #a8987a); margin-top: 10px; }`;
@@ -140,64 +157,117 @@
         me = await loginForm(e.data && e.data.setup);
       }
     }
-    // More than one profile and nothing picked on this screen yet → ask once.
-    let picked = null; try { picked = localStorage.getItem('philcoPicked.' + me.account); } catch (e) {}
-    if (!me.guest && me.profiles && me.profiles.length > 1 && !picked) await pickProfiles(true);
+    // More than one profile → "Who's listening?" each time the page opens (like Netflix).
+    if (!me.guest && me.profiles && me.profiles.length > 1) await pickProfiles(true);
     return me;
   }
 
   // ---------------------------------------------------------------- profiles sheet
+  // Netflix-style: the account signs in once on a device; then "Who's listening?" shows the
+  // account's profiles as tiles. Tap one to go in; tap the name chip later to switch. "Listen
+  // together" picks several at once (favorites merge; settings come from the first picked).
+  // At start-up a screen nobody touches carries on as its last profile after a few seconds,
+  // so a wall display comes back by itself after a power cut.
+  const lastKey = () => 'philcoLast.' + (me && me.account);
   function pickProfiles(first) {
     return new Promise(resolve => {
       if (!root) build();
-      let sel = (me.active || []).slice();
+      let mode = 'pick', sel = (me.active || []).slice(), timer = 0, left = 0, editing = null;
+      const stopTimer = () => { clearInterval(timer); timer = 0; const c = $('.pa-count', root); if (c) c.textContent = ''; };
+      const done = async ids => {
+        stopTimer();
+        try {
+          me = await api('/api/profiles', { action: 'active', ids });
+          try { localStorage.setItem(lastKey(), JSON.stringify(ids)); } catch (e) {}
+          close(); notify(); resolve(me);
+        } catch (x) { $('.pa-err', root).textContent = x.message; }
+      };
+      const av = p => `<div class="pa-av" style="background:${esc(p.color)}">${esc((p.name || '?').slice(0, 1).toUpperCase())}</div>`;
       const draw = () => {
         root.className = first ? 'open' : 'open sheet';
-        root.innerHTML = `<div class="pa-box">
-          <h2>${first ? 'Who\'s listening?' : esc(me.account)}</h2>
-          <p>Pick one or more profiles for this screen. Favorites from all of them show up; display settings come from the first one picked.</p>
-          <div class="pa-list">${me.profiles.map(p => `<div class="pa-prof ${sel.includes(p.id) ? 'on' : ''}" data-id="${p.id}">
-            <div class="pa-dot" style="background:${esc(p.color)}">${esc(p.name.slice(0, 1).toUpperCase())}</div><span>${esc(p.name)}${sel[0] === p.id && sel.length > 1 ? ' <small style="color:var(--dim,#a8987a)">· settings</small>' : ''}</span>
-            ${first ? '' : `<button data-ren="${p.id}" title="Rename">✎</button>${me.profiles.length > 1 ? `<button data-del="${p.id}" title="Remove">✕</button>` : ''}`}
-            <div class="pa-tick">${sel.includes(p.id) ? '✓' : ''}</div></div>`).join('')}</div>
-          ${first ? '' : '<div class="pa-row"><input type="text" class="pa-new" placeholder="New profile name"><button data-add>Add</button></div>'}
-          <button class="pa-main" data-ok>${first ? 'Continue' : 'Done'}</button>
+        const ps = me.profiles || [];
+        const tiles = ps.map(p => {
+          const cls = mode === 'together' ? (sel.includes(p.id) ? 'sel' : '') : (!first && mode === 'pick' && (me.active || []).includes(p.id) ? 'cur' : '');
+          return `<button class="pa-tile ${cls}" data-id="${p.id}" title="${esc(p.name)}">${av(p)}<span class="pa-nm">${esc(p.name)}</span>
+            ${mode === 'together' && sel.includes(p.id) ? `<span class="pa-badge">${sel.indexOf(p.id) + 1}</span>` : ''}
+            ${mode === 'manage' ? '<span class="pa-edit">✎</span>' : ''}</button>`;
+        }).join('') + (mode === 'manage' && ps.length < 8 ? `<button class="pa-tile pa-addt" data-add><div class="pa-av">+</div><span class="pa-nm">Add profile</span></button>` : '');
+        const title = mode === 'manage' ? 'Manage profiles' : mode === 'together' ? 'Who\'s listening together?' : 'Who\'s listening?';
+        const sub = mode === 'manage' ? 'Tap a profile to rename or remove it.'
+          : mode === 'together' ? 'Pick everyone listening. Favorites from all of them show up; settings come from the one marked 1.' : '';
+        root.innerHTML = `<div class="pa-box pa-wide">
+          ${first ? '' : '<button class="pa-x" data-close title="Close">✕</button>'}
+          <h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}
+          ${editing ? editForm() : `<div class="pa-grid">${tiles}</div>`}
           <div class="pa-err"></div>
-          ${first ? '' : `<div class="pa-foot"><span class="pa-note">Signed in as ${esc(me.account)} (${esc(me.role)})</span><button data-out>Sign out</button></div>`}
+          ${editing ? '' : mode === 'pick' ? `<div class="pa-links">${ps.length > 1 ? '<button data-together>Listen together</button>' : ''}<button data-manage>Manage profiles</button></div>
+            <div class="pa-count"></div>
+            <div class="pa-foot"><span class="pa-note">Signed in as ${esc(me.account)}${me.role === 'admin' ? ' (admin)' : ''}</span><button data-out>Sign out</button></div>`
+          : `<button class="pa-main" data-done>${mode === 'together' ? 'Start listening' : 'Done'}</button>`}
         </div>`;
-        root.querySelectorAll('.pa-prof').forEach(el => el.onclick = e => {
-          if (e.target.closest('button')) return;
-          const id = el.dataset.id;
-          sel = sel.includes(id) ? sel.filter(x => x !== id) : sel.concat(id);
-          draw();
+        wire();
+      };
+      const editForm = () => {
+        const p = editing === 'new' ? { name: '', color: '#7fc98f' } : me.profiles.find(x => x.id === editing);
+        return `<div class="pa-ed">
+          <label>Name</label><input type="text" class="pa-name" maxlength="32" value="${esc(p.name)}" placeholder="Profile name">
+          <label>Colour</label><div class="pa-row" style="margin-top:4px">${['#e8a33c', '#6fa8ff', '#7fc98f', '#d98cc4', '#e6d36a', '#8fd0e0', '#e07a5f', '#b8a1e3'].map(c =>
+            `<button class="pa-col" data-col="${c}" style="width:36px;height:36px;padding:0;border-radius:50%;background:${c};${c === p.color ? 'outline:3px solid var(--cream,#f2e6c9);outline-offset:2px' : ''}"></button>`).join('')}</div>
+          <div class="pa-row" style="margin-top:18px"><button class="pa-main" data-save style="margin:0;flex:1">Save</button>
+            ${editing !== 'new' && me.profiles.length > 1 ? '<button data-del>Remove</button>' : ''}<button data-cancel>Cancel</button></div>
+        </div>`;
+      };
+      let col = null;
+      const wire = () => {
+        root.querySelectorAll('.pa-tile[data-id]').forEach(b => b.onclick = () => {
+          stopTimer();
+          const id = b.dataset.id;
+          if (mode === 'pick') return done([id]);
+          if (mode === 'together') { sel = sel.includes(id) ? sel.filter(x => x !== id) : sel.concat(id); return draw(); }
+          if (mode === 'manage') { editing = id; col = null; draw(); setTimeout(() => { const n = $('.pa-name', root); if (n) n.focus(); }, 30); }
         });
-        root.querySelectorAll('[data-ren]').forEach(b => b.onclick = async () => {
-          const p = me.profiles.find(x => x.id === b.dataset.ren);
-          const name = prompt('New name for ' + p.name, p.name);  // a plain text box is fine here
-          if (!name) return;
-          try { me = await api('/api/profiles', { action: 'rename', id: p.id, name, color: p.color }); draw(); notify(); } catch (x) { $('.pa-err', root).textContent = x.message; }
+        const on = (q, f) => { const el = $(q, root); if (el) el.onclick = e => { e.preventDefault(); stopTimer(); f(el); }; };
+        on('[data-add]', () => { editing = 'new'; col = null; draw(); setTimeout(() => $('.pa-name', root).focus(), 30); });
+        on('[data-together]', () => { mode = 'together'; sel = (me.active || []).slice(); draw(); });
+        on('[data-manage]', () => { mode = 'manage'; draw(); });
+        on('[data-close]', () => { close(); resolve(me); });
+        on('[data-out]', async () => { try { await api('/api/logout', {}); } catch (x) {} try { localStorage.removeItem(lastKey()); } catch (x) {} location.reload(); });
+        on('[data-done]', () => {
+          if (mode === 'together') { if (!sel.length) { $('.pa-err', root).textContent = 'Pick at least one profile.'; return; } return done(sel); }
+          mode = 'pick'; draw();
         });
-        root.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
-          if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Sure?'; return; }
-          try { me = await api('/api/profiles', { action: 'remove', id: b.dataset.del }); sel = sel.filter(x => x !== b.dataset.del); draw(); notify(); } catch (x) { $('.pa-err', root).textContent = x.message; }
-        });
-        const add = $('[data-add]', root);
-        if (add) add.onclick = async () => {
-          const n = $('.pa-new', root).value.trim(); if (!n) return;
-          try { me = await api('/api/profiles', { action: 'add', name: n }); draw(); notify(); } catch (x) { $('.pa-err', root).textContent = x.message; }
-        };
-        const out = $('[data-out]', root);
-        if (out) out.onclick = async () => { try { await api('/api/logout', {}); } catch (x) {} if (demo) try { localStorage.removeItem('philcoPicked.' + me.account); } catch (x) {} location.reload(); };
-        $('[data-ok]', root).onclick = async () => {
-          if (!sel.length) { $('.pa-err', root).textContent = 'Pick at least one profile.'; return; }
+        root.querySelectorAll('[data-col]').forEach(b => b.onclick = e => { e.preventDefault(); col = b.dataset.col;
+          root.querySelectorAll('[data-col]').forEach(x => x.style.outline = x === b ? '3px solid var(--cream,#f2e6c9)' : ''); b.style.outlineOffset = '2px'; });
+        on('[data-cancel]', () => { editing = null; draw(); });
+        on('[data-save]', async () => {
+          const name = $('.pa-name', root).value.trim();
+          if (!name) { $('.pa-err', root).textContent = 'Give it a name.'; return; }
           try {
-            me = await api('/api/profiles', { action: 'active', ids: sel });
-            try { localStorage.setItem('philcoPicked.' + me.account, '1'); } catch (e) {}
-            close(); notify(); resolve(me);
+            if (editing === 'new') me = await api('/api/profiles', { action: 'add', name, color: col || undefined });
+            else { const p = me.profiles.find(x => x.id === editing); me = await api('/api/profiles', { action: 'rename', id: editing, name, color: col || p.color }); }
+            editing = null; draw(); notify();
           } catch (x) { $('.pa-err', root).textContent = x.message; }
-        };
+        });
+        on('[data-del]', async b => {
+          if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Remove — sure?'; return; }
+          try { me = await api('/api/profiles', { action: 'remove', id: editing }); editing = null; draw(); notify(); } catch (x) { $('.pa-err', root).textContent = x.message; }
+        });
+        const nm = $('.pa-name', root);
+        if (nm) nm.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('[data-save]', root).click(); } };
       };
       draw();
+      // Start-up only: carry on as the last profile(s) if nobody picks within 10 s.
+      if (first) {
+        let last = null; try { last = JSON.parse(localStorage.getItem(lastKey()) || 'null'); } catch (e) {}
+        const ids = (last || []).filter(id => me.profiles.some(p => p.id === id));
+        if (ids.length) {
+          const names = ids.map(id => me.profiles.find(p => p.id === id).name).join(' + ');
+          left = 10;
+          const tick = () => { const c = $('.pa-count', root); if (!c) return stopTimer(); if (left <= 0) return done(ids); c.textContent = `Carrying on as ${names} in ${left} s`; left--; };
+          tick(); timer = setInterval(tick, 1000);
+          root.addEventListener('pointerdown', stopTimer, { once: true });
+        }
+      }
     });
   }
 
