@@ -1,6 +1,7 @@
-// Alexa smart home skill (payload version 3). One device: the radio, as a speaker with power,
+// Alexa smart home skill (payload version 3). Two devices: the dial lights (a light: on/off and
+// brightness), and the radio, as a speaker with power,
 // volume/mute, inputs (sources), play/pause/next/previous, channels (stations by frequency,
-// name or favorite number), sound profile, bass, treble, sleep timer, dial lights and subwoofer.
+// name or favorite number), sound profile, bass, treble, sleep timer and subwoofer.
 import { randomUUID } from 'node:crypto';
 import * as M from './model.mjs';
 
@@ -39,10 +40,15 @@ function capabilities(s) {
     range('Radio.Bass', 'bass', -10, 10, 1, []),
     range('Radio.Treble', 'treble', -10, 10, 1, []),
     range('Radio.SleepTimer', 'sleep timer', 0, 180, 5, ['sleep']),
-    range('Radio.DialLights', 'dial lights', 0, 100, 5, ['lights', 'dial'], 'Alexa.Unit.Percent'),
     iface('Alexa.ToggleController', ['toggleState'], { instance: 'Radio.Subwoofer', capabilityResources: names('subwoofer', 'sub') }),
     iface('Alexa.EndpointHealth', ['connectivity']),
   ];
+}
+
+function lightCapabilities() {
+  const iface = (name, props) => ({ type: 'AlexaInterface', interface: name, version: '3',
+    ...(props ? { properties: { supported: props.map(p => ({ name: p })), proactivelyReported: false, retrievable: true } } : {}) });
+  return [iface('Alexa'), iface('Alexa.PowerController', ['powerState']), iface('Alexa.BrightnessController', ['brightness']), iface('Alexa.EndpointHealth', ['connectivity'])];
 }
 
 export function discovery(s) {
@@ -53,13 +59,25 @@ export function discovery(s) {
     description: '1946 Philco 46-1209 radio-phonograph',
     displayCategories: ['SPEAKER'],
     capabilities: capabilities(s),
+  }, {
+    endpointId: M.LIGHTS_ID,
+    manufacturerName: 'Philco (refit)',
+    friendlyName: M.lightsName(s),
+    description: 'The lights behind the Philco\'s dial',
+    displayCategories: ['LIGHT'],
+    capabilities: lightCapabilities(),
   }];
 }
 
-function properties(s, online) {
+function properties(s, online, endpointId = M.DEVICE_ID) {
   const t = new Date().toISOString(), p = (namespace, name, value, instance) => ({
     namespace, name, value, timeOfSample: t, uncertaintyInMilliseconds: 500, ...(instance ? { instance } : {}),
   });
+  if (endpointId === M.LIGHTS_ID) return [
+    p('Alexa.EndpointHealth', 'connectivity', { value: online ? 'OK' : 'UNREACHABLE' }),
+    p('Alexa.PowerController', 'powerState', M.lightsOn(s) ? 'ON' : 'OFF'),
+    p('Alexa.BrightnessController', 'brightness', s.lights ?? 70),
+  ];
   const src = M.SOURCES.find(x => x.code === s.src);
   return [
     p('Alexa.EndpointHealth', 'connectivity', { value: online ? 'OK' : 'UNREACHABLE' }),
@@ -72,7 +90,6 @@ function properties(s, online) {
     p('Alexa.RangeController', 'rangeValue', s.bass ?? 0, 'Radio.Bass'),
     p('Alexa.RangeController', 'rangeValue', s.treble ?? 0, 'Radio.Treble'),
     p('Alexa.RangeController', 'rangeValue', s.sleepMin ?? 0, 'Radio.SleepTimer'),
-    p('Alexa.RangeController', 'rangeValue', s.lights ?? 70, 'Radio.DialLights'),
     p('Alexa.ToggleController', 'toggleState', s.subOn === false ? 'OFF' : 'ON', 'Radio.Subwoofer'),
   ];
 }
@@ -80,6 +97,14 @@ function properties(s, online) {
 // directive → radio commands (null = not understood; [] = nothing to do)
 export function commandsFor(d, s) {
   const { namespace: ns, name } = d.header, p = d.payload || {}, inst = d.header.instance;
+  if (d.endpoint?.endpointId === M.LIGHTS_ID) {
+    if (ns === 'Alexa.PowerController') return M.lightsPowerCmds(s, name === 'TurnOn');
+    if (ns === 'Alexa.BrightnessController') {
+      if (name === 'SetBrightness') return M.lightsCmds(p.brightness);
+      if (name === 'AdjustBrightness') return M.lightsCmds((s.lights ?? 70) + p.brightnessDelta);
+    }
+    return null;
+  }
   switch (ns) {
     case 'Alexa.PowerController': return M.powerCmds(name === 'TurnOn');
     case 'Alexa.Speaker':
@@ -106,16 +131,15 @@ export function commandsFor(d, s) {
       if (inst === 'Radio.Subwoofer') return M.subCmds(name === 'TurnOn');
       return null;
     case 'Alexa.RangeController': {
-      const cur = { 'Radio.Bass': s.bass ?? 0, 'Radio.Treble': s.treble ?? 0, 'Radio.SleepTimer': s.sleepMin ?? 0, 'Radio.DialLights': s.lights ?? 70 }[inst];
+      const cur = { 'Radio.Bass': s.bass ?? 0, 'Radio.Treble': s.treble ?? 0, 'Radio.SleepTimer': s.sleepMin ?? 0 }[inst];
       if (cur === undefined) return null;
-      const step = { 'Radio.Bass': 2, 'Radio.Treble': 2, 'Radio.SleepTimer': 15, 'Radio.DialLights': 20 }[inst];
+      const step = { 'Radio.Bass': 2, 'Radio.Treble': 2, 'Radio.SleepTimer': 15 }[inst];
       const v = name === 'SetRangeValue' ? p.rangeValue
         : name === 'AdjustRangeValue' ? cur + (p.rangeValueDeltaDefault ? Math.sign(p.rangeValueDelta) * step : p.rangeValueDelta) : undefined;
       if (v === undefined) return null;
       if (inst === 'Radio.Bass') return M.toneCmds('bass', v);
       if (inst === 'Radio.Treble') return M.toneCmds('treble', v);
-      if (inst === 'Radio.SleepTimer') return M.sleepCmds(v);
-      return M.lightsCmds(v);
+      return M.sleepCmds(v);
     }
   }
   return null;
@@ -139,7 +163,7 @@ export async function handle(event, deps) {
   if (ns === 'Alexa.Discovery' && name === 'Discover')
     return { event: { header: header(d, 'Alexa.Discovery', 'Discover.Response'), payload: { endpoints: discovery(s) } } };
   if (ns === 'Alexa' && name === 'ReportState')
-    return { event: { header: header(d, 'Alexa', 'StateReport'), endpoint: endpointOf(d), payload: {} }, context: { properties: properties(s, online) } };
+    return { event: { header: header(d, 'Alexa', 'StateReport'), endpoint: endpointOf(d), payload: {} }, context: { properties: properties(s, online, d.endpoint?.endpointId) } };
   if (!online) return error(d, 'ENDPOINT_UNREACHABLE', 'The radio is offline.');
   const cmds = commandsFor({ ...d, header: { ...d.header } }, s);
   if (cmds === null) {
@@ -148,5 +172,5 @@ export async function handle(event, deps) {
     return error(d, 'INVALID_DIRECTIVE', `Not supported: ${ns}.${name}`);
   }
   if (cmds.length) await deps.send(cmds);
-  return { event: { header: header(d, 'Alexa', 'Response'), endpoint: endpointOf(d), payload: {} }, context: { properties: properties(M.predict(s, cmds), true) } };
+  return { event: { header: header(d, 'Alexa', 'Response'), endpoint: endpointOf(d), payload: {} }, context: { properties: properties(M.predict(s, cmds), true, d.endpoint?.endpointId) } };
 }

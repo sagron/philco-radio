@@ -467,7 +467,7 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
     state.drawerBright = constrain((int)(d["value"] | 160), 10, 255);
     touchState();
   } else if (!strcmp(c, "brightness")) {
-    state.brightness = constrain((int)(d["value"] | 180), 10, 255);
+    state.brightness = constrain((int)(d["value"] | 180), 0, 255);  // 0 = dial lights off (voice: "turn off the dial lights")
     touchState();
   }
   touchState(false);  // always echo the resulting state

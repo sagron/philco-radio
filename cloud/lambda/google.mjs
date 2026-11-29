@@ -1,5 +1,5 @@
-// Google Home cloud-to-cloud fulfillment: SYNC, QUERY, EXECUTE, DISCONNECT. One device, the
-// radio, as a speaker with power, volume/mute, inputs (sources), transport (next/previous/
+// Google Home cloud-to-cloud fulfillment: SYNC, QUERY, EXECUTE, DISCONNECT. Two devices: the
+// dial lights (a light: on/off and brightness), and the radio, as a speaker with power, volume/mute, inputs (sources), transport (next/previous/
 // pause/resume/stop), channels (stations), modes (sound profile), toggles (subwoofer) and a
 // timer (sleep timer).
 import * as M from './model.mjs';
@@ -39,6 +39,28 @@ export function syncDevice(s, swVersion = '') {
       maxTimerLimitSec: 180 * 60, commandOnlyTimer: false,
     },
   };
+}
+
+export function lightsDevice(s) {
+  return {
+    id: M.LIGHTS_ID,
+    type: 'action.devices.types.LIGHT',
+    traits: [T('OnOff'), T('Brightness')],
+    name: { name: M.lightsName(s), defaultNames: ['Philco dial lights'], nicknames: [M.lightsName(s), 'dial lights'] },
+    willReportState: false,
+    deviceInfo: { manufacturer: 'Philco (refit)', model: '46-1209 dial' },
+    attributes: { commandOnlyBrightness: false },
+  };
+}
+
+export const lightsStates = (s, online) => ({ online: !!online, on: M.lightsOn(s), brightness: s.lights ?? 70 });
+
+export function lightsCommandsFor(c, s) {
+  const p = c.params || {}, n = c.command.replace('action.devices.commands.', '');
+  if (n === 'OnOff') return M.lightsPowerCmds(s, p.on);
+  if (n === 'BrightnessAbsolute') return M.lightsCmds(p.brightness);
+  if (n === 'BrightnessRelative') return M.lightsCmds((s.lights ?? 70) + (p.brightnessRelativePercent ?? (p.brightnessRelativeWeight ?? 1) * 10));
+  return null;
 }
 
 export function states(s, online) {
@@ -103,26 +125,30 @@ export async function handle(body, bearer, deps) {
   const { state: s, online } = await deps.getState();
   switch (input.intent) {
     case 'action.devices.SYNC':
-      return { status: 200, body: { requestId, payload: { agentUserId: 'philco-owner', devices: [syncDevice(s, deps.version)] } } };
+      return { status: 200, body: { requestId, payload: { agentUserId: 'philco-owner', devices: [syncDevice(s, deps.version), lightsDevice(s)] } } };
     case 'action.devices.QUERY':
-      return { status: 200, body: { requestId, payload: { devices: { [M.DEVICE_ID]: states(s, online) } } } };
+      return { status: 200, body: { requestId, payload: { devices: { [M.DEVICE_ID]: states(s, online), [M.LIGHTS_ID]: lightsStates(s, online) } } } };
     case 'action.devices.DISCONNECT':
       return { status: 200, body: {} };
     case 'action.devices.EXECUTE': {
       const out = [];
       let cur = s;
       for (const group of input.payload?.commands || []) {
-        for (const ex of group.execution || []) {
-          if (!online) { out.push({ ids: [M.DEVICE_ID], status: 'OFFLINE', errorCode: 'deviceOffline' }); continue; }
-          const cmds = commandsFor(ex, cur);
-          if (cmds === null) {
-            const code = ex.command.endsWith('selectChannel') ? 'noAvailableChannel' : cur.src === 'PHONO' && /media/.test(ex.command) ? 'functionNotSupported' : 'notSupported';
-            out.push({ ids: [M.DEVICE_ID], status: 'ERROR', errorCode: code });
-            continue;
+        const ids = (group.devices || []).map(x => x.id).filter(id => id === M.DEVICE_ID || id === M.LIGHTS_ID);
+        for (const id of ids.length ? ids : [M.DEVICE_ID]) {
+          const light = id === M.LIGHTS_ID;
+          for (const ex of group.execution || []) {
+            if (!online) { out.push({ ids: [id], status: 'OFFLINE', errorCode: 'deviceOffline' }); continue; }
+            const cmds = light ? lightsCommandsFor(ex, cur) : commandsFor(ex, cur);
+            if (cmds === null) {
+              const code = ex.command.endsWith('selectChannel') ? 'noAvailableChannel' : cur.src === 'PHONO' && /media/.test(ex.command) ? 'functionNotSupported' : 'notSupported';
+              out.push({ ids: [id], status: 'ERROR', errorCode: code });
+              continue;
+            }
+            if (cmds.length) await deps.send(cmds);
+            cur = M.predict(cur, cmds);
+            out.push({ ids: [id], status: 'SUCCESS', states: light ? lightsStates(cur, true) : states(cur, true) });
           }
-          if (cmds.length) await deps.send(cmds);
-          cur = M.predict(cur, cmds);
-          out.push({ ids: [M.DEVICE_ID], status: 'SUCCESS', states: states(cur, true) });
         }
       }
       return { status: 200, body: { requestId, payload: { commands: out } } };

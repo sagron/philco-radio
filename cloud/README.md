@@ -16,8 +16,9 @@ $1 budget alert (Billing → Budgets).
 
 ## What you can say
 
-The radio's name is set in the app (Setup → Alexa & Google, default **Philco**). After renaming,
-say "Alexa, discover devices" and "Hey Google, sync my devices".
+The radio's name is set in the app (Setup → Alexa & Google, default **Philco**); the dial lights
+follow it ("Philco dial lights"). After renaming, say "Alexa, discover devices" and "Hey Google,
+sync my devices".
 
 | | Alexa | Google |
 |---|---|---|
@@ -30,7 +31,7 @@ say "Alexa, discover devices" and "Hey Google, sync my devices".
 | Sound profile | "set the Philco sound profile to Late night" | same |
 | Bass / treble / sub | "set the Philco bass to 4", "turn up the Philco treble", "turn off the Philco subwoofer" | "turn off the Philco subwoofer" |
 | Sleep timer | "set the Philco sleep timer to 30" | "set a 30-minute timer on the Philco" |
-| Dial lights | "set the Philco dial lights to 50 percent" | — |
+| Dial lights (their own light device, "Philco dial lights") | "turn off the Philco dial lights", "set the Philco dial lights to 50 percent", "dim the Philco dial lights" | same |
 
 Stations by name come from your favorites and the named stations in the station list, plus the
 Internet tab. Settings, accounts, the network, firmware and guests can't be changed by voice.
