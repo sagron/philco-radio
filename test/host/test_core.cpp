@@ -1111,7 +1111,10 @@ static void testListLine() {
   CHECK(!philco::parseListLine("FM|97700|X|X|X|X|91|0|1|Unlimited", r));
   CHECK(!philco::parseListLine("FM|977x0|X|X|X|X|51|0|1|Unlimited", r));
   CHECK(!philco::parseListLine("FM|97700|X|X|X|X|51|0|1", r));                              // short
-  CHECK(!philco::parseListLine("FM|97700|X|X|X|X|51|0|1|Unlimited|extra", r));
+  CHECK(philco::parseListLine("FM|97700|X|X|X|X|51|0|1|Unlimited|960e57c5-0601-11e8-ae97-52543be04c81", r) &&
+        r.rb == "960e57c5-0601-11e8-ae97-52543be04c81");
+  CHECK(philco::parseListLine("FM|97700|X|X|X|X|51|0|1|Unlimited|not-an-id", r) && r.rb.empty());
+  CHECK(!philco::parseListLine("FM|97700|X|X|X|X|51|0|1|Unlimited|a|b", r));
   CHECK(!philco::parseListLine("FM|97700|||X|X|51|0|1|Unlimited", r));                      // no name at all
   CHECK(!philco::parseListLine("<html>", r) && !philco::parseListLine("", r));
   // Ranked like FCC records.
@@ -1120,6 +1123,10 @@ static void testListLine() {
   CHECK(philco::parseListLine("FM|97700|B|Station B|X|X|51.5|0.0|50|Unlimited", recs[1]));
   auto g = philco::pickLocal(recs, 51.0, 0.0, 120, 150);
   CHECK(g.size() == 1 && g[0].picks.size() == 2 && g[0].picks[0].call == "A" && g[0].picks[0].name == "Station A");
+  // A station whose stream is known plays before a stronger one without.
+  CHECK(philco::parseListLine("FM|97700|B|Station B|X|X|51.5|0.0|50|Unlimited|960e57c5-0601-11e8-ae97-52543be04c81", recs[1]));
+  g = philco::pickLocal(recs, 51.0, 0.0, 120, 150);
+  CHECK(g[0].picks[0].call == "B" && !g[0].picks[0].rb.empty());
 }
 
 int main() {

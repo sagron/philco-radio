@@ -18,6 +18,7 @@
 #include "fw_update.h"
 #include "local_fcc.h"
 #include "location.h"
+#include "stream_health.h"
 
 namespace local {
 
@@ -110,7 +111,9 @@ static void loadTable() {
       const char* city = p["city"] | "";
       if (*city) name += String(" · ") + city + ", " + (const char*)(p["st"] | "");
       s.name = name.c_str();
-      s.rbName = *given ? given : call;  // Radio Browser search: the name abroad, the call sign in the US
+      const char* rb = p["rb"] | "";
+      if (*rb) s.rbUuid = rb;  // the list found its stream
+      else s.rbName = *given ? given : call;  // else search Radio Browser: the name abroad, the call sign in the US
       stations.stations.push_back(s);
     }
   }
@@ -482,6 +485,7 @@ static bool fromCache(double la, double lo, String* placeOut = nullptr) {
   rev++;
   status = String(stations.stations.size()) + " frequencies with local stations near " + (const char*)(doc["place"] | "");
   if (placeOut) *placeOut = (const char*)(doc["place"] | "");
+  streams::checkNow(streams::LOCAL);
   return true;
 }
 
@@ -557,6 +561,7 @@ static void finish() {
         JsonObject q = picks.add<JsonObject>();
         q["call"] = p.call;
         if (!p.name.empty() && p.name != p.call) q["name"] = p.name;
+        if (!p.rb.empty()) q["rb"] = p.rb;
         q["city"] = cc.isEmpty() || cc == "US" ? titleCase(p.city) : String(p.city.c_str());
         q["st"] = p.state;
         q["km"] = (int)lroundf(p.km);
@@ -581,6 +586,7 @@ static void finish() {
     updated = e;
     retryAt = 0;
     rev++;
+    streams::checkNow(streams::LOCAL);  // which of the new place's streams are on the air
     status = String(groups.size()) + " frequencies with local stations near " + j->place +
              (!j->content && mode == Mode::Auto ? " (from your internet connection)" : "");
     log_i("Local stations (%s): %u frequencies (%d FM, %d AM records)", cc.c_str(), (unsigned)groups.size(), j->fm,
