@@ -843,7 +843,32 @@ static void testUpnp() {
   CHECK(!parseBrowse("<s:Fault/>").ok);
 }
 
+
+#include "link_proto.h"
+static void testLinkProto() {
+  using namespace philco;
+  std::string line = linkEncode("{\"t\":\"hello\",\"v\":\"1\"}");
+  CHECK(line.back() == '\n');
+  std::string j;
+  CHECK(linkDecode(line, j) && j == "{\"t\":\"hello\",\"v\":\"1\"}");
+  std::string bad = line; bad[3] = 'X';
+  CHECK(!linkDecode(bad, j));
+  CHECK(!linkDecode("{}", j));
+  CHECK(linkDecode(line.substr(0, line.size() - 1) + "\r\n", j));
+  CHECK(crc8("123456789", 9) == 0xF4);  // CRC-8/SMBUS check value
+  CHECK(commandAllowed(Role::Guest, "volume") && !commandAllowed(Role::Guest, "favorite"));
+  CHECK(commandAllowed(Role::Member, "favorite") && !commandAllowed(Role::Member, "wifiReset"));
+  CHECK(commandAllowed(Role::Admin, "wifiReset"));
+  CHECK(requestAllowed(Role::Guest, "GET", "/api/lib/browse") && !requestAllowed(Role::Guest, "GET", "/api/stations"));
+  CHECK(!requestAllowed(Role::Guest, "POST", "/api/lib/play"));
+  CHECK(requestAllowed(Role::Member, "POST", "/api/stations") && !requestAllowed(Role::Member, "GET", "/api/backup"));
+  CHECK(requestAllowed(Role::Admin, "POST", "/api/restore") && !requestAllowed(Role::Admin, "GET", "/index.html"));
+  Role r;
+  CHECK(roleFromName("member", r) && r == Role::Member && !roleFromName("root", r));
+}
+
 int main() {
+  testLinkProto();
   testUpnp();
   testLedPower();
   testMusic();

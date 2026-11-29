@@ -20,6 +20,8 @@
 #include "lights.h"
 #include "light_fx.h"
 #include "library.h"
+#include "hub_link.h"
+#include "link_proto.h"
 #include "music_in.h"
 #include "radio.h"
 #include "local_stations.h"
@@ -53,7 +55,7 @@ static String uiPassword;
 // queued here and executed by web::loop() on the main loop.
 struct WebCmd {
   char json[256];
-  bool guest;  // from a guest page (/wsg): only the everyday controls are allowed
+  uint8_t role;  // philco::Role: guests (/wsg) get the everyday controls, members all but admin settings
 };
 static QueueHandle_t cmdQueue;
 static SemaphoreHandle_t pendingLock;
@@ -203,20 +205,15 @@ static String stateJson() {
   return out;
 }
 
-// What a guest page may do: listen, change what's playing, and the volume (up to a limit).
-static bool guestAllowed(const char* c) {
-  static const char* ok[] = {"power", "volume", "mute", "source", "tune", "step", "next", "track", "playPause",
-                             "playInternet", "seek", "musicWanted"};
-  for (const char* k : ok)
-    if (!strcmp(c, k)) return true;
-  return false;
-}
-
-static void handleCommand(const char* text, bool guest = false) {
+// Who may do what: philco::commandAllowed (guests: listen, change what's playing, volume up to a
+// limit; members: all but network, guest-access, firmware and restart settings; admins: all).
+static void handleCommand(const char* text, philco::Role role = philco::Role::Admin) {
   JsonDocument d;
   if (deserializeJson(d, text)) return;
   const char* c = d["cmd"] | "";
-  if (guest && (!state.guestOn || !guestAllowed(c))) return;
+  bool guest = role == philco::Role::Guest;
+  if (guest && !state.guestOn) return;
+  if (!philco::commandAllowed(role, c)) return;
   if (!strcmp(c, "power")) cmd::setPower(d["on"] | false);
   else if (!strcmp(c, "volume")) {
     int v = d["value"] | state.volume;
@@ -287,7 +284,7 @@ static void handleCommand(const char* text, bool guest = false) {
     // New name on the network: mDNS answers to it right away; the router learns it on the next reconnect.
     if (netcfg::setHostName(d["name"] | "")) {
       MDNS.end();
-      MDNS.begin(netcfg::hostName().c_str());
+      MDNS.begin((netcfg::hostName() + (hub::alive() ? "-controller" : "")).c_str());  // the hub answers to the name itself
       MDNS.addService("http", "tcp", 80);
       WiFi.setHostname(netcfg::hostName().c_str());
     }
@@ -439,7 +436,7 @@ static void onWsEvent(AsyncWebSocket*, AsyncWebSocketClient* client, AwsEventTyp
       WebCmd c;
       memcpy(c.json, data, len);
       c.json[len] = 0;
-      c.guest = false;
+      c.role = (uint8_t)philco::Role::Admin;  // the password-protected socket
       xQueueSend(cmdQueue, &c, 0);
     }
   }
@@ -456,7 +453,7 @@ static void onGuestEvent(AsyncWebSocket*, AsyncWebSocketClient* client, AwsEvent
       WebCmd c;
       memcpy(c.json, data, len);
       c.json[len] = 0;
-      c.guest = true;
+      c.role = (uint8_t)philco::Role::Guest;
       xQueueSend(cmdQueue, &c, 0);
     }
   }
@@ -669,6 +666,17 @@ static void registerSetupRoutes() {
   server.on("/*", HTTP_ANY, [](AsyncWebServerRequest* r) { r->redirect(setupUrl()); })
       .setFilter(ON_AP_FILTER);
 }
+
+void enqueueCommand(const char* json, uint8_t role) {
+  size_t n = strlen(json);
+  if (n >= sizeof(WebCmd::json)) return;
+  WebCmd c;
+  memcpy(c.json, json, n + 1);
+  c.role = role;
+  xQueueSend(cmdQueue, &c, 0);
+}
+String password() { return uiPassword; }
+String guestToken() { return guestSession; }
 
 void begin(const char* password) {
   cmdQueue = xQueueCreate(16, sizeof(WebCmd));
@@ -916,7 +924,7 @@ void begin(const char* password) {
 
 void loop(uint32_t now) {
   WebCmd c;
-  while (xQueueReceive(cmdQueue, &c, 0) == pdTRUE) handleCommand(c.json, c.guest);
+  while (xQueueReceive(cmdQueue, &c, 0) == pdTRUE) handleCommand(c.json, (philco::Role)c.role);
 
   String stationsBody;
   xSemaphoreTake(pendingLock, portMAX_DELAY);
@@ -991,11 +999,15 @@ void loop(uint32_t now) {
   static uint32_t lastPush = 0;
   if (now - lastPush >= 100 && stateDirtyForBroadcast()) {
     lastPush = now;
-    if (ws.count() || wsg.count()) sendAll(stateJson());
+    if (ws.count() || wsg.count() || hub::alive()) {
+      String js = stateJson();
+      sendAll(js);
+      hub::sendState(js);
+    }
   }
   // Visualizer frames for a now-playing display, ~20 a second while one has asked lately.
   static uint32_t lastMusic = 0;
-  if (musicWantedAt && now - musicWantedAt < 6000 && now - lastMusic >= 50 && (ws.count() || wsg.count()) && ws.availableForWriteAll() && wsg.availableForWriteAll()) {
+  if (musicWantedAt && now - musicWantedAt < 6000 && now - lastMusic >= 50 && (ws.count() || wsg.count() || hub::alive()) && ws.availableForWriteAll() && wsg.availableForWriteAll()) {
     lastMusic = now;
     philco::MusicFeatures f = music::features();
     char buf[160];
@@ -1004,6 +1016,7 @@ void loop(uint32_t now) {
     for (int i = 0; i < philco::MUSIC_BANDS; i++) n += snprintf(buf + n, sizeof buf - n, i ? ",%d" : "%d", (int)(f.bands[i] * 100));
     snprintf(buf + n, sizeof buf - n, "]}");
     sendAll(buf);
+    hub::sendMusic(buf);
   }
   static uint32_t lastCleanup = 0;
   if (now - lastCleanup > 2000) {
