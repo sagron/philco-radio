@@ -357,9 +357,31 @@ to know where it is (Stations → Local stations → Location), three ways:
   `41.88, -87.63`. A fixed location never changes by itself; *Automatic* goes back.
 
 A ZIP code set before automatic location existed is kept as a fixed location. The location is
-in backups; changing it is an admin setting. Then the FCC's AM and FM Query databases list every
-licensed station within 120 km (FM) / 150 km (AM); the list is kept in `/local.json` and
-refreshed monthly.
+in backups; changing it is an admin setting. The radio also works out which country it's in
+(from the internet location, or the OpenStreetMap place lookup for a fixed or phone location).
+
+- **In the US**, the FCC's AM and FM Query databases list every licensed station within 120 km
+  (FM) / 150 km (AM).
+- **Anywhere else**, the radio downloads that one country's list — nothing for countries it
+  isn't in — from the `station-data` branch of this repository, keeps what's within range, and
+  uses it only if the file's size and SHA-256 match the index (a cut-off or garbled download is
+  discarded and retried later). The lists are rebuilt weekly by `.github/workflows/stations.yml`
+  (`tools/stations/build.py`) from each regulator's published data:
+
+  | Country | Source | Licence |
+  |---|---|---|
+  | Canada | ISED Broadcasting database (`baserad.zip`) | Open Government Licence – Canada |
+  | Brazil | Ministério das Comunicações, radiodifusão open data | Dados abertos |
+  | United Kingdom | Ofcom transmitter parameters (when Ofcom lets the build download it) | OGL v3 |
+  | Australia | ACMA broadcast transmitter data (when reachable) | CC BY |
+  | Everywhere else | Wikidata radio stations with a frequency and a location | CC0, community |
+
+  Wikidata coverage is uneven (good in some countries, a handful of stations in others, often
+  located by city rather than transmitter); `index.json` on that branch has the count per country.
+  Where there's no list, the app says so and your own stations still work.
+- Stations abroad are searched for streams by name rather than call sign.
+
+The result is kept in `/local.json` and refreshed monthly.
 
 Order on each frequency:
 1. A station in your own list always plays.
@@ -371,7 +393,9 @@ Same frequency, different towns: the others are shown on the Radio page as "Also
 frequency". Picking one adds it to your stations, so from then on it plays there. Streams are
 found by call sign on Radio Browser; if the wrong one comes up, use Find stream on that
 station. VERIFY on the bench: the FCC query parameters and output layout (the parser finds
-fields by content, so small layout changes are tolerated).
+fields by content, so small layout changes are tolerated). Outside the Americas AM channels are
+9 kHz apart; each still locks from the nearest 10 kHz dial step. FM stations below 88 MHz
+(87.5–87.9 in Europe, Japan's 76–90 MHz band) are off this dial and left out.
 
 ### Opening the WiiM Home app
 
