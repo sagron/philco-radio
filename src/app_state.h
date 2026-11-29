@@ -45,7 +45,9 @@ struct AppState {
   bool drawerLight = true;   // phono drawer light when the drawer is open
   uint8_t drawerBright = 160;
   uint16_t ledSw = LED_SW_COUNT, ledAm = LED_AM_COUNT, ledDrawer = LED_DRAWER_COUNT;  // LED layout
-  uint16_t ledBack = LED_BACK_COUNT;  // back-wall glow, after the drawer on the strip (0 = not fitted)
+  // Back-wall glow, after the drawer on the strip (0 = not fitted): left side, top, right side.
+  uint16_t ledBackL = LED_BACK_SIDE_COUNT, ledBack = LED_BACK_COUNT, ledBackR = LED_BACK_SIDE_COUNT;
+  uint16_t ledBackTotal() const { return ledBackL + ledBack + ledBackR; }
   // Back-wall glow: off in Classic, on in most other scenes. Its own color and effect (one for
   // every mode), lit while the radio is on, or always if backAlways.
   bool backLight = false;
@@ -59,7 +61,7 @@ struct AppState {
   uint8_t ledFx[7] = {};      // dial effect per mode (philco::LightFx), same modes as ledColor
   uint8_t ledFxAmt[7] = {60, 60, 60, 60, 60, 60, 60};  // effect strength, 0..100
   uint8_t ledFxSpeed[7] = {50, 50, 50, 50, 50, 50, 50};  // effect speed, 0..100 (50 normal)
-  uint8_t ledRev = 0;  // bit 0 shortwave, 1 broadcast, 2 drawer, 3 back: zone runs right to left
+  uint8_t ledRev = 0;  // philco::LedLayout::rev: bit per zone reversed (0 SW, 1 AM, 2 drawer, 3 back left, 4 back top, 5 back right) + 0x40 back wired from the right
 
   // Speaker setup (sent to the WiiM)
   int8_t balance = 0;        // -100 (left) .. +100 (right)

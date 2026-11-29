@@ -171,7 +171,9 @@ static String stateJson() {
   leds["sw"] = state.ledSw;
   leds["am"] = state.ledAm;
   leds["drawer"] = state.ledDrawer;
-  leds["back"] = state.ledBack;
+  leds["backL"] = state.ledBackL;
+  leds["back"] = state.ledBack;  // the top
+  leds["backR"] = state.ledBackR;
   leds["rev"] = state.ledRev;
   JsonArray fxa = leds["fx"].to<JsonArray>(), amt = leds["fxAmt"].to<JsonArray>(), spd = leds["fxSpeed"].to<JsonArray>();
   for (int m = 0; m < 7; m++) {
@@ -451,14 +453,18 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
   else if (!strcmp(c, "localAuto")) local::setAuto(d["on"] | true);
   else if (!strcmp(c, "wifiReset")) pendingWifiReset = true;
   else if (!strcmp(c, "ledLayout")) {
-    int sw = d["sw"] | -1, am = d["am"] | -1, dr = d["drawer"] | -1, bk = d["back"] | (int)state.ledBack;
-    if (sw >= 0 && am >= 0 && dr >= 0 && bk >= 0 && sw + am + dr + bk <= LED_MAX) {
+    // {sw, am, drawer, backL, back (top), backR, rev}; the back-wall counts may be left out.
+    int sw = d["sw"] | -1, am = d["am"] | -1, dr = d["drawer"] | -1;
+    int bl = d["backL"] | (int)state.ledBackL, bk = d["back"] | (int)state.ledBack, br = d["backR"] | (int)state.ledBackR;
+    if (sw >= 0 && am >= 0 && dr >= 0 && bl >= 0 && bk >= 0 && br >= 0 && sw + am + dr + bl + bk + br <= LED_MAX) {
       state.ledSw = sw;
       state.ledAm = am;
       state.ledDrawer = dr;
+      state.ledBackL = bl;
       state.ledBack = bk;
-      state.ledRev = (d["rev"] | (int)state.ledRev) & 15;
-      lights::setLayout(sw, am, dr, bk, state.ledRev);
+      state.ledBackR = br;
+      state.ledRev = (d["rev"] | (int)state.ledRev) & 0x7F;
+      lights::setLayout(sw, am, dr, bl, bk, br, state.ledRev);
       touchState();
     }
   } else if (!strcmp(c, "lightScene")) {
@@ -621,6 +627,8 @@ static String backupJson() {
   st["ledAm"] = state.ledAm;
   st["ledDrawer"] = state.ledDrawer;
   st["ledBack"] = state.ledBack;
+  st["ledBackL"] = state.ledBackL;
+  st["ledBackR"] = state.ledBackR;
   st["ledRev"] = state.ledRev;
   {
     JsonObject b = st["back"].to<JsonObject>();
@@ -733,13 +741,17 @@ static bool applyRestore(const String& body) {
         for (int k = 0; k < 2; k++) state.ledColor[m][k] = st["ledColor"][m][k] | state.ledColor[m][k];
     if (st["drawerBright"].is<int>()) state.drawerBright = constrain((int)st["drawerBright"], 10, 255);
     if (st["ledSw"].is<int>() && st["ledAm"].is<int>() && st["ledDrawer"].is<int>() &&
-        (int)st["ledSw"] + (int)st["ledAm"] + (int)st["ledDrawer"] + (int)(st["ledBack"] | 0) <= LED_MAX) {
+        (int)st["ledSw"] + (int)st["ledAm"] + (int)st["ledDrawer"] + (int)(st["ledBackL"] | 0) +
+                (int)(st["ledBack"] | 0) + (int)(st["ledBackR"] | 0) <= LED_MAX) {
       state.ledSw = st["ledSw"];
       state.ledAm = st["ledAm"];
       state.ledDrawer = st["ledDrawer"];
+      state.ledBackL = st["ledBackL"] | 0;
       state.ledBack = st["ledBack"] | 0;
-      state.ledRev = (st["ledRev"] | 0) & 15;
-      lights::setLayout(state.ledSw, state.ledAm, state.ledDrawer, state.ledBack, state.ledRev);
+      state.ledBackR = st["ledBackR"] | 0;
+      state.ledRev = (st["ledRev"] | 0) & 0x7F;
+      lights::setLayout(state.ledSw, state.ledAm, state.ledDrawer, state.ledBackL, state.ledBack, state.ledBackR,
+                        state.ledRev);
     }
     if (st["back"].is<JsonObjectConst>()) {
       JsonObjectConst b = st["back"];

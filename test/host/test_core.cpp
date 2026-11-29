@@ -18,6 +18,7 @@
 #include "local_fcc.h"
 #include "light_fx.h"
 #include "led_power.h"
+#include "led_layout.h"
 #include "music_vis.h"
 #include "subnets.h"
 #include "tap_hold.h"
@@ -911,6 +912,38 @@ static void testLightColor() {
   CHECK((kelvinToRgbw(6500) >> 8 & 255) > 30);                                    // cool: some blue
 }
 
+static void testLedLayout() {
+  // This build: 29 / 29 / 8, back wall top only (78), nothing reversed.
+  LedLayout L;
+  L.n[ZoneSw] = 29; L.n[ZoneAm] = 29; L.n[ZoneDrawer] = 8; L.n[ZoneBackTop] = 78;
+  CHECK(L.total() == 144 && L.backCount() == 78 && L.start(ZoneBackLeft) == 66 && L.start(ZoneBackTop) == 66);
+  for (uint16_t i = 0; i < 144; i++) CHECK(L.phys(i) == i);
+  CHECK(L.phys(200) == 200);
+  // Reversed broadcast scale only flips its own LEDs.
+  L.rev = 1 << ZoneAm;
+  CHECK(L.phys(28) == 28 && L.phys(29) == 57 && L.phys(57) == 29 && L.phys(58) == 58);
+  // Full U on the back: left 30 (bottom to top), top 78, right 30 (top to bottom).
+  L.rev = 0;
+  L.n[ZoneBackLeft] = 30; L.n[ZoneBackRight] = 30;
+  CHECK(L.total() == 204 && L.backCount() == 138 && L.start(ZoneBackTop) == 96 && L.start(ZoneBackRight) == 174);
+  CHECK(L.phys(66) == 66 && L.phys(96) == 96 && L.phys(174) == 174 && L.phys(203) == 203);
+  // Left side wired top to bottom (reversed): its logical bottom LED is the last on that piece.
+  L.rev = 1 << ZoneBackLeft;
+  CHECK(L.phys(66) == 95 && L.phys(95) == 66 && L.phys(96) == 96);
+  // Wired from the right: right side first (from the bottom up, so reversed), top right to left
+  // (reversed), then the left side from the top down (reversed).
+  L.rev = LED_BACK_FROM_RIGHT | 1 << ZoneBackRight | 1 << ZoneBackTop | 1 << ZoneBackLeft;
+  CHECK(L.phys(174) == 66 + 29);   // right side, top LED: last of the right piece (it climbs)
+  CHECK(L.phys(203) == 66);        // right side, bottom LED: first after the drawer
+  CHECK(L.phys(96) == 96 + 77);    // top, left end: last of the top piece
+  CHECK(L.phys(173) == 96);        // top, right end: first of the top piece
+  CHECK(L.phys(95) == 174);        // left side, top LED: first of the left piece
+  CHECK(L.phys(66) == 203);        // left side, bottom LED: last on the strip
+  // Every LED lands on exactly one place.
+  bool seen[204] = {};
+  for (uint16_t i = 0; i < 204; i++) { uint16_t p = L.phys(i); CHECK(p < 204 && !seen[p]); seen[p] = true; }
+}
+
 static void testVoice() {
   CHECK(voiceCommandAllowed("power") && voiceCommandAllowed("tune") && voiceCommandAllowed("playInternet"));
   CHECK(voiceCommandAllowed("backLight") && voiceCommandAllowed("backBright") && !voiceCommandAllowed("backLook") && !voiceCommandAllowed("ledLayout"));
@@ -970,6 +1003,7 @@ int main() {
   testAcme();
   testDevicesAndRollback();
   testVoice();
+  testLedLayout();
   testLightColor();
   testHubLogic();
   testLinkProto();
