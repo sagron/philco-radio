@@ -412,7 +412,9 @@ and the clock keeps the radio's time. Favourites and the default are saved with 
 display settings (guests: in that browser); a profile's default is picked when it starts using a
 screen. Searches are cached per place (the 8 most recent, up to a month each), and each saved
 favourite is looked up in the background as soon as it's saved (and refreshed before its month
-is up), so picking a favourite is instant even the first time. °F or °C: Display settings → Screen (automatic is °F in the US).
+is up), so picking a favourite is instant even the first time. °F or °C: Display settings → Screen (automatic is °F in the US). The clock and weather can also show in a corner of the
+full-screen visualizer (Display settings → Visualizer, off by default) and the screensaver
+(Display settings → Screensaver, on by default); there it drifts a little against burn-in.
 
 Order on each frequency:
 1. A station in your own list always plays.
