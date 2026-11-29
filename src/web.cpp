@@ -689,6 +689,11 @@ void begin(const char* password) {
     if (!state.guestOpen && k != state.guestKey) return r->send(403, "application/json", "{\"error\":\"code\"}");
     r->send(200, "application/json", "{\"token\":\"" + guestSession + "\"}");
   });
+  // The saved station lists, read-only, for a guest page's station picker.
+  server.on("/api/guest/stations", HTTP_GET, [](AsyncWebServerRequest* r) {
+    if (!state.guestOn || !r->hasParam("t") || r->getParam("t")->value() != guestSession) return r->send(403);
+    r->send(200, "application/json", radio::stationsJson());
+  });
   server.on("/guest", HTTP_GET, [](AsyncWebServerRequest* r) {
     String k = r->hasParam("k") ? r->getParam("k")->value() : "";
     r->redirect(k.isEmpty() ? "/display.html?guest=1" : "/display.html?guest=1&k=" + k);

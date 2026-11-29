@@ -410,14 +410,17 @@ and the app's Light colors section says why next to a live level meter.
 Guests scan a QR code and get a remote in their phone's browser: the **QR button** at the top of
 the now-playing display, the code in the app's **Setup → Guests** (with *Print a card* to leave
 out), or a printed card or NFC sticker inside the lid. The code opens
-`http://<radio IP>/guest?k=<code>`, which loads the display page in guest mode.
+`http://<radio IP>/guest?k=<code>` (the code means a printed card keeps working even if you
+later limit guests to QR-code holders), which loads the display page in guest mode.
 
 - Guests can turn it on and off, change the source and station, play/pause, skip and set the
   volume, up to a limit you choose (*Loudest guests can set*). Settings, stations and everything
   else stay with the owner: the radio only takes those commands on the password-protected socket.
+  Guests also get your saved stations and the music library to pick from.
 - The code is made on first boot and kept (and backed up), so a printed card keeps working.
   *New link* changes it; the old code and anyone using it stop working.
-- *Work without the code* lets anyone on your Wi-Fi open `philco.local/guest` instead.
+- By default anyone on your Wi-Fi can open `philco.local/guest` (or the IP) and change what's
+  playing; turn *Anyone on the Wi-Fi* off to require the QR code (and its secret code) instead.
 - Optional Wi-Fi code: in the display's ⚙ Settings → Guests, enter your (guest) network and the QR
   sheet shows a second code that joins the phone to the Wi-Fi first. It's saved on that screen only.
 - The QR uses the radio's IP address, which works on every phone (some Android browsers don't

@@ -280,7 +280,7 @@
     <div class="ownerOnly">
       <div class="it"><span>Guest access<small>Guests scan the QR code (top right) to get a remote in their phone's browser — no app, no password</small></span><button class="sw" id="gOn"></button></div>
       <div class="it"><span>Loudest guests can set</span><select id="gMax"><option>30</option><option>40</option><option>50</option><option>60</option><option>70</option><option>80</option><option>90</option><option>100</option></select></div>
-      <div class="it"><span>Work without the code<small>Anyone on your Wi-Fi can open <b id="gShort">philco.local/guest</b>; off means they need the QR code</small></span><button class="sw" id="gOpen"></button></div>
+      <div class="it"><span>Anyone on the Wi-Fi<small>On: anyone on your Wi-Fi can open <b id="gShort">philco.local/guest</b>. Off: only people with the QR code</small></span><button class="sw" id="gOpen"></button></div>
       <div class="it"><span>New guest link<small>The old QR code (and any guests using it) stop working</small></span><button id="gNew">Make a new link</button></div>
       <div class="it"><span>Guests can</span><small style="flex:1;text-align:right;color:var(--dim)">turn it on and off, change the source and station, play/pause and skip, and set the volume — not settings</small></div>
     </div>
@@ -529,6 +529,7 @@ $('#art').onclick = e => {
   e.stopPropagation(); PhilcoLibrary.open(S.source);
 };
 if (window.PhilcoLibrary) PhilcoLibrary.init({ demo: DEMO, send: o => send(o),
+  stationsUrl: () => (GUEST ? '/api/guest/stations?t=' + guestToken : '/api/stations'),
   state: () => (S ? { source: S.source, band: S.band, khz: S.khz, favorites: S.favorites || [], internetIdx: S.internetIdx } : {}),
   onPlay: (src, t) => {
   if (!DEMO || !t) return;  // the radio's status brings the real now-playing
@@ -622,7 +623,7 @@ try { GSET = { ...GSET_DEF, ...JSON.parse(localStorage.getItem('philcoGuestWifi'
 const saveG = () => { try { localStorage.setItem('philcoGuestWifi', JSON.stringify(GSET)); } catch (e) {} };
 function guestUrl() {
   const g = (S && S.guest) || {}, host = (S && S.ip && S.ip !== '0.0.0.0') ? S.ip : location.host;
-  return `http://${host}/guest` + (g.open ? '' : `?k=${g.key || guestKey || ''}`);
+  return `http://${host}/guest?k=${g.key || guestKey || ''}`;  // code always included: works in either mode
 }
 const wifiEsc = v => String(v).replace(/([\\;,:"])/g, '\\$1');
 function qrSvg(text) {
@@ -776,6 +777,7 @@ requestAnimationFrame(frame);
 // Guests come in through /guest?k=<code> (the QR code): the code buys a guest session with the
 // everyday controls only, and no password prompt. The code is remembered so a bookmark works.
 const GUEST = Q.has('guest') || Q.has('k');
+let guestToken = '';
 let guestKey = Q.get('k') || '';
 try { if (GUEST) { if (guestKey) localStorage.setItem('philcoGuestKey', guestKey); else guestKey = localStorage.getItem('philcoGuestKey') || ''; } } catch (e) {}
 if (GUEST) document.body.classList.add('guest');
@@ -790,7 +792,7 @@ async function connect() {
         $('#warn').textContent = why === 'off' ? 'Guest access is turned off on this radio.' : 'This guest link has expired — scan the radio\'s QR code again.';
         $('#warn').style.display = ''; setTimeout(connect, 15000); return;
       }
-      t = (await r.json()).token; path = '/wsg';
+      t = (await r.json()).token; path = '/wsg'; guestToken = t;
     } else t = (await (await fetch('/api/token')).json()).token;
     ws = new WebSocket(`ws://${location.host}${path}?t=${t}`);
     ws.onopen = () => { send({ cmd: 'musicWanted' }); };
@@ -818,7 +820,7 @@ function startDemo() {
     { title: 'Take Five', artist: 'The Dave Brubeck Quartet', album: 'Time Out', dur: 324000 },
   ];
   S = { power: true, source: 'RADIO', band: 'FM', khz: 96900, onStation: true, station: 'WRSA 96.9', volume: 32, muted: false, volStep: 1,
-        ip: '192.168.1.50', host: 'philco.local', guest: { on: true, open: false, maxVol: 70, key: 'k7m2xq9p', count: 0 },
+        ip: '192.168.1.50', host: 'philco.local', guest: { on: true, open: true, maxVol: 70, key: 'k7m2xq9p', count: 0 },
         netOk: true, noInternet: false, pairing: false, np: { ...tracks[0], art: '' } };
   window.demoCmd = o => {
     if (o.cmd === 'power') S.power = o.on;

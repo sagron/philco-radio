@@ -302,7 +302,7 @@
     <div class="list" style="margin-top:10px">
       <div class="item"><div>Guest access</div><button id="gOnA">On</button></div>
       <div class="item"><div>Loudest guests can set<small>Volume 0–100</small></div><select id="gMaxA" style="flex:0 0 80px"><option>30</option><option>40</option><option>50</option><option>60</option><option>70</option><option>80</option><option>90</option><option>100</option></select></div>
-      <div class="item"><div>Work without the code<small>Anyone on your Wi-Fi can open <span id="gShortA">philco.local/guest</span></small></div><button id="gOpenA">Off</button></div>
+      <div class="item"><div>Anyone on the Wi-Fi<small>On: anyone on your Wi-Fi can open <span id="gShortA">philco.local/guest</span>. Off: QR code only</small></div><button id="gOpenA">Off</button></div>
     </div>
   </section>
   <section>
@@ -557,7 +557,7 @@ function startDemo() {
   const profiles = [['Vintage', -2, 2, true], ['Music', 1, 2, true], ['Voice/News', 2, -3, false], ['Late night', -1, -4, false], ['Phono', 0, 0, true]];
   const khz = { AM: 1010, SW: 9410, FM: 97300 }, favs = { AM: [1010], SW: [], FM: [89900, 97300] }, cal = { AM: [[550, 600], [1700, 11400]], SW: [[9300, 600], [15500, 11400]], FM: [[88000, 600], [108000, 11400]] };
   let settle, pairT, sleepAt = 0, prof = 0;
-  S = { type: 'state', power: true, source: 'RADIO', band: 'FM', khz: 97300, volume: 30, muted: false, volStep: 1, ip: '192.168.1.50', host: 'philco.local', guest: { on: true, open: false, maxVol: 70, key: 'k7m2xq9p', count: 0 }, treble: -2, bass: 2, sub: true,
+  S = { type: 'state', power: true, source: 'RADIO', band: 'FM', khz: 97300, volume: 30, muted: false, volStep: 1, ip: '192.168.1.50', host: 'philco.local', guest: { on: true, open: true, maxVol: 70, key: 'k7m2xq9p', count: 0 }, treble: -2, bass: 2, sub: true,
         profile: 0, profileModified: false, profiles: profiles.map(p => p[0]), brightness: 180, onStation: false, station: '', nowPlaying: '',
         streamError: false, netOk: true, pairing: false, dialHomed: true, sleepMin: 0, sleepSet: 0, dialPos: 6000, wiimHost: '', ampHost: '192.168.1.50', ampName: 'WiiM Amp Pro', ampHow: 'found automatically (mDNS)', ampBusy: false, wiimSubnets: '', amps: [], internetIdx: 0, favorites: [], stRev: 0,
         sked: { auto: true, season: 'b26', checked: Math.round(Date.now() / 1000) - 3 * 3600, status: 'Schedule b26: 1 broadcaster updated, 1 no longer listed', running: false },
@@ -1448,7 +1448,7 @@ $('#volStep').onchange = e => send({ cmd: 'volStep', step: +e.target.value });
 $('#anncOn').onclick = () => send({ cmd: 'announce', on: !S.announce.on });
 
 // ---------- Setup tab: guest access (QR code link with limited controls)
-function guestLink() { const g = S.guest || {}; return `http://${S.ip && S.ip !== '0.0.0.0' ? S.ip : location.host}/guest` + (g.open ? '' : `?k=${g.key || ''}`); }
+function guestLink() { const g = S.guest || {}; return `http://${S.ip && S.ip !== '0.0.0.0' ? S.ip : location.host}/guest` + `?k=${g.key || ''}`; }  // the code is always in the QR, so cards keep working if 'anyone on the Wi-Fi' is turned off
 function qrSvgA(text) { if (typeof qrcode !== 'function') return ''; const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
 let lastGuestLink = '';
 function renderGuests() {
