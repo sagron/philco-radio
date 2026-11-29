@@ -220,8 +220,11 @@ std::vector<LibEntry> parseDidl(const std::string& d) {
       std::string firstUrl, firstDur;
       while ((r = findOpen(body, "res", r)) != std::string::npos) {
         size_t rgt = body.find('>', r);
+        if (rgt == std::string::npos) break;
         std::string ropen = body.substr(r, rgt - r + 1);
+        rend = 0;
         std::string url = xmlText(body, "res", r, &rend);
+        if (rend <= r) break;  // an unclosed <res> (a broken or hostile server): stop, don't loop forever
         std::string proto = xmlAttr(ropen, "protocolInfo");
         if (firstUrl.empty()) { firstUrl = url; firstDur = xmlAttr(ropen, "duration"); }
         if (proto.find("audio") != std::string::npos) { firstUrl = url; firstDur = xmlAttr(ropen, "duration"); break; }
@@ -247,13 +250,21 @@ BrowseResult parseBrowse(const std::string& soap) {
   return r;
 }
 
+// One playlist line: no line breaks, so a title can't add entries of its own.
+static std::string oneLine(const std::string& s) {
+  std::string o;
+  for (char c : s) o += (c == '\n' || c == '\r') ? ' ' : c;
+  return o;
+}
+
 std::string makeM3u(const std::vector<LibEntry>& entries, size_t from) {
   std::string m = "#EXTM3U\n";
   for (size_t i = from; i < entries.size(); i++) {
     const LibEntry& e = entries[i];
     if (e.container || e.url.empty()) continue;
-    if (!e.art.empty()) m += "#EXTURL:" + e.art + "\n";
-    m += "#EXTINF:" + std::to_string(e.durMs / 1000) + "," + (e.artist.empty() ? "" : e.artist + " - ") + e.title + "\n";
+    if (e.url.find_first_of("\r\n") != std::string::npos) continue;
+    if (!e.art.empty()) m += "#EXTURL:" + oneLine(e.art) + "\n";
+    m += "#EXTINF:" + std::to_string(e.durMs / 1000) + "," + oneLine(e.artist.empty() ? "" : e.artist + " - ") + oneLine(e.title) + "\n";
     m += e.url + "\n";
   }
   return m;

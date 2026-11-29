@@ -37,6 +37,7 @@
 #include "inputs.h"
 #include "selftest.h"
 #include "sked_update.h"
+#include "hub_logic.h"
 #include "stream_health.h"
 #include "wake.h"
 
@@ -71,9 +72,25 @@ static AsyncWebSocket ws("/ws");
 static AsyncWebSocket wsg("/wsg");  // guests: same state, limited commands
 static String guestSession;
 // State and visualizer frames go to owners and guests alike.
+String guestStateJson(const String& full) {
+  JsonDocument d;
+  if (deserializeJson(d, full)) return "{}";
+  for (const char* k : {"ha", "cloud", "alerts", "fw", "ip", "host", "local", "zip", "wiimHost", "wiimSubnets", "amps",
+                        "ampHost", "ampHow", "test", "alarm", "announce", "rooms", "sked", "streams"})
+    d.remove(k);
+  if (d["guest"].is<JsonObject>()) d["guest"].remove("key");
+  String out;
+  serializeJson(d, out);
+  return out;
+}
+
 static void sendAll(const String& s) {
   if (ws.count()) ws.textAll(s);
-  if (wsg.count()) wsg.textAll(s);
+  if (wsg.count()) {
+    // Visualizer frames go out as they are; the state is trimmed for guests.
+    if (s.startsWith("{\"type\":\"state\"")) wsg.textAll(guestStateJson(s));
+    else wsg.textAll(s);
+  }
 }
 static volatile uint32_t musicWantedAt = 0;
 static String sessionToken;
@@ -883,7 +900,8 @@ void begin(const char* password) {
   server.on("/api/guest", HTTP_GET, [](AsyncWebServerRequest* r) {
     String k = r->hasParam("k") ? r->getParam("k")->value() : "";
     if (!state.guestOn) return r->send(403, "application/json", "{\"error\":\"off\"}");
-    if (!state.guestOpen && k != state.guestKey) return r->send(403, "application/json", "{\"error\":\"code\"}");
+    if (!state.guestOpen && (k.isEmpty() || !philco::sameSecret(k.c_str(), state.guestKey.c_str())))
+      return r->send(403, "application/json", "{\"error\":\"code\"}");
     r->send(200, "application/json", "{\"token\":\"" + guestSession + "\"}");
   });
   // The saved station lists, read-only, for a guest page's station picker.

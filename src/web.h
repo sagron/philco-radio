@@ -13,6 +13,10 @@ void loop(uint32_t now);  // pushes state to all clients when it changes
 void enqueueCommand(const char* json, uint8_t role);  // role: philco::Role as a number
 String password();
 String guestToken();
+// The state for guests: the full state minus what only the household should see (the guest
+// passcode, the radio's location and address, alerts, firmware, voice and Home Assistant
+// settings, the amp's network details).
+String guestStateJson(const String& full);
 // Address the WiiM uses to fetch files from this radio (static clip, announcements, the
 // library queue): https://<ip><path> on the ESP32-P4 (port 443 only), http:// on the S3.
 String selfUrl(const String& path);

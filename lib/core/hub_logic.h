@@ -31,6 +31,22 @@ std::string pathOnly(const std::string& uri);
 // Value of a query parameter (undecoded except %XX and +), "" if absent.
 std::string queryParam(const std::string& uri, const char* key);
 
+// A request path that means exactly what it says: starts with '/', and has no '%' escapes,
+// "//", "/." segments, backslashes or control characters. Paths that fail are refused before
+// any role or file check, so "/api/%62ackup" or "//tls/key.pem" can't slip past one.
+bool plainPath(const std::string& path);
+// The web files anyone may fetch without signing in (the HTTPS front end serves only these):
+// the app's pages, scripts and icons, the static and announcement clips. Never the radio's own
+// data (stations, accounts, sessions, certificates, settings).
+bool publicAssetPath(const std::string& path);
+// Profile ids the radio makes: "p" and 8 lowercase hex digits.
+bool validProfileId(const std::string& id);
+// "#rrggbb"
+bool validHexColor(const std::string& c);
+// Cross-site check for state-changing requests and WebSocket handshakes: an Origin header,
+// when there is one, must be this host over https ("https://" + Host).
+bool sameOrigin(const std::string& origin, const std::string& host);
+
 }  // namespace philco
 
 namespace philco {

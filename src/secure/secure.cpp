@@ -114,16 +114,25 @@ static std::string header(httpd_req_t* r, const char* name) {
   return v;
 }
 
+// A client that stops sending mid-body is dropped after this many receive timeouts (about
+// 5 s each), so one stalled connection can't hold the server's only task forever.
+static constexpr int MAX_STALLS = 6;
+
 static bool readBody(httpd_req_t* r, String& out, size_t max = 131072) {
   if (r->content_len > max) return false;
   out = "";
   out.reserve(r->content_len);
   char buf[1024];
   size_t left = r->content_len;
+  int stalls = 0;
   while (left) {
     int n = httpd_req_recv(r, buf, left < sizeof buf ? left : sizeof buf);
-    if (n == HTTPD_SOCK_ERR_TIMEOUT) continue;
+    if (n == HTTPD_SOCK_ERR_TIMEOUT) {
+      if (++stalls > MAX_STALLS) return false;
+      continue;
+    }
     if (n <= 0) return false;
+    stalls = 0;
     out.concat(buf, n);
     left -= n;
   }
@@ -157,15 +166,16 @@ static esp_err_t setCookieAndJson(httpd_req_t* r, const std::string& tok, uint32
   return sendJson(r, 200, json);  // c stays alive until the response is sent
 }
 
-// A few wrong passwords from one address → wait a bit.
+// A few wrong passwords from one address → wait a bit. (Times compared as differences, so
+// they survive millis() wrapping after 49 days.)
 static std::map<std::string, std::pair<int, uint32_t>> fails;
 static bool throttled(const std::string& ip) {
   auto it = fails.find(ip);
-  return it != fails.end() && it->second.first >= 5 && millis() < it->second.second;
+  return it != fails.end() && it->second.first >= 5 && (int32_t)(it->second.second - millis()) > 0;
 }
 static void noteFail(const std::string& ip) {
   auto& f = fails[ip];
-  if (millis() > f.second) f.first = 0;
+  if ((int32_t)(f.second - millis()) <= 0) f.first = 0;
   f.first++;
   f.second = millis() + 30000;
   if (fails.size() > 64) fails.erase(fails.begin());
@@ -375,13 +385,21 @@ static esp_err_t hAccounts(httpd_req_t* r) {
   JsonDocument d = bodyJson(r, ok);
   if (!ok) return sendErr(r, 400, "Bad request.");
   std::string action = (const char*)(d["action"] | ""), name = (const char*)(d["name"] | "");
-  if (action == "password") {  // your own, or anyone's if you're an admin
+  if (action == "password") {  // your own (with the current one), or anyone's if you're an admin
     if (name.empty()) name = s.account;
     if (name != s.account && s.role != Role::Admin) return sendErr(r, 403, "Only an admin can change someone else's password.");
-    if (name == s.account && s.role != Role::Admin && !accounts::checkPassword(name, (const char*)(d["old"] | "")))
-      return sendErr(r, 401, "Your current password isn't right.");
+    if (name == s.account) {
+      std::string ip = clientIp(r);
+      if (throttled(ip)) return sendErr(r, 429, "Too many tries — wait 30 seconds.");
+      if (!accounts::checkPassword(name, (const char*)(d["old"] | ""))) {
+        noteFail(ip);
+        return sendErr(r, 401, "Your current password isn't right.");
+      }
+    }
     if (!accounts::setPassword(name, (const char*)(d["password"] | ""), err)) return sendErr(r, 400, err.c_str());
-    if (name != s.account) accounts::endSessionsOf(name);  // their screens sign in again
+    // Screens signed in with the old password sign in again (yours: all but this one).
+    if (name != s.account) accounts::endSessionsOf(name);
+    else accounts::endSessionsOfExcept(name, tokenOf(r));
     return sendJson(r, 200, "{\"ok\":true}");
   }
   if (s.role != Role::Admin) return sendErr(r, 403, "Only an admin can manage accounts.");
@@ -471,10 +489,15 @@ static esp_err_t hUpdate(httpd_req_t* r) {
   bool ok = Update.begin(total, fs ? U_SPIFFS : U_FLASH);
   static uint8_t buf[4096];
   size_t got = 0;
+  int stalls = 0;
   while (ok && got < total) {
     int n = httpd_req_recv(r, (char*)buf, std::min(sizeof buf, total - got));
-    if (n == HTTPD_SOCK_ERR_TIMEOUT) continue;
+    if (n == HTTPD_SOCK_ERR_TIMEOUT) {
+      if (++stalls > MAX_STALLS) ok = false;
+      continue;
+    }
     if (n <= 0) { ok = false; break; }
+    stalls = 0;
     if (Update.write(buf, n) != (size_t)n) ok = false;
     got += n;
   }
@@ -512,6 +535,7 @@ static esp_err_t hTls(httpd_req_t* r) {
     return sendJson(r, 200, out);
   }
   if (r->method == HTTP_DELETE) {
+    if (!admin) return sendErr(r, 403, "Only an admin can remove the certificate.");
     tls::removeUploaded();
     acme::forget();
     restartWanted = true;
@@ -624,9 +648,9 @@ static const char* mimeOf(const std::string& p) {
 static esp_err_t serveFile(httpd_req_t* r) {
   std::string path = philco::pathOnly(r->uri);
   if (path == "/") path = "/display.html";  // one page for every screen; it loads index.html into its panel
-  if (path.find("..") != std::string::npos || path == "/stations.json" || path.rfind("/tls", 0) == 0 ||
-      path.rfind("/profiles", 0) == 0 || path == "/accounts.json" || path == "/sessions.json" || path == "/setup.html")
-    return sendErr(r, 404, "Not found.");
+  // Only the app's own files, by a strict allowlist: the filesystem also holds the radio's
+  // data (certificate key, accounts, sessions), and it treats "//x" or "/./x" as "/x".
+  if (!philco::publicAssetPath(path)) return sendErr(r, 404, "Not found.");
   File f = LittleFS.open(path.c_str(), "r");
   if (!f || f.isDirectory()) return sendErr(r, 404, "Not found.");
   httpd_resp_set_type(r, mimeOf(path));
@@ -715,7 +739,8 @@ static esp_err_t hWs(httpd_req_t* r) {
   httpd_ws_frame_t f = {};
   f.type = HTTPD_WS_TYPE_TEXT;
   if (httpd_ws_recv_frame(r, &f, 0) != ESP_OK) return ESP_FAIL;
-  if (f.type != HTTPD_WS_TYPE_TEXT || f.len == 0 || f.len > 1024) return ESP_OK;
+  if (f.len > 1024) return ESP_FAIL;  // its payload isn't read: close rather than lose the framing
+  if (f.type != HTTPD_WS_TYPE_TEXT || f.len == 0) return ESP_OK;
   std::string text(f.len, '\0');
   f.payload = (uint8_t*)&text[0];
   if (httpd_ws_recv_frame(r, &f, f.len) != ESP_OK) return ESP_FAIL;
@@ -764,6 +789,7 @@ static std::vector<std::pair<int, std::string>> liveClients() {
 void broadcastState(const String& js) {
   if (!srv || js.length() < 2) return;
   std::map<std::string, String> cache;  // one personal part per signed-in screen setup
+  String guestJs;                        // guests get a trimmed copy (made once, if any are connected)
   for (auto& c : liveClients()) {
     accounts::Session s;
     if (!accounts::session(c.second, s) || (s.account.empty() && !state.guestOn)) {
@@ -773,7 +799,13 @@ void broadcastState(const String& js) {
     std::string key = s.account + "|";
     for (auto& p : s.profiles) key += p + ",";
     if (!cache.count(key)) cache[key] = accounts::personalJson(s);
-    Out* o = new Out{c.first, std::string(js.c_str(), js.length() - 1) + ",\"my\":" + cache[key].c_str() + "}"};
+    const String* base = &js;
+    if (s.account.empty()) {
+      if (guestJs.isEmpty()) guestJs = web::guestStateJson(js);
+      base = &guestJs;
+    }
+    if (base->length() < 2) continue;
+    Out* o = new Out{c.first, std::string(base->c_str(), base->length() - 1) + ",\"my\":" + cache[key].c_str() + "}"};
     if (httpd_queue_work(srv, sendWork, o) != ESP_OK) delete o;
   }
 }
@@ -789,11 +821,28 @@ void broadcastMusic(const char* js) {
 // ------------------------------------------------------------------ server
 
 
+// Every handler goes through this: requests that change something (and WebSocket handshakes)
+// from a page on another site are refused. The session cookie is SameSite=Lax already; this
+// also covers sibling sites on the same domain. Requests with no Origin header (curl, the
+// laptop upload and certificate scripts) aren't from a browser page and pass.
+static esp_err_t guarded(httpd_req_t* r) {
+  auto fn = (esp_err_t (*)(httpd_req_t*))r->user_ctx;
+  bool handshakeOrChange = r->method != HTTP_GET || httpd_req_get_hdr_value_len(r, "Upgrade") > 0;
+  if (r->method != HTTP_GET && r->method != HTTP_POST && r->method != HTTP_PUT && r->method != HTTP_DELETE)
+    return fn(r);  // WebSocket frames (no headers to check; their handshake was)
+  if (handshakeOrChange && !philco::sameOrigin(header(r, "Origin"), header(r, "Host"))) {
+    if (r->method == HTTP_GET) return ESP_FAIL;
+    return sendErr(r, 403, "Not from this radio's page.");
+  }
+  return fn(r);
+}
+
 static void reg(const char* uri, httpd_method_t m, esp_err_t (*fn)(httpd_req_t*), bool ws = false) {
   httpd_uri_t u = {};
   u.uri = uri;
   u.method = m;
-  u.handler = fn;
+  u.handler = guarded;
+  u.user_ctx = (void*)fn;
   u.is_websocket = ws;
   httpd_register_uri_handler(srv, &u);
 }

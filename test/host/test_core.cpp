@@ -967,6 +967,56 @@ static void testLocation() {
   CHECK(coordsLabel(41.8781, -87.6298) == "41.88, -87.63");
 }
 
+static void testPathSafety() {
+  CHECK(plainPath("/api/backup") && plainPath("/display.html") && plainPath("/"));
+  CHECK(!plainPath("/api/%62ackup") && !plainPath("//tls/key.pem") && !plainPath("/./accounts.json") &&
+        !plainPath("/api/../backup") && !plainPath("/a\\b") && !plainPath("api/x") && !plainPath("") &&
+        !plainPath(std::string("/a\nb")) && !plainPath("/api/lib/.hidden"));
+  // Members can't reach admin paths by encoding or doubling slashes.
+  CHECK(!requestAllowed(Role::Member, "GET", "/api/backup"));
+  CHECK(!requestAllowed(Role::Member, "GET", "/api/%62ackup") && !requestAllowed(Role::Member, "GET", "/api//backup") &&
+        !requestAllowed(Role::Member, "POST", "/api/./restore") && !requestAllowed(Role::Admin, "GET", "/api/%62ackup"));
+  CHECK(requestAllowed(Role::Member, "GET", "/api/state") && requestAllowed(Role::Admin, "GET", "/api/backup"));
+  CHECK(!requestAllowed(Role::Guest, "GET", "/api/lib/%2e%2e/backup") && requestAllowed(Role::Guest, "GET", "/api/lib/browse"));
+  // Public files: the app, never the radio's data.
+  for (const char* ok : {"/display.html", "/index.html", "/login.js", "/library.js", "/vis-plugins.js", "/qrcode.js",
+                         "/icon.svg", "/manifest.json", "/static.wav", "/announce/am.mp3", "/announce/custom/fm.mp3"})
+    CHECK(publicAssetPath(ok));
+  for (const char* no : {"/tls/key.pem", "//tls/key.pem", "/accounts.json", "/sessions.json", "/accounts.json.tmp",
+                         "/stations.json", "/profiles/p0123abcd.json", "/lightscenes.json", "/local.json", "/setup.html",
+                         "/announce/custom/../../tls/key.pem", "/announce/x/y.mp3", "/.js", "/a.b.js", "/tls", "/"})
+    CHECK(!publicAssetPath(no));
+  CHECK(validProfileId("p0123abcd") && !validProfileId("p0123ABCD") && !validProfileId("../x") && !validProfileId("p0123abc"));
+  CHECK(validHexColor("#e8a33c") && validHexColor("#E8A33C") && !validHexColor("#\"><svg") && !validHexColor("red") &&
+        !validHexColor("#e8a33"));
+  CHECK(sameOrigin("", "music.local") && sameOrigin("https://music.local", "music.local") &&
+        sameOrigin("https://MUSIC.local", "music.local") && sameOrigin("https://192.168.1.20", "192.168.1.20"));
+  CHECK(!sameOrigin("https://evil.example", "music.local") && !sameOrigin("http://music.local", "music.local") &&
+        !sameOrigin("https://music.local.evil", "music.local") && !sameOrigin("https://music.local", ""));
+}
+
+static void testUpnpHostile() {
+  // An unclosed <res> used to loop forever; now it just stops.
+  auto v = parseDidl("<DIDL-Lite><item id=\"1\"><dc:title>A</dc:title><res protocolInfo=\"http-get:*:audio/mpeg:*\">http://x/a.mp3"
+                     "<res>broken</item></DIDL-Lite>");
+  CHECK(v.size() <= 1);
+  auto w = parseDidl("<DIDL-Lite><item id=\"2\"><dc:title>B</dc:title><res protocolInfo=\"x\"</item></DIDL-Lite>");
+  CHECK(w.size() <= 1);
+  // A title can't add playlist lines.
+  LibEntry e;
+  e.title = "Song\nhttp://evil/x.mp3";
+  e.artist = "Me\r";
+  e.url = "http://srv/song.mp3";
+  LibEntry bad;
+  bad.title = "x";
+  bad.url = "http://srv/a.mp3\nhttp://evil/b.mp3";
+  std::string m = makeM3u({e, bad}, 0);
+  CHECK(m.find("\nhttp://evil") == std::string::npos && m.find("http://srv/song.mp3\n") != std::string::npos);
+  size_t lines = 0;
+  for (char c : m) lines += c == '\n';
+  CHECK(lines == 3);  // #EXTM3U, #EXTINF, the one good URL
+}
+
 static void testVoice() {
   CHECK(voiceCommandAllowed("power") && voiceCommandAllowed("tune") && voiceCommandAllowed("playInternet"));
   CHECK(voiceCommandAllowed("backLight") && voiceCommandAllowed("backBright") && voiceCommandAllowed("floorLight") &&
@@ -1029,6 +1079,8 @@ int main() {
   testVoice();
   testLedLayout();
   testLocation();
+  testPathSafety();
+  testUpnpHostile();
   testLightColor();
   testHubLogic();
   testLinkProto();

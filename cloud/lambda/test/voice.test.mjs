@@ -294,3 +294,19 @@ test('floor glow: offered only once fitted, then on/off, brightness, color by vo
   assert.deepEqual(d.sent, [{ cmd: 'floorLight', on: false }]);
   assert.equal(M.predict(fitted(), [{ cmd: 'floorLight', on: false }]).floorOn, false);
 });
+
+test('bad input is refused cleanly, and the link page cannot be framed', async () => {
+  const { handler } = await import('../index.mjs');
+  const r = await handler({ requestContext: { http: { method: 'POST' } }, rawPath: '/google', headers: {}, body: '{not json' });
+  assert.equal(r.statusCode, 400);
+  Object.assign(process.env, { ALEXA_CLIENT_ID: 'alexa-id', ALEXA_CLIENT_SECRET: 'se:cret', TOKEN_SECRET: 'x'.repeat(48), TOKEN_GEN: '1' });
+  assert.equal(oauth.token({ grant_type: 'refresh_token' }, Buffer.from('%E0%A4%A:zz').toString('base64')).status, 401);
+  const code = oauth.sign({ t: 'code', c: 'alexa-id', r: 'https://layla.amazon.com/x', g: '1', exp: Math.floor(Date.now() / 1000) + 60 });
+  const ok = oauth.token({ grant_type: 'authorization_code', code }, Buffer.from('alexa-id:se:cret').toString('base64'));
+  assert.equal(ok.status, 200);  // a secret containing ':' works
+  const page = await handler({ requestContext: { http: { method: 'GET' } }, rawPath: '/auth', headers: {},
+    queryStringParameters: { client_id: 'alexa-id', redirect_uri: 'https://layla.amazon.com/x', state: 's' } });
+  assert.equal(page.statusCode, 200);
+  assert.equal(page.headers['x-frame-options'], 'DENY');
+  assert.match(page.headers['content-security-policy'], /frame-ancestors 'none'/);
+});

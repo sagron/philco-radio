@@ -55,6 +55,17 @@ static uint32_t nowEpoch() {
   return t > 1700000000 ? (uint32_t)t : 0;
 }
 
+// Write a JSON file so a power cut leaves the old one or the new one, never half of either
+// (LittleFS renames over an existing file in one step).
+static void writeAtomic(const char* path, JsonDocument& d) {
+  String tmp = String(path) + ".tmp";
+  File f = LittleFS.open(tmp, "w");
+  if (!f) return;
+  size_t n = serializeJson(d, f);
+  f.close();
+  if (!n || !LittleFS.rename(tmp, path)) LittleFS.remove(tmp);
+}
+
 static void saveAccounts() {
   JsonDocument d;
   JsonArray a = d["accounts"].to<JsonArray>();
@@ -73,12 +84,7 @@ static void saveAccounts() {
     o["name"] = kv.second.name;
     o["color"] = kv.second.color;
   }
-  File f = LittleFS.open("/accounts.json.tmp", "w");
-  if (!f) return;
-  serializeJson(d, f);
-  f.close();
-  LittleFS.remove("/accounts.json");
-  LittleFS.rename("/accounts.json.tmp", "/accounts.json");
+  writeAtomic("/accounts.json", d);
 }
 
 static void saveSessions() {
@@ -96,10 +102,7 @@ static void saveSessions() {
     JsonArray p = o["p"].to<JsonArray>();
     for (auto& id : kv.second.profiles) p.add(id);
   }
-  File f = LittleFS.open("/sessions.json", "w");
-  if (!f) return;
-  serializeJson(d, f);
-  f.close();
+  writeAtomic("/sessions.json", d);
 }
 
 static Account* find(const std::string& name) {
@@ -124,11 +127,18 @@ void load() {
         philco::roleFromName(o["role"] | "member", a.role);
         a.salt = (const char*)(o["salt"] | "");
         a.hash = (const char*)(o["hash"] | "");
-        for (JsonVariant v : o["profiles"].as<JsonArray>()) a.profiles.push_back((const char*)(v | ""));
-        if (!a.name.empty()) accts.push_back(a);
+        // Profile ids name files: only ones the radio could have made (a restored backup is data).
+        for (JsonVariant v : o["profiles"].as<JsonArray>()) {
+          std::string id = (const char*)(v | "");
+          if (philco::validProfileId(id)) a.profiles.push_back(id);
+        }
+        if (philco::validName(a.name) && a.salt.size() && a.hash.size()) accts.push_back(a);
       }
-      for (JsonPair kv : d["profiles"].as<JsonObject>())
-        profs[kv.key().c_str()] = {(const char*)(kv.value()["name"] | ""), (const char*)(kv.value()["color"] | "#e8a33c")};
+      for (JsonPair kv : d["profiles"].as<JsonObject>()) {
+        std::string id = kv.key().c_str(), color = (const char*)(kv.value()["color"] | "#e8a33c");
+        if (!philco::validProfileId(id)) continue;
+        profs[id] = {(const char*)(kv.value()["name"] | ""), philco::validHexColor(color) ? color : "#e8a33c"};
+      }
     }
     f.close();
   }
@@ -146,8 +156,12 @@ void load() {
         x.agent = (const char*)(o["g"] | "");
         x.created = o["c"] | 0;
         x.seen = o["s"] | 0;
-        for (JsonVariant v : o["p"].as<JsonArray>()) x.profiles.push_back((const char*)(v | ""));
-        sessions[(const char*)(o["h"] | "")] = x;
+        for (JsonVariant v : o["p"].as<JsonArray>()) {
+          std::string id = (const char*)(v | "");
+          if (philco::validProfileId(id)) x.profiles.push_back(id);
+        }
+        std::string h = (const char*)(o["h"] | "");
+        if (h.size() == 64) sessions[h] = x;
       }
     s.close();
   }
@@ -276,10 +290,20 @@ std::string startSession(const std::string& account, philco::Role role, uint32_t
     s.role = a->role;
     if (!a->profiles.empty()) s.profiles.push_back(a->profiles[0]);
   }
-  // Keep it tidy: drop expired sessions, and the oldest if there are too many.
+  // Keep it tidy: drop expired sessions, and if there are too many, the least recently used
+  // guest session (or, with no guests, the least recently used one), so a burst of guest QR
+  // scans can't sign the household out.
   for (auto it = sessions.begin(); it != sessions.end();)
     it = (it->second.expires && now && it->second.expires < now) ? sessions.erase(it) : ++it;
-  if (sessions.size() > 64) sessions.erase(sessions.begin());
+  while (sessions.size() >= 64) {
+    auto victim = sessions.end();
+    for (auto it = sessions.begin(); it != sessions.end(); ++it) {
+      if (victim == sessions.end()) { victim = it; continue; }
+      bool g = it->second.account.empty(), vg = victim->second.account.empty();
+      if ((g && !vg) || (g == vg && it->second.seen < victim->second.seen)) victim = it;
+    }
+    sessions.erase(victim);
+  }
   sessions[sha256Hex(tok)] = s;
   if (!account.empty()) saveSessions();
   return tok;
@@ -345,6 +369,14 @@ void endSession(const std::string& tok) {
   saveSessions();
 }
 
+void endSessionsOfExcept(const std::string& account, const std::string& keepToken) {
+  std::string keep = keepToken.empty() ? "" : sha256Hex(keepToken);
+  Lock l;
+  for (auto it = sessions.begin(); it != sessions.end();)
+    it = (it->second.account == account && it->first != keep) ? sessions.erase(it) : ++it;
+  saveSessions();
+}
+
 void endSessionsOf(const std::string& account) {
   Lock l;
   for (auto it = sessions.begin(); it != sessions.end();) it = it->second.account == account ? sessions.erase(it) : ++it;
@@ -404,7 +436,7 @@ bool renameProfile(const std::string& account, const std::string& id, const std:
   Account* a = find(account);
   if (!a || !owns(a, id)) return err = "Not one of your profiles.", false;
   profs[id].name = name;
-  if (color.size() == 7 && color[0] == '#') profs[id].color = color;
+  if (philco::validHexColor(color)) profs[id].color = color;
   saveAccounts();
   return true;
 }
@@ -567,7 +599,7 @@ bool importJson(JsonVariantConst in) {
     LittleFS.mkdir("/profiles");
     for (JsonPairConst kv : in["profileData"].as<JsonObjectConst>()) {
       std::string id = kv.key().c_str();
-      if (id.empty() || id.find('/') != std::string::npos || id.find('.') != std::string::npos) continue;
+      if (!philco::validProfileId(id)) continue;
       File p = LittleFS.open(("/profiles/" + id + ".json").c_str(), "w");
       if (!p) continue;
       serializeJson(kv.value(), p);

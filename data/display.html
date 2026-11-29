@@ -371,7 +371,14 @@ if (!THEMES[THEME.preset]) THEME.preset = 'walnut';
 const hexRgb = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 const rgbStr = h => hexRgb(h).join(',');
 const T = {};  // colours for the canvas visualizers
-function themeColors() { return { ...THEMES[THEME.preset], ...THEME.custom }; }
+// Saved themes come from the profile's settings on the radio: only known presets and #rrggbb
+// colors get through (they end up in the page's styles and markup).
+function themeColors() {
+  if (!THEMES[THEME.preset]) THEME.preset = 'walnut';
+  const base = THEMES[THEME.preset], out = { ...base };
+  for (const [k, v] of Object.entries(THEME.custom || {})) if (k in base && /^#[0-9a-f]{6}$/i.test(v)) out[k] = v;
+  return out;
+}
 function applyTheme() {
   const c = themeColors(), st = document.documentElement.style;
   THEME_KEYS.forEach(([k]) => st.setProperty('--' + k, c[k]));
@@ -632,7 +639,7 @@ function showPage(pg) {
 }
 $$('#set .tabs button').forEach(b => b.onclick = () => showPage(b.dataset.pg));
 function drawTheme() {
-  const c = themeColors(), mod = Object.keys(THEME.custom).length;
+  const c = themeColors(), mod = Object.keys(THEME.custom || {}).length;
   $('#sThemes').innerHTML = Object.entries(THEMES).map(([id, t]) => `<button data-theme="${id}" class="${id === THEME.preset ? 'on' : ''}">
     <span class="sw4">${['bg', 'walnut', 'amber', 'glow', 'cream'].map(k => `<i style="background:${t[k]}"></i>`).join('')}</span>${t.name}</button>`).join('');
   $('#sThemeMod').textContent = mod ? `· ${mod} changed` : '';
@@ -829,7 +836,7 @@ async function pullPrefs() {
   try {
     const p = await PhilcoAuth.api('/api/me/prefs');
     if (!p || !Object.keys(p).length) { prefsSent = ''; return; }   // new profile: keep this screen's settings, saved below
-    if (p.theme) { THEME = p.theme; saveTheme(); }
+    if (p.theme && typeof p.theme === 'object') { THEME = { preset: String(p.theme.preset || 'walnut'), custom: p.theme.custom && typeof p.theme.custom === 'object' ? p.theme.custom : {} }; saveTheme(); }
     if (p.dset) { DSET = { ...DSET_DEF, ...p.dset }; saveDset(); }
     if (p.viz && VIZ.includes(p.viz)) { viz = p.viz; try { localStorage.setItem('philcoViz', viz); } catch (e) {} }
     if (p.vis && window.PhilcoVis) PhilcoVis.setSettings(p.vis);

@@ -78,8 +78,11 @@ ${err ? `<p class="err">${esc(err)}</p>` : ''}<input type="password" name="passw
 export function token(form, basicAuth) {
   let id = form.client_id || '', secret = form.client_secret || '';
   if (basicAuth) {
-    const [a, b] = Buffer.from(basicAuth, 'base64').toString().split(':');
-    id = decodeURIComponent(a || ''); secret = decodeURIComponent(b || '');
+    const raw = Buffer.from(basicAuth, 'base64').toString(), i = raw.indexOf(':');
+    try {
+      id = decodeURIComponent(i < 0 ? raw : raw.slice(0, i));
+      secret = decodeURIComponent(i < 0 ? '' : raw.slice(i + 1));
+    } catch { return { status: 401, body: { error: 'invalid_client' } }; }
   }
   const c = clients().find(x => x[0] === id);
   if (!c || !sameText(secret, c[1])) return { status: 401, body: { error: 'invalid_client' } };

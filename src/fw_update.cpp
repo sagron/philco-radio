@@ -122,7 +122,8 @@ static void checkTask(void*) {
 // Files on the filesystem that belong to you, not to the app: kept across updates of the web
 // files (a new filesystem image would wipe them).
 static const char* const USER_FILES[] = {"/stations.json", "/calibration.json", "/profiles.json", "/health.json",
-                                         "/controls.json", "/accounts.json", "/sessions.json"};
+                                         "/controls.json", "/accounts.json", "/sessions.json", "/lightscenes.json",
+                                         "/local.json"};
 static const char* const USER_DIRS[] = {"/announce/custom", "/profiles", "/tls"};
 
 Kept keepUserData() {
