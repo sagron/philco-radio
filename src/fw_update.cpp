@@ -6,7 +6,10 @@
 #include <WiFi.h>
 #include <Update.h>
 #include <WiFiClientSecure.h>
+#include <esp_ota_ops.h>
+#include <esp_partition.h>
 #include <mbedtls/pk.h>
+#include <mbedtls/sha256.h>
 #include <time.h>
 
 #include <algorithm>
@@ -15,6 +18,7 @@
 
 #include "acme_logic.h"
 #include "app_state.h"
+#include "checksum.h"
 #include "ca_bundle.h"
 #include "config.h"
 #include "dial.h"
@@ -27,6 +31,9 @@ namespace fwupdate {
 enum class Phase : uint8_t { Idle, Checking, Installing };
 static std::atomic<Phase> phase{Phase::Idle};
 static String latest, notes, fwUrl, fsUrl, fwSigUrl, fsSigUrl, message;
+// Published SHA-256 of each file: GitHub's own asset digest when it gives one, and the release's
+// .sha256 file. Every download is checked against them before anything is written to flash.
+static String fwDigest, fsDigest, fwShaUrl, fsShaUrl;
 static bool available = false;
 static uint32_t lastCheck = 0;   // millis
 static bool everChecked = false;
@@ -65,7 +72,7 @@ static void checkTask(void*) {
   HTTPClient http;
   http.setUserAgent("PhilcoRadio/" FW_VERSION);
   http.setTimeout(15000);
-  String msg, tag, body, fw, fs, fwSig, fsSig;
+  String msg, tag, body, fw, fs, fwSig, fsSig, fwDig, fsDig, fwSha, fsSha;
   if (http.begin(tls, FW_RELEASES_API)) {
     http.addHeader("Accept", "application/vnd.github+json");
     int code = http.GET();
@@ -75,6 +82,7 @@ static void checkTask(void*) {
       filter["body"] = true;
       filter["assets"][0]["name"] = true;
       filter["assets"][0]["browser_download_url"] = true;
+      filter["assets"][0]["digest"] = true;
       JsonDocument doc;
       if (!deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter))) {
         tag = (const char*)(doc["tag_name"] | "");
@@ -82,8 +90,16 @@ static void checkTask(void*) {
         if (body.length() > 400) body = body.substring(0, 400) + "…";
         for (JsonObject a : doc["assets"].as<JsonArray>()) {
           String n = a["name"] | "";
-          if (n == FW_ASSET) fw = (const char*)(a["browser_download_url"] | "");
-          if (n == FS_ASSET) fs = (const char*)(a["browser_download_url"] | "");
+          if (n == FW_ASSET) {
+            fw = (const char*)(a["browser_download_url"] | "");
+            fwDig = (const char*)(a["digest"] | "");
+          }
+          if (n == FS_ASSET) {
+            fs = (const char*)(a["browser_download_url"] | "");
+            fsDig = (const char*)(a["digest"] | "");
+          }
+          if (n == String(FW_ASSET) + ".sha256") fwSha = (const char*)(a["browser_download_url"] | "");
+          if (n == String(FS_ASSET) + ".sha256") fsSha = (const char*)(a["browser_download_url"] | "");
           if (n == String(FW_ASSET) + ".sig") fwSig = (const char*)(a["browser_download_url"] | "");
           if (n == String(FS_ASSET) + ".sig") fsSig = (const char*)(a["browser_download_url"] | "");
         }
@@ -109,6 +125,10 @@ static void checkTask(void*) {
       fsUrl = fs;
       fwSigUrl = fwSig;
       fsSigUrl = fsSig;
+      fwDigest = fwDig;
+      fsDigest = fsDig;
+      fwShaUrl = fwSha;
+      fsShaUrl = fsSha;
       available = philco::versionNewer(tag.c_str(), FW_VERSION);
       message = available ? "Version " + tag + " is available" : "Up to date";
     } else {
@@ -224,7 +244,59 @@ static bool signatureOk(const Blob& img, const String& sigUrl, const char* what,
   return ok;
 }
 
-static bool writeImage(const Blob& img, int kind, int p0, int span, String& err) {
+// The download must match the release's published SHA-256 — GitHub's digest and/or the .sha256
+// file (both, when there are both) — so a cut-off or garbled download is never installed. This
+// holds whether or not the release is signed.
+static bool checksumOk(const Blob& img, const String& digest, const String& shaUrl, const char* what,
+                       uint8_t hash[32], String& err) {
+  philco::sha256(img.data, img.len, hash);
+  int sources = 0;
+  uint8_t want[32];
+  if (digest.startsWith("sha256:")) {
+    if (!philco::parseSha256(digest.c_str(), want)) return err = String("The ") + what + " checksum is unreadable", false;
+    if (memcmp(want, hash, 32)) return err = String("The ") + what + " download is corrupt (checksum mismatch)", false;
+    sources++;
+  }
+  if (!shaUrl.isEmpty()) {
+    Blob sum;
+    if (!fetch(shaUrl, sum, 512, 0, 0, err)) return false;
+    if (!philco::parseSha256(std::string((const char*)sum.data, sum.len), want))
+      return err = String("The ") + what + " checksum file is unreadable", false;
+    if (memcmp(want, hash, 32)) return err = String("The ") + what + " download is corrupt (checksum mismatch)", false;
+    sources++;
+  }
+  if (!sources) return err = String("The release has no checksum for the ") + what + " — not installed", false;
+  log_i("%s SHA-256 %s verified (%d source%s)", what, philco::hex32(hash).c_str(), sources, sources > 1 ? "s" : "");
+  return true;
+}
+
+// Reads back what was just written and checks it against the download's hash, so a bad flash
+// write is caught rather than found at the next start.
+static bool flashMatches(const esp_partition_t* part, size_t len, const uint8_t want[32]) {
+  if (!part || len > part->size) return false;
+  static uint8_t buf[4096];
+  mbedtls_sha256_context c;
+  mbedtls_sha256_init(&c);
+  mbedtls_sha256_starts(&c, 0);
+  bool ok = true;
+  for (size_t off = 0; off < len && ok; off += sizeof buf) {
+    size_t n = std::min(sizeof buf, len - off);
+    ok = esp_partition_read(part, off, buf, n) == ESP_OK;
+    if (ok) mbedtls_sha256_update(&c, buf, n);
+  }
+  uint8_t got[32];
+  mbedtls_sha256_finish(&c, got);
+  mbedtls_sha256_free(&c);
+  return ok && !memcmp(got, want, 32);
+}
+
+static const esp_partition_t* fsPartition() {
+  const esp_partition_t* p = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, nullptr);
+  if (!p) p = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, (esp_partition_subtype_t)0x83 /* LittleFS */, nullptr);
+  return p;
+}
+
+static bool writeOnce(const Blob& img, int kind, int p0, int span, String& err) {
   if (!Update.begin(img.len, kind)) return err = Update.errorString(), false;
   for (size_t off = 0; off < img.len; off += 4096) {
     size_t n = std::min((size_t)4096, img.len - off);
@@ -238,31 +310,51 @@ static bool writeImage(const Blob& img, int kind, int p0, int span, String& err)
   return true;
 }
 
+// Writes an image and verifies it on flash; one retry if the read-back doesn't match.
+static bool writeImage(const Blob& img, int kind, const uint8_t hash[32], int p0, int span, String& err) {
+  for (int attempt = 0; attempt < 2; attempt++) {
+    const esp_partition_t* target = kind == U_FLASH ? esp_ota_get_next_update_partition(nullptr) : fsPartition();
+    if (!writeOnce(img, kind, p0, span, err)) return false;
+    if (flashMatches(target, img.len, hash)) return true;
+    log_e("Read-back of the new %s didn't match (try %d)", kind == U_FLASH ? "firmware" : "web files", attempt + 1);
+    if (kind == U_FLASH) esp_ota_set_boot_partition(esp_ota_get_running_partition());  // don't boot it
+  }
+  return err = "The written image didn't verify", false;
+}
+
 static void installTask(void*) {
-  String fw, fs, fwSig, fsSig, tag, msg;
+  String fw, fs, fwSig, fsSig, fwDig, fsDig, fwSha, fsSha, tag, msg;
   {
     Guard g;
     fw = fwUrl;
     fs = fsUrl;
     fwSig = fwSigUrl;
     fsSig = fsSigUrl;
+    fwDig = fwDigest;
+    fsDig = fsDigest;
+    fwSha = fwShaUrl;
+    fsSha = fsShaUrl;
     tag = latest;
   }
   Blob fwImg, fsImg;
-  bool ok = fetch(fw, fwImg, 8u << 20, 0, fs.isEmpty() ? 50 : 30, msg) && signatureOk(fwImg, fwSig, "firmware", msg) &&
-            (fs.isEmpty() || (fetch(fs, fsImg, 12u << 20, 30, 20, msg) && signatureOk(fsImg, fsSig, "web files", msg)));
+  uint8_t fwHash[32], fsHash[32];
+  bool ok = fetch(fw, fwImg, 8u << 20, 0, fs.isEmpty() ? 50 : 30, msg) &&
+            checksumOk(fwImg, fwDig, fwSha, "firmware", fwHash, msg) && signatureOk(fwImg, fwSig, "firmware", msg) &&
+            (fs.isEmpty() || (fetch(fs, fsImg, 12u << 20, 30, 20, msg) &&
+                              checksumOk(fsImg, fsDig, fsSha, "web files", fsHash, msg) &&
+                              signatureOk(fsImg, fsSig, "web files", msg)));
   if (ok && fsImg.len) {
     // Keep your files (stations, accounts, certificates, clips…) in memory while the filesystem
     // image is replaced, then put them back.
     Kept kept = keepUserData();
     LittleFS.end();
-    ok = writeImage(fsImg, U_SPIFFS, 50, 20, msg);
+    ok = writeImage(fsImg, U_SPIFFS, fsHash, 50, 20, msg);
     LittleFS.begin(true);
     restoreUserData(kept);
     if (!ok) msg = "Web files update failed: " + msg;
   }
   if (ok) {
-    ok = writeImage(fwImg, U_FLASH, fsImg.len ? 70 : 50, fsImg.len ? 30 : 50, msg);
+    ok = writeImage(fwImg, U_FLASH, fwHash, fsImg.len ? 70 : 50, fsImg.len ? 30 : 50, msg);
     if (!ok) msg = "Firmware update failed: " + msg;
   }
   if (ok) {

@@ -246,14 +246,18 @@ has been online for a minute; three failed starts (crashes, or 10 minutes withou
 and it switches back to the version it had, says so at the top of the app and on the display, and
 won't install that release again by itself.
 
-**Signed releases.** Release files are downloaded whole and checked before anything is written.
+**Checksums and signed releases.** Every release carries a SHA-256 for each file (a `.sha256`
+file next to it, plus GitHub's own asset digest). The radio downloads the whole file, refuses it
+unless it matches (a cut-off or garbled download is never installed), and after writing reads the
+flash back and checks it again, trying once more before giving up and staying on the old version.
 To also sign them with your own key, run `tools/make_signing_key.sh` once (needs `openssl` and `gh`):
 it stores the private key as the GitHub secret `PHILCO_SIGNING_KEY` (keep the `.pem` it leaves
 somewhere safe and offline) and writes the public key into `include/release_key.h` — commit that.
 From then on the release build signs every file and the radio refuses unsigned or wrongly signed
 ones, so even someone who got into the GitHub account couldn't push firmware to it.
 Laptop uploads (`pio run -e philco-ota -t upload`, over HTTPS with the upload token) are only for
-trying unreleased builds.
+trying unreleased builds; the upload script sends the image's SHA-256 and the radio discards an
+upload that doesn't match it.
 
 ## Controls (configurable)
 

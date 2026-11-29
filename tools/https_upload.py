@@ -8,6 +8,7 @@
 # With the radio's own (self-signed) certificate, tell curl to trust it, e.g.
 #   export PHILCO_CURL_OPTS="--cacert radio.pem"   (the certificate saved from the browser)
 # A Let's Encrypt certificate (Setup → People → HTTPS certificate) needs nothing extra.
+import hashlib
 import os
 import shlex
 import subprocess
@@ -23,11 +24,15 @@ def upload(source, target, env):
     if not token:
         print("Set PHILCO_UPDATE_TOKEN first (in the app: Setup → Firmware → Laptop upload token).")
         return 1
+    with open(image, "rb") as f:
+        digest = hashlib.sha256(f.read()).hexdigest()
     cmd = ["curl", "--fail-with-body", "-sS", "--max-time", "300"]
     cmd += shlex.split(os.environ.get("PHILCO_CURL_OPTS", ""))
     cmd += ["-X", "POST", "-H", "Authorization: Bearer " + token, "-H", "Content-Type: application/octet-stream",
+            "-H", "X-Image-SHA256: " + digest,
             "--data-binary", "@" + image, "https://%s/api/update?part=%s" % (host, part)]
-    print("Uploading %s (%s) to https://%s ..." % (os.path.basename(image), "web files" if part == "fs" else "firmware", host))
+    print("Uploading %s (%s, SHA-256 %s) to https://%s ..." % (os.path.basename(image),
+          "web files" if part == "fs" else "firmware", digest[:16], host))
     rc = subprocess.call(cmd)
     print("" if rc == 0 else "Upload failed (curl exit %d)." % rc)
     return rc

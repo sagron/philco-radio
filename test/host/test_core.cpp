@@ -1073,12 +1073,32 @@ static void testAcme() {
   CHECK(retryHours(1) == 1 && retryHours(2) == 4 && retryHours(5) == 24);
 }
 
+#include <cstring>
+
+#include "checksum.h"
+static void testChecksum() {
+  const std::string hex = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";  // sha256("test")
+  uint8_t h[32], want[32];
+  philco::sha256((const uint8_t*)"test", 4, want);
+  CHECK(philco::parseSha256(hex + "  firmware.bin\n", h) && !memcmp(h, want, 32));
+  CHECK(philco::parseSha256("sha256:" + hex, h) && !memcmp(h, want, 32));
+  CHECK(philco::hex32(want) == hex);
+  std::string upper = hex;
+  for (char& c : upper) c = (char)toupper(c);
+  CHECK(philco::parseSha256(upper, h) && !memcmp(h, want, 32));
+  CHECK(!philco::parseSha256("", h));
+  CHECK(!philco::parseSha256(hex.substr(0, 63), h));              // too short
+  CHECK(!philco::parseSha256(hex + "0", h));                       // too long
+  CHECK(!philco::parseSha256("<html>Not Found</html>", h));
+}
+
 int main() {
   testAcme();
   testDevicesAndRollback();
   testVoice();
   testLedLayout();
   testLocation();
+  testChecksum();
   testPathSafety();
   testUpnpHostile();
   testLightColor();
