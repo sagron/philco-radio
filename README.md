@@ -336,10 +336,23 @@ going), or tap the frequency and type one. ◀ ▶ Station jump between stations
 
 ### Local stations (any frequency)
 
-Set your ZIP code under Stations → Local stations and you can tune anywhere on AM or FM: the
-radio plays the local station on that frequency. The ZIP code is turned into coordinates
-(Zippopotam.us), then the FCC's AM and FM Query databases list every licensed station within
-120 km (FM) / 150 km (AM); the list is kept in `/local.json` and refreshed monthly.
+Tune anywhere on AM or FM and the radio plays the local station on that frequency. It needs
+to know where it is (Stations → Local stations → Location), three ways:
+
+- **Automatic (the default):** on first start the radio estimates its area from its internet
+  connection (ipapi.co, falling back to freeipapi.com; both free, HTTPS, no key) — good to
+  roughly the city, plenty for this search — and re-checks weekly while it's off. A move of more
+  than 30 km redoes the search. A VPN on the router throws it off; fix the location then.
+- **Use my location:** the app asks the phone's browser for its position once (browsers only do
+  this over HTTPS) and fixes it there. The place name comes from OpenStreetMap's Nominatim,
+  looked up once per change and credited in the app.
+- **Fixed by hand:** a ZIP code (geocoded by Zippopotam.us) or coordinates such as
+  `41.88, -87.63`. A fixed location never changes by itself; *Automatic* goes back.
+
+A ZIP code set before automatic location existed is kept as a fixed location. The location is
+in backups; changing it is an admin setting. Then the FCC's AM and FM Query databases list every
+licensed station within 120 km (FM) / 150 km (AM); the list is kept in `/local.json` and
+refreshed monthly.
 
 Order on each frequency:
 1. A station in your own list always plays.
