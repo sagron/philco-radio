@@ -469,16 +469,39 @@ a real certificate for your own domain fixes it.
 - Sign-ins last 60 days per device (*Sign out* in the profile sheet ends it). Five wrong passwords
   pause sign-in for 30 s. Passwords are stored salted and hashed (PBKDF2-SHA256).
 - **Certificate**: out of the box the radio makes its own (self-signed, for `music.local`, the
-  short name and its IP). Browsers warn once per device until you trust it. For no warnings, use
-  a name on your own domain and a real certificate (e.g. Let's Encrypt with a DNS challenge, from
-  any computer or your router): paste the chain and key in **Setup → People → HTTPS certificate**,
-  or push renewals with a token (*Push token…*, shown once):
+  short name and its IP). Browsers warn once per device until you trust it.
+- **Automatic certificate (Let's Encrypt)** — no warnings, renewed by the radio itself about 30
+  days before expiry (Setup → People → HTTPS certificate → *Automatic certificate*):
+  1. Pick a name on your domain, e.g. `music.yourdomain.com`, and point it at the radio's fixed IP:
+     an A record in Cloudflare set to *DNS only* (not proxied), or your router's local DNS (some
+     routers block public answers that point to a local address).
+  2. Choose how the radio proves it owns the name. It's a DNS check, so nothing on the internet
+     connects to the radio:
+     - **Cloudflare API token**: My Profile → API Tokens → *Edit zone DNS*, Zone Resources: only
+       your domain, Client IP Address Filtering: your home's public IP. The token can edit that
+       zone's DNS (Cloudflare can't limit it to one record). To keep it out of your main zone,
+       add a CNAME `_acme-challenge.music.yourdomain.com` → `_acme-challenge.music.<second domain>`,
+       scope the token to the second domain, and enter that name under *Keep the token out of your
+       main domain*.
+     - **acme-dns**: tap *Register* (the public `auth.acme-dns.io`, or your own server), then add
+       the CNAME it shows: `_acme-challenge.music.yourdomain.com` → `<id>.auth.acme-dns.io`. The
+       radio's acme-dns login can change only that one record. Whoever runs the acme-dns server
+       could also get a certificate for that name.
+  3. *Check setup*, then *Save and get certificate*. It takes about a minute; the HTTPS server
+     restarts with the new certificate. *Test mode* uses Let's Encrypt's staging server (not
+     trusted by browsers, no rate limits) while you try it out.
+
+  The DNS records are set once and never change; only the radio's check value changes, and the
+  radio writes and removes it itself. If a renewal fails it keeps the current certificate, says
+  why in the app, and tries again after 1 h, 4 h, then daily.
+- **Your own certificate**: paste a chain and key, or push renewals from another machine with a
+  token (*Push token…*, shown once):
   ```
   curl -X PUT https://music.yourdomain.com/api/tls \
        -H "Authorization: Bearer $PHILCO_TLS_TOKEN" -H "Content-Type: application/json" \
        -d "$(jq -n --rawfile cert fullchain.pem --rawfile key privkey.pem '{cert:$cert,key:$key}')"
   ```
-  Point the name at the radio's fixed IP in your local DNS. *Back to self-signed* undoes it.
+  *Back to self-signed* undoes either.
 
 ## Guests (no app, no password)
 

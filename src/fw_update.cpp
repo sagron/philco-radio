@@ -33,6 +33,9 @@ struct Guard {
   ~Guard() { xSemaphoreGive(lock); }
 };
 
+const uint8_t* caBundle() { return CA_BUNDLE; }
+size_t caBundleLen() { return CA_BUNDLE_LEN; }
+
 static void secure(WiFiClientSecure& c) {
   c.setCACertBundle(CA_BUNDLE, CA_BUNDLE_LEN);  // verified: no update from anywhere else
   c.setTimeout(15);

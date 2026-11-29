@@ -8,6 +8,7 @@ bool running() { return false; }
 size_t clientCount() { return 0; }
 void broadcastState(const String&) {}
 void broadcastMusic(const char*) {}
+void reloadCertificate() {}
 }  // namespace secure
 
 #else
@@ -27,6 +28,7 @@ void broadcastMusic(const char*) {}
 #include <vector>
 
 #include "accounts.h"
+#include "acme.h"
 #include "app_state.h"
 #include "bands.h"
 #include "hub_logic.h"
@@ -367,9 +369,20 @@ static esp_err_t hTls(httpd_req_t* r) {
   bool bearer = auth.rfind("Bearer ", 0) == 0 && !tlsTokenHash().empty() &&
                 philco::sameSecret(sha256Hex(auth.substr(7)), tlsTokenHash());
   if (!admin && !bearer) return sendErr(r, 403, "Only an admin can change the certificate.");
-  if (r->method == HTTP_GET) return sendJson(r, 200, tls::infoJson());
+  if (r->method == HTTP_GET) {
+    if (!admin) return sendJson(r, 200, tls::infoJson());
+    JsonDocument o;
+    deserializeJson(o, tls::infoJson());
+    JsonDocument a;
+    deserializeJson(a, acme::statusJson());
+    o["acme"] = a.as<JsonObject>();
+    String out;
+    serializeJson(o, out);
+    return sendJson(r, 200, out);
+  }
   if (r->method == HTTP_DELETE) {
     tls::removeUploaded();
+    acme::forget();
     restartWanted = true;
     return sendJson(r, 200, "{\"ok\":true,\"restarting\":true}");
   }
@@ -377,6 +390,35 @@ static esp_err_t hTls(httpd_req_t* r) {
   if (!readBody(r, b, 32768)) return sendErr(r, 413, "Too big.");
   JsonDocument d;
   if (deserializeJson(d, b)) return sendErr(r, 400, "Send {\"cert\":\"<PEM chain>\",\"key\":\"<PEM key>\"}.");
+  // Automatic certificates (Let's Encrypt, renewed by the radio): settings and actions.
+  String act = d["action"] | "";
+  if (act.startsWith("acme")) {
+    if (!admin) return sendErr(r, 403, "Only an admin can change automatic certificates.");
+    String err, out;
+    if (act == "acme-config") {
+      if (!acme::configure(d["acme"], err)) return sendErr(r, 400, err);
+      if (d["acme"]["on"] | false) acme::renewNow();
+      return sendJson(r, 200, acme::statusJson());
+    }
+    if (act == "acme-renew") {
+      acme::renewNow();
+      return sendJson(r, 200, acme::statusJson());
+    }
+    if (act == "acme-register") {
+      if (!acme::registerAcmeDns(d["server"] | "", out, err)) return sendErr(r, 502, err);
+      return sendJson(r, 200, out);
+    }
+    if (act == "acme-test") {
+      bool ok = acme::test(out);
+      JsonDocument t;
+      t["ok"] = ok;
+      t["message"] = out;
+      String js;
+      serializeJson(t, js);
+      return sendJson(r, 200, js);
+    }
+    return sendErr(r, 400, "Unknown action.");
+  }
   if (d["action"] == "token") {  // admin makes a push token for a renewal script
     if (!admin) return sendErr(r, 403, "Only an admin can make a push token.");
     uint8_t raw[24];
@@ -390,6 +432,7 @@ static esp_err_t hTls(httpd_req_t* r) {
   }
   String err;
   if (!tls::install(d["cert"] | "", d["key"] | "", err)) return sendErr(r, 400, err);
+  acme::forget();
   restartWanted = true;
   return sendJson(r, 200, "{\"ok\":true,\"restarting\":true}");
 }
@@ -658,6 +701,8 @@ static bool start() {
   return true;
 }
 
+void reloadCertificate() { restartWanted = true; }
+
 static void restartTask(void*) {  // a new certificate: restart the server with it
   for (;;) {
     vTaskDelay(pdMS_TO_TICKS(1000));
@@ -686,6 +731,7 @@ void begin() {
   }
   start();
   xTaskCreate(restartTask, "tlsrestart", 4096, nullptr, 1, nullptr);
+  acme::begin();
 }
 
 }  // namespace secure

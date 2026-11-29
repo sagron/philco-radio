@@ -15,5 +15,8 @@ void checkNow();
 void install();
 void addStatus(JsonObject o);
 bool installing();
+// Mozilla's root list (one copy in flash), for other verified HTTPS clients.
+const uint8_t* caBundle();
+size_t caBundleLen();
 
 }  // namespace fwupdate
