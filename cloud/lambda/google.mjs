@@ -68,7 +68,7 @@ function lightDevice(s, dial) {
 export const lightsDevice = s => lightDevice(s, true);
 export const drawerDevice = s => lightDevice(s, false);
 export const sceneDevices = s => (s.scenes || []).map((n, i) => ({
-  id: M.sceneId(i), type: 'action.devices.types.SCENE', traits: [T('Scene')],
+  id: M.sceneId(s, i), type: 'action.devices.types.SCENE', traits: [T('Scene')],
   name: { name: M.sceneName(s, i), defaultNames: [`Philco ${n}`] }, willReportState: false,
   attributes: { sceneReversible: false },
 }));
@@ -157,16 +157,16 @@ export function commandsFor(c, s) {
   return null;
 }
 
-const known = id => [M.DEVICE_ID, M.LIGHTS_ID, M.DRAWER_ID].includes(id) || M.sceneIndex(id) >= 0;
+const known = id => [M.DEVICE_ID, M.LIGHTS_ID, M.DRAWER_ID].includes(id) || M.isScene(id);
 function stateFor(id, s, online) {
   if (id === M.LIGHTS_ID) return lightsStates(s, online);
   if (id === M.DRAWER_ID) return drawerStates(s, online);
-  if (M.sceneIndex(id) >= 0) return { online: !!online };
+  if (M.isScene(id)) return { online: !!online && M.sceneIndexOf(s, id) >= 0 };
   return states(s, online);
 }
 function commandsForDevice(id, ex, s) {
   if (id === M.LIGHTS_ID || id === M.DRAWER_ID) return lightsCommandsFor(ex, s, id === M.LIGHTS_ID);
-  if (M.sceneIndex(id) >= 0) return ex.command.endsWith('ActivateScene') && !ex.params?.deactivate ? M.sceneCmds(s, M.sceneIndex(id)) : null;
+  if (M.isScene(id)) return ex.command.endsWith('ActivateScene') && !ex.params?.deactivate ? M.sceneCmds(s, M.sceneIndexOf(s, id)) : null;
   return commandsFor(ex, s);
 }
 
@@ -192,7 +192,7 @@ export async function handle(body, bearer, deps) {
             if (!online) { out.push({ ids: [id], status: 'OFFLINE', errorCode: 'deviceOffline' }); continue; }
             const cmds = commandsForDevice(id, ex, cur);
             if (cmds === null) {
-              const code = ex.command.endsWith('selectChannel') ? 'noAvailableChannel' : cur.src === 'PHONO' && /media/.test(ex.command) ? 'functionNotSupported' : 'notSupported';
+              const code = M.isScene(id) ? 'deviceNotFound' : ex.command.endsWith('selectChannel') ? 'noAvailableChannel' : cur.src === 'PHONO' && /media/.test(ex.command) ? 'functionNotSupported' : 'notSupported';
               out.push({ ids: [id], status: 'ERROR', errorCode: code });
               continue;
             }

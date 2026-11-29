@@ -9,8 +9,15 @@ export const DEVICE_ID = 'philco-radio';
 export const LIGHTS_ID = 'philco-dial-lights';  // the dial lights, as their own light device
 export const DRAWER_ID = 'philco-drawer-light';  // the phono drawer light, also a light device
 export const SCENE_PREFIX = 'philco-scene-';       // one scene device per lighting scene
-export const sceneId = i => SCENE_PREFIX + i;
-export const sceneIndex = id => (String(id).startsWith(SCENE_PREFIX) ? parseInt(String(id).slice(SCENE_PREFIX.length), 10) : -1);
+// Scene devices are known by the scene's name (not its place in the list), so removing or
+// reordering scenes on the radio can never make "Philco Night" switch on a different scene.
+export const sceneId = (s, i) => SCENE_PREFIX + Buffer.from(String((s.scenes || [])[i] ?? i)).toString('base64url');
+export const isScene = id => String(id).startsWith(SCENE_PREFIX);
+export function sceneIndexOf(s, id) {
+  if (!isScene(id)) return -1;
+  const name = Buffer.from(String(id).slice(SCENE_PREFIX.length), 'base64url').toString();
+  return (s.scenes || []).findIndex(n => n.toLowerCase() === name.toLowerCase());
+}
 
 // Light effects (lib/core/light_fx.cpp) with the names people say.
 export const EFFECTS = [
