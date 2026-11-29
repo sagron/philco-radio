@@ -436,7 +436,7 @@ static const char* mimeOf(const std::string& p) {
 
 static esp_err_t serveFile(httpd_req_t* r) {
   std::string path = philco::pathOnly(r->uri);
-  if (path == "/") path = "/index.html";
+  if (path == "/") path = "/display.html";  // one page for every screen; it loads index.html into its panel
   if (path.find("..") != std::string::npos || path == "/stations.json" || path.rfind("/tls", 0) == 0 ||
       path.rfind("/profiles", 0) == 0 || path == "/accounts.json" || path == "/sessions.json" || path == "/setup.html")
     return sendErr(r, 404, "Not found.");

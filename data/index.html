@@ -2,23 +2,6 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script>
-// One address for every screen: phones get this remote; big screens (tablets, TVs,
-// computers) get the now-playing display, which opens this page in its "All controls" panel.
-// ?view=remote / ?view=display picks one and this browser remembers it (?view=auto undoes it).
-(function () {
-  var q = new URLSearchParams(location.search);
-  window.PHILCO_EMBED = q.has('embed');
-  if (window.PHILCO_EMBED) { document.documentElement.className += ' embed'; return; }
-  var v = q.get('view');
-  try { if (v) localStorage.setItem('philcoView', v); else v = localStorage.getItem('philcoView') || 'auto'; } catch (e) { v = v || 'auto'; }
-  var big = Math.min(screen.width, screen.height) >= 700;   // tablets, TVs, computers (not the window size, so it never flips)
-  if (v === 'display' || (v === 'auto' && big)) {
-    q.delete('view'); var s = q.toString();
-    location.replace((window.PHILCO_DISPLAY_URL || 'display.html') + (s ? '?' + s : ''));
-  }
-})();
-</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2a1a10">
 <link rel="manifest" href="manifest.json" crossorigin="use-credentials">
@@ -69,7 +52,6 @@
   .list .item button { min-height: 34px; padding: 4px 10px; flex: 0 0 auto; }
   details summary { cursor: pointer; color: var(--muted); font: 14px system-ui, sans-serif; }
   header { position: sticky; top: 0; z-index: 5; background: var(--walnut); }
-  html.embed header { display: none; }
   .hpower { min-height: 40px; width: 40px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
   main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; justify-content: center;
@@ -103,7 +85,6 @@
   <div class="row" style="flex-wrap:nowrap">
     <button id="who" class="pill" hidden title="Profiles and sign-out"></button>
     <span id="conn" class="pill">connecting…</span>
-    <button id="toDisplay" class="pill" title="Now-playing view (big screens)" aria-label="Now-playing view"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></button>
     <button id="hpower" class="hpower" aria-label="Power"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3v8M7 6.3a7 7 0 1 0 10 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   </div>
 </header>
@@ -121,7 +102,7 @@
 
   <section>
     <h2>Source</h2>
-    <div class="row" id="bands">
+    <div class="row" id="bandRow">
       <button data-src="AM">AM</button><button data-src="SW">SW</button><button data-src="FM">FM</button>
       <button data-src="PHONO">Phono</button>
     </div>
@@ -551,7 +532,11 @@
 <script src="qrcode.js"></script>
 <script src="library.js"></script>
 <script>
-const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+// This page runs on its own (a phone opening /index.html) or inside the now-playing page's
+// "All controls" panel, which loads this file and runs this script with PHILCO_HOST set: then
+// lookups stay inside the panel and the panel shares the page's connection to the radio.
+const ROOT = window.PHILCO_HOST ? window.PHILCO_HOST.root : document;
+const $ = s => ROOT.querySelector(s), $$ = s => [...ROOT.querySelectorAll(s)];
 let S = {}, ws, stations = { stations: [] }, stBand = 'FM', dragging = {}, fixIdx = -1;
 const RANGE = { AM: [550, 1700, 10], SW: [9300, 15500, 5], FM: [88000, 108000, 100] };
 const fmtF = (b, k) => b === 'FM' ? (k / 1000).toFixed(1) + '<small> MHz</small>'
@@ -561,7 +546,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 // ---------- demo mode: no radio needed (?demo, or a page built with PHILCO_DEMO)
 const DEMO = !!window.PHILCO_DEMO || new URLSearchParams(location.search).has('demo');
-if (window.PhilcoLibrary) PhilcoLibrary.init({ demo: DEMO, send: o => send(o),
+if (window.PhilcoLibrary && !window.PHILCO_HOST) PhilcoLibrary.init({ demo: DEMO, send: o => send(o),
   getStations: () => (typeof stations !== 'undefined' && stations && stations.internet ? stations : null),
   state: () => (S ? { source: S.source, band: S.band, khz: S.khz, favorites: S.favorites || [], internetIdx: S.internetIdx } : {}),
   onPlay: (src, t) => {
@@ -742,6 +727,7 @@ function startDemo() {
   setInterval(() => { if (sleepAt && Date.now() >= sleepAt) { S.power = false; sleepAt = 0; } if (sleepAt) sync(); }, 15000);
   $('#conn').textContent = 'demo'; $('#conn').className = 'pill ok';
   lookup();
+  if (window.PHILCO_HOST) PHILCO_HOST.demoLink(o => ws.send(JSON.stringify(o)));
 }
 
 
@@ -751,9 +737,12 @@ let authMe = null;
 async function connect() {
   if (DEMO) { if (window.PhilcoAuth) PhilcoAuth.check().then(m => { authMe = m; renderWho(); }); return startDemo(); }
   try {
-    if (!authMe && window.PhilcoAuth) { authMe = await PhilcoAuth.check(); renderWho(); }
-    const t = (await (await fetch('/api/token')).json()).token;
-    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?t=${t}`);
+    if (window.PHILCO_HOST) { authMe = await PHILCO_HOST.auth(); renderWho(); ws = PHILCO_HOST.socket(); }
+    else {
+      if (!authMe && window.PhilcoAuth) { authMe = await PhilcoAuth.check(); renderWho(); }
+      const t = (await (await fetch('/api/token')).json()).token;
+      ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?t=${t}`);
+    }
     ws.onopen = () => { $('#conn').textContent = 'connected'; $('#conn').className = 'pill ok'; };
     ws.onclose = () => { $('#conn').textContent = 'offline'; $('#conn').className = 'pill bad'; setTimeout(connect, 2000); };
     ws.onmessage = e => {
@@ -777,6 +766,7 @@ async function connect() {
 }
 
 function render() {
+  if (DEMO && window.PHILCO_HOST) PHILCO_HOST.demoState(S);  // keep the now-playing page's demo in step
   try { renderGuests(); } catch (e) {}
   // A key was stored from the panel (or another phone saved): refresh the editor if it's untouched.
   if (S.ctlRev !== undefined && S.ctlRev !== ctlRevSeen) { const first = ctlRevSeen === null; ctlRevSeen = S.ctlRev;
@@ -1506,7 +1496,6 @@ function renderAnnounce() {
       await fetch('/api/announce?id=' + b.dataset.rm, { method: 'DELETE' }); }); }
 }
 $('#volStep').onchange = e => send({ cmd: 'volStep', step: +e.target.value });
-$('#toDisplay').onclick = () => { location.href = (window.PHILCO_DISPLAY_URL || 'display.html') + '?view=display' + (DEMO && !window.PHILCO_DEMO ? '&demo' : ''); };
 $('#anncOn').onclick = () => send({ cmd: 'announce', on: !S.announce.on });
 
 // ---------- People: profiles, passwords, accounts and the certificate (HTTPS front end only)
