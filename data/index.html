@@ -552,19 +552,30 @@
     </div>
     <details style="margin-top:10px">
       <summary>LED layout</summary>
-      <div class="np" style="margin-top:6px">How many LEDs are in each part of the strip, in order along it: the shortwave scale first, then the broadcast (AM) scale, then the phono drawer, then the back-wall glow (0 if it isn't fitted). Count them with Hardware test → LEDs → one by one, which runs left to right through each part; tick Reversed for a part whose strip runs right to left (for example when one run goes from the end of one scale back along the next).</div>
+      <div class="np" style="margin-top:6px">How many LEDs are in each part of the strip, in order along it: the shortwave scale first, then the broadcast (AM) scale, then the phono drawer, then the back-wall glow. Count them with Hardware test → LEDs → one by one, which runs left to right through each part; tick Reversed for a part whose strip runs right to left (for example when one run goes from the end of one scale back along the next).</div>
       <div class="row" style="margin-top:8px">
         <label style="flex:1;margin:0">Shortwave<input id="ledSw" type="number" min="0" max="300" inputmode="numeric"></label>
         <label style="flex:1;margin:0">Broadcast<input id="ledAm" type="number" min="0" max="300" inputmode="numeric"></label>
         <label style="flex:1;margin:0">Drawer<input id="ledDrawer" type="number" min="0" max="300" inputmode="numeric"></label>
-        <label style="flex:1;margin:0">Back wall<input id="ledBack" type="number" min="0" max="300" inputmode="numeric"></label>
       </div>
       <div class="row" style="margin-top:6px">
         <label style="flex:1;margin:0"><input type="checkbox" id="ledRevSw"> Reversed</label>
         <label style="flex:1;margin:0"><input type="checkbox" id="ledRevAm"> Reversed</label>
         <label style="flex:1;margin:0"><input type="checkbox" id="ledRevDr"> Reversed</label>
-        <label style="flex:1;margin:0"><input type="checkbox" id="ledRevBk"> Reversed</label>
       </div>
+      <label>Back-wall glow</label>
+      <div class="np" style="margin-top:0">Up to three pieces on the back of the cabinet, 0 for any that isn't fitted. Left and right are as you face the front of the radio. Effects climb the left side, cross the top from left to right and come down the right side; tick Reversed for a piece wired the other way (one by one in Hardware test shows it), and say which side the wire from the drawer reaches first.</div>
+      <div class="row" style="margin-top:8px">
+        <label style="flex:1;margin:0">Left side<input id="ledBackL" type="number" min="0" max="300" inputmode="numeric"></label>
+        <label style="flex:1;margin:0">Top<input id="ledBack" type="number" min="0" max="300" inputmode="numeric"></label>
+        <label style="flex:1;margin:0">Right side<input id="ledBackR" type="number" min="0" max="300" inputmode="numeric"></label>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <label style="flex:1;margin:0"><input type="checkbox" id="ledRevBl"> Reversed</label>
+        <label style="flex:1;margin:0"><input type="checkbox" id="ledRevBk"> Reversed</label>
+        <label style="flex:1;margin:0"><input type="checkbox" id="ledRevBr"> Reversed</label>
+      </div>
+      <label>Wire from the drawer reaches<select id="ledBackFrom"><option value="0">the left side first</option><option value="1">the right side first</option></select></label>
       <div class="row" style="margin-top:8px"><button id="ledSave">Save layout</button></div>
       <div class="np" id="ledMsg"></div>
     </details>
@@ -707,7 +718,7 @@ function startDemo() {
         alerts: [{ id: 'update', text: 'Update to v0.2.0 failed: the download stopped part way. The radio is still on v0.1.0. (demo)' }],
         fw: { auto: true, version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
         alarm: { on: false, minute: 420, days: 0x3E, band: 'FM', khz: 0, volume: 20, ramp: 60, tz: 'UTC0', tzName: 'UTC' },
-        announce: { on: false, onPower: false, custom: [] }, wiimPresets: [], presetsBusy: false, drawerLight: true, drawerBright: 160, back: { on: false, always: false, bright: 120, color: 0x2A0A00FF, fx: 'steady', amt: 60, spd: 50 }, leds: { sw: 20, am: 20, drawer: 8, back: 30, rev: 0, max: 300, colors: LC_DEF.map(p => p.slice()), fx: Array(7).fill('steady'), fxAmt: Array(7).fill(60), fxSpeed: Array(7).fill(50), music: true }, knobs: [{ h: true, pos: 0, ok: true }, { h: true, pos: 15, ok: true }, { h: true, pos: 2, ok: true }, { h: true, pos: 93, ok: true }], localStation: false, local: { auto: true, zip: '', place: '', updated: 0, count: 0, running: false, status: 'Set your ZIP code to find local stations', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
+        announce: { on: false, onPower: false, custom: [] }, wiimPresets: [], presetsBusy: false, drawerLight: true, drawerBright: 160, back: { on: false, always: false, bright: 120, color: 0x2A0A00FF, fx: 'steady', amt: 60, spd: 50 }, leds: { sw: 29, am: 29, drawer: 8, backL: 0, back: 78, backR: 0, rev: 0, max: 300, colors: LC_DEF.map(p => p.slice()), fx: Array(7).fill('steady'), fxAmt: Array(7).fill(60), fxSpeed: Array(7).fill(50), music: true }, knobs: [{ h: true, pos: 0, ok: true }, { h: true, pos: 15, ok: true }, { h: true, pos: 2, ok: true }, { h: true, pos: 93, ok: true }], localStation: false, local: { auto: true, zip: '', place: '', updated: 0, count: 0, running: false, status: 'Set your ZIP code to find local stations', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
   health = { 'demo-dead': { s: 2, t: Math.round(Date.now() / 1000) - 2 * 86400 }, 'demo': { s: 1, t: Math.round(Date.now() / 1000) - 2 * 86400 } };
   const counts = { knobs: [0, 0, 0, 0], presses: Array(12).fill(0), drawerChanges: 0 };
   let testSim;
@@ -759,7 +770,7 @@ function startDemo() {
     else if (c === 'sleep') { sleepAt = m.minutes ? Date.now() + m.minutes * 60000 : 0; S.sleepSet = m.minutes || 0; }
     else if (c === 'brightness') S.brightness = m.value;
     else if (c === 'drawerLight') S.drawerLight = m.on;
-    else if (c === 'ledLayout') S.leds = { ...S.leds, sw: m.sw, am: m.am, drawer: m.drawer, back: m.back ?? S.leds.back, rev: m.rev || 0 };
+    else if (c === 'ledLayout') S.leds = { ...S.leds, sw: m.sw, am: m.am, drawer: m.drawer, backL: m.backL ?? S.leds.backL, back: m.back ?? S.leds.back, backR: m.backR ?? S.leds.backR, rev: m.rev || 0 };
     else if (c === 'backLight') { if (m.on !== undefined) S.back.on = m.on; if (m.always !== undefined) S.back.always = m.always; S.scenes.current = -1; }
     else if (c === 'backBright') { S.back.bright = m.value; S.scenes.current = -1; }
     else if (c === 'backLook') { if (m.color !== undefined) S.back.color = m.color; if (m.fx) S.back.fx = m.fx; if (m.amount !== undefined) S.back.amt = m.amount; if (m.speed !== undefined) S.back.spd = m.speed; S.scenes.current = -1; }
@@ -941,10 +952,10 @@ function render() {
   $('#drwBright').hidden = $('#drwBrightLbl').hidden = !S.drawerLight;
   if (!dragging.drwBright) $('#drwBright').value = S.drawerBright ?? 160;
   renderBack();
-  if (S.leds) for (const [id, k] of [['#ledSw', 'sw'], ['#ledAm', 'am'], ['#ledDrawer', 'drawer'], ['#ledBack', 'back']])
+  if (S.leds) for (const [id, k] of [['#ledSw', 'sw'], ['#ledAm', 'am'], ['#ledDrawer', 'drawer'], ['#ledBackL', 'backL'], ['#ledBack', 'back'], ['#ledBackR', 'backR']])
     if (document.activeElement !== $(id) && !$('#ledMsg').dataset.dirty) $(id).value = S.leds[k];
   if (S.leds && S.leds.colors) lcShow();
-  if (S.leds && !$('#ledMsg').dataset.dirty) ['#ledRevSw', '#ledRevAm', '#ledRevDr', '#ledRevBk'].forEach((id, b) => $(id).checked = !!((S.leds.rev || 0) >> b & 1));
+  if (S.leds && !$('#ledMsg').dataset.dirty) { LED_REV.forEach((id, b) => $(id).checked = !!((S.leds.rev || 0) >> b & 1)); $('#ledBackFrom').value = (S.leds.rev || 0) & 0x40 ? '1' : '0'; }
   if (S.sked) {
     const k = S.sked, ago = k.checked ? Math.round((Date.now() / 1000 - k.checked) / 3600) : -1;
     $('#skedStatus').textContent = k.running ? 'Checking…' : k.status + (ago >= 0 ? ` · checked ${ago < 1 ? 'within the hour' : ago < 48 ? ago + ' h ago' : Math.round(ago / 24) + ' days ago'}` : '');
@@ -993,7 +1004,10 @@ slider('#bass', v => send({ cmd: 'bass', value: v }));
 slider('#bright', v => send({ cmd: 'brightness', value: v }));
 slider('#drwBright', v => send({ cmd: 'drawerBright', value: v }));
 $('#drwLight').onclick = () => send({ cmd: 'drawerLight', on: !S.drawerLight });
-['#ledSw', '#ledAm', '#ledDrawer', '#ledBack', '#ledRevSw', '#ledRevAm', '#ledRevDr', '#ledRevBk'].forEach(id => $(id).oninput = () => { $('#ledMsg').dataset.dirty = '1'; $('#ledMsg').textContent = 'Not saved yet.'; });
+// Reversed boxes in zone order (lib/core/led_layout.h): SW, AM, drawer, back left, top, right; 0x40 = back wired from the right.
+var LED_REV = ['#ledRevSw', '#ledRevAm', '#ledRevDr', '#ledRevBl', '#ledRevBk', '#ledRevBr'];
+var LED_COUNTS = ['#ledSw', '#ledAm', '#ledDrawer', '#ledBackL', '#ledBack', '#ledBackR'];
+[...LED_COUNTS, ...LED_REV, '#ledBackFrom'].forEach(id => $(id).oninput = () => { $('#ledMsg').dataset.dirty = '1'; $('#ledMsg').textContent = 'Not saved yet.'; });
 // Light colors: 0xRRGGBBWW per mode, [dial, cabinet].
 const lcHex = v => '#' + ((v >>> 8) & 0xffffff).toString(16).padStart(6, '0');
 const lcPack = (hex, w) => ((parseInt(hex.slice(1), 16) << 8) | (w & 255)) >>> 0;
@@ -1042,7 +1056,7 @@ function lcSend() {
 var bkBusy = 0;
 function renderBack() {
   const b = S.back; if (!b) return;
-  const fitted = !S.leds || (S.leds.back || 0) > 0;
+  const fitted = !S.leds || (S.leds.backL || 0) + (S.leds.back || 0) + (S.leds.backR || 0) > 0;
   $('#bkLight').textContent = b.on ? 'On' : 'Off'; $('#bkLight').classList.toggle('on', !!b.on);
   $('#bkInfo').textContent = fitted ? 'Leftover strip on the back of the cabinet, lighting the wall behind it. Off in Classic, on in the other scenes.'
     : 'Not fitted yet: set its LED count under LED layout once the strip is on the back of the cabinet.';
@@ -1069,11 +1083,11 @@ $('#lcFx').closest('details').addEventListener('toggle', lcFxShow);
 $('#lcSpd').oninput = () => { lcBusy = Date.now(); const m = +$('#lcMode').value; S.leds.fxSpeed[m] = +$('#lcSpd').value; send({ cmd: 'ledFx', mode: m, speed: +$('#lcSpd').value }); };
 $('#lcReset').onclick = () => { if (confirm('Put every mode back to the default colors?')) { lcBusy = 0; send({ cmd: 'ledColorsReset' }); } };
 $('#ledSave').onclick = () => {
-  const v = ['#ledSw', '#ledAm', '#ledDrawer', '#ledBack'].map(id => parseInt($(id).value || '0', 10));
+  const v = LED_COUNTS.map(id => parseInt($(id).value || '0', 10));
   const max = (S.leds && S.leds.max) || 300, total = v.reduce((a, b) => a + b, 0);
   if (v.some(n => isNaN(n) || n < 0) || total > max) { $('#ledMsg').textContent = `Whole numbers, ${max} LEDs at most in all.`; return; }
-  const rev = ['#ledRevSw', '#ledRevAm', '#ledRevDr', '#ledRevBk'].reduce((m, id, b) => m | ($(id).checked ? 1 << b : 0), 0);
-  send({ cmd: 'ledLayout', sw: v[0], am: v[1], drawer: v[2], back: v[3], rev });
+  const rev = LED_REV.reduce((m, id, b) => m | ($(id).checked ? 1 << b : 0), 0) | ($('#ledBackFrom').value === '1' ? 0x40 : 0);
+  send({ cmd: 'ledLayout', sw: v[0], am: v[1], drawer: v[2], backL: v[3], back: v[4], backR: v[5], rev });
   delete $('#ledMsg').dataset.dirty; $('#ledMsg').textContent = `Saved: ${total} LEDs.`;
 };
 $$('[data-src]').forEach(b => b.onclick = () => send({ cmd: 'source', name: b.dataset.src }));

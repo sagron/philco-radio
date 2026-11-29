@@ -414,16 +414,25 @@ It's **off in the Classic scene** and on in Warm glow, Night (very dim), Firesid
 Party (color cycle) and Rainbow. By voice it's "Philco back light", offered once its LED count
 is set. Setup → Settings → Back-wall glow.
 
+It can be up to three pieces — **left side, top, right side** — each its own zone with its own
+count and Reversed box, so each piece can run whichever way it was easiest to mount. Pick which
+side the wire from the drawer reaches first. Left and right are as you face the front of the
+radio; they still act as one light, and effects climb the left side, cross the top and come down
+the right side. Leave a side at 0 if it isn't fitted (this build starts with the top only).
+
 LED counts are set in the app (Setup → Settings → LED layout): shortwave scale, broadcast
-scale, drawer and back wall, in that order along the strip, up to 300 in all. Count them with Hardware
+scale, drawer and the back wall's left side, top and right side, in that order along the strip
+(or right side, top, left side if the back wall is wired from the right), up to 300 in all.
+`lib/core/led_layout.*` maps them onto the strip and is unit-tested. Count them with Hardware
 test → LEDs → one by one, which should run left to right across each part. Any part can be
 marked Reversed, for a strip that runs right to left — handy for a serpentine run from the
 end of one scale back along the next, so no jumper wire is needed. `include/config.h` only
-holds the defaults (20 / 20 / 8 / 0, none reversed; 0 back-wall LEDs means it isn't fitted).
+holds the defaults (20 / 20 / 8, back wall 0 / 0 / 0, none reversed; 0 means not fitted).
 
 **The strip on this build:** one SK6812 RGBW strip, 1 m at 144 LEDs/m (144 LEDs). Set LED layout
-to about **29 / 29 / 8 / 78** (each dial scale ~20 cm, the drawer 8, the back-wall glow the
-remaining ~54 cm), then confirm with *one by one*. At full white all 144 could draw ~8–11 A; the
+to about **29 / 29 / 8**, back wall **0 / 78 / 0** (each dial scale ~20 cm, the drawer 8, the
+remaining ~54 cm along the top of the back), then confirm with *one by one*. Adding sides later
+only means filling in their counts. At full white all 144 could draw ~8–11 A; the
 3.5 A budget below covers it.
 
 The strip is kept within a power budget (`LED_BUDGET_MA` in `include/config.h`, 3500 mA by

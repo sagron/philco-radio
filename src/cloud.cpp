@@ -184,7 +184,7 @@ void loop(uint32_t now) {
     d["drawerOn"] = state.drawerLight;
     d["drawerPct"] = (state.drawerBright * 100 + 127) / 255;
     d["drawerHex"] = philco::rgbwToHex(state.ledColor[m][1]).c_str();
-    d["backN"] = state.ledBack;  // 0: no back-wall glow fitted, so it isn't offered by voice
+    d["backN"] = state.ledBackTotal();  // 0: no back-wall glow fitted, so it isn't offered by voice
     d["backOn"] = state.backLight;
     d["backPct"] = (state.backBright * 100 + 127) / 255;
     d["backHex"] = philco::rgbwToHex(state.backColor).c_str();

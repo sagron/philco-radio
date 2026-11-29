@@ -74,7 +74,9 @@ void stateLoad() {
   state.ledAm = prefs.getUShort("ledAm", LED_AM_COUNT);
   state.ledDrawer = prefs.getUShort("ledDrw", LED_DRAWER_COUNT);
   state.ledBack = prefs.getUShort("ledBack", LED_BACK_COUNT);
-  state.ledRev = prefs.getUChar("ledRev", 0) & 15;
+  state.ledBackL = prefs.getUShort("ledBackL", LED_BACK_SIDE_COUNT);
+  state.ledBackR = prefs.getUShort("ledBackR", LED_BACK_SIDE_COUNT);
+  state.ledRev = prefs.getUChar("ledRev", 0) & 0x7F;
   state.backLight = prefs.getBool("backOn", false);
   state.backAlways = prefs.getBool("backAlw", false);
   state.backBright = prefs.getUChar("backBr", 120);
@@ -92,8 +94,9 @@ void stateLoad() {
   for (auto& f : state.ledFx) if (f >= (uint8_t)philco::LightFx::Count) f = 0;
   if (prefs.getBytesLength("ledColor") == sizeof(state.ledColor))
     prefs.getBytes("ledColor", state.ledColor, sizeof(state.ledColor));
-  if (state.ledSw + state.ledAm + state.ledDrawer + state.ledBack > LED_MAX) {
+  if (state.ledSw + state.ledAm + state.ledDrawer + state.ledBackTotal() > LED_MAX) {
     state.ledBack = LED_BACK_COUNT;
+    state.ledBackL = state.ledBackR = LED_BACK_SIDE_COUNT;
     state.ledSw = LED_SW_COUNT;
     state.ledAm = LED_AM_COUNT;
     state.ledDrawer = LED_DRAWER_COUNT;
@@ -160,6 +163,8 @@ static void stateSave() {
   prefs.putUShort("ledDrw", state.ledDrawer);
   prefs.putUChar("ledRev", state.ledRev);
   prefs.putUShort("ledBack", state.ledBack);
+  prefs.putUShort("ledBackL", state.ledBackL);
+  prefs.putUShort("ledBackR", state.ledBackR);
   prefs.putBool("backOn", state.backLight);
   prefs.putBool("backAlw", state.backAlways);
   prefs.putUChar("backBr", state.backBright);
