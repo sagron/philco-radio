@@ -60,6 +60,7 @@ struct Job {
   double lat = 0, lon = 0;
   bool needIp = false, ipOnly = false, needGeocode = false, needReverse = false;
   bool content = false;      // searching the content location, not the radio's own
+  bool listTried = false;    // a station list download was attempted (the US falls back to the FCC)
   bool resolveOnly = false;  // just pin down the radio's own location (while a content location is in use)
   uint32_t gen = 0;
   std::vector<philco::FccRecord> recs;
@@ -281,6 +282,7 @@ static bool getVerified(const String& url, String& body) {
 // within range, and accepted only if every byte arrived and the SHA-256 matches index.json — a
 // cut-off or garbled download is thrown away and retried later rather than half-used.
 static bool fetchList(Job& j) {
+  j.listTried = true;
   String idx;
   JsonDocument d;
   if (!getVerified(String(STATION_LIST_BASE) + "index.json", idx) || deserializeJson(d, idx)) {
@@ -391,7 +393,12 @@ static void task(void*) {
     // location found; no station search
   } else if (j.error.isEmpty() && j.country.length() && j.country != "US") {
     fetchList(j);
-  } else if (j.error.isEmpty()) {
+  } else if (j.error.isEmpty() && j.country == "US" && fetchList(j)) {
+    // the weekly US list (names, streams and types matched)
+  } else if (j.error.isEmpty() || (j.country == "US" && j.listTried)) {  // the US list was tried and failed
+    j.error = "";  // no usable US list (or the country isn't known): ask the FCC directly
+    j.recs.clear();
+    j.fm = j.am = 0;
     j.listSource = "FCC";
     bool ok = fetchFcc(j, FCC_FM_QUERY, LOCAL_FM_KM, j.fm);
     ok = fetchFcc(j, FCC_AM_QUERY, LOCAL_AM_KM, j.am) && ok;
@@ -562,6 +569,7 @@ static void finish() {
         q["call"] = p.call;
         if (!p.name.empty() && p.name != p.call) q["name"] = p.name;
         if (!p.rb.empty()) q["rb"] = p.rb;
+        if (!p.types.empty()) q["types"] = p.types;
         q["city"] = cc.isEmpty() || cc == "US" ? titleCase(p.city) : String(p.city.c_str());
         q["st"] = p.state;
         q["km"] = (int)lroundf(p.km);

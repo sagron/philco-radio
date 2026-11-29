@@ -22,6 +22,7 @@ struct FccRecord {
   std::string call, service, status, city, state, hours;  // hours: AM Daytime/Nighttime/Unlimited
   std::string name;  // station / programme name, when the list has one (non-US lists)
   std::string rb;    // its stream's Radio Browser id, when the list found one
+  std::string types; // "news,talk": what it plays, for the app's filter
   float kw = 0;
   double lat = 0, lon = 0;
   bool hasPos = false;
@@ -33,7 +34,7 @@ struct FccRecord {
 bool parseFccLine(const std::string& line, FccRecord& out);
 
 // One line of a per-country station list (tools/stations/build.py, outside the US):
-//   band|khz|call|name|city|region|lat|lon|kw|hours[|stream]
+//   band|khz|call|name|city|region|lat|lon|kw|hours[|stream[|types]]
 // Read as a licensed record so pickLocal ranks it like an FCC one. False for anything malformed
 // or off the radio's AM/FM dial.
 bool parseListLine(const std::string& line, FccRecord& out);
@@ -41,7 +42,7 @@ bool parseListLine(const std::string& line, FccRecord& out);
 double distanceKm(double lat1, double lon1, double lat2, double lon2);
 
 struct LocalPick {
-  std::string call, name, city, state, service, rb;
+  std::string call, name, city, state, service, rb, types;
   float kw = 0;
   float km = 0;
   bool daytimeOnly = false;
