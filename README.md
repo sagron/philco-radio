@@ -452,11 +452,14 @@ radio's own loopback and for the WiiM fetching playlists, which can't do HTTPS).
   **Members** use the radio (sources, stations, volume, library, their own favorites). Add
   people in the app's **Setup → People → Accounts**; you can also reset passwords and change roles
   there. The last admin can't be removed.
-- **Profiles**: each account can have several (up to 8), e.g. you and the kids. On each screen,
-  tap the name chip (top of the app or the display) to pick one or more. Favorites from all picked
-  profiles show up together; starring a station saves it to the first one. Display settings
-  (theme, clock, visualizers and screensaver) belong to the first picked profile and follow it to
-  any screen; the guest Wi-Fi code stays on that screen.
+- **Profiles** work like Netflix: an account signs in once on a device and owns several profiles
+  (up to 8), e.g. you and the kids. Each time the page opens it asks **Who's listening?**; tap a
+  profile to go in, and tap the name chip at the top later to switch. On start-up a screen nobody
+  touches carries on as its last profile after 10 s, so a wall display comes back by itself after
+  a power cut. *Listen together* picks several: their favorites show up together (starring saves
+  to the one marked 1) and display settings (theme, clock, visualizers, screensaver) come from the
+  one marked 1 and follow that profile to any screen. *Manage profiles* adds, renames, recolours
+  and removes them.
 - Sign-ins last 60 days per device (*Sign out* in the profile sheet ends it). Five wrong passwords
   pause sign-in for 30 s. Passwords are stored salted and hashed (PBKDF2-SHA256).
 - **Certificate**: out of the box the radio makes its own (self-signed, for `music.local`, the
