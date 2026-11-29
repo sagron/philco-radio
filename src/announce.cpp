@@ -1,3 +1,4 @@
+#include "web.h"
 #include "announce.h"
 
 #include <LittleFS.h>
@@ -43,7 +44,7 @@ static void play(const char* id) {
   if (!validId(id) || WiFi.status() != WL_CONNECTED) return;
   fx::setStaticGain(1.0f);  // full listening volume for the voice
   // The WiiM fetches it from us; ?v= changes when a clip is replaced so it isn't cached.
-  String url = "http://" + WiFi.localIP().toString() + "/announce/" + id + ".mp3?v=" +
+  String url = web::selfUrl(String("/announce/") + id + ".mp3?v=") +
                String((uint32_t)LittleFS.open(clipPath(id)).size());
   net::post(net::JobType::Announce, url.c_str());
 }

@@ -1,3 +1,4 @@
+#include "web.h"
 #include "library.h"
 
 #include <HTTPClient.h>
@@ -233,7 +234,7 @@ static void doPlayDlna(const Req& r) {
       Guard g;
       m3u = list;
     }
-    String url = "http://" + WiFi.localIP().toString() + "/api/lib/queue.m3u?q=" + String(r.seq);
+    String url = web::selfUrl("/api/lib/queue.m3u?q=" + String(r.seq));
     net::post(net::JobType::Raw, (String("setPlayerCmd:m3u:play:") + philco::urlEncode(url.c_str()).c_str()).c_str());
     state.source = Source::Network;
     touchState(false);

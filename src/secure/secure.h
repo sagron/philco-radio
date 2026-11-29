@@ -18,8 +18,5 @@ bool running();        // HTTPS is serving
 size_t clientCount();  // WebSocket screens connected over HTTPS
 void broadcastState(const String& stateJson);
 void broadcastMusic(const char* musicJson);
-// For the port-80 server: should this request be sent to HTTPS instead?
-bool shouldRedirect(const String& url, bool fromLoopback);
-String httpsUrl(const String& url);
 
 }  // namespace secure

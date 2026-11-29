@@ -13,5 +13,8 @@ void loop(uint32_t now);  // pushes state to all clients when it changes
 void enqueueCommand(const char* json, uint8_t role);  // role: philco::Role as a number
 String password();
 String guestToken();
+// Address the WiiM uses to fetch files from this radio (static clip, announcements, the
+// library queue): https://<ip><path> on the ESP32-P4 (port 443 only), http:// on the S3.
+String selfUrl(const String& path);
 
 }  // namespace web

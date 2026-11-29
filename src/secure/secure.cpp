@@ -8,8 +8,6 @@ bool running() { return false; }
 size_t clientCount() { return 0; }
 void broadcastState(const String&) {}
 void broadcastMusic(const char*) {}
-bool shouldRedirect(const String&, bool) { return false; }
-String httpsUrl(const String& u) { return u; }
 }  // namespace secure
 
 #else
@@ -398,7 +396,7 @@ static esp_err_t hTls(httpd_req_t* r) {
 
 // ------------------------------------------------------------------ /api passthrough + files
 
-// Everything else under /api is the radio's own API on port 80, reached over loopback with
+// Everything else under /api is the radio's own API (port 80 on the loopback address only), with
 // the caller's role checked: members and admins with the radio's password, guests with the
 // guest session (only the library and station list).
 static esp_err_t proxyApi(httpd_req_t* r) {
@@ -459,8 +457,40 @@ static esp_err_t serveFile(httpd_req_t* r) {
   return httpd_resp_send_chunk(r, nullptr, 0);
 }
 
+// What the WiiM fetches from the radio (it has no sign-in): the library queue playlist and the
+// spoken announcements, passed through from the radio's own server and streamed as they come.
+static esp_err_t proxyPublic(httpd_req_t* r) {
+  HTTPClient http;
+  http.setTimeout(20000);
+  http.begin(String("http://127.0.0.1") + r->uri);
+  const char* keep[] = {"Content-Type"};
+  http.collectHeaders(keep, 1);
+  int code = http.GET();
+  if (code <= 0) { http.end(); return sendErr(r, 502, "The radio didn't answer."); }
+  String type = http.header("Content-Type");
+  char status[16];
+  snprintf(status, sizeof status, "%d", code);
+  httpd_resp_set_status(r, code == 200 ? "200 OK" : code == 404 ? "404 Not Found" : status);
+  httpd_resp_set_type(r, type.length() ? type.c_str() : "application/octet-stream");
+  WiFiClient* in = http.getStreamPtr();
+  int left = http.getSize();  // -1 when the length isn't known
+  static uint8_t buf[2048];
+  uint32_t idle = millis();
+  while (http.connected() && (left > 0 || left == -1)) {
+    size_t n = in->available();
+    if (!n) { if (millis() - idle > 5000) break; delay(2); continue; }
+    n = in->readBytes(buf, n > sizeof buf ? sizeof buf : n);
+    idle = millis();
+    if (httpd_resp_send_chunk(r, (const char*)buf, n) != ESP_OK) { http.end(); return ESP_FAIL; }
+    if (left > 0) left -= n;
+  }
+  http.end();
+  return httpd_resp_send_chunk(r, nullptr, 0);
+}
+
 static esp_err_t hAny(httpd_req_t* r) {
   std::string path = philco::pathOnly(r->uri);
+  if (r->method == HTTP_GET && (path == "/api/lib/queue.m3u" || path.rfind("/announce/", 0) == 0)) return proxyPublic(r);
   if (path.rfind("/api/", 0) == 0) return proxyApi(r);
   if (r->method != HTTP_GET) return sendErr(r, 404, "Not found.");
   return serveFile(r);
@@ -573,20 +603,6 @@ void broadcastMusic(const char* js) {
 
 // ------------------------------------------------------------------ server
 
-bool shouldRedirect(const String& url, bool loopback) {
-  if (!srv || loopback || netcfg::inSetupPortal()) return false;
-  // The WiiM fetches these from port 80 (it may not trust our certificate).
-  return !(url.startsWith("/api/lib/queue.m3u") || url.startsWith("/static.wav") || url.startsWith("/announce/") ||
-           url.startsWith("/generate_204") || url.startsWith("/hotspot-detect"));
-}
-
-String httpsUrl(const String& hostHeader) {
-  String h = hostHeader;
-  int colon = h.indexOf(':');
-  if (colon > 0) h = h.substring(0, colon);
-  if (h.isEmpty()) h = netcfg::hostName() + ".local";
-  return "https://" + h;
-}
 
 static void reg(const char* uri, httpd_method_t m, esp_err_t (*fn)(httpd_req_t*), bool ws = false) {
   httpd_uri_t u = {};
