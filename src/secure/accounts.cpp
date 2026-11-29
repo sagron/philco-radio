@@ -90,6 +90,9 @@ static void saveSessions() {
     o["h"] = kv.first;
     o["a"] = kv.second.account;
     o["e"] = kv.second.expires;
+    o["g"] = kv.second.agent;
+    o["c"] = kv.second.created;
+    o["s"] = kv.second.seen;
     JsonArray p = o["p"].to<JsonArray>();
     for (auto& id : kv.second.profiles) p.add(id);
   }
@@ -140,6 +143,9 @@ void load() {
         x.account = a->name;
         x.role = a->role;
         x.expires = o["e"] | 0;
+        x.agent = (const char*)(o["g"] | "");
+        x.created = o["c"] | 0;
+        x.seen = o["s"] | 0;
         for (JsonVariant v : o["p"].as<JsonArray>()) x.profiles.push_back((const char*)(v | ""));
         sessions[(const char*)(o["h"] | "")] = x;
       }
@@ -256,12 +262,14 @@ void listJson(JsonArray out) {
   }
 }
 
-std::string startSession(const std::string& account, philco::Role role, uint32_t hours) {
+std::string startSession(const std::string& account, philco::Role role, uint32_t hours, const std::string& agent) {
   std::string tok = randomHex(32);
   Session s;
   s.account = account;
   s.role = role;
+  s.agent = agent.substr(0, 160);
   uint32_t now = nowEpoch();
+  s.created = s.seen = now;
   s.expires = now ? now + hours * 3600 : 0;
   Lock l;
   if (Account* a = find(account)) {
@@ -290,8 +298,45 @@ bool session(const std::string& tok, Session& out) {
     sessions.erase(it);
     return false;
   }
+  // When it was last used, for the signed-in devices list (written to flash at most every 6 h).
+  static uint32_t lastSeenSave = 0;
+  if (now && now - it->second.seen > 600) {
+    it->second.seen = now;
+    if (!it->second.account.empty() && now - lastSeenSave > 6 * 3600) {
+      lastSeenSave = now;
+      saveSessions();
+    }
+  }
   out = it->second;
   return true;
+}
+
+void sessionsJson(const std::string& account, bool all, const std::string& currentToken, JsonArray out) {
+  std::string cur = currentToken.empty() ? "" : sha256Hex(currentToken);
+  Lock l;
+  for (auto& kv : sessions) {
+    if (kv.second.account.empty() || (!all && kv.second.account != account)) continue;
+    JsonObject o = out.add<JsonObject>();
+    o["id"] = kv.first.substr(0, 12);
+    o["account"] = kv.second.account;
+    o["agent"] = kv.second.agent;
+    o["created"] = kv.second.created;
+    o["seen"] = kv.second.seen;
+    o["current"] = kv.first == cur;
+  }
+}
+
+bool endSessionById(const std::string& id, const std::string& requester, bool admin, std::string& err) {
+  if (id.size() != 12) return err = "Unknown device.", false;
+  Lock l;
+  for (auto it = sessions.begin(); it != sessions.end(); ++it)
+    if (it->first.compare(0, 12, id) == 0) {
+      if (!admin && it->second.account != requester) return err = "That isn't one of your devices.", false;
+      sessions.erase(it);
+      saveSessions();
+      return true;
+    }
+  return err = "Unknown device (already signed out?).", false;
 }
 
 void endSession(const std::string& tok) {
@@ -469,6 +514,69 @@ String personalJson(const Session& s) {
   String out;
   serializeJson(d, out);
   return out;
+}
+
+bool recoverAdmin(const std::string& name, const std::string& pw, std::string& err) {
+  if (!philco::validName(name)) return err = "Names are 1–32 characters, no quotes.", false;
+  if (!philco::validPassword(pw)) return err = "Passwords need at least 6 characters.", false;
+  std::string salt = randomHex(16), h = hashPassword(pw, salt);
+  Lock l;
+  Account* a = find(name);
+  if (!a) {
+    Account n;
+    n.name = name;
+    n.profiles.push_back(newProfileLocked(name));
+    accts.push_back(n);
+    a = &accts.back();
+  }
+  a->role = philco::Role::Admin;
+  a->salt = salt;
+  a->hash = h;
+  for (auto it = sessions.begin(); it != sessions.end();) it = it->second.account == name ? sessions.erase(it) : ++it;
+  saveAccounts();
+  saveSessions();
+  return true;
+}
+
+void exportJson(JsonObject out) {
+  Lock l;
+  File f = LittleFS.open("/accounts.json", "r");
+  if (f) {
+    JsonDocument d;
+    if (!deserializeJson(d, f)) out["accounts"] = d.as<JsonObject>();
+    f.close();
+  }
+  JsonObject data = out["profileData"].to<JsonObject>();
+  for (auto& kv : profs) {
+    File p = LittleFS.open(("/profiles/" + kv.first + ".json").c_str(), "r");
+    if (!p) continue;
+    JsonDocument d;
+    if (!deserializeJson(d, p)) data[kv.first] = d.as<JsonVariant>();
+    p.close();
+  }
+}
+
+bool importJson(JsonVariantConst in) {
+  if (!in["accounts"]["accounts"].is<JsonArrayConst>() || in["accounts"]["accounts"].size() == 0) return false;
+  {
+    Lock l;
+    File f = LittleFS.open("/accounts.json", "w");
+    if (!f) return false;
+    serializeJson(in["accounts"], f);
+    f.close();
+    LittleFS.mkdir("/profiles");
+    for (JsonPairConst kv : in["profileData"].as<JsonObjectConst>()) {
+      std::string id = kv.key().c_str();
+      if (id.empty() || id.find('/') != std::string::npos || id.find('.') != std::string::npos) continue;
+      File p = LittleFS.open(("/profiles/" + id + ".json").c_str(), "w");
+      if (!p) continue;
+      serializeJson(kv.value(), p);
+      p.close();
+    }
+    LittleFS.remove("/sessions.json");  // everyone signs in again
+  }
+  load();
+  return true;
 }
 
 }  // namespace accounts

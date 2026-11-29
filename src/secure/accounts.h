@@ -22,6 +22,8 @@ struct Session {
   philco::Role role = philco::Role::Guest;
   std::vector<std::string> profiles;  // active profile ids, first = primary
   uint32_t expires = 0;               // epoch seconds (0 = until the clock is set)
+  std::string agent;                  // the browser it was made in (User-Agent, shortened)
+  uint32_t created = 0, seen = 0;     // epoch seconds
 };
 
 void load();
@@ -37,11 +39,24 @@ philco::Role roleOf(const std::string& name);
 void listJson(JsonArray out);
 
 // Sessions (raw token goes in the cookie; only its hash is kept)
-std::string startSession(const std::string& account, philco::Role role, uint32_t hours);
+std::string startSession(const std::string& account, philco::Role role, uint32_t hours, const std::string& agent = "");
 bool session(const std::string& token, Session& out);
 void endSession(const std::string& token);
 void endSessionsOf(const std::string& account);
 bool setActiveProfiles(const std::string& token, const std::vector<std::string>& ids, std::string& err);
+// Signed-in devices: [{id, account, agent, created, seen, current}] — one account's, or everyone's.
+void sessionsJson(const std::string& account, bool all, const std::string& currentToken, JsonArray out);
+// Sign one device out by its id; only your own unless you're an admin.
+bool endSessionById(const std::string& id, const std::string& requester, bool admin, std::string& err);
+
+// Recovery (the board's BOOT button held at start-up): set an admin's password, making the
+// account (as admin) if it doesn't exist. Signs that account out everywhere.
+bool recoverAdmin(const std::string& name, const std::string& password, std::string& err);
+
+// Backup: accounts (salted hashes), profile names and per-profile data. Restoring replaces them
+// and signs everyone out.
+void exportJson(JsonObject out);
+bool importJson(JsonVariantConst in);
 
 // Profiles of an account
 void profilesJson(const std::string& account, JsonArray out);  // [{id, name, color}]

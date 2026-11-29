@@ -760,5 +760,55 @@ bool test(String& msg) {
   return true;
 }
 
+void exportJson(JsonObject o) {
+  Lock l;
+  o["on"] = cfg.on;
+  o["staging"] = cfg.staging;
+  o["domain"] = cfg.domain;
+  o["email"] = cfg.email;
+  o["provider"] = cfg.provider;
+  o["cfToken"] = cfg.cfToken;
+  o["writeName"] = cfg.writeName;
+  o["adServer"] = cfg.adServer;
+  o["adUser"] = cfg.adUser;
+  o["adKey"] = cfg.adKey;
+  o["adSub"] = cfg.adSub;
+  o["adFull"] = cfg.adFull;
+  o["issued"] = cfg.issued;
+}
+
+void importJson(JsonVariantConst d) {
+  Lock l;
+  cfg.on = d["on"] | false;
+  cfg.staging = d["staging"] | false;
+  cfg.domain = d["domain"] | "";
+  cfg.email = d["email"] | "";
+  cfg.provider = d["provider"] | "cloudflare";
+  cfg.cfToken = d["cfToken"] | "";
+  cfg.writeName = d["writeName"] | "";
+  cfg.adServer = d["adServer"] | "https://auth.acme-dns.io";
+  cfg.adUser = d["adUser"] | "";
+  cfg.adKey = d["adKey"] | "";
+  cfg.adSub = d["adSub"] | "";
+  cfg.adFull = d["adFull"] | "";
+  cfg.issued = d["issued"] | "";
+  nextAt = 0;
+  save();
+}
+
+void addAlerts(JsonArray out) {
+  Lock l;
+  int days = tls::daysLeft();
+  if (cfg.on && lastError.length() && failures >= 2) {
+    JsonObject a = out.add<JsonObject>();
+    a["id"] = "cert";
+    a["text"] = "The certificate didn't renew: " + lastError;
+  } else if (!tls::selfSigned() && days > -9999 && days < 14) {
+    JsonObject a = out.add<JsonObject>();
+    a["id"] = "cert";
+    a["text"] = days < 0 ? String("The HTTPS certificate has expired.") : "The HTTPS certificate expires in " + String(days) + " days.";
+  }
+}
+
 }  // namespace acme
 #endif  // PHILCO_SECURE

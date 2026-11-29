@@ -15,6 +15,8 @@
 #include "dial.h"
 #include "net_task.h"
 #include "netconfig.h"
+#include "ha.h"
+#include "rollback.h"
 #include "panel.h"
 #include "knobs.h"
 #include "lights.h"
@@ -106,6 +108,21 @@ static String stateJson() {
   for (uint32_t f : state.favorites[static_cast<int>(state.band)]) favs.add(f);
   d["volume"] = state.volume;
   d["muted"] = state.muted;
+  ha::addStatus(d["ha"].to<JsonObject>());
+  // Things an admin should know about: a failed update, a version that was rolled back, a
+  // certificate that is close to expiring or failing to renew. The pages show them to admins.
+  JsonArray alerts = d["alerts"].to<JsonArray>();
+  if (rollback::notice().length()) {
+    JsonObject a = alerts.add<JsonObject>();
+    a["id"] = "rollback";
+    a["text"] = rollback::notice();
+  }
+  if (fwupdate::lastError().length()) {
+    JsonObject a = alerts.add<JsonObject>();
+    a["id"] = "update";
+    a["text"] = fwupdate::lastError();
+  }
+  secure::addAlerts(alerts);
   d["volStep"] = state.volStep;
   d["ip"] = WiFi.localIP().toString();
   d["host"] = netcfg::hostName() + ".local";
@@ -375,6 +392,12 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
   else if (!strcmp(c, "fwCheck")) fwupdate::checkNow();
   else if (!strcmp(c, "fwInstall")) fwupdate::install();
   else if (!strcmp(c, "fwAuto")) fwupdate::setAuto(d["on"] | true);
+  else if (!strcmp(c, "haConfig")) ha::configure(d);
+  else if (!strcmp(c, "alertDismiss")) {
+    if (!strcmp(d["id"] | "", "rollback")) rollback::clearNotice();
+    fwupdate::clearError();
+    touchState(false);
+  }
   else if (!strcmp(c, "setTz")) {
     String tz = d["tz"] | "", name = d["name"] | "";
     if (tz.length() > 0 && tz.length() < 64 && name.length() < 48) {
@@ -555,6 +578,11 @@ static String backupJson() {
   al["khz"] = state.alarmKhz;
   al["volume"] = state.alarmVolume;
   al["ramp"] = state.alarmRampSec;
+  st["hostName"] = netcfg::hostName();
+  // Accounts, profiles, automatic-certificate settings and the certificate (ESP32-P4), and
+  // Home Assistant. The file holds password hashes and tokens: keep it private.
+  secure::backupInto(d["secure"].to<JsonObject>());
+  ha::exportJson(d["ha"].to<JsonObject>());
   String out;
   serializeJson(d, out);
   return out;
@@ -653,6 +681,8 @@ static bool applyRestore(const String& body) {
       state.alarmRampSec = constrain((int)(al["ramp"] | 60), 0, 600);
     }
   }
+  if (d["secure"].is<JsonObject>() && !secure::restoreFrom(d["secure"])) ok = false;
+  if (d["ha"].is<JsonObject>()) ha::configure(d["ha"]);
   touchState();
   return ok;
 }
@@ -857,7 +887,7 @@ void begin(const char* password) {
         r->send(202, "application/json", "{\"ok\":true}");
       });
   restoreHandler->setMethod(HTTP_POST);
-  restoreHandler->setMaxContentLength(98304);
+  restoreHandler->setMaxContentLength(131072);
   restoreHandler->setAuthentication("philco", uiPassword.c_str());
   server.addHandler(restoreHandler);
 

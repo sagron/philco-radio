@@ -20,6 +20,9 @@
 #include "music_in.h"
 #include "library.h"
 #include "secure/secure.h"
+#include "ha.h"
+#include "logbuf.h"
+#include "rollback.h"
 #include "net_task.h"
 #include "panel.h"
 #include "netconfig.h"
@@ -133,8 +136,27 @@ static void onWifiUp() {
   log_i("Online at http://%s.local (%s)", netcfg::hostName().c_str(), WiFi.localIP().toString().c_str());
 }
 
+// Admin password recovery: hold the board's BOOT button for 10 s within 2 minutes of power-on.
+// (Not while switching on — that would start the chip's own download mode.)
+static void recoveryButton(uint32_t now) {
+  if (PIN_RECOVERY_BTN < 0 || now > 130000) return;
+  static uint32_t downSince = 0;
+  static bool done = false;
+  if (done) return;
+  if (digitalRead(PIN_RECOVERY_BTN) == LOW) {
+    if (!downSince) downSince = now ? now : 1;
+    if (now - downSince >= 10000) {
+      done = true;
+      secure::startRecovery();
+    }
+  } else downSince = 0;
+}
+
 void setup() {
   Serial.begin(115200);
+  logbuf::begin();
+  rollback::begin();  // a new version that keeps failing to start goes back to the previous one
+  if (PIN_RECOVERY_BTN >= 0) pinMode(PIN_RECOVERY_BTN, INPUT_PULLUP);
   power::begin();  // relays to a safe state first
   if (!LittleFS.begin(true)) log_e("LittleFS mount failed");
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL, 400000);
@@ -157,6 +179,7 @@ void setup() {
   fwupdate::begin();
   wake::begin();
   startNetwork();
+  ha::begin();
   if (!netcfg::hasWifi()) netcfg::startSetupPortal();
   web::begin(netcfg::uiPassword().c_str());
   offlineSince = millis();
@@ -208,6 +231,9 @@ void loop() {
   local::loop(now);
   streams::loop(now);
   fwupdate::loop(now);
+  rollback::loop(now, up);
+  recoveryButton(now);
+  ha::loop(now);
   wake::loop(now);
   announce::loop();
   fx::loop(now);

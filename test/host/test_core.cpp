@@ -897,6 +897,15 @@ static std::string hex(const std::string& r) {
   for (unsigned char c : r) { o += H[c >> 4]; o += H[c & 15]; }
   return o;
 }
+static void testDevicesAndRollback() {
+  CHECK(deviceName("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1") == "Safari on iPhone");
+  CHECK(deviceName("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36") == "Chrome on Android");
+  CHECK(deviceName("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36 Edg/120.0") == "Edge on Windows");
+  CHECK(deviceName("Mozilla/5.0 (Macintosh; Intel Mac OS X 14.1; rv:121.0) Gecko/20100101 Firefox/121.0") == "Firefox on Mac");
+  CHECK(deviceName("curl/8.4.0") == "curl" && deviceName("") == "Unknown device");
+  CHECK(!shouldRollBack(false, 9) && !shouldRollBack(true, 3) && shouldRollBack(true, 4));
+}
+
 static void testAcme() {
   CHECK(hex(sha256Raw("abc")) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
   CHECK(hex(sha256Raw("")) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
@@ -935,6 +944,7 @@ static void testAcme() {
 
 int main() {
   testAcme();
+  testDevicesAndRollback();
   testHubLogic();
   testLinkProto();
   testUpnp();
