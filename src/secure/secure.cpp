@@ -38,6 +38,7 @@ void startRecovery() {}
 #include "bands.h"
 #include "dial.h"
 #include "fw_update.h"
+#include "checksum.h"
 #include "hub_logic.h"
 #include "link_proto.h"
 #include "logbuf.h"
@@ -467,7 +468,9 @@ static std::string sha256Hex(const std::string& s) {
 
 // Laptop uploads (pio run -e philco-ota -t upload / uploadfs): the firmware or the web files
 // image, streamed into flash over HTTPS. An admin session or the upload token (Bearer). The
-// web files image keeps your stations, accounts, profiles, certificates and clips.
+// web files image keeps your stations, accounts, profiles, certificates and clips. The sender
+// gives the image's SHA-256 (X-Image-SHA256, as tools/https_upload.py does); a body that doesn't
+// match — a dropped connection, a truncated file — is thrown away before it can be started.
 static volatile bool restartAfterUpload = false;
 static esp_err_t hUpdate(httpd_req_t* r) {
   accounts::Session s;
@@ -480,6 +483,9 @@ static esp_err_t hUpdate(httpd_req_t* r) {
   bool fs = philco::queryParam(q, "part") == "fs";
   size_t total = r->content_len;
   if (total < 1024) return sendErr(r, 400, "Send the image as the request body.");
+  uint8_t want[32];
+  if (!philco::parseSha256(header(r, "X-Image-SHA256"), want))
+    return sendErr(r, 400, "Send the image's SHA-256 in an X-Image-SHA256 header (tools/https_upload.py does).");
   dial::park();
   fwupdate::Kept kept;
   if (fs) {
@@ -487,6 +493,9 @@ static esp_err_t hUpdate(httpd_req_t* r) {
     LittleFS.end();
   }
   bool ok = Update.begin(total, fs ? U_SPIFFS : U_FLASH);
+  mbedtls_sha256_context sha;
+  mbedtls_sha256_init(&sha);
+  mbedtls_sha256_starts(&sha, 0);
   static uint8_t buf[4096];
   size_t got = 0;
   int stalls = 0;
@@ -498,11 +507,17 @@ static esp_err_t hUpdate(httpd_req_t* r) {
     }
     if (n <= 0) { ok = false; break; }
     stalls = 0;
+    mbedtls_sha256_update(&sha, buf, n);
     if (Update.write(buf, n) != (size_t)n) ok = false;
     got += n;
   }
-  ok = ok && Update.end(true);
-  String err = ok ? "" : String(Update.errorString());
+  uint8_t gotHash[32];
+  mbedtls_sha256_finish(&sha, gotHash);
+  mbedtls_sha256_free(&sha);
+  bool sumOk = !ok || !memcmp(gotHash, want, 32);
+  ok = ok && sumOk && Update.end(true);  // a mismatch never reaches end(): nothing is marked bootable
+  String err = ok ? "" : !sumOk ? String("checksum mismatch — the image arrived corrupted or incomplete")
+                                : String(Update.errorString());
   if (!ok) Update.abort();
   if (fs) {
     LittleFS.begin(true);

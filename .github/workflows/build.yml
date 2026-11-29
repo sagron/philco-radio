@@ -70,13 +70,17 @@ jobs:
             .pio/build/philco/firmware.bin
             .pio/build/philco/littlefs.bin
             .pio/build/knob/firmware.bin
-      - name: Sign release files
+      - name: Checksum and sign release files
         if: env.PHILCO_VERSION != ''
         env:
           PHILCO_SIGNING_KEY: ${{ secrets.PHILCO_SIGNING_KEY }}
         run: |
           cp .pio/build/philco/firmware.bin firmware.bin
           cp .pio/build/philco/littlefs.bin littlefs.bin
+          # Checksums: the radio refuses any download that doesn't match these.
+          for f in firmware.bin littlefs.bin firmware-s3.bin littlefs-s3.bin; do
+            sha256sum "$f" > "$f.sha256"
+          done
           if [ -n "$PHILCO_SIGNING_KEY" ]; then
             printf '%s\n' "$PHILCO_SIGNING_KEY" > /tmp/signing.pem
             for f in firmware.bin littlefs.bin firmware-s3.bin littlefs-s3.bin; do
@@ -95,5 +99,5 @@ jobs:
         run: |
           case "$PHILCO_VERSION" in v[0-9]*) ;; *) echo "Version must look like v0.2.0"; exit 1;; esac
           gh release create "$PHILCO_VERSION" \
-            firmware.bin littlefs.bin firmware-s3.bin littlefs-s3.bin $(ls *.sig 2>/dev/null) \
+            firmware.bin littlefs.bin firmware-s3.bin littlefs-s3.bin *.sha256 $(ls *.sig 2>/dev/null) \
             --target "$GITHUB_SHA" --title "$PHILCO_VERSION" --generate-notes

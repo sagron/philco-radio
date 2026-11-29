@@ -530,6 +530,12 @@ def main():
             for cc, meta in old.items():
                 if meta.get("community") and cc not in index["countries"]:
                     index["countries"][cc] = meta
+    # Size and SHA-256 of every list, so a radio can reject a cut-off or garbled download.
+    import hashlib
+    for cc, meta in index["countries"].items():
+        data = open(os.path.join(outdir, f"{cc}.txt"), "rb").read()
+        meta["bytes"] = len(data)
+        meta["sha256"] = hashlib.sha256(data).hexdigest()
     with open(os.path.join(outdir, "index.json"), "w") as f:
         json.dump(index, f, indent=1)
     print("failed:", failed or "none")
