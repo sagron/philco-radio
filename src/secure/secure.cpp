@@ -483,8 +483,8 @@ static esp_err_t hUpdate(httpd_req_t* r) {
   bool fs = philco::queryParam(q, "part") == "fs";
   size_t total = r->content_len;
   if (total < 1024) return sendErr(r, 400, "Send the image as the request body.");
-  uint8_t want[32];
-  if (!philco::parseSha256(header(r, "X-Image-SHA256"), want))
+  uint8_t wantSum[32];
+  if (!philco::parseSha256(header(r, "X-Image-SHA256"), wantSum))
     return sendErr(r, 400, "Send the image's SHA-256 in an X-Image-SHA256 header (tools/https_upload.py does).");
   dial::park();
   fwupdate::Kept kept;
@@ -514,7 +514,7 @@ static esp_err_t hUpdate(httpd_req_t* r) {
   uint8_t gotHash[32];
   mbedtls_sha256_finish(&sha, gotHash);
   mbedtls_sha256_free(&sha);
-  bool sumOk = !ok || !memcmp(gotHash, want, 32);
+  bool sumOk = !ok || !memcmp(gotHash, wantSum, 32);
   ok = ok && sumOk && Update.end(true);  // a mismatch never reaches end(): nothing is marked bootable
   String err = ok ? "" : !sumOk ? String("checksum mismatch — the image arrived corrupted or incomplete")
                                 : String(Update.errorString());
