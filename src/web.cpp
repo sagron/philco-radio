@@ -1417,8 +1417,9 @@ String selfUrl(const String& path) {
 }
 
 void loop(uint32_t now) {
-  // Setup finished: restart into normal running once the phone has the address (or after 2 minutes).
-  if (setupJoinAt && WiFi.status() == WL_CONNECTED && (setupDone || now - setupJoinAt > 120000)) {
+  // Setup finished: restart into normal running once the phone has the address (or after 3 minutes, in case
+  // the phone dropped off the setup network and needs time to rejoin it and see the address).
+  if (setupJoinAt && WiFi.status() == WL_CONNECTED && (setupDone || now - setupJoinAt > 180000)) {
     setupJoinAt = 0;
     netcfg::holdPortal(false);
     pendingRestart = true;

@@ -28,6 +28,9 @@
 #include "radio.h"
 #include "voice_logic.h"
 #include "web.h"
+#include "netconfig.h"
+#include "secure/accounts.h"
+#include <esp_random.h>
 
 namespace cloud {
 
@@ -432,8 +435,28 @@ static void work(uint32_t now) {
   }
 }
 
+// "Find my radio": while the radio is new (no accounts yet) or for an hour after a Wi-Fi setup, it
+// tells the voice service its address on the home network every 5 minutes, so the phone that set
+// it up can open <service>/find instead of relying on ".local" names. Only the address and a
+// random id go; the service keeps them an hour and shows them to that same internet connection.
+static uint32_t findMeUntil = 0;
+static String findId;
+static void findMe(uint32_t now) {
+  static uint32_t last = 0;
+  if (WiFi.status() != WL_CONNECTED || (uint32_t)WiFi.localIP() == 0) return;
+  bool fresh = accounts::needsSetup() || (findMeUntil && (int32_t)(findMeUntil - now) > 0);
+  if (!fresh || (last && now - last < 300000)) return;
+  last = now;
+  JsonDocument b, r;
+  b["ip"] = WiFi.localIP().toString();
+  b["id"] = findId;
+  int code = post("/announce", b, r);
+  log_i("find-my-radio: announced %s (%d)", WiFi.localIP().toString().c_str(), code);
+}
+
 static void task(void*) {
   for (;;) {
+    findMe(millis());
     work(millis());
     vTaskDelay(pdMS_TO_TICKS(50));
   }
@@ -529,6 +552,19 @@ void loop(uint32_t now) {
 void begin() {
   mu = xSemaphoreCreateMutex();
   load();
+  {
+    Preferences p;
+    p.begin("cloud", false);
+    findId = p.getString("findId", "");
+    if (findId.length() != 16) {
+      char h[17];
+      snprintf(h, sizeof h, "%08lx%08lx", (unsigned long)esp_random(), (unsigned long)esp_random());
+      findId = h;
+      p.putString("findId", findId);
+    }
+    p.end();
+  }
+  if (netcfg::takeFreshSetup()) findMeUntil = millis() + 3600000UL;  // just set up on the setup page
   mqtt.setBufferSize(8192);
   mqtt.setKeepAlive(60);
   mqtt.setCallback(onMessage);

@@ -62,10 +62,13 @@
 <script>
 const $ = id => document.getElementById(id);
 const show = n => ['step1', 'step2', 'step3'].forEach((id, i) => $(id).hidden = i !== n - 1);
+// Back on the setup network after being dropped (the radio switched channels to join the home
+// Wi-Fi)? The radio kept the result: show it straight away.
+fetch('/api/setupStatus').then(r => r.json()).then(j => { if (j.state === 'connected' || j.state === 'joining') { show(2); poll(); } }).catch(() => {});
 fetch('/api/scan').then(r => r.json()).then(list => {
   $('nets').innerHTML = list.map(n => `<option value="${n.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">`).join('');
 }).catch(() => {});
-let url = '';
+let url = '', misses = 0;
 $('f').onsubmit = async e => {
   e.preventDefault();
   $('err').hidden = true;
@@ -88,6 +91,7 @@ async function poll() {
     return;
   }
   if (j.state === 'failed') { $('err').textContent = j.error; $('err').hidden = false; show(1); return; }
+  if (!j.state && ++misses > 3) $('wait').innerHTML = 'Connecting… If this phone dropped off <b>Shantyman-Setup</b>, rejoin it to see the address, or switch to your home Wi-Fi and scan the <b>Find my radio</b> QR code in the guide.';
   setTimeout(poll, 1000);
 }
 $('copy').onclick = async () => {
