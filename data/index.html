@@ -1064,10 +1064,11 @@ async function connect() {
       ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?t=${t}`);
     }
     ws.onopen = () => { $('#conn').textContent = 'connected'; $('#conn').className = 'pill ok'; };
-    ws.onclose = () => { $('#conn').textContent = 'offline'; $('#conn').className = 'pill bad'; setTimeout(connect, 2000); };
+    ws.onclose = () => { $('#conn').textContent = 'offline'; $('#conn').className = 'pill bad'; if (window.ShantymanAuth) ShantymanAuth.findBack.down(); setTimeout(connect, 2000); };
     ws.onmessage = e => {
       const m = JSON.parse(e.data);
       if (m.type === 'state') {
+        if (window.ShantymanAuth) ShantymanAuth.findBack.up(m);
         if (m.my && m.my.fav) m.favorites = m.my.fav[m.band] || [];  // this screen's profiles' favorites
         S = m; render();
         // The radio changed its station list (schedule update, or another phone saved): reload ours.

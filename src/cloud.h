@@ -16,6 +16,8 @@
 
 namespace cloud {
 
+String radioId();     // this radio's own random id (find my radio, following it to a new address)
+String serviceUrl();  // the voice service, which hosts Find my radio
 void begin();
 void loop(uint32_t now);  // main loop: copies what the assistants should know
 

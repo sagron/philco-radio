@@ -48,3 +48,22 @@ test('behind CloudFront the viewer address counts only with the origin secret', 
   assert.equal(clientIp(ev({ 'cloudfront-viewer-address': '[2001:db8::1]:443', 'x-origin-verify': 's3cret-value' })), '2001:db8::1');
   delete process.env.ORIGIN_SECRET;
 });
+
+test('following one radio by id: only on its own connection, and only to a plain path', async () => {
+  const id = '0123456789abcdef0123456789abcdef';
+  await find.announce({ ip: '192.168.1.77', id }, '1.2.3.4');
+  const ok = await call('/find/where?x', '1.2.3.4');
+  const w = await handler({ rawPath: '/find/where', queryStringParameters: { id }, requestContext: { http: { method: 'GET', sourceIp: '1.2.3.4' } } });
+  assert.deepEqual(JSON.parse(w.body), { ip: '192.168.1.77' });
+  assert.equal(w.headers['access-control-allow-origin'], '*');
+  const other = await handler({ rawPath: '/find/where', queryStringParameters: { id }, requestContext: { http: { method: 'GET', sourceIp: '9.9.9.9' } } });
+  assert.deepEqual(JSON.parse(other.body), {});
+  const go = await handler({ rawPath: '/find', queryStringParameters: { id, p: '/display.html' }, requestContext: { http: { method: 'GET', sourceIp: '1.2.3.4' } } });
+  assert.equal(go.statusCode, 302);
+  assert.equal(go.headers.location, 'https://192.168.1.77/display.html');
+  const sneaky = await handler({ rawPath: '/find', queryStringParameters: { id, p: '//evil.example/x' }, requestContext: { http: { method: 'GET', sourceIp: '1.2.3.4' } } });
+  assert.equal(sneaky.headers.location, 'https://192.168.1.77/');
+  const wait = await handler({ rawPath: '/find', queryStringParameters: { id: 'ffffffffffffffffffffffffffffffff' }, requestContext: { http: { method: 'GET', sourceIp: '1.2.3.4' } } });
+  assert.match(wait.body, /http-equiv="refresh"/);
+  void ok;
+});

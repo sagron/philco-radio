@@ -337,7 +337,38 @@
     return names.length > 2 ? names[0] + ' + ' + (names.length - 1) : names.join(' + ');
   }
 
+  // The radio moved to a new address (a new DHCP lease)? After 30 s without it, ask Find my radio
+  // (the voice service) where this radio, by its id, is now; if it's on the same home connection at
+  // another address, go there. Only when the page was opened by number (a .local name follows the
+  // radio by itself), and only to a different number, so a restart or a power cut just waits.
+  // The new address is a new site to the browser: it asks to sign in again there.
+  const findBack = (() => {
+    let id = '', service = '', downSince = 0, timer = null, busy = false;
+    const isIp = h => /^\d{1,3}(\.\d{1,3}){3}$/.test(h);
+    async function check() {
+      if (!downSince || busy || !id || !/^https:\/\//.test(service) || !isIp(location.hostname) || Date.now() - downSince < 30000) return;
+      busy = true;
+      try {
+        const j = await (await fetch(service.replace(/\/+$/, '') + '/find/where?id=' + encodeURIComponent(id), { cache: 'no-store' })).json();
+        if (j.ip && isIp(j.ip) && j.ip !== location.hostname) location.href = 'https://' + j.ip + location.pathname + location.search;
+      } catch (e) {}
+      busy = false;
+    }
+    return {
+      up(s) {  // each state message: the radio is here; remember who it is
+        downSince = 0;
+        if (s && s.radioId) id = s.radioId;
+        if (s && s.cloud && s.cloud.service) service = s.cloud.service;
+      },
+      down() {  // the connection dropped
+        if (!downSince) downSince = Date.now();
+        if (!timer) timer = setInterval(check, 15000);
+      },
+    };
+  })();
+
   window.ShantymanAuth = {
+    findBack,
     init(o) { demo = !!(o && o.demo); },
     check, me: () => me, label,
     openMenu() { if (me && !me.legacy && !me.guest) pickProfiles(false); },

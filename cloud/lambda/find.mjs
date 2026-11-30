@@ -25,7 +25,7 @@ export function privateIp(s) {
 // {ip, id} = here I am; {id, forget: true} = take me off (the first account was made, or the owner
 // turned it off), so the radio doesn't linger on the page for the rest of the hour.
 export async function announce(body, ip) {
-  const addr = String(body?.ip || ''), id = String(body?.id || '').replace(/[^0-9a-f]/gi, '').slice(0, 16), forget = body?.forget === true;
+  const addr = String(body?.ip || ''), id = String(body?.id || '').replace(/[^0-9a-f]/gi, '').toLowerCase().slice(0, 32), forget = body?.forget === true;
   if (id.length < 8 || (!forget && !privateIp(addr))) return { status: 400, body: { error: 'bad_request' } };
   if (!(await rate(`here#${ip}#${Math.floor(now() / 3600)}`, 30, 3600))) return { status: 429, body: { error: 'slow_down' } };
   const k = keyFor(ip), cur = (await store().get(k)) || { radios: {} };
@@ -42,7 +42,26 @@ export async function found(ip) {
   return Object.values(cur?.radios || {}).filter(r => r.t > now() - KEEP && privateIp(r.ip)).sort((a, b) => b.t - a.t).map(r => r.ip);
 }
 
-export async function findPage(ip) {
+// One radio by its id, still only among those on the asker's own connection: the app and setup
+// page use it to follow their radio to a new address. The id narrows the list; it opens nothing.
+const cleanId = s => String(s || '').replace(/[^0-9a-f]/gi, '').toLowerCase().slice(0, 32);
+export async function where(id, ip) {
+  id = cleanId(id);
+  if (id.length < 8) return null;
+  const r = (await store().get(keyFor(ip)))?.radios?.[id];
+  return r && r.t > now() - KEEP && privateIp(r.ip) ? r.ip : null;
+}
+// Only a plain path on the radio goes along (no other host, no scheme).
+export const safePath = p => (/^\/[A-Za-z0-9._~\/-]*(\?[A-Za-z0-9._~=&%-]*)?$/.test(String(p || '')) && !String(p).startsWith('//') ? String(p) : '/');
+
+export async function findPage(ip, q = {}) {
+  // Looking for one radio (the app lost it): straight there when it's found, else keep looking.
+  if (q.id) {
+    const at = await where(q.id, ip);
+    if (at) return { redirect: `https://${at}${safePath(q.p)}` };
+    const brand = esc(process.env.BRAND || 'Shantyman');
+    return { html: page(`Finding your ${brand}`, `<div class="box"><h1>${brand}</h1><p>Looking for your radio on this network…</p><p>This page checks again every 10 seconds. Make sure this phone is on your home Wi-Fi and the radio is switched on.</p></div>`).replace('<head>', '<head><meta http-equiv="refresh" content="10">') };
+  }
   const list = [...new Set(await found(ip))];
   const brand = esc(process.env.BRAND || 'Shantyman');
   const warn = '<p>Your browser will warn that the connection isn\'t private: the radio makes its own certificate. Choose to continue (on iPhone: <i>Show Details → visit this website</i>).</p>';
@@ -50,5 +69,5 @@ export async function findPage(ip) {
     ? `<h1>${brand}</h1><p>${list.length === 1 ? 'Your radio is here:' : 'Radios on this network:'}</p>${list.map(a =>
         `<p><a href="https://${esc(a)}/" style="display:block;text-align:center;background:#e8a33c;color:#241509;padding:12px;border-radius:10px;font:600 20px ui-monospace,monospace;text-decoration:none">${esc(a)}</a></p>`).join('')}${warn}<p>Bookmark it, or tap <i>Share → Add to Home Screen</i> once it opens.</p>`
     : `<h1>${brand}</h1><p class="err">No radio found yet.</p><p>Check that this phone is on your home Wi-Fi (not mobile data), wait a minute after setup and reload. A radio shows here for an hour after it's set up.</p><p>Or try <a style="color:#e8a33c" href="https://music.local/">https://music.local</a>, or look for the radio in your router's list of devices.</p>`;
-  return page(`Find your ${brand}`, `<div class="box">${body}</div>`);
+  return { html: page(`Find your ${brand}`, `<div class="box">${body}</div>`) };
 }

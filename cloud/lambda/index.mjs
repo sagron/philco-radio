@@ -300,9 +300,18 @@ export async function handler(event) {
     if (!body) return json(400, { error: 'bad_request' });
     return json(...Object.values(await find.announce(body, ip)));
   }
-  if (path === '/find') {  // a phone on that home network looks for it
-    return { statusCode: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY',
-      'content-security-policy': "frame-ancestors 'none'; default-src 'none'; style-src 'unsafe-inline'", 'referrer-policy': 'no-referrer' }, body: await find.findPage(ip) };
+  if (path === '/find') {  // a phone on that home network looks for it (?id=…&p=… to follow one radio)
+    const safe = { 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer',
+      'content-security-policy': "frame-ancestors 'none'; default-src 'none'; style-src 'unsafe-inline'" };
+    const r = await find.findPage(ip, event.queryStringParameters || {});
+    if (r.redirect) return { statusCode: 302, headers: { location: r.redirect, ...safe } };
+    return { statusCode: 200, headers: { 'content-type': 'text/html; charset=utf-8', ...safe }, body: r.html };
+  }
+  if (path === '/find/where') {  // the app and setup page asking where their radio went (by id)
+    if (!(await reg.rate(`where#${ip}#${Math.floor(Date.now() / 3600e3)}`, 900, 3600))) return json(429, { error: 'slow_down' });
+    const at = await find.where((event.queryStringParameters || {}).id, ip);
+    return { statusCode: 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' },
+      body: JSON.stringify(at ? { ip: at } : {}) };
   }
   if (path === '/auth') {
     const r = await oauth.authorize(method, event.queryStringParameters || {}, parseForm(event), { ip });

@@ -165,6 +165,7 @@ static String stateJson() {
   }
   d["volStep"] = state.volStep;
   d["ip"] = WiFi.localIP().toString();
+  d["radioId"] = cloud::radioId();  // pages use it to follow the radio to a new address (Find my radio)
   d["host"] = netcfg::hostName() + ".local";
   JsonObject g = d["guest"].to<JsonObject>();
   g["on"] = state.guestOn;
@@ -1054,6 +1055,8 @@ static void registerSetupRoutes() {
     JsonDocument d;
     wl_status_t st = WiFi.status();
     bool up = st == WL_CONNECTED && (uint32_t)WiFi.localIP() != 0;
+    d["id"] = cloud::radioId();         // for following the radio from the home Wi-Fi if this phone drops off
+    d["service"] = cloud::serviceUrl();
     if (!setupJoinAt) d["state"] = "idle";
     else if (up) {
       d["state"] = "connected";

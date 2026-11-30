@@ -1535,11 +1535,11 @@ async function connect() {
     }
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${path}?t=${t}`);
     ws.onopen = () => { send({ cmd: 'musicWanted' }); if (remoteOpen) remoteOpen(); };
-    ws.onclose = () => { $('#warn').textContent = 'Reconnecting to the radio…'; $('#warn').style.display = ''; setTimeout(connect, 2000); };
+    ws.onclose = () => { $('#warn').textContent = 'Reconnecting to the radio…'; $('#warn').style.display = ''; if (window.ShantymanAuth) ShantymanAuth.findBack.down(); setTimeout(connect, 2000); };
     ws.onmessage = e => {
       if (remoteMsg) remoteMsg(e);
       const m = JSON.parse(e.data);
-      if (m.type === 'state') lastState = e.data;
+      if (m.type === 'state') { lastState = e.data; if (window.ShantymanAuth) ShantymanAuth.findBack.up(m); }
       if (m.type === 'state') { if (m.my && m.my.fav) m.favorites = m.my.fav[m.band] || []; S = m; npAt = performance.now(); render(); }
       else if (m.type === 'music') M = m;
     };
