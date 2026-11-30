@@ -18,7 +18,7 @@ String guestToken();
 // settings, the amp's network details).
 String guestStateJson(const String& full);
 // Address the WiiM uses to fetch files from this radio (static clip, announcements, the
-// library queue): https://<ip><path> on the ESP32-P4 (port 443 only), http:// on the S3.
+// library queue): https://<ip><path> (port 443 only).
 String selfUrl(const String& path);
 
 }  // namespace web

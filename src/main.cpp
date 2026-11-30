@@ -1,7 +1,6 @@
-// Philco Radio Refit — ESP32-S3 controller
+// Philco Radio Refit — ESP32-P4 controller
 // See README.md and the project plan for the overall design.
 #include <Arduino.h>
-#include <ArduinoOTA.h>
 #include <ESPmDNS.h>
 #include <LittleFS.h>
 #include <WiFi.h>
@@ -124,18 +123,10 @@ static void onWifiUp() {
   servicesStarted = true;
   configTime(0, 0, NTP_SERVER);  // UTC; SW schedules are in UTC
   MDNS.begin(netcfg::hostName().c_str());
-#if !defined(PHILCO_SECURE)
-  // The spare S3: plain http and laptop uploads over ArduinoOTA (port 3232). The P4 opens no
-  // ports but 443; laptop uploads go to https://<name>/api/update (see platformio.ini).
-  MDNS.addService("http", "tcp", 80);
-  ArduinoOTA.setHostname(netcfg::hostName().c_str());
-  ArduinoOTA.setPassword(netcfg::uiPassword().c_str());
-  ArduinoOTA.onStart([] { dial::park(); });
-  ArduinoOTA.begin();
-#endif
+  // No ports but 443: laptop uploads go to https://<name>/api/update (see platformio.ini).
   // configTime() resets TZ to UTC; the alarm needs local time.
   wake::applyTimeZone();
-  secure::begin();  // HTTPS front end (ESP32-P4 build; no-op on the S3)
+  secure::begin();  // HTTPS front end on 443
   log_i("Online at http://%s.local (%s)", netcfg::hostName().c_str(), WiFi.localIP().toString().c_str());
 }
 
@@ -216,9 +207,6 @@ void loop() {
     offlineSince = 0;
     if (netcfg::inSetupPortal() && netcfg::hasWifi()) netcfg::stopSetupPortal();
     onWifiUp();
-#if !defined(PHILCO_SECURE)
-    ArduinoOTA.handle();
-#endif
   } else {
     if (!offlineSince) offlineSince = now ? now : 1;
     uint32_t limit = everConnected ? SETUP_AFTER_DROPOUT_MS : SETUP_AFTER_BOOT_MS;

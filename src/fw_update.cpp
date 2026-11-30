@@ -44,14 +44,8 @@ static bool requestedCheck = false, requestedInstall = false;
 static bool autoInstall = true;
 static String failedTag;  // a release that failed to install isn't retried automatically
 static String installErr;  // why the last install failed, for the admin's alerts
-// Each board installs its own build from the release.
-#if defined(PHILCO_SECURE)
 static const char* FW_ASSET = "firmware.bin";
 static const char* FS_ASSET = "littlefs.bin";
-#else
-static const char* FW_ASSET = "firmware-s3.bin";
-static const char* FS_ASSET = "littlefs-s3.bin";
-#endif
 static SemaphoreHandle_t lock;
 struct Guard {
   Guard() { xSemaphoreTake(lock, portMAX_DELAY); }

@@ -1,9 +1,5 @@
 #pragma once
-// Pin map and tunables. Main board: ESP32-P4 (Waveshare ESP32-P4-WIFI6-DEV-KIT); the ESP32-S3
-// pin map below it is kept so the firmware still builds for an S3 (the spare board).
-//
-// Avoid: GPIO 0/3/45/46 (strapping), 19/20 (native USB, used for flashing/serial),
-// 26-37 (flash + octal PSRAM), 38/48 (on-board RGB LED, depends on board revision).
+// Pin map and tunables for the ESP32-P4 board (Waveshare ESP32-P4-WIFI6-DEV-KIT).
 //
 // Pushbuttons, encoder pushes and limit switches go through an MCP23017 I/O expander
 // on I2C, so the ESP32 pins stay free for encoders, stepper, LEDs, relays and Stage 2.
@@ -11,7 +7,9 @@
 #include <stdint.h>
 #include <sdkconfig.h>
 
-#if defined(CONFIG_IDF_TARGET_ESP32P4)
+#if !defined(CONFIG_IDF_TARGET_ESP32P4)
+#error "This firmware is for the ESP32-P4 (env philco); the ESP32-S3 build was removed."
+#endif
 // ---------- ESP32-P4 board (Waveshare ESP32-P4-WIFI6-DEV-KIT): the one board for everything.
 // Wi-Fi comes through the onboard ESP32-C6 (SDIO, GPIO 14-19 + 54: leave alone), and the board's
 // own Ethernet, SD card, USB and audio codec use more pins. These are picked from the 40-pin
@@ -57,58 +55,6 @@ constexpr int PIN_INPUT_RELAY = 48;
 // The board's BOOT button, read after start-up: held 10 s within 2 minutes of power-on it opens
 // admin password recovery (VERIFY: GPIO 35 is the P4's BOOT strap on the Waveshare kit).
 #define PIN_RECOVERY_BTN 35
-#else  // ESP32-S3-DevKitC-1 N16R8 (the earlier plan; kept building as a spare)
-// ---------- I2C bus (MCP23017 0x20, INA219 0x40, AS5600 0x36, Stage 2: Si4732 0x11/0x63)
-constexpr int PIN_I2C_SDA = 8;
-constexpr int PIN_I2C_SCL = 9;
-constexpr uint8_t MCP23017_ADDR = 0x20;
-constexpr uint8_t INA219_ADDR = 0x40;
-
-// ---------- Rotary encoders (A/B on ESP32 pins, hardware pulse counters)
-constexpr int PIN_ENC_VOL_A = 4,  PIN_ENC_VOL_B = 5;    // upper left
-constexpr int PIN_ENC_TREB_A = 6, PIN_ENC_TREB_B = 7;   // lower left
-constexpr int PIN_ENC_BASS_A = 15, PIN_ENC_BASS_B = 16; // upper right
-constexpr int PIN_ENC_TUNE_A = 17, PIN_ENC_TUNE_B = 18; // lower right
-
-// ---------- MCP23017 pins (0-7 = port A, 8-15 = port B). All inputs, pulled up, active low.
-// Pushbuttons ("keys") on MCP pins 0-7, left to right; what each does is set in the app.
-// The panel has 6: Power, AM, SW, FM, Phono, Bluetooth by default.
-constexpr uint8_t MCP_KEY_FIRST = 0;  // keys 1-8 = pins 0-7
-constexpr uint8_t MCP_ENC_VOL_PUSH = 8;
-constexpr uint8_t MCP_ENC_TREB_PUSH = 9;
-constexpr uint8_t MCP_ENC_BASS_PUSH = 10;
-constexpr uint8_t MCP_ENC_TUNE_PUSH = 11;
-constexpr uint8_t MCP_DRAWER_SWITCH = 12;  // closed = drawer closed
-constexpr uint8_t MCP_HOME_SWITCH = 13;    // closed = pointer at home (left end)
-constexpr int PIN_MCP_INT = 10;            // optional; firmware polls if not wired
-
-// ---------- Dial pointer: 28BYJ-48 (bipolar mod) on TMC2209 in STEP/DIR mode
-constexpr int PIN_STEP = 39;
-constexpr int PIN_DIR = 40;
-constexpr int PIN_STEPPER_EN = 41;  // TMC2209 EN is active low
-
-// ---------- Dial lights: SK6812 RGBW via 74AHCT125
-constexpr int PIN_LED_DATA = 42;
-
-// ---------- Music input for light effects: PCM1808 ADC over I2S (ESP32 is the clock master).
-// PCM1808 straps: FMT = GND (I2S), MD0 = MD1 = GND (slave). Left in = WiiM sub out (split off
-// the Fosi feed with an RCA Y); right in = optional full range from a speaker-to-line converter.
-constexpr int PIN_I2S_MCLK = 1;   // PCM1808 SCK (256 x fs)
-constexpr int PIN_I2S_BCK = 2;
-constexpr int PIN_I2S_LRCK = 21;
-constexpr int PIN_I2S_DIN = 38;   // PCM1808 OUT
-constexpr int MUSIC_SAMPLE_RATE = 16000;
-
-// ---------- Relays
-constexpr int PIN_IOT_RELAY = 11;   // Digital Loggers IoT Relay trigger: Fosi + turntable outlets
-constexpr int PIN_SUB_RELAY = 12;   // speaker relay between Fosi and sub
-constexpr bool SUB_RELAY_ACTIVE_HIGH = true;  // match the module's trigger jumper
-
-// ---------- Reserved for Stage 2 (real radio)
-constexpr int PIN_SI4732_RESET = 13;
-constexpr int PIN_INPUT_RELAY = 14;  // DPDT: radio vs turntable into WiiM line in
-#define PIN_RECOVERY_BTN -1  // no accounts on the S3
-#endif
 
 // ---------- Dial geometry
 // TMC2209 MS1/MS2 low = 8 microsteps; 28BYJ-48 ≈ 2048 full steps per output turn,
