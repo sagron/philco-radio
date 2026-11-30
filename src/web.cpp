@@ -239,6 +239,13 @@ static String stateJson() {
   }
   d["onStation"] = state.onStation;
   d["station"] = state.stationName;
+  {  // music played straight to the WiiM (Google Cast, Alexa, AirPlay…)
+    JsonObject c = d["cast"].to<JsonObject>();
+    c["from"] = state.castFrom;
+    c["wake"] = state.castWake;
+    c["offMin"] = state.castOffMin;
+    c["speaker"] = state.wiimName;
+  }
   d["localStation"] = state.localStation;
   local::addStatus(d["local"].to<JsonObject>());
   local::addPlace(d["place"].to<JsonObject>());
@@ -519,6 +526,20 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   else if (!strcmp(c, "bassMains")) cmd::setBassToMains(d["on"] | false);
   else if (!strcmp(c, "roomOutput")) cmd::setRoomOutput(d["on"] | false);
   else if (!strcmp(c, "fixedVolume")) cmd::setFixedVolume(d["on"] | false);
+  else if (!strcmp(c, "castConfig")) cmd::setCastWake(d["wake"] | state.castWake, d["offMin"] | 0);  // admins
+  else if (!strcmp(c, "wiimName")) {  // admins: what Google Home and Alexa call the WiiM as a speaker
+    String n = d["name"] | "", enc;
+    n.trim();
+    if (n.length() && n.length() <= 40) {
+      for (unsigned char ch : n) {
+        if (isalnum(ch) || ch == '-' || ch == '_' || ch == '.') enc += (char)ch;
+        else { char h[4]; snprintf(h, sizeof h, "%%%02X", ch); enc += h; }
+      }
+      net::post(net::JobType::Raw, ("setDeviceName:" + enc).c_str());  // VERIFY on the bench
+      state.wiimName = n;
+      touchState();
+    }
+  }
   else if (!strcmp(c, "roomScan")) net::post(net::JobType::RoomScan);
   else if (!strcmp(c, "presetScan")) net::post(net::JobType::PresetScan);
   else if (!strcmp(c, "guest")) {
@@ -834,6 +855,8 @@ static String backupJson() {
   sp["bassToMains"] = state.bassToMains;
   sp["roomOutput"] = state.roomOutput;
   sp["fixedVolume"] = state.fixedVolume;
+  st["castWake"] = state.castWake;
+  st["castOffMin"] = state.castOffMin;
   st["volStep"] = state.volStep;
   st["guestOn"] = state.guestOn;
   st["guestOpen"] = state.guestOpen;
@@ -952,6 +975,8 @@ static bool applyRestore(const String& body) {
       state.bassToMains = sp["bassToMains"] | false;
       state.roomOutput = sp["roomOutput"] | false;
       state.fixedVolume = sp["fixedVolume"] | false;
+      if (st["castWake"].is<bool>()) state.castWake = st["castWake"];
+      if (st["castOffMin"].is<int>()) state.castOffMin = constrain((int)st["castOffMin"], 1, 240);
       if (st["volStep"].is<int>()) state.volStep = constrain((int)st["volStep"], 1, 10);
       if (st["guestOn"].is<bool>()) state.guestOn = st["guestOn"];
       if (st["guestOpen"].is<bool>()) state.guestOpen = st["guestOpen"];

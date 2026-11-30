@@ -10,6 +10,9 @@ void setPower(bool on);
 void setVolume(int v);
 void setMute(bool m);
 void selectSource(Source s);
+void castStarted(const char* from, bool wake);  // see main.cpp followCasts
+void castEnded();
+void setCastWake(bool on, int offMin);
 void setTreble(int v);
 void setBass(int v);
 void setSub(bool on);

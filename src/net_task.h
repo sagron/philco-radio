@@ -91,6 +91,7 @@ bool play(const PlayRequest& r);
 void setVolume(int v);       // coalesced: only the latest value is sent
 void setHost(const char* host);
 void setPolling(bool on);    // poll WiiM status about every second while powered
+void setIdleWatch(bool on);  // while not polling: check every 3 s anyway (to wake for a cast)
 
 WiimStatus lastStatus();     // copy of the most recent poll
 PlayResult lastPlay();

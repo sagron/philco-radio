@@ -169,6 +169,9 @@ void stateLoad() {
   state.bassToMains = prefs.getBool("bassMain", false);
   state.roomOutput = prefs.getBool("roomOut", false);
   state.fixedVolume = prefs.getBool("fixVol", false);
+  state.castWake = prefs.getBool("castWake", true);
+  state.castOffMin = constrain(prefs.getUChar("castOff", 15), 1, 240);
+  state.wiimName = prefs.getString("wiimName", "");
   state.volStep = constrain(prefs.getUChar("volStep", 1), 1, 10);
   state.guestOn = prefs.getBool("gOn", true);
   state.guestOpen = prefs.getBool("gOpen", false);
@@ -253,6 +256,9 @@ static void stateSave() {
   prefs.putBool("bassMain", state.bassToMains);
   prefs.putBool("roomOut", state.roomOutput);
   prefs.putBool("fixVol", state.fixedVolume);
+  prefs.putBool("castWake", state.castWake);
+  prefs.putUChar("castOff", state.castOffMin);
+  prefs.putString("wiimName", state.wiimName);
   prefs.putUChar("volStep", state.volStep);
   prefs.putBool("gOn", state.guestOn);
   prefs.putBool("gOpen", state.guestOpen);
