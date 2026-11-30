@@ -31,13 +31,12 @@
     #title { font-size: clamp(22px, 5.4vmin, 60px) !important; }
     #stage { gap: 1.4vmin !important; }
   }
-  /* Short landscape screens (phones turned sideways): the bands sit beside the source button,
+  /* Short landscape screens (phones turned sideways):
      the place bar is one line, the visualizer strip is slimmer, and the artwork and title are
      sized from the height so everything shows. */
   @media (orientation: landscape) and (max-height: 520px) {
     header { padding-bottom: 0 !important; }
     header .srcCol { flex-direction: row !important; gap: 1vmin; }
-    header .srcCol #bands { position: static !important; transform: none !important; }
     #srcChip { width: auto !important; min-width: 0 !important; padding: 0 1em; }
     #art { --art: min(30vw, calc(100vh - 210px)) !important; width: var(--art) !important; height: var(--art) !important; }
     main { gap: 4vw; }
@@ -65,12 +64,6 @@
   #stage { position: absolute; inset: 0; padding: max(3vmin, env(safe-area-inset-top)) 4vmin max(3vmin, env(safe-area-inset-bottom));
     display: grid; grid-template-rows: auto 1fr auto; gap: 2vmin; transition: transform 4s ease; }
   /* AM / FM / SW, beside the source chip in the header while on Radio. */
-  /* The band row keeps its space when hidden, so the source button never moves. */
-  #bands { display: inline-flex; visibility: hidden; gap: .8vmin; }
-  body.radio #bands { visibility: visible; }
-  #bands button { appearance: none; border: 1px solid var(--line); background: none; color: var(--dim); font: inherit; letter-spacing: .15em;
-    border-radius: 99px; padding: .3em .8em; cursor: pointer; }
-  #bands button.on { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
   /* Tune (‹ ›, hold to repeat) and seek (⏮ ⏭, next station) along the bottom of the artwork tile. */
   #tileCtl { position: absolute; left: 0; right: 0; bottom: 0; display: none; justify-content: center; gap: 1.2vmin;
     padding: 4vmin 1.5vmin 1.5vmin; background: linear-gradient(transparent, rgba(var(--bg-rgb),.9) 55%); }
@@ -91,7 +84,21 @@
   header .brand { font-family: Georgia, "Times New Roman", serif; font-style: italic; text-transform: none; letter-spacing: .02em; font-size: 3.4vmin; color: var(--amber); }
   header .chip { border: 1px solid var(--line); border-radius: 99px; padding: .3em .9em; }
   /* Fixed sizes so nothing shifts when a label or number changes. */
-  #srcChip { width: 24vmin; min-width: 120px; height: 7vmin; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
+  #srcChip { width: 26vmin; min-width: 130px; height: 7vmin; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
+  /* Signed in: settings and notifications live in the profile menu (a red dot on the name button
+     when something needs attention); signed out or as a guest, ⚙ stays in the header. */
+  body.signedin #bGear, body.signedin #bAlert { display: none !important; }
+  #bWho.dot::after { content: ''; position: absolute; top: .5vmin; right: 1.2vmin; width: 1.8vmin; height: 1.8vmin; min-width: 9px; min-height: 9px;
+    border-radius: 50%; background: #e8603c; box-shadow: 0 0 0 2px var(--walnut); }
+  #bWho { position: relative; }
+  #whoMenu { position: fixed; z-index: 40; display: none; flex-direction: column; min-width: 16em; padding: .5em; background: rgba(var(--bg-rgb),.97);
+    border: 1px solid var(--line); border-radius: 1em; box-shadow: 0 1em 3em #000c; font-size: clamp(14px, 2.3vmin, 28px); }
+  #whoMenu.open { display: flex; }
+  #whoMenu .wm-name { padding: .5em .8em .6em; color: var(--dim); font-size: .85em; letter-spacing: .1em; text-transform: uppercase; border-bottom: 1px solid var(--line); margin-bottom: .3em; }
+  #whoMenu button { appearance: none; background: none; border: 0; color: var(--cream); font: inherit; text-align: left; padding: .75em .8em; border-radius: .6em; cursor: pointer; display: flex; align-items: center; gap: .3em; }
+  #whoMenu button:hover, #whoMenu button:active { background: var(--walnut2); }
+  #whoMenu button[hidden] { display: none; }
+  #whoMenu #wmAlerts b { margin-left: auto; background: #e8603c; color: #fff; border-radius: 99px; padding: 0 .55em; font-size: .85em; }
   #srcChip { appearance: none; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: .5em; }
   #srcChip::after { content: '▾'; font-size: .8em; opacity: .7; }
   #srcChip[aria-expanded="true"] { border-color: var(--amber); color: var(--amber); }
@@ -157,11 +164,8 @@
   header { flex-wrap: nowrap; row-gap: 2vmin; align-items: center; }
   header > * { flex-shrink: 0; }
   header .brk { display: none; }
-  /* The source button is in line with the other header buttons; the bands hang under it, centred,
-     in space the header keeps for them. */
+  /* The source button (it names the band too: "Radio · FM") sits in line with the other buttons. */
   header .srcCol { position: relative; display: inline-flex; align-items: center; }
-  header .srcCol #bands { position: absolute; top: calc(100% + 1vmin); left: 50%; transform: translateX(-50%); white-space: nowrap; }
-  header { padding-bottom: 6.5vmin; }
   /* Left: power, brand, source. Centre: the clock. Right: volume … settings, then the profile. */
   header > * { order: 20; }
   header #bPower { order: 1; } header .brand { order: 2; } header .srcCol { order: 3; } header #warn { order: 4; }
@@ -175,14 +179,19 @@
     body.clockFlow header #clockBox { position: static; transform: none; }  /* no room: between the groups */
   }
   @media (orientation: portrait) {
-    /* Narrow screens: power, brand, settings and clock on top; the source, bands and volume on a second line. */
+    /* Narrow screens: power, brand, clock and profile on top; the source, volume and guest QR on a second line. */
     /* Top row: power, brand, the clock in the middle, settings and the profile. The rest below.
-       Here the bands sit in the flow under the source button, so the header grows to fit them. */
+  */
     header { flex-wrap: wrap; padding-bottom: 0; }
     header .srcCol { flex-direction: column; gap: 1vmin; }
-    header .srcCol #bands { position: static; transform: none; }
     header .brk { display: block; flex-basis: 100%; order: 40; }
     header .srcCol { order: 41; } header #bAlert { order: 41; } header #volCtl { order: 42; } header #bShare { order: 43; }
+    /* Signed in, the top row is just power, Philco, the clock and the profile; the second row is
+       the source, volume and guest QR, centred. */
+    body.signedin header .srcCol { margin-left: auto; flex-direction: row; gap: 1.4vmin; }
+    body.signedin header #volCtl { margin-left: 2.4vmin; }
+    body.signedin header #bShare { margin-right: auto; margin-left: 1.4vmin; }
+    body.signedin #srcChip { width: auto; min-width: 0; padding: 0 1em; }
     header #volCtl { margin-left: auto; } #prog { margin-left: auto; margin-right: auto; width: 80vw; } }
   #album { min-height: 1.25em; font-size: clamp(14px, 2.8vmin, 36px); color: var(--dim); margin-top: .8vmin; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -398,14 +407,16 @@
     <span class="brand">Philco</span>
     <span class="srcCol"><span class="srcwrap"><button class="chip" id="srcChip" aria-haspopup="true" aria-expanded="false">Radio</button>
       <div id="srcMenu" role="menu">
-        <button data-src="RADIO">Radio <small>AM · FM · SW</small></button>
+        <button data-band="AM">Radio · AM</button>
+        <button data-band="FM">Radio · FM</button>
+        <button data-band="SW">Radio · SW <small>shortwave</small></button>
         <button data-src="INTERNET">Internet radio</button>
         <button data-src="PHONO">Phono</button>
         <button data-src="BT">Bluetooth</button>
         <button data-src="USB">USB drive</button>
         <button data-src="NET">Network library</button>
       </div></span>
-    <span id="bands"><button data-band="AM">AM</button><button data-band="FM">FM</button><button data-band="SW">SW</button></span></span>
+</span>
     <span id="warn"></span>
     <span class="grow"></span>
     <span id="volCtl"><button id="bVol" title="Volume" aria-haspopup="true" aria-expanded="false"></button>
@@ -440,6 +451,12 @@
   <div class="hd"><button id="allBack" title="Back to settings">‹ Settings</button><b>RADIO SETTINGS</b><button id="allClose" title="Close">✕</button></div>
   <div id="premote"><div class="loading">Loading…</div></div>
 </div></div>
+<div id="whoMenu" role="menu" aria-label="Profile">
+  <div class="wm-name" id="wmName"></div>
+  <button role="menuitem" id="wmSettings">⚙&nbsp; Settings</button>
+  <button role="menuitem" id="wmAlerts" hidden>⚠&nbsp; Notifications <b id="wmCount"></b></button>
+  <button role="menuitem" id="wmWho">👤&nbsp; Switch profile / sign out</button>
+</div>
 <div id="plc" role="dialog" aria-modal="true" aria-label="Place"><div class="sheet">
   <div class="hd"><h3>Place</h3><button id="plcClose" title="Close">✕</button></div>
   <div class="note" style="margin-top:0">Local stations, weather and time follow the place picked here. It's for everyone listening; the radio's own location and clock stay as the owner set them.</div>
@@ -729,7 +746,7 @@ function render() {
   document.body.classList.toggle('lib', S.source === 'USB' || S.source === 'NET');
   $('#tileBrowse').textContent = S.source === 'RADIO' || S.source === 'INTERNET' ? '☰ Stations' : '☰ Browse';
   const radio = S.source === 'RADIO', np = S.np || {};
-  $('#srcChip').textContent = SRC[S.source] || S.source;
+  $('#srcChip').textContent = S.source === 'RADIO' ? 'Radio · ' + (S.band || 'FM') : SRC[S.source] || S.source;
   const w = S.pairing ? 'Bluetooth pairing…' : !S.netOk ? 'Amp not reachable' : S.noInternet ? 'No internet' : '';
   $('#warn').textContent = w; $('#warn').style.display = w ? '' : 'none';
 
@@ -777,7 +794,7 @@ function render() {
   if (!volDragging) drawVol(S.volume);
   $$('[data-src]').forEach(b => b.classList.toggle('on', b.dataset.src === S.source));
   drawProgress();
-  $$('[data-band]').forEach(b => b.classList.toggle('on', b.dataset.band === S.band));
+  $$('[data-band]').forEach(b => b.classList.toggle('on', S.source === 'RADIO' && b.dataset.band === S.band));
 }
 
 // ---------- track progress (the radio sends position + length; the clock runs here between updates)
@@ -878,7 +895,7 @@ function openMenu(on) { menu.classList.toggle('open', on); chip.setAttribute('ar
 chip.onclick = e => { e.stopPropagation(); openMenu(!menu.classList.contains('open')); };
 document.addEventListener('click', e => { if (!menu.contains(e.target)) openMenu(false); });
 $$('[data-src]').forEach(b => b.onclick = e => { e.stopPropagation(); send({ cmd: 'source', name: b.dataset.src }); openMenu(false); });
-$$('[data-band]').forEach(b => b.onclick = e => { e.stopPropagation(); send({ cmd: 'source', name: b.dataset.band }); });
+$$('[data-band]').forEach(b => b.onclick = e => { e.stopPropagation(); send({ cmd: 'source', name: b.dataset.band }); openMenu(false); });
 $('#tileCtl').onclick = e => e.stopPropagation();
 $('#bFull').onclick = e => { e.stopPropagation(); if (window.PhilcoVis) PhilcoVis.start('demand'); };
 // The artwork tile opens a picker: saved stations on Radio and Internet radio, the library on USB / Library.
@@ -1051,7 +1068,7 @@ $('#sReset').onclick = () => {
   if (window.PhilcoVis) PhilcoVis.setSettings({ saver: 0, saverFx: 'random', cycle: true, cycleSecs: 30, off: [] });
   tick(); drawSettings();
 };
-addEventListener('keydown', e => { if (e.key === 'Escape') { openSettings(false); openShare(false); closeAll(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape') { openSettings(false); openShare(false); closeAll(); openWho(false); } });
 // Turning the screen: some tablets (iPad Safari, Android WebViews) report the new size a moment
 // late and keep stale sizes on screen-relative units until something forces a new layout. Lay out
 // again at once and twice more as the rotation settles, and redraw what's sized from code.
@@ -1183,6 +1200,7 @@ let authMe = null, prefsSent = '';
 const signedIn = () => authMe && !authMe.legacy && !authMe.guest;
 function renderWho() {
   const b = $('#bWho'); b.hidden = !signedIn();
+  document.body.classList.toggle('signedin', signedIn());
   if (!b.hidden) b.textContent = PhilcoAuth.label() || authMe.account;
   setTimeout(clockFit, 0);
   try { renderAlertChip(); } catch (e) {}
@@ -1213,12 +1231,29 @@ if (window.PhilcoAuth) {
   PhilcoAuth.init({ demo: DEMO });
   PhilcoAuth.onChange(me => { const first = !authMe || !me || (authMe.active || [])[0] !== (me.active || [])[0]; authMe = me; renderWho(); if (first) { if (!signedIn()) loadLocalPlaces(); pullPrefs(); } });
 }
-$('#bWho').onclick = () => PhilcoAuth.openMenu();
+function openWho(on) {
+  const m = $('#whoMenu');
+  m.classList.toggle('open', on);
+  if (!on) return;
+  $('#wmName').textContent = (PhilcoAuth.label && PhilcoAuth.label()) || (authMe && authMe.account) || '';
+  const r = $('#bWho').getBoundingClientRect();
+  m.style.top = Math.round(r.bottom + 8) + 'px';
+  m.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px';
+}
+$('#bWho').onclick = e => { e.stopPropagation(); openWho(!$('#whoMenu').classList.contains('open')); };
+$('#whoMenu').onclick = e => e.stopPropagation();
+document.addEventListener('pointerdown', e => { if (!$('#whoMenu').contains(e.target) && e.target !== $('#bWho')) openWho(false); }, true);
+$('#wmSettings').onclick = () => { openWho(false); openSettings(true); };
+$('#wmAlerts').onclick = () => { openWho(false); openAll('setup'); };
+$('#wmWho').onclick = () => { openWho(false); PhilcoAuth.openMenu(); };
 // Admins see a ⚠ chip when something needs attention (failed update, certificate trouble…);
 // it opens All controls, where the details sit at the top.
 function renderAlertChip() {
   const n = (signedIn() && authMe.role === 'admin' && S && S.alerts) ? S.alerts.length : 0;
   if ($('#bAlert').hidden !== !n) { $('#bAlert').hidden = !n; setTimeout(clockFit, 0); }
+  $('#bWho').classList.toggle('dot', !!n);
+  $('#wmAlerts').hidden = !n;
+  $('#wmCount').textContent = n ? String(n) : '';
   if (n) { $('#bAlert').textContent = '⚠ ' + n; $('#bAlert').title = S.alerts.map(a => a.text).join('\n'); }
 }
 $('#bAlert').onclick = () => openAll('setup');

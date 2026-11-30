@@ -749,7 +749,7 @@ shows) or the artwork tile on the now-playing display to pick an album or song.
 ## One page for every screen
 
 `https://music.local` opens the now-playing page on every device: phones, tablets, TVs and
-computers. **⚙ Settings** has this screen's settings (screen, screensaver, visualizer, theme,
+computers. **Settings** (in the profile menu, or ⚙ when not signed in) has this screen's settings (screen, screensaver, visualizer, theme,
 guests, effects) and, for members and admins, the radio's: **Sound**, **Stations** and
 **Schedules & setup** open the full remote in a panel on the same page (people and guests too),
 full-screen on a phone. The panel is the remote page itself
@@ -779,8 +779,12 @@ button for it.
   mode the artwork tile has tune (‹ ›, hold to repeat) and seek (⏮ ⏭) buttons along its bottom;
   on Internet radio it has just ⏮ ⏭ to step through your stations.
   Smaller previous / play-pause / next buttons sit centered under the track progress (tracks on Bluetooth, USB and the library). The header keeps everything in fixed places: power, brand and
-  the source button (AM / FM / SW under it) at the left, the clock in the middle, then volume, guest
-  QR, ⚙ and the profile at the right. The speaker button drops down the volume slider (flat on a
+  the source button at the left (it names the band too, "Radio · FM"; its menu lists Radio AM, FM
+  and SW with the other sources), the clock in the middle, then volume, guest QR and the profile at
+  the right. The profile button's menu holds Settings and Notifications (a red dot on it when
+  something needs attention) and switching profile; signed out or as a guest, ⚙ shows instead. On
+  a phone in portrait the top row is power, brand, clock and profile, with source, volume and QR
+  centred below. The speaker button drops down the volume slider (flat on a
   wide screen, upright on a narrow one) with − / + (hold to keep going) and mute; it shows the
   level for a moment while it changes. All controls are always shown; add
   `?controls=0` to hide them (a look-only display), `?viz=vu` to pick the starting visualizer.
