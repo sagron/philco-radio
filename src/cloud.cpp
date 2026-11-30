@@ -30,6 +30,7 @@
 #include "web.h"
 #include "netconfig.h"
 #include "secure/accounts.h"
+#include "secure/acme.h"
 #include <esp_random.h>
 
 namespace cloud {
@@ -441,6 +442,7 @@ static void work(uint32_t now) {
 // it up can open <service>/find instead of relying on ".local" names. Only the address and a
 // random id go; the service keeps them an hour and shows them to that same internet connection.
 static uint32_t findMeUntil = 0;
+String secureName();
 static String findId;
 static void findMe(uint32_t now) {
   static uint32_t last = 0;
@@ -468,14 +470,104 @@ static void findMe(uint32_t now) {
   JsonDocument b, r;
   b["ip"] = WiFi.localIP().toString();
   b["id"] = findId;
+  {
+    String n = secureName();  // links then use its own name (no certificate warning)
+    if (n.length()) b["name"] = n;
+  }
   int code = post("/announce", b, r);
   if (code == 200) listed = true;
   log_i("find-my-radio: announced %s (%d)", WiFi.localIP().toString().c_str(), code);
 }
 
+bool radioCall(const char* op, JsonDocument& body, JsonDocument& reply, String& err) {
+  {
+    Lock l;
+    if (!cfg.radio.length() || !cfg.secret.length()) {
+      err = "Voice control isn't set up on this radio.";
+      return false;
+    }
+    body["radio"] = cfg.radio;
+    body["secret"] = cfg.secret;
+  }
+  body["op"] = op;
+  int code = post("/radio", body, reply);
+  if (code == 200) return true;
+  err = why(code, reply);
+  return false;
+}
+
+// This radio's own internet name (<radio id>.shantyman.app) from the voice service: it points at
+// the radio's home address, kept up to date (a new DHCP address too), and the radio gets a Let's
+// Encrypt certificate for it, so browsers stop warning. Some routers refuse internet names that
+// lead to home addresses ("DNS rebinding protection"), so the radio checks the name works here
+// before the app offers it (QR codes keep the number otherwise).
+static String dnsName, secureCached;
+static volatile bool nameOk = false;
+static void nameTick(uint32_t now) {
+  static uint32_t lastAsk = 0, addrFailAt = 0, lastCheck = 0;
+  static String addrSent;
+  if (WiFi.status() != WL_CONNECTED || (uint32_t)WiFi.localIP() == 0) return;
+  String name;
+  {
+    Lock l;
+    if (!cfg.on || !isSetUp() || !cfg.secret.length()) return;
+    name = dnsName;
+  }
+  if (!name.length()) {
+    if (lastAsk && now - lastAsk < 3600000UL) return;
+    lastAsk = now;
+    JsonDocument b, r;
+    String err;
+    if (!radioCall("dns-name", b, r, err)) {
+      log_i("radio name: %s", err.c_str());
+      return;
+    }
+    name = r["name"] | "";
+    if (!name.length()) return;
+    {
+      Lock l;
+      dnsName = name;
+    }
+    acme::useServiceName(name);
+  }
+  String ip = WiFi.localIP().toString();
+  if (ip != addrSent && (!addrFailAt || now - addrFailAt > 600000UL)) {
+    JsonDocument b, r;
+    String err;
+    b["ip"] = ip;
+    if (radioCall("dns-addr", b, r, err)) {
+      addrSent = ip;
+      addrFailAt = 0;
+      lastCheck = 0;  // check the name again now
+    } else {
+      addrFailAt = now;
+      log_w("radio name: address not updated: %s", err.c_str());
+    }
+  }
+  if (!lastCheck || now - lastCheck > 600000UL) {
+    lastCheck = now;
+    IPAddress got;
+    bool ok = WiFi.hostByName(name.c_str(), got) == 1 && got == WiFi.localIP();
+    String secure = ok && acme::issuedFor() == name ? name : String();
+    bool changed;
+    {
+      Lock l;
+      changed = secure != secureCached || ok != nameOk;
+      secureCached = secure;
+      nameOk = ok;
+    }
+    if (changed) touchState(false);
+  }
+}
+String secureName() {
+  Lock l;
+  return secureCached;
+}
+
 static void task(void*) {
   for (;;) {
     findMe(millis());
+    nameTick(millis());
     work(millis());
     vTaskDelay(pdMS_TO_TICKS(50));
   }

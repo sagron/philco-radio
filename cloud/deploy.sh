@@ -117,15 +117,15 @@ ROLE_ARN=$(aws iam get-role --role-name "$ROLE" --query Role.Arn)
 # ---- 4. The function itself
 rm -f "$OUT/lambda.zip"
 (cd lambda && zip -q -r "../$OUT/lambda.zip" ./*.mjs package.json)
-ENVVARS="Variables={IOT_ENDPOINT=$IOT_ENDPOINT,IOT_REGION=$REGION,RADIO_POLICY=$POLICY,TOKEN_SECRET=$TOKEN_SECRET,ALEXA_CLIENT_ID=$ALEXA_CLIENT_ID,ALEXA_CLIENT_SECRET=$ALEXA_CLIENT_SECRET,GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET,TOKEN_GEN=$TOKEN_GEN,CODES_TABLE=$CODES_TABLE,CODES_REGION=$REGION${REVIEW_CODE:+,REVIEW_CODE=$REVIEW_CODE}${BRAND:+,BRAND=$BRAND}}"
+ENVVARS="Variables={IOT_ENDPOINT=$IOT_ENDPOINT,IOT_REGION=$REGION,RADIO_POLICY=$POLICY,TOKEN_SECRET=$TOKEN_SECRET,ALEXA_CLIENT_ID=$ALEXA_CLIENT_ID,ALEXA_CLIENT_SECRET=$ALEXA_CLIENT_SECRET,GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET,TOKEN_GEN=$TOKEN_GEN,CODES_TABLE=$CODES_TABLE,CODES_REGION=$REGION${REVIEW_CODE:+,REVIEW_CODE=$REVIEW_CODE}${BRAND:+,BRAND=$BRAND}${RADIO_DOMAIN:+,RADIO_DOMAIN=$RADIO_DOMAIN}}"
 if awsl lambda get-function --function-name "$FN" >/dev/null 2>&1; then
   awsl lambda update-function-code --function-name "$FN" --zip-file "fileb://$OUT/lambda.zip" >/dev/null
   awsl lambda wait function-updated --function-name "$FN"
-  awsl lambda update-function-configuration --function-name "$FN" --runtime "$NODE_RUNTIME" --environment "$ENVVARS" >/dev/null
+  awsl lambda update-function-configuration --function-name "$FN" --runtime "$NODE_RUNTIME" --timeout 15 --environment "$ENVVARS" >/dev/null
 else
   awsl lambda create-function --function-name "$FN" --runtime "$NODE_RUNTIME" --architectures arm64 \
     --handler index.handler --role "$ROLE_ARN" --zip-file "fileb://$OUT/lambda.zip" \
-    --timeout 8 --memory-size 256 --environment "$ENVVARS" >/dev/null
+    --timeout 15 --memory-size 256 --environment "$ENVVARS" >/dev/null
 fi
 awsl lambda wait function-updated --function-name "$FN"
 FN_ARN=$(awsl lambda get-function --function-name "$FN" --query Configuration.FunctionArn)

@@ -165,7 +165,11 @@ static String stateJson() {
   }
   d["volStep"] = state.volStep;
   d["ip"] = WiFi.localIP().toString();
-  d["radioId"] = cloud::radioId();  // pages use it to follow the radio to a new address (Find my radio)
+  d["radioId"] = cloud::radioId();
+  {  // this radio's own internet name with a real certificate, once it works on this network
+    String n = cloud::secureName();
+    if (n.length()) d["secureUrl"] = "https://" + n;
+  }  // pages use it to follow the radio to a new address (Find my radio)
   d["host"] = netcfg::liveHostName() + ".local";
   d["hostAuto"] = netcfg::hostFollowsName();
   JsonObject g = d["guest"].to<JsonObject>();

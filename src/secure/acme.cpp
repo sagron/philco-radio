@@ -21,6 +21,7 @@
 #include "fw_update.h"
 #include "secure.h"
 #include "tls.h"
+#include "cloud.h"
 
 namespace acme {
 
@@ -338,6 +339,13 @@ static void cfRemoveTxt(const String& zone, const String& name) {
 }
 
 static bool writeTxt(const String& value, Written& w, String& err) {
+  if (cfg.provider == "shantyman") {  // the voice service writes it, for this radio's own name only
+    JsonDocument b, r;
+    b["value"] = value;
+    if (!cloud::radioCall("dns-txt", b, r, err)) return false;
+    w.zone = "shantyman";
+    return true;
+  }
   if (cfg.provider == "acmedns") {
     if (!cfg.adUser.length() || !cfg.adKey.length() || !cfg.adSub.length()) {
       err = "Register with acme-dns first.";
@@ -377,6 +385,12 @@ static bool writeTxt(const String& value, Written& w, String& err) {
 }
 
 static void removeTxt(const Written& w) {
+  if (w.zone == "shantyman") {
+    JsonDocument b, r;
+    String err;
+    cloud::radioCall("dns-untxt", b, r, err);
+    return;
+  }
   if (cfg.provider == "cloudflare" && w.zone.length() && w.id.length()) cf("DELETE", "/zones/" + w.zone + "/dns_records/" + w.id);
 }
 
@@ -469,7 +483,9 @@ static bool attempt(String& err) {
       return false;
     }
     String value = shantyman::dns01Value(token.c_str(), thumb).c_str();
-    setStep(c.provider == "acmedns" ? "Writing the check record to acme-dns" : "Writing the check record in Cloudflare");
+    setStep(c.provider == "acmedns" ? "Writing the check record to acme-dns"
+            : c.provider == "shantyman" ? "Asking the Shantyman service to write the check record"
+                                        : "Writing the check record in Cloudflare");
     Written w;
     if (!writeTxt(value, w, err)) return false;
     setStep("Waiting for DNS to show the check record");
@@ -623,6 +639,26 @@ void begin() {
 
 void renewNow() { wantNow = true; }
 
+// The voice service gave this radio its own name (<radio id>.shantyman.app): use it, unless an
+// admin set up a certificate for their own domain (that stays theirs).
+void useServiceName(const String& name) {
+  if (!shantyman::validCertDomain(name.c_str())) return;
+  Lock l;
+  if (cfg.domain.length() && cfg.provider != "shantyman") return;
+  if (cfg.domain == name && cfg.on) return;
+  if (cfg.domain != name) cfg.issued = "";
+  cfg.domain = name;
+  cfg.provider = "shantyman";
+  cfg.on = true;
+  nextAt = 0;  // get the certificate soon
+  save();
+  log_i("acme: this radio's own name is %s", name.c_str());
+}
+String issuedFor() {
+  Lock l;
+  return !tls::selfSigned() && cfg.issued.length() ? cfg.issued : String();
+}
+
 void forget() {
   Lock l;
   cfg.issued = "";
@@ -665,7 +701,10 @@ bool configure(JsonVariantConst d, String& err) {
     n.domain.toLowerCase();
   }
   if (d["email"].is<const char*>()) n.email = d["email"].as<const char*>();
-  if (d["provider"].is<const char*>()) n.provider = String(d["provider"].as<const char*>()) == "acmedns" ? "acmedns" : "cloudflare";
+  if (d["provider"].is<const char*>()) {
+    String p = d["provider"].as<const char*>();
+    n.provider = p == "acmedns" || p == "shantyman" ? p : "cloudflare";
+  }
   if (d["staging"].is<bool>()) n.staging = d["staging"];
   if (d["writeName"].is<const char*>()) {
     n.writeName = d["writeName"].as<const char*>();

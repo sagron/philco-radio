@@ -2414,7 +2414,7 @@ $('#tlsTok').onclick = async () => {
 };
 
 // ---------- Setup tab: guest access (QR code link with limited controls)
-function guestLink() { const g = S.guest || {}; return `${location.protocol === 'http:' ? 'http' : 'https'}://${S.ip && S.ip !== '0.0.0.0' ? S.ip : location.host}/guest` + `?k=${g.key || ''}`; }  // the code is always in the QR, so cards keep working if 'anyone on the Wi-Fi' is turned off
+function guestLink() { const g = S.guest || {}; if (S.secureUrl) return `${S.secureUrl}/guest?k=${g.key || ''}`; return `${location.protocol === 'http:' ? 'http' : 'https'}://${S.ip && S.ip !== '0.0.0.0' ? S.ip : location.host}/guest` + `?k=${g.key || ''}`; }  // the code is always in the QR, so cards keep working if 'anyone on the Wi-Fi' is turned off
 function qrSvgA(text) { if (typeof qrcode !== 'function') return ''; const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
 let lastGuestLink = '';
 function renderGuests() {

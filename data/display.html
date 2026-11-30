@@ -1116,7 +1116,9 @@ let GSET = { ...GSET_DEF };
 try { GSET = { ...GSET_DEF, ...JSON.parse(localStorage.getItem('shantymanGuestWifi') || '{}') }; } catch (e) {}
 const saveG = () => { try { localStorage.setItem('shantymanGuestWifi', JSON.stringify(GSET)); } catch (e) {} };
 function guestUrl() {
-  const g = (S && S.guest) || {}, host = (S && S.ip && S.ip !== '0.0.0.0') ? S.ip : location.host;
+  const g0 = (S && S.guest) || {};
+  if (S && S.secureUrl) return `${S.secureUrl}/guest?k=${g0.key || guestKey || ''}`;  // its own name: no certificate warning for guests
+  const g = g0, host = (S && S.ip && S.ip !== '0.0.0.0') ? S.ip : location.host;
   return `${location.protocol === 'http:' ? 'http' : 'https'}://${host}/guest?k=${g.key || guestKey || ''}`;  // code always included: works in either mode
 }
 const wifiEsc = v => String(v).replace(/([\\;,:"])/g, '\\$1');

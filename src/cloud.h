@@ -16,6 +16,10 @@
 
 namespace cloud {
 
+// A call to the voice service's radio API as this radio (adds its id and secret). False with a
+// reason if it isn't set up, can't be reached, or refused.
+bool radioCall(const char* op, JsonDocument& body, JsonDocument& reply, String& err);
+String secureName();  // this radio's own internet name once it has a certificate for it and the name works here
 String radioId();     // this radio's own random id (find my radio, following it to a new address)
 String serviceUrl();  // the voice service, which hosts Find my radio
 void begin();

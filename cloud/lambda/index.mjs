@@ -311,7 +311,7 @@ export async function handler(event) {
     if (!(await reg.rate(`where#${ip}#${Math.floor(Date.now() / 3600e3)}`, 900, 3600))) return json(429, { error: 'slow_down' });
     const at = await find.where((event.queryStringParameters || {}).id, ip);
     return { statusCode: 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' },
-      body: JSON.stringify(at ? { ip: at } : {}) };
+      body: JSON.stringify(at || {}) };
   }
   if (path === '/auth') {
     const r = await oauth.authorize(method, event.queryStringParameters || {}, parseForm(event), { ip });

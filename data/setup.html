@@ -93,7 +93,7 @@ async function poll() {
   if (!j.state && rid && /^https:\/\//.test(svc) && misses % 5 === 4) {  // every ~5 s while unreachable
     try {
       const w = await (await fetch(svc.replace(/\/+$/, '') + '/find/where?id=' + rid, { cache: 'no-store' })).json();
-      if (w.ip) { location.href = 'https://' + w.ip + '/'; return; }
+      if (w.ip) { location.href = 'https://' + (w.name || w.ip) + '/'; return; }
     } catch (e) {}
   }
   if (j.state === 'connected') {

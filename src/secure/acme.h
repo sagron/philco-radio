@@ -18,6 +18,8 @@ void begin();                     // background task: daily check, renews when d
 String statusJson();              // settings (secrets only as "set") and progress, for admins
 bool configure(JsonVariantConst d, String& err);
 void renewNow();                  // start an attempt now (also when not yet due)
+void useServiceName(const String& name);  // the voice service's name for this radio (unless an admin set their own)
+String issuedFor();               // the name the installed Let's Encrypt certificate is for ("" if none)
 bool registerAcmeDns(const String& server, String& resultJson, String& err);
 bool test(String& message);       // checks the token / acme-dns login and the CNAME
 void forget();                    // a certificate was uploaded or removed by hand
