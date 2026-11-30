@@ -41,6 +41,7 @@ bool plainPath(const std::string& path);
 bool publicAssetPath(const std::string& path);
 // Profile ids the radio makes: "p" and 8 lowercase hex digits.
 bool validProfileId(const std::string& id);
+bool validPin(const std::string& pin);  // 4–8 digits
 // "#rrggbb"
 bool validHexColor(const std::string& c);
 // Cross-site check for state-changing requests and WebSocket handshakes: an Origin header,

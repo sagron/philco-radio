@@ -1,22 +1,36 @@
 #pragma once
-// Alexa and Google Assistant through AWS (see cloud/README.md). The radio keeps one outgoing
-// MQTT connection to AWS IoT Core (TLS on port 8883, identified by its own certificate): voice
-// commands arrive on shantyman/<thing>/cmd, and the radio reports its state to the thing's shadow,
-// which the Lambda function reads to answer "what's playing" and to list stations. Nothing
-// connects in to the radio. Commands from the cloud are limited to everyday controls.
+// Alexa and Google Assistant through the Shantyman voice service (see cloud/README.md).
+// An admin taps "Set up voice control": the radio makes its own key, and the service gives it an
+// AWS IoT identity (a thing and a certificate for that key). From then on the radio keeps one
+// outgoing MQTT connection to AWS IoT Core (TLS, port 8883): voice commands arrive on
+// shantyman/<thing>/cmd, and the radio reports its state to the thing's shadow. Nothing connects
+// in to the radio. Commands from the cloud are limited to everyday controls.
+//
+// People link Alexa or Google TV-style: signed in to the app, they get a code for one of their
+// profiles and type it when the Alexa or Google Home app asks. Each link reaches this radio with
+// that profile (its favorites); members see and disconnect their own links, admins everyone's.
 #include <Arduino.h>
 #include <ArduinoJson.h>
+
+#include <string>
 
 namespace cloud {
 
 void begin();
 void loop(uint32_t now);  // main loop: copies what the assistants should know
-// Settings from the app (POST /api/cloud, admin): {on, name, endpoint, thing, cert, key}.
-// Empty cert/key keep the saved ones. Returns false with a reason.
+
+// Admin settings (POST /api/cloud): {on, name, service, setup:true, forget:true}. Also restores
+// the radio's identity from a backup. Returns false with a reason.
 bool configure(JsonVariantConst d, String& err);
-void addStatus(JsonObject o);   // settings without the key + connected / last error
+void addStatus(JsonObject o);   // for every signed-in screen: no codes, keys or secrets
 void exportJson(JsonObject o);  // for the backup file (with the key)
 String voiceName();             // what Alexa and Google call the radio ("Shantyman")
+
+// Per account (GET/POST /api/voice): status, this account's code, links it may see.
+void voiceJson(const std::string& acct, bool admin, JsonObject o);
+bool requestCode(const std::string& acct, const std::string& prof, const std::string& profName, String& err);
+bool requestUnlink(const std::string& link, const std::string& acct, bool admin, String& err);
+void requestRefresh();
 
 // Is this command allowed from the cloud? (everyday controls only; host-tested list)
 bool allowed(const char* cmd);

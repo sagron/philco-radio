@@ -1,5 +1,7 @@
 #include "accounts.h"
 
+#include <algorithm>
+
 #include "guest_links.h"
 
 #include <LittleFS.h>
@@ -25,7 +27,14 @@ struct Account {
 };
 struct Profile {
   std::string name, color;
+  std::string pinSalt, pinHash;  // optional PIN ("" = none), salted and stretched like passwords
 };
+// Wrong PINs: 5 in a row lock that profile for 5 minutes (counted per profile, not per screen).
+struct PinTries {
+  int fails = 0;
+  uint32_t until = 0;  // millis
+};
+static std::map<std::string, PinTries> pinTries;
 
 static SemaphoreHandle_t mu;
 struct Lock {
@@ -92,6 +101,10 @@ static void saveAccounts() {
     JsonObject o = p[kv.first].to<JsonObject>();
     o["name"] = kv.second.name;
     o["color"] = kv.second.color;
+    if (!kv.second.pinHash.empty()) {
+      o["pinSalt"] = kv.second.pinSalt;
+      o["pinHash"] = kv.second.pinHash;
+    }
   }
   writeAtomic("/accounts.json", d);
 }
@@ -148,7 +161,8 @@ void load() {
       for (JsonPair kv : d["profiles"].as<JsonObject>()) {
         std::string id = kv.key().c_str(), color = (const char*)(kv.value()["color"] | "#e8a33c");
         if (!shantyman::validProfileId(id)) continue;
-        profs[id] = {(const char*)(kv.value()["name"] | ""), shantyman::validHexColor(color) ? color : "#e8a33c"};
+        profs[id] = {(const char*)(kv.value()["name"] | ""), shantyman::validHexColor(color) ? color : "#e8a33c",
+                     (const char*)(kv.value()["pinSalt"] | ""), (const char*)(kv.value()["pinHash"] | "")};
       }
     }
     f.close();
@@ -420,7 +434,51 @@ void endLinkSessions(const std::string& link) {
   saveSessions();
 }
 
-bool setActiveProfiles(const std::string& tok, const std::vector<std::string>& ids, std::string& err) {
+// Checks a profile's PIN (true when it has none). Caller holds the lock.
+static bool pinOkLocked(const std::string& id, const std::string& pin, std::string& err) {
+  auto p = profs.find(id);
+  if (p == profs.end() || p->second.pinHash.empty()) return true;
+  PinTries& t = pinTries[id];
+  if (t.until && (int32_t)(t.until - millis()) > 0) return err = "Too many wrong PINs for " + p->second.name + ". Try again in a few minutes.", false;
+  if (pin.empty()) return err = "Enter the PIN for " + p->second.name + ".", false;
+  if (hashPassword(pin, p->second.pinSalt) != p->second.pinHash) {
+    if (++t.fails >= 5) t.fails = 0, t.until = millis() + 5UL * 60 * 1000;
+    return err = "That PIN isn't right.", false;
+  }
+  t = PinTries();
+  return true;
+}
+
+bool unlockProfile(const std::string& account, const std::string& id, const std::string& pin, std::string& err) {
+  Lock l;
+  Account* a = find(account);
+  if (!a) return err = "No such account.", false;
+  bool mine = false;
+  for (auto& p : a->profiles) mine |= p == id;
+  if (!mine) return err = "Pick one of your own profiles.", false;
+  return pinOkLocked(id, pin, err);
+}
+
+bool setProfilePin(const std::string& account, const std::string& id, const std::string& pin, const std::string& current, bool admin,
+                   std::string& err) {
+  if (!pin.empty() && !shantyman::validPin(pin)) return err = "A PIN is 4 to 8 digits.", false;
+  Lock l;
+  Account* a = find(account);
+  if (!a) return err = "No such account.", false;
+  bool mine = false;
+  for (auto& p : a->profiles) mine |= p == id;
+  if (!mine) return err = "Pick one of your own profiles.", false;
+  if (!admin && !pinOkLocked(id, current, err)) return false;  // changing a PIN takes the old one (admins can reset)
+  Profile& p = profs[id];
+  if (pin.empty()) p.pinSalt = p.pinHash = "";
+  else p.pinSalt = randomHex(16), p.pinHash = hashPassword(pin, p.pinSalt);
+  pinTries.erase(id);
+  saveAccounts();
+  return true;
+}
+
+bool setActiveProfiles(const std::string& tok, const std::vector<std::string>& ids, const std::map<std::string, std::string>& pins,
+                       std::string& err) {
   Lock l;
   auto it = sessions.find(sha256Hex(tok));
   if (it == sessions.end()) return err = "Not signed in.", false;
@@ -429,7 +487,13 @@ bool setActiveProfiles(const std::string& tok, const std::vector<std::string>& i
   std::vector<std::string> ok;
   for (auto& id : ids)
     for (auto& mine : a->profiles)
-      if (mine == id) ok.push_back(id);
+      if (mine == id) {
+        // A PIN-protected profile needs its PIN to be picked, unless this screen already has it.
+        bool already = std::find(it->second.profiles.begin(), it->second.profiles.end(), id) != it->second.profiles.end();
+        auto pin = pins.find(id);
+        if (!already && !pinOkLocked(id, pin == pins.end() ? "" : pin->second, err)) return false;
+        ok.push_back(id);
+      }
   if (ok.empty()) return err = "Pick at least one of your profiles.", false;
   it->second.profiles = ok;
   saveSessions();
@@ -445,6 +509,7 @@ void profilesJson(const std::string& account, JsonArray out) {
     o["id"] = id;
     o["name"] = profs[id].name;
     o["color"] = profs[id].color;
+    o["pin"] = !profs[id].pinHash.empty();
   }
 }
 

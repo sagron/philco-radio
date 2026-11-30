@@ -124,6 +124,8 @@ export function channelCmds(s, { number, name } = {}) {
     const x = parseFloat(t);
     if (!isNaN(x)) {
       if (!t.includes('.') && x >= 1 && x < 100) {             // favorite by position
+        // A link made for a profile uses that profile's favorites: the radio holds the list.
+        if (s.voiceProfile) return [...on(s), { cmd: 'favoriteN', n: x, profile: s.voiceProfile }];
         const favs = stations.filter(st => st.f);
         const f = favs[x - 1];
         if (f) return tuneCmds(s, f.b, f.k);

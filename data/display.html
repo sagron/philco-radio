@@ -1126,7 +1126,7 @@ $('#gBtn').onclick = () => { GSET.btn = !GSET.btn; saveG(); applyGuestBtn(); dra
 $('#wSsid').oninput = e => { GSET.ssid = e.target.value.trim(); saveG(); };
 $('#wPass').oninput = e => { GSET.pass = e.target.value; saveG(); };
 $('#wSec').onchange = e => { GSET.sec = e.target.value; saveG(); };
-function openSettings(on, keep) { $('#set').classList.toggle('open', on); if (on) { drawSettings(); $('#set [data-radio=smarthome]').hidden = !(typeof authMe !== 'undefined' && authMe && authMe.role === 'admin'); /* Alexa/Google and Home Assistant are admin-only */ setMenu(!keep && narrowSet()); } }
+function openSettings(on, keep) { $('#set').classList.toggle('open', on); if (on) { drawSettings(); $('#set [data-radio=smarthome]').hidden = !(typeof authMe !== 'undefined' && authMe && authMe.account); /* signed-in accounts: their own Alexa/Google links (Home Assistant stays admin-only) */ setMenu(!keep && narrowSet()); } }
 $('#setBack').onclick = () => setMenu(true);
 $('#bGear').onclick = e => { e.stopPropagation(); openSettings(true); };
 $('#setClose').onclick = () => openSettings(false);

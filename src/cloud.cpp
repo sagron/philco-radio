@@ -1,12 +1,19 @@
 #include "cloud.h"
 
+#include <HTTPClient.h>
 #include <PubSubClient.h>
 #include <Preferences.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
-#include <esp_random.h>
-#include <mbedtls/sha256.h>
+#include <mbedtls/ctr_drbg.h>
+#include <mbedtls/entropy.h>
+#include <mbedtls/pk.h>
+#include <mbedtls/x509_csr.h>
 #include <time.h>
+
+#include <algorithm>
+#include <map>
+#include <vector>
 
 #include "app_state.h"
 #include "bands.h"
@@ -23,43 +30,57 @@
 
 namespace cloud {
 
+// What this radio needs for voice control. It's filled in by "Set up voice control": the radio
+// makes its own key, the voice service (VOICE_SERVICE_URL) gives it an AWS IoT thing and
+// certificate for that key, and a secret for its own calls to the service.
 struct Cfg {
   bool on = false;
-  String name = "Shantyman", endpoint, thing = "shantyman-radio", cert, key;
+  String name = "Shantyman", service = VOICE_SERVICE_URL, endpoint, thing, cert, key, radio, secret;
 };
 static Cfg cfg;
-// Each assistant's account link: a number the Lambda function checks every token against
-// (reported in the shadow as "links"; Disconnect raises it), and when it was linked / last used
-// (the Lambda function tells us). 0 = Alexa, 1 = Google.
-struct Link {
-  uint32_t gen = 1, linkedAt = 0, usedAt = 0;
+
+// Links (Alexa or Google accounts that can control this radio), as the service lists them.
+struct VLink {
+  std::string id, assistant, acct, prof, name;
+  uint32_t at = 0, used = 0;
 };
-static Link links[2];
-static const char* const LINK_IDS[2] = {"alexa", "google"};
-static const char* const LINK_NAMES[2] = {"Alexa", "Google"};
-// Link code: linking an assistant also needs a code an admin gets here (see cloud/lambda/pair.mjs).
-// Only its SHA-256 goes in the shadow; it lasts 10 minutes and is cleared once an assistant links.
-static String pairCode, pairHash;  // under mu
-static uint32_t pairExp = 0;       // unix time; 0 = no code
-static const uint32_t PAIR_SECS = 600;
-static void clearPair() { pairCode = pairHash = "", pairExp = 0; }  // caller holds mu
-static int linkIndex(const char* who) { return !strcmp(who, "alexa") ? 0 : !strcmp(who, "google") ? 1 : -1; }
-static SemaphoreHandle_t mu;
+// A link code a signed-in account asked for (one per account at a time).
+struct Code {
+  String code, prof, name;
+  uint32_t exp = 0;
+};
+// Work for the cloud task (network calls never run on the web server's task).
+struct Job {
+  enum Kind { Setup, Pair, Unlink, Refresh } kind;
+  std::string acct, prof, name, link;
+};
+
+static SemaphoreHandle_t mu;  // guards everything below that the app reads
+static std::vector<VLink> links;
+static std::map<std::string, Code> codes;        // account → its current code
+static std::map<std::string, String> jobErrors;  // account → why its last request failed
+static std::vector<Job> jobs;
+static bool settingUp = false;
+static uint32_t linksAt = 0;  // millis of the last link list (0 = fetch soon)
 static WiFiClientSecure tls;
 static PubSubClient mqtt;
-static String lastError, cmdTopic, shadowTopic;  // lastError: under mu (the app reads it from another task)
-static volatile bool online = false;            // set by the cloud task; the app never touches the MQTT client
+static String lastError, cmdTopic, shadowTopic;
+static volatile bool online = false;  // set by the cloud task; the app never touches the MQTT client
 static volatile bool reconnect = false;
 static uint32_t lastTry = 0;
 static String latest, sent;  // shadow "reported" JSON: built by the main loop, sent by the task
 static uint32_t lastSent = 0;
 
+struct Lock {
+  Lock() { xSemaphoreTake(mu, portMAX_DELAY); }
+  ~Lock() { xSemaphoreGive(mu); }
+};
+static uint32_t nowUnix() { time_t t = time(nullptr); return t > 1700000000 ? (uint32_t)t : 0; }
+
 bool allowed(const char* c) { return shantyman::voiceCommandAllowed(c); }
 String voiceName() {
-  xSemaphoreTake(mu, portMAX_DELAY);
-  String n = cfg.name;
-  xSemaphoreGive(mu);
-  return n;
+  Lock l;
+  return cfg.name;
 }
 
 static void load() {
@@ -67,60 +88,61 @@ static void load() {
   p.begin("cloud", true);
   cfg.on = p.getBool("on", false);
   cfg.name = p.getString("name", "Shantyman");
+  cfg.service = p.getString("service", VOICE_SERVICE_URL);
   cfg.endpoint = p.getString("endpoint", "");
-  cfg.thing = p.getString("thing", "shantyman-radio");
+  cfg.thing = p.getString("thing", "");
   cfg.cert = p.getString("cert", "");
   cfg.key = p.getString("key", "");
-  for (int i = 0; i < 2; i++) {
-    links[i].gen = p.getULong(i ? "genG" : "genA", 1);
-    links[i].linkedAt = p.getULong(i ? "linkG" : "linkA", 0);
-  }
+  cfg.radio = p.getString("radio", "");
+  cfg.secret = p.getString("secret", "");
   p.end();
 }
-static void saveLinks() {  // caller holds mu
-  Preferences p;
-  p.begin("cloud", false);
-  for (int i = 0; i < 2; i++) {
-    p.putULong(i ? "genG" : "genA", links[i].gen);
-    p.putULong(i ? "linkG" : "linkA", links[i].linkedAt);
-  }
-  p.end();
-}
-static void save() {
+static void save() {  // caller holds mu
   Preferences p;
   p.begin("cloud", false);
   p.putBool("on", cfg.on);
   p.putString("name", cfg.name);
+  p.putString("service", cfg.service);
   p.putString("endpoint", cfg.endpoint);
   p.putString("thing", cfg.thing);
   p.putString("cert", cfg.cert);
   p.putString("key", cfg.key);
+  p.putString("radio", cfg.radio);
+  p.putString("secret", cfg.secret);
   p.end();
 }
+static bool isSetUp() { return cfg.radio.length() && cfg.cert.length() && cfg.key.length() && cfg.endpoint.length(); }
 
 // A command (or {"cmds":[…]}) from the Lambda function; each one checked, then queued like a
-// member's command from the app.
+// member's command from the app. Notices about links are handled here.
 static void onMessage(char* topic, byte* payload, unsigned int len) {
   JsonDocument d;
   if (deserializeJson(d, payload, len)) return;
   auto run = [](JsonVariantConst c) {
     const char* name = c["cmd"] | "";
-    if (!strcmp(name, "voiceLinked")) {  // a notice from the Lambda function, not a command
-      int i = linkIndex(c["who"] | "");
+    if (!strcmp(name, "voiceLinked")) {  // someone linked Alexa or Google with a code from here
+      VLink v;
+      v.id = (const char*)(c["link"] | "");
+      v.assistant = (const char*)(c["who"] | "");
+      v.acct = (const char*)(c["acct"] | "");
+      v.prof = (const char*)(c["prof"] | "");
+      v.name = (const char*)(c["name"] | "");
+      v.at = v.used = c["t"] | 0;
+      if (v.id.empty()) return;
+      Lock l;
+      links.erase(std::remove_if(links.begin(), links.end(), [&](const VLink& x) { return x.id == v.id; }), links.end());
+      links.push_back(v);
+      auto it = codes.find(v.acct);
+      if (it != codes.end() && it->second.prof == v.prof.c_str()) codes.erase(it);  // spent
+      linksAt = 0;  // fetch the list again soon (a code can name several radios)
+      return;
+    }
+    if (!strcmp(name, "voiceUsed")) {
+      std::string id = (const char*)(c["link"] | "");
       uint32_t t = c["t"] | 0;
-      if (i < 0 || !t) return;
-      xSemaphoreTake(mu, portMAX_DELAY);
-      if (c["linked"] | false) {
-        links[i].linkedAt = t;
-        saveLinks();
-        clearPair();  // spent
-      } else if (!links[i].linkedAt) {
-        links[i].linkedAt = t;  // in use, linked before we kept dates
-        saveLinks();
-      }
-      links[i].usedAt = t;
-      xSemaphoreGive(mu);
-      touchState(false);
+      Lock l;
+      for (auto& x : links)
+        if (x.id == id) x.used = t;
       return;
     }
     if (!allowed(name)) {
@@ -137,23 +159,205 @@ static void onMessage(char* topic, byte* payload, unsigned int len) {
 }
 
 static void setError(const String& e) {
-  xSemaphoreTake(mu, portMAX_DELAY);
+  Lock l;
   lastError = e;
-  xSemaphoreGive(mu);
+}
+
+// ---- calls to the voice service (HTTPS, from the cloud task only)
+static int post(const String& path, JsonDocument& body, JsonDocument& reply) {
+  String url, out;
+  {
+    Lock l;
+    url = cfg.service + path;
+  }
+  WiFiClientSecure c;
+  c.setCACertBundle(fwupdate::caBundle(), fwupdate::caBundleLen());
+  HTTPClient h;
+  h.setTimeout(15000);
+  if (!h.begin(c, url)) return -1;
+  h.addHeader("Content-Type", "application/json");
+  String b;
+  serializeJson(body, b);
+  int code = h.POST(b);
+  if (code > 0) out = h.getString();
+  h.end();
+  reply.clear();
+  if (out.length()) deserializeJson(reply, out);
+  return code;
+}
+static String why(int code, JsonDocument& reply) {
+  const char* e = reply["error"] | "";
+  if (*e) return e;
+  return code < 0 ? "Couldn't reach the voice service. Check the internet connection." : "The voice service answered " + String(code) + ".";
+}
+
+// The radio's own key, and a certificate request for it (the key never leaves the radio).
+static bool makeKeyAndCsr(String& keyPem, String& csrPem) {
+  mbedtls_pk_context pk;
+  mbedtls_entropy_context ent;
+  mbedtls_ctr_drbg_context drbg;
+  mbedtls_x509write_csr req;
+  mbedtls_pk_init(&pk);
+  mbedtls_entropy_init(&ent);
+  mbedtls_ctr_drbg_init(&drbg);
+  mbedtls_x509write_csr_init(&req);
+  bool ok = false;
+  static unsigned char buf[2048];
+  do {
+    const char* pers = "shantyman-voice";
+    if (mbedtls_ctr_drbg_seed(&drbg, mbedtls_entropy_func, &ent, (const unsigned char*)pers, strlen(pers))) break;
+    if (mbedtls_pk_setup(&pk, mbedtls_pk_info_from_type(MBEDTLS_PK_ECKEY))) break;
+    if (mbedtls_ecp_gen_key(MBEDTLS_ECP_DP_SECP256R1, mbedtls_pk_ec(pk), mbedtls_ctr_drbg_random, &drbg)) break;
+    if (mbedtls_pk_write_key_pem(&pk, buf, sizeof buf)) break;
+    keyPem = (const char*)buf;
+    mbedtls_x509write_csr_set_md_alg(&req, MBEDTLS_MD_SHA256);
+    mbedtls_x509write_csr_set_key(&req, &pk);
+    if (mbedtls_x509write_csr_set_subject_name(&req, "CN=Shantyman radio")) break;
+    if (mbedtls_x509write_csr_pem(&req, buf, sizeof buf, mbedtls_ctr_drbg_random, &drbg)) break;
+    csrPem = (const char*)buf;
+    ok = true;
+  } while (false);
+  mbedtls_x509write_csr_free(&req);
+  mbedtls_pk_free(&pk);
+  mbedtls_ctr_drbg_free(&drbg);
+  mbedtls_entropy_free(&ent);
+  memset(buf, 0, sizeof buf);
+  return ok;
+}
+
+static void doSetup() {
+  String key, csr;
+  if (!makeKeyAndCsr(key, csr)) {
+    Lock l;
+    settingUp = false;
+    lastError = "Couldn't make the radio's key.";
+    return;
+  }
+  JsonDocument b, r;
+  b["csr"] = csr;
+  b["fw"] = FW_VERSION;
+  int code = post("/register", b, r);
+  Lock l;
+  settingUp = false;
+  if (code != 200 || !r["radio"].is<const char*>()) {
+    lastError = why(code, r);
+    return;
+  }
+  cfg.radio = r["radio"].as<const char*>();
+  cfg.thing = r["thing"] | "";
+  cfg.endpoint = r["endpoint"] | "";
+  cfg.cert = r["cert"] | "";
+  cfg.secret = r["secret"] | "";
+  cfg.key = key;
+  cfg.on = true;
+  save();
+  links.clear();
+  codes.clear();
+  lastError = "";
+  reconnect = true;
+  linksAt = 0;
+  log_i("cloud: set up as %s", cfg.thing.c_str());
+}
+
+static void radioCall(JsonDocument& b) {
+  Lock l;
+  b["radio"] = cfg.radio;
+  b["secret"] = cfg.secret;
+}
+
+static void doJob(const Job& j) {
+  JsonDocument b, r;
+  radioCall(b);
+  if (j.kind == Job::Pair) {
+    b["op"] = "pair";
+    b["acct"] = j.acct;
+    b["prof"] = j.prof;
+    b["name"] = j.name;
+    int code = post("/radio", b, r);
+    Lock l;
+    if (code == 200 && r["code"].is<const char*>()) {
+      Code c;
+      c.code = r["code"].as<const char*>();
+      c.prof = j.prof.c_str();
+      c.name = j.name.c_str();
+      uint32_t exp = r["exp"] | 0, now = nowUnix();
+      c.exp = exp ? exp : now + 600;
+      codes[j.acct] = c;
+      jobErrors.erase(j.acct);
+    } else {
+      jobErrors[j.acct] = why(code, r);
+    }
+  } else if (j.kind == Job::Unlink) {
+    b["op"] = "unlink";
+    b["link"] = j.link;
+    int code = post("/radio", b, r);
+    Lock l;
+    if (code == 200) {
+      links.erase(std::remove_if(links.begin(), links.end(), [&](const VLink& x) { return x.id == j.link; }), links.end());
+      jobErrors.erase(j.acct);
+    } else {
+      jobErrors[j.acct] = why(code, r);
+    }
+  } else if (j.kind == Job::Refresh) {
+    b["op"] = "links";
+    int code = post("/radio", b, r);
+    if (code != 200) return;
+    std::vector<VLink> list;
+    for (JsonObject o : r["links"].as<JsonArray>()) {
+      VLink v;
+      v.id = (const char*)(o["id"] | "");
+      v.assistant = (const char*)(o["assistant"] | "");
+      v.acct = (const char*)(o["acct"] | "");
+      v.prof = (const char*)(o["prof"] | "");
+      v.name = (const char*)(o["name"] | "");
+      v.at = o["at"] | 0;
+      list.push_back(v);
+    }
+    Lock l;
+    for (auto& v : list)  // keep "last used" notes we already have
+      for (auto& old : links)
+        if (old.id == v.id) v.used = old.used;
+    links = list;
+  }
 }
 
 static void work(uint32_t now) {
+  if (WiFi.status() != WL_CONNECTED) {
+    if (mqtt.connected()) mqtt.disconnect();
+    online = false;
+    return;
+  }
+  // Requests from the app first (one per pass).
+  bool setup = false;
+  Job job{Job::Refresh};
+  bool haveJob = false;
+  {
+    Lock l;
+    setup = settingUp;
+    if (!setup && !jobs.empty() && isSetUp()) {
+      job = jobs.front();
+      jobs.erase(jobs.begin());
+      haveJob = true;
+    } else if (!setup && isSetUp() && cfg.on && (!linksAt || now - linksAt > 15UL * 60 * 1000)) {
+      linksAt = now ? now : 1;
+      haveJob = true;  // the link list, now and then
+    }
+  }
+  if (setup) return doSetup();
+  if (haveJob) doJob(job);
+
   Cfg c;
-  xSemaphoreTake(mu, portMAX_DELAY);
-  c = cfg;
-  xSemaphoreGive(mu);
+  {
+    Lock l;
+    c = cfg;
+  }
   if (reconnect) {
     reconnect = false;
     if (mqtt.connected()) mqtt.disconnect();
     lastTry = 0;
     sent = "";
   }
-  if (!c.on || !c.endpoint.length() || !c.cert.length() || !c.key.length() || WiFi.status() != WL_CONNECTED) {
+  if (!c.on || !c.endpoint.length() || !c.cert.length() || !c.key.length()) {
     if (mqtt.connected()) mqtt.disconnect();
     online = false;
     return;
@@ -165,7 +369,7 @@ static void work(uint32_t now) {
     certBuf = c.cert;
     keyBuf = c.key;
     host = c.endpoint;
-    clientId = c.thing;
+    clientId = c.thing;  // the IoT policy only lets a radio connect as its own thing
     tls.setCACertBundle(fwupdate::caBundle(), fwupdate::caBundleLen());  // Amazon's roots are in it
     tls.setCertificate(certBuf.c_str());
     tls.setPrivateKey(keyBuf.c_str());
@@ -174,8 +378,7 @@ static void work(uint32_t now) {
     cmdTopic = "shantyman/" + c.thing + "/cmd";
     shadowTopic = "$aws/things/" + c.thing + "/shadow/update";
     if (!mqtt.connect(clientId.c_str())) {
-      setError("Can't connect to AWS IoT (" + c.endpoint + ", MQTT state " + String(mqtt.state()) +
-               "). Check the endpoint, the certificate and that the policy is attached.");
+      setError("Can't connect to the voice service (MQTT state " + String(mqtt.state()) + "). It tries again every 30 seconds.");
       online = false;
       touchState(false);
       return;
@@ -184,16 +387,17 @@ static void work(uint32_t now) {
     setError("");
     sent = "";
     touchState(false);
-    log_i("cloud: connected to %s as %s", c.endpoint.c_str(), c.thing.c_str());
+    log_i("cloud: connected as %s", c.thing.c_str());
   }
   mqtt.loop();
   if (online != mqtt.connected()) { online = mqtt.connected(); touchState(false); }
   // Report the state when it changes (at most every 2 s), and at least every 5 minutes so
   // the assistants can tell the radio is online.
   String now_;
-  xSemaphoreTake(mu, portMAX_DELAY);
-  now_ = latest;
-  xSemaphoreGive(mu);
+  {
+    Lock l;
+    now_ = latest;
+  }
   if (now_.length() && ((now_ != sent && now - lastSent > 2000) || now - lastSent > 300000)) {
     String doc = "{\"state\":{\"reported\":" + now_ + "}}";
     if (mqtt.publish(shadowTopic.c_str(), doc.c_str())) {
@@ -217,7 +421,7 @@ static const char* sourceCode() {
 
 void loop(uint32_t now) {
   static uint32_t last = 0;
-  if (!cfg.on || now - last < 1000) return;
+  if (!cfg.on || !cfg.radio.length() || now - last < 1000) return;
   last = now;
   JsonDocument d;
   d["name"] = cfg.name;
@@ -282,16 +486,6 @@ void loop(uint32_t now) {
   }
   JsonArray in = d["inet"].to<JsonArray>();
   for (size_t i = 0; i < tab.internet.size() && i < 40; i++) in.add(tab.internet[i].name.c_str());
-  xSemaphoreTake(mu, portMAX_DELAY);
-  for (int i = 0; i < 2; i++) d["links"][LINK_IDS[i]] = links[i].gen;  // the Lambda function checks tokens against these
-  if (pairExp && (uint32_t)time(nullptr) > pairExp) clearPair();
-  if (pairExp) {
-    d["pair"]["h"] = pairHash;
-    d["pair"]["exp"] = pairExp;
-  } else {
-    d["pair"] = nullptr;  // removes it from the shadow
-  }
-  xSemaphoreGive(mu);
   String js;
   serializeJson(d, js);
   xSemaphoreTake(mu, portMAX_DELAY);
@@ -305,128 +499,154 @@ void begin() {
   mqtt.setBufferSize(8192);
   mqtt.setKeepAlive(60);
   mqtt.setCallback(onMessage);
-  xTaskCreate(task, "cloud", 10240, nullptr, 1, nullptr);
+  xTaskCreate(task, "cloud", 14336, nullptr, 1, nullptr);  // key generation and TLS need room
 }
 
+// ---- from the app (admin, POST /api/cloud): {on, name, service, setup, forget}
 bool configure(JsonVariantConst d, String& err) {
-  if (d["pair"].is<bool>()) {  // true: a new link code (replacing any old one); false: cancel it
-    xSemaphoreTake(mu, portMAX_DELAY);
-    clearPair();
-    xSemaphoreGive(mu);
-    if (d["pair"].as<bool>()) {
-      if (!online) return err = "The radio isn't connected to AWS right now, so a link code wouldn't reach it.", false;
-      time_t now = time(nullptr);
-      if (now < 1700000000) return err = "The radio's clock isn't set yet. Try again in a minute.", false;
-      const char* abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";  // no 0/O, 1/I/L
-      String code;
-      for (int i = 0; i < 8; i++) code += abc[esp_random() % 31];
-      uint8_t h[32];
-      mbedtls_sha256((const unsigned char*)code.c_str(), code.length(), h, 0);
-      char hex[65];
-      for (int i = 0; i < 32; i++) snprintf(hex + i * 2, 3, "%02x", h[i]);
-      xSemaphoreTake(mu, portMAX_DELAY);
-      pairCode = code;
-      pairHash = hex;
-      pairExp = (uint32_t)now + PAIR_SECS;
-      xSemaphoreGive(mu);
-    }
-    touchState(false);
+  Lock l;
+  if (d["forget"] | false) {  // this radio stops being set up; it can be set up again as a new radio
+    cfg = Cfg();
+    save();
+    links.clear();
+    codes.clear();
+    jobs.clear();
+    lastError = "";
+    reconnect = true;
     return true;
   }
-  if (d["disconnect"].is<const char*>()) {  // sign one assistant out; it has to be linked again in its app
-    int i = linkIndex(d["disconnect"]);
-    if (i < 0) return err = "Unknown assistant.", false;
-    xSemaphoreTake(mu, portMAX_DELAY);
-    links[i].gen++;
-    links[i].linkedAt = links[i].usedAt = 0;
-    saveLinks();
-    xSemaphoreGive(mu);
-    touchState(false);
-    return true;
-  }
-  Cfg n;
-  xSemaphoreTake(mu, portMAX_DELAY);
-  n = cfg;
-  xSemaphoreGive(mu);
   if (d["name"].is<const char*>()) {
     String v = d["name"].as<const char*>();
     v.trim();
-    if (!shantyman::validVoiceName(v.c_str())) {
-      err = "Use 1–30 letters, digits or spaces for the name (e.g. Shantyman, Living room radio).";
-      return false;
-    }
-    n.name = v;
+    if (!shantyman::validVoiceName(v.c_str())) return err = "Use 1–30 letters, digits or spaces for the name (e.g. Shantyman, Living room radio).", false;
+    cfg.name = v;
   }
-  if (d["endpoint"].is<const char*>()) {
-    n.endpoint = d["endpoint"].as<const char*>();
-    n.endpoint.trim();
+  if (d["service"].is<const char*>()) {
+    String v = d["service"].as<const char*>();
+    v.trim();
+    while (v.endsWith("/")) v.remove(v.length() - 1);
+    if (!v.length()) v = VOICE_SERVICE_URL;
+    if (!v.startsWith("https://")) return err = "The voice service address starts with https://.", false;
+    cfg.service = v;
   }
-  if (d["thing"].is<const char*>() && strlen(d["thing"].as<const char*>())) {
-    n.thing = d["thing"].as<const char*>();
-    n.thing.trim();
+  if (d["setup"] | false) {
+    if (settingUp) return err = "Already setting up.", false;
+    settingUp = true;
+    lastError = "";
   }
-  if (d["linkGen"].is<JsonObjectConst>()) {  // from a backup: never lower a number (a disconnect stays a disconnect)
-    xSemaphoreTake(mu, portMAX_DELAY);
-    for (int i = 0; i < 2; i++) {
-      uint32_t g = d["linkGen"][LINK_IDS[i]] | 0;
-      if (g > links[i].gen) links[i].gen = g;
-    }
-    saveLinks();
-    xSemaphoreGive(mu);
+  if (d["on"].is<bool>()) cfg.on = d["on"];
+  // A backup carries the radio's identity: restored, the radio carries on as itself.
+  if (d["radio"].is<const char*>() && d["cert"].is<const char*>() && d["key"].is<const char*>()) {
+    cfg.radio = d["radio"].as<const char*>();
+    cfg.thing = d["thing"] | "";
+    cfg.endpoint = d["endpoint"] | "";
+    cfg.cert = d["cert"].as<const char*>();
+    cfg.key = d["key"].as<const char*>();
+    cfg.secret = d["secret"] | "";
   }
-  if (d["cert"].is<const char*>() && strlen(d["cert"].as<const char*>())) n.cert = d["cert"].as<const char*>();
-  if (d["key"].is<const char*>() && strlen(d["key"].as<const char*>())) n.key = d["key"].as<const char*>();
-  if (d["on"].is<bool>()) n.on = d["on"];
-  if (n.cert.length() && n.cert.indexOf("BEGIN CERTIFICATE") < 0) return err = "That doesn't look like a certificate (PEM).", false;
-  if (n.key.length() && n.key.indexOf("PRIVATE KEY") < 0) return err = "That doesn't look like a private key (PEM).", false;
-  if (n.on && (!n.endpoint.length() || !n.cert.length() || !n.key.length()))
-    return err = "Fill in the endpoint, certificate and key from the deploy script first.", false;
-  if (n.cert.length() > 3900 || n.key.length() > 3900) return err = "The certificate or key is too long.", false;
-  xSemaphoreTake(mu, portMAX_DELAY);
-  cfg = n;
   save();
-  lastError = "";
-  xSemaphoreGive(mu);
   reconnect = true;
   touchState(false);
   return true;
 }
 
-void addStatus(JsonObject o) {
-  xSemaphoreTake(mu, portMAX_DELAY);
+void addStatus(JsonObject o) {  // goes to every signed-in screen: no codes, keys or secrets
+  Lock l;
   o["on"] = cfg.on;
   o["name"] = cfg.name;
-  o["endpoint"] = cfg.endpoint;
-  o["thing"] = cfg.thing;
-  o["certSet"] = cfg.cert.length() > 0;
-  o["keySet"] = cfg.key.length() > 0;
+  o["setUp"] = isSetUp();
+  o["settingUp"] = settingUp;
+  o["service"] = cfg.service;
   o["error"] = lastError;
-  if (pairExp && (uint32_t)time(nullptr) <= pairExp) {  // /api/cloud is admin-only
-    o["pairCode"] = pairCode;
-    o["pairExp"] = pairExp;
-  }
-  JsonArray as = o["assistants"].to<JsonArray>();
-  for (int i = 0; i < 2; i++) {
-    JsonObject a = as.add<JsonObject>();
-    a["id"] = LINK_IDS[i];
-    a["name"] = LINK_NAMES[i];
-    a["linkedAt"] = links[i].linkedAt;
-    a["usedAt"] = links[i].usedAt;
-  }
-  xSemaphoreGive(mu);
   o["connected"] = (bool)online;
 }
 
 void exportJson(JsonObject o) {
-  xSemaphoreTake(mu, portMAX_DELAY);
+  Lock l;
   o["on"] = cfg.on;
   o["name"] = cfg.name;
-  o["endpoint"] = cfg.endpoint;
-  o["thing"] = cfg.thing;
-  o["cert"] = cfg.cert;
-  o["key"] = cfg.key;
-  for (int i = 0; i < 2; i++) o["linkGen"][LINK_IDS[i]] = links[i].gen;  // so a restore can't revive old links
-  xSemaphoreGive(mu);
+  o["service"] = cfg.service;
+  if (isSetUp()) {
+    o["radio"] = cfg.radio;
+    o["thing"] = cfg.thing;
+    o["endpoint"] = cfg.endpoint;
+    o["cert"] = cfg.cert;
+    o["key"] = cfg.key;
+    o["secret"] = cfg.secret;
+  }
+}
+
+// ---- per account (any signed-in member; /api/voice)
+void voiceJson(const std::string& acct, bool admin, JsonObject o) {
+  Lock l;
+  o["setUp"] = isSetUp();
+  o["settingUp"] = settingUp;
+  o["on"] = cfg.on;
+  o["connected"] = (bool)online;
+  o["name"] = cfg.name;
+  o["admin"] = admin;
+  if (admin) o["error"] = lastError;
+  uint32_t now = nowUnix();
+  auto it = codes.find(acct);
+  if (it != codes.end() && (!now || it->second.exp > now)) {
+    JsonObject c = o["code"].to<JsonObject>();
+    c["code"] = it->second.code;
+    c["exp"] = it->second.exp;
+    c["prof"] = it->second.prof;
+    c["name"] = it->second.name;
+  }
+  bool busy = false;
+  for (auto& j : jobs)
+    if (j.acct == acct) busy = true;
+  o["busy"] = busy;
+  auto e = jobErrors.find(acct);
+  if (e != jobErrors.end()) o["jobError"] = e->second;
+  JsonArray a = o["links"].to<JsonArray>();
+  for (auto& v : links) {
+    if (!admin && v.acct != acct) continue;  // members see their own; admins see everyone's
+    JsonObject x = a.add<JsonObject>();
+    x["id"] = v.id;
+    x["assistant"] = v.assistant;
+    x["acct"] = v.acct;
+    x["prof"] = v.prof;
+    x["name"] = v.name;
+    x["at"] = v.at;
+    x["used"] = v.used;
+    x["mine"] = v.acct == acct;
+  }
+}
+
+static bool queue(Job j, String& err) {
+  Lock l;
+  if (!isSetUp()) return err = "Voice control isn't set up on this radio yet.", false;
+  if (jobs.size() >= 8) return err = "Busy. Try again in a moment.", false;
+  jobErrors.erase(j.acct);
+  jobs.push_back(j);
+  return true;
+}
+bool requestCode(const std::string& acct, const std::string& prof, const std::string& name, String& err) {
+  {
+    Lock l;
+    codes.erase(acct);  // a new code replaces this account's old one
+  }
+  return queue(Job{Job::Pair, acct, prof, name, ""}, err);
+}
+bool requestUnlink(const std::string& link, const std::string& acct, bool admin, String& err) {
+  {
+    Lock l;
+    bool found = false;
+    for (auto& v : links)
+      if (v.id == link) {
+        found = true;
+        if (!admin && v.acct != acct) return err = "Only an admin can disconnect someone else's link.", false;
+      }
+    if (!found) return err = "That link isn't on this radio.", false;
+  }
+  return queue(Job{Job::Unlink, acct, "", "", link}, err);
+}
+void requestRefresh() {
+  Lock l;
+  linksAt = 0;
 }
 
 }  // namespace cloud

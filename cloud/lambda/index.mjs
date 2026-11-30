@@ -1,126 +1,233 @@
-// The one Lambda function behind voice control (deployed by cloud/deploy.sh):
+// The one Lambda function behind Shantyman voice control (deployed by cloud/deploy.sh):
 //   - Alexa smart home directives (invoked by the skill, by ARN)
 //   - Google Home fulfillment at <function URL>/google
-//   - account linking for both at <function URL>/auth and /token
-// It talks to the radio through AWS IoT Core: reads the thing's shadow for the radio's state
-// and publishes commands to shantyman/<thing>/cmd. Settings come from environment variables.
+//   - account linking for both at <function URL>/auth and /token (oauth.mjs)
+//   - radios setting themselves up at /register, and their own calls at /radio (registry.mjs)
+// Many radios share it. Each request's token names one link; a link names the radios (and, for
+// each, the profile) it may reach. Device ids carry their radio ("<radio>:<device>"), and a
+// request for a radio that isn't in its link is refused before anything is read or sent.
+// The radios are AWS IoT things "shantyman-<id>": we read a thing's shadow for its state and
+// publish commands to shantyman/<thing>/cmd.
 import * as alexa from './alexa.mjs';
 import * as google from './google.mjs';
 import * as oauth from './oauth.mjs';
+import * as reg from './registry.mjs';
 import * as demo from './demo.mjs';
-import * as pair from './pair.mjs';
 
-const THING = process.env.THING_NAME || 'shantyman-radio';
-const ONLINE_SEC = 11 * 60;  // the radio reports at least every 5 minutes
+const ONLINE_SEC = 11 * 60;  // radios report at least every 5 minutes
+const SEP = ':';
 
 let iot;
 async function client() {
   if (!iot) {
     const sdk = await import('@aws-sdk/client-iot-data-plane');
     // IoT Core may be in another region than the function (Alexa needs the function in
-    // us-east-1 / eu-west-1 / us-west-2; the radio's connection can live anywhere).
+    // us-east-1 / eu-west-1 / us-west-2; the radios' connections can live anywhere).
     const region = process.env.IOT_REGION || (process.env.IOT_ENDPOINT || '').match(/\.iot\.([a-z0-9-]+)\.amazonaws\.com/)?.[1];
     iot = { sdk, c: new sdk.IoTDataPlaneClient({ endpoint: `https://${process.env.IOT_ENDPOINT}`, ...(region ? { region } : {}) }) };
   }
   return iot;
 }
 
-// The shadow is read for every request (state, and each assistant's link number); a short cache
-// spares a second read within the same request.
-let cached = null;
-async function getState() {
-  if (cached && Date.now() - cached.at < 2000) return cached.v;
-  const v = await readShadow();
-  cached = { at: Date.now(), v };
-  return v;
-}
-async function readShadow() {
+// Tests stand in for AWS IoT here: useRadios({read(thing) → {state, online}, publish(thing, msg)}).
+let fake = null;
+export function useRadios(x) { fake = x; cached.clear(); }
+
+// Shadows are read once or twice per request; a short cache spares the second read.
+const cached = new Map();
+async function readShadow(thing) {
+  if (fake) return fake.read(thing);
+  const c = cached.get(thing);
+  if (c && Date.now() - c.at < 2000) return c.v;
+  let v;
   try {
-    const { sdk, c } = await client();
-    const r = await c.send(new sdk.GetThingShadowCommand({ thingName: THING }));
+    const { sdk, c: cl } = await client();
+    const r = await cl.send(new sdk.GetThingShadowCommand({ thingName: thing }));
     const doc = JSON.parse(Buffer.from(r.payload).toString());
-    const state = doc.state?.reported || {};
     const ts = doc.metadata?.reported?.power?.timestamp || 0;
-    return { state, online: Date.now() / 1000 - ts < ONLINE_SEC };
+    v = { state: doc.state?.reported || {}, online: Date.now() / 1000 - ts < ONLINE_SEC };
   } catch (e) {
     console.log('shadow read failed:', e.name || e.message);
-    return { state: {}, online: false };
+    v = { state: {}, online: false };
+  }
+  cached.set(thing, { at: Date.now(), v });
+  return v;
+}
+async function publish(thing, msg) {
+  if (fake) return fake.publish(thing, msg);
+  const { sdk, c } = await client();
+  await c.send(new sdk.PublishCommand({ topic: `shantyman/${thing}/cmd`, qos: 1, payload: Buffer.from(JSON.stringify(msg)) }));
+}
+
+// What the Alexa and Google modules need for one radio. The link's profile rides along in the
+// state (favorites by number use it) and on every command (the radio uses it for favorites).
+function radioDeps(rid, entry) {
+  const thing = reg.thingOf(rid);
+  return {
+    verify: async () => true,  // the token was checked once, before the request was split up
+    version: '',
+    getState: async () => { const v = await readShadow(thing); return { state: { ...v.state, voiceProfile: entry?.prof }, online: v.online }; },
+    send: cmds => publish(thing, { cmds, profile: entry?.prof, acct: entry?.acct }),
+  };
+}
+const demoDeps = demo.deps(async () => true);
+const depsFor = (link, rid) => (rid === 'demo' ? demoDeps : radioDeps(rid, link.radios[rid]));
+
+// "Used" notes for each radio's link list: at most hourly per link and radio.
+const lastUsed = new Map();
+function noteUse(link) {
+  if (!link?.id) return;
+  for (const rid of Object.keys(link.radios)) {
+    const k = `${link.id}:${rid}`;
+    if (Date.now() - (lastUsed.get(k) || 0) < 3600e3) continue;
+    lastUsed.set(k, Date.now());
+    publish(reg.thingOf(rid), { cmd: 'voiceUsed', link: link.id, t: Math.floor(Date.now() / 1000) }).catch(() => {});
   }
 }
-
-async function send(cmds) {
-  const { sdk, c } = await client();
-  await c.send(new sdk.PublishCommand({ topic: `shantyman/${THING}/cmd`, qos: 1, payload: Buffer.from(JSON.stringify({ cmds })) }));
+// A new link: each radio in it hears who linked, for which profile (shown in its settings).
+async function tellLinked(id, link, who) {
+  for (const [rid, e] of Object.entries(link?.radios || {}))
+    await publish(reg.thingOf(rid), { cmd: 'voiceLinked', link: id, who, acct: e.acct, prof: e.prof, name: e.name, t: Math.floor(Date.now() / 1000) }).catch(() => {});
 }
 
-// The radio's number for each assistant's link (1 until it's disconnected the first time).
-async function linkGen(who) {
-  const n = Number((await getState()).state?.links?.[who]);
-  return Number.isFinite(n) && n > 0 ? n : 1;
+async function linkFor(token) {
+  const isDemo = oauth.isDemo(oauth.check(token, 'access'));
+  return oauth.verifyAccess(token, isDemo);
 }
-// Tells the radio an assistant linked, or (at most hourly per instance) that it was used, for the
-// "Linked … · used …" line in its settings. Not a command: the radio handles it itself.
-const lastUsed = {};
-async function tellRadio(who, linked) {
-  if (!linked && Date.now() - (lastUsed[who] || 0) < 3600e3) return;
-  lastUsed[who] = Date.now();
-  try {
-    const { sdk, c } = await client();
-    await c.send(new sdk.PublishCommand({ topic: `shantyman/${THING}/cmd`, qos: 1,
-      payload: Buffer.from(JSON.stringify({ cmd: 'voiceLinked', who, linked: !!linked, t: Math.floor(Date.now() / 1000) })) }));
-  } catch (e) { console.log('tell radio failed:', e.name || e.message); }
-}
-async function verify(token) {
-  if (!(await oauth.verifyAccess(token, linkGen))) return false;
-  const p = oauth.check(token, 'access');
-  tellRadio(p.a || oauth.assistantOf(p.c), false);
-  return true;
-}
-const deps = { verify, getState, send, version: process.env.RADIO_VERSION || '' };
-// Reviewers' demo tokens get the pretend radio; everything else the real one (whose verify
-// refuses demo tokens, so they can never reach it).
-const demoDeps = demo.deps(token => oauth.verifyAccess(token, undefined, true));
-const depsFor = token => oauth.isDemo(oauth.check(token, 'access')) ? demoDeps : deps;
+const split = full => { const i = String(full || '').indexOf(SEP); return i < 0 ? [null, full] : [full.slice(0, i), full.slice(i + 1)]; };
 
-function parseForm(event) {
-  if (!event.body) return {};
-  const raw = event.isBase64Encoded ? Buffer.from(event.body, 'base64').toString() : event.body;
-  return Object.fromEntries(new URLSearchParams(raw));
+// ---- Alexa
+function alexaError(d, type, message) {
+  return { event: { header: { namespace: 'Alexa', name: 'ErrorResponse', messageId: crypto.randomUUID(), payloadVersion: '3', ...(d.header.correlationToken ? { correlationToken: d.header.correlationToken } : {}) },
+    ...(d.endpoint ? { endpoint: { endpointId: d.endpoint.endpointId, ...(d.endpoint.scope ? { scope: d.endpoint.scope } : {}) } } : {}), payload: { type, message } } };
 }
+async function onAlexa(event) {
+  const d = event.directive, { namespace: ns, name } = d.header;
+  if (ns === 'Alexa.Authorization' && name === 'AcceptGrant') return alexa.handle(event, { verify: async () => true });
+  const link = await linkFor(d.endpoint?.scope?.token || d.payload?.scope?.token);
+  if (!link) return alexaError(d, 'INVALID_AUTHORIZATION_CREDENTIAL', 'Link the skill again.');
+  noteUse(link);
+  if (ns === 'Alexa.Discovery') {
+    let out = null;
+    const endpoints = [];
+    for (const rid of Object.keys(link.radios)) {
+      const r = await alexa.handle(event, depsFor(link, rid));
+      out ||= r;
+      for (const e of r.event?.payload?.endpoints || []) endpoints.push({ ...e, endpointId: rid + SEP + e.endpointId });
+    }
+    out.event.payload.endpoints = endpoints;
+    return out;
+  }
+  const full = d.endpoint?.endpointId;
+  const [rid, base] = split(full);
+  if (!rid || !link.radios[rid]) return alexaError(d, 'NO_SUCH_ENDPOINT', 'That device isn\'t linked any more. Say "Alexa, discover devices".');
+  const ev = structuredClone(event);
+  ev.directive.endpoint.endpointId = base;
+  const out = await alexa.handle(ev, depsFor(link, rid));
+  if (out.event?.endpoint) out.event.endpoint.endpointId = full;
+  return out;
+}
+
+// ---- Google
+async function onGoogle(body, bearer) {
+  const link = await linkFor(bearer);
+  if (!link) return { status: 401, body: { error: 'invalid_token' } };
+  noteUse(link);
+  const requestId = body.requestId, input = (body.inputs || [])[0] || {};
+  const sub = (rid, payload) => google.handle({ requestId, inputs: [{ intent: input.intent, payload }] }, bearer, depsFor(link, rid));
+  switch (input.intent) {
+    case 'action.devices.SYNC': {
+      const devices = [];
+      for (const rid of Object.keys(link.radios)) {
+        const r = await sub(rid, input.payload);
+        for (const dv of r.body?.payload?.devices || []) devices.push({ ...dv, id: rid + SEP + dv.id });
+      }
+      return { status: 200, body: { requestId, payload: { agentUserId: link.id || 'demo', devices } } };
+    }
+    case 'action.devices.QUERY': {
+      const by = {}, out = {};
+      for (const dv of input.payload?.devices || []) {
+        const [rid, base] = split(dv.id);
+        if (!rid || !link.radios[rid]) { out[dv.id] = { online: false, status: 'ERROR', errorCode: 'deviceNotFound' }; continue; }
+        (by[rid] ||= []).push({ ...dv, id: base });
+      }
+      for (const [rid, devices] of Object.entries(by)) {
+        const r = await sub(rid, { devices });
+        for (const [id, st] of Object.entries(r.body?.payload?.devices || {})) out[rid + SEP + id] = st;
+      }
+      return { status: 200, body: { requestId, payload: { devices: out } } };
+    }
+    case 'action.devices.EXECUTE': {
+      const results = [];
+      for (const group of input.payload?.commands || []) {
+        const by = {};
+        for (const dv of group.devices || []) {
+          const [rid, base] = split(dv.id);
+          if (!rid || !link.radios[rid]) { results.push({ ids: [dv.id], status: 'ERROR', errorCode: 'deviceNotFound' }); continue; }
+          (by[rid] ||= []).push({ ...dv, id: base });
+        }
+        for (const [rid, devices] of Object.entries(by)) {
+          const r = await sub(rid, { commands: [{ devices, execution: group.execution }] });
+          for (const c of r.body?.payload?.commands || []) results.push({ ...c, ids: (c.ids || []).map(id => rid + SEP + id) });
+        }
+      }
+      return { status: 200, body: { requestId, payload: { commands: results } } };
+    }
+    case 'action.devices.DISCONNECT':
+      if (link.id) await reg.endLink(link.id);
+      return { status: 200, body: {} };
+  }
+  return { status: 400, body: { requestId, payload: { errorCode: 'protocolError' } } };
+}
+
+// ---- HTTP
+function bodyOf(event) {
+  if (!event.body) return '';
+  return event.isBase64Encoded ? Buffer.from(event.body, 'base64').toString() : event.body;
+}
+const parseForm = event => Object.fromEntries(new URLSearchParams(bodyOf(event)));
+const parseJson = event => { try { return JSON.parse(bodyOf(event) || '{}'); } catch { return null; } };
 const json = (status, body) => ({ statusCode: status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }, body: JSON.stringify(body) });
 
 export async function handler(event) {
   if (event.directive) {  // Alexa
-    const d = event.directive;
-    const out = await alexa.handle(event, depsFor(d.endpoint?.scope?.token || d.payload?.scope?.token));
+    const out = await onAlexa(event);
     console.log('alexa', event.directive.header.namespace, event.directive.header.name, out.event?.header?.name);
     return out;
   }
   const http = event.requestContext?.http;
   if (!http) return { error: 'unknown event' };
-  const path = event.rawPath || '/', method = http.method, h = event.headers || {};
+  const path = event.rawPath || '/', method = http.method, h = event.headers || {}, ip = http.sourceIp || '?';
   if (path === '/google' && method === 'POST') {
-    const bearer = (h.authorization || '').replace(/^Bearer\s+/i, '');
-    let body;
-    try { body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body, 'base64').toString() : event.body || '{}'); }
-    catch { return json(400, { error: 'bad_request' }); }
-    const r = await google.handle(body, bearer, depsFor(bearer));
+    const body = parseJson(event);
+    if (!body) return json(400, { error: 'bad_request' });
+    const r = await onGoogle(body, (h.authorization || '').replace(/^Bearer\s+/i, ''));
     console.log('google', body.inputs?.[0]?.intent, r.status);
     return json(r.status, r.body);
   }
+  if (path === '/register' && method === 'POST') {
+    const body = parseJson(event);
+    if (!body) return json(400, { error: 'bad_request' });
+    const r = await reg.register(body, ip);
+    console.log('register', r.status, r.body.radio || '');
+    return json(r.status, r.body);
+  }
+  if (path === '/radio' && method === 'POST') {
+    const body = parseJson(event);
+    if (!body) return json(400, { error: 'bad_request' });
+    return json(...Object.values(await reg.radioApi(body)));
+  }
   if (path === '/auth') {
-    // The link code is checked against the radio's shadow as it is now (not the cached read).
-    const r = await oauth.authorize(method, event.queryStringParameters || {}, parseForm(event),
-      { pairCheck: async code => pair.check(code, (await readShadow()).state?.pair) });
-    // The link page can't be framed by another site (it asks for the link password).
+    const r = await oauth.authorize(method, event.queryStringParameters || {}, parseForm(event), { ip });
+    // The link page can't be framed by another site.
     const safe = { 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'content-security-policy': "frame-ancestors 'none'; default-src 'none'; style-src 'unsafe-inline'; form-action https:", 'referrer-policy': 'no-referrer' };
     if (r.status === 302) return { statusCode: 302, headers: { location: r.location, ...safe } };
     return { statusCode: r.status, headers: { 'content-type': 'text/html; charset=utf-8', ...safe }, body: r.html };
   }
   if (path === '/token' && method === 'POST') {
     const basic = (h.authorization || '').startsWith('Basic ') ? h.authorization.slice(6) : '';
-    const r = await oauth.token(parseForm(event), basic, { linkGen, linked: who => tellRadio(who, true) });
+    const r = await oauth.token(parseForm(event), basic, { linked: tellLinked });
     return json(r.status, r.body);
   }
-  return { statusCode: 200, headers: { 'content-type': 'text/plain' }, body: `${process.env.BRAND || 'Shantyman'} voice bridge` };
+  return { statusCode: 200, headers: { 'content-type': 'text/plain' }, body: `${process.env.BRAND || 'Shantyman'} voice service` };
 }

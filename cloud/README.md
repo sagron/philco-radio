@@ -1,13 +1,20 @@
 # Alexa and Google Assistant for Shantyman
 
-Voice control through your own AWS account. The radio keeps one **outgoing** MQTT connection to
-AWS IoT Core (TLS, port 8883, its own certificate), so it still accepts no connections. One Lambda
-function answers Alexa and Google, sends commands to the radio and handles account linking.
+One shared voice service that many radios use, each completely separate. A radio sets itself up
+from its own settings: it makes its own key and gets its own AWS IoT identity, then keeps one
+**outgoing** MQTT connection (TLS, port 8883), so it still accepts no connections. People link
+Alexa or Google TV-style, with a code the radio shows them for one of their profiles.
 
 ```
-Echo / Nest ─► Amazon / Google ─► Lambda (shantyman-voice) ─► AWS IoT Core ◄── radio (outgoing)
-                                     reads the radio's state from its shadow
+Echo / Nest ─► Amazon / Google ─► Lambda (shantyman-voice) ─► AWS IoT Core ◄── radios (outgoing)
+                                     links → radios + profiles; reads each radio's shadow
 ```
+
+How a request finds the right radio and profile: every token names one **link**; a link names the
+radios it may reach and, for each, the profile it was made for. Device ids carry their radio
+(`<radio>:<device>`), and a request for a radio outside its link is refused before anything is
+read or sent. Each radio's certificate can only use its own topics (one IoT policy with the
+thing-name variable). See the design doc for who-spoke handling and per-profile favorites.
 
 **Cost:** pennies a year. Lambda stays inside AWS's always-free allowance (1 million requests a
 month). IoT Core is about $0.04 a year for the connection plus $1 per million messages. When you
@@ -52,57 +59,58 @@ Internet tab. Settings, accounts, the network, firmware and guests can't be chan
 > the codes table stay in Ohio, only the function goes to N. Virginia.
 
 1. **AWS** — make an account (Paid plan), install the AWS CLI and run `aws configure`.
-2. **Deploy** — from the repo: `./cloud/deploy.sh`. It makes the radio's identity in IoT Core,
-   the Lambda function and the secrets, and writes everything to paste into `cloud/out/SETUP.txt`
-   (private: keep `cloud/out/` safe; it's ignored by git).
-3. **Radio** — Setup → Alexa & Google → Connection: paste the endpoint, thing name, certificate
-   and key, then *Save and connect*. The status turns ✓.
-4. **Alexa** — at developer.amazon.com → Alexa → *Create skill*: name "Shantyman", *Smart Home*,
+2. **Deploy** — from the repo: `./cloud/deploy.sh`. It makes the radios' shared IoT policy, the
+   table, the Lambda function and the secrets, and writes the Alexa and Google settings to
+   `cloud/out/SETUP.txt` (private: keep `cloud/out/` safe; it's ignored by git). Put the voice
+   service address it prints in `include/config.h` (`VOICE_SERVICE_URL`) if it isn't already.
+3. **Alexa** — at developer.amazon.com → Alexa → *Create skill*: name "Shantyman", *Smart Home*,
    your own model.
    - *Smart Home service endpoint*: the Lambda ARN from SETUP.txt.
    - *Account linking*: Auth Code Grant, with the URIs, client ID and secret from SETUP.txt,
      HTTP Basic, scope `radio`.
    - Copy the skill ID and run `ALEXA_SKILL_ID=<id> ./cloud/deploy.sh`.
-   - On the radio: Settings → Smart home → Alexa & Google → **Get a link code** (admins only; good
-     for 10 minutes, once).
-   - In the Alexa app: More → Skills & Games → Your Skills → **Dev** → Shantyman → *Enable to use*,
-     enter the link password from SETUP.txt **and** the link code, then "Alexa, discover devices".
-   The skill stays in development: only your Amazon account (and anyone you add as a beta
-   tester) can use it. No certification needed.
-5. **Google** — at console.home.google.com: create a project → *Cloud-to-cloud* → add an
+4. **Google** — at console.home.google.com: create a project → *Cloud-to-cloud* → add an
    integration, device type *Speaker*, with the fulfillment URL, OAuth client ID / secret and the
-   authorization / token URLs from SETUP.txt. Then in the Google Home app: + → *Works with
-   Google* → find your integration ("[test] …") → link with the link password and a fresh link code.
-   Test integrations work on your own Google account.
+   authorization / token URLs from SETUP.txt.
+
+That's all the one-time work. For each radio, after flashing:
+
+1. **Set up** — an admin opens Settings → Alexa & Google → **Set up voice control**. A few
+   seconds later the status turns ✓.
+2. **Get a code** — anyone signed in picks one of their profiles and taps **Get a code**
+   (profiles with a PIN ask for it). The code lasts 10 minutes and works once.
+3. **Link** — in the Alexa app: Skills → Shantyman → *Enable / Link*; in Google Home: + →
+   *Works with Google* → Shantyman. Type the code; "Add another radio" takes more codes, so one
+   Amazon or Google account can control several radios. Then "Alexa, discover devices".
+
+Until the skill is published it works for your Amazon account and anyone you add as a beta tester
+(Distribution → Beta test); the Google integration works for people added to its Google Cloud
+project (Viewer). Publishing removes both limits.
 
 ## Changing things later
 
 - **Rename the radio:** in the app; then "discover devices" / "sync my devices".
-- **New code:** re-run `./cloud/deploy.sh` (keeps the certificate and secrets).
-- **Disconnect one assistant:** Settings → Smart home → Alexa & Google → *Disconnect* next to
-  Alexa or Google. The radio raises that assistant's link number in its shadow and the function
-  refuses every token made under the old one; link again in the Alexa or Google Home app to
-  reconnect. The same list shows when each was linked and last used.
-- **Sign both assistants out:** raise `TOKEN_GEN` in `cloud/out/secrets.env` and re-run; link again.
-- **Linking codes work once.** The deploy script makes a small DynamoDB table
-  (`shantyman-voice-codes`, on-demand, rows delete themselves) that remembers used codes; a code
-  presented a second time is refused.
-- **Linking needs a link code from the radio, not just the password.** The radio puts only the
-  code's SHA-256 in its shadow; the link page checks it there. A code works once, five tries
-  (right or wrong) use it up, and it expires after 10 minutes. So a leaked password or a forwarded
-  link page can't connect anyone who isn't signed in to the radio as an admin.
-- **Publishing the skill** (so family members can use it without the 90-day beta): a published
-  skill needs a name of its own (Shantyman by default), and Amazon's reviewers need a device to
-  test. Run `REVIEW=1 ./cloud/deploy.sh` (add `BRAND="…"` to use another name): BRAND names the link page and
-  the devices' maker; REVIEW=1 adds a review password (in SETUP.txt) that links only a pretend
-  demo radio (`lambda/demo.mjs`, no link code needed), never yours. Put it in the skill's
-  Testing Instructions. After approval, `REVIEW=0 ./cloud/deploy.sh` ends every demo link.
+- **New code for the function:** re-run `./cloud/deploy.sh` (keeps the secrets).
+- **Disconnect a link:** Settings → Alexa & Google lists the links: members see their own,
+  admins everyone's. *Disconnect* ends that link on this radio at once (a link that reached
+  several radios keeps the others); link again with a new code.
+- **Sign everyone out:** raise `TOKEN_GEN` in `cloud/out/secrets.env` and re-run; link again.
+- **A radio that's sold or reset:** Settings → Alexa & Google → Advanced → *Forget this radio's
+  setup* ends every link to it. Factory-resetting does the same on the radio's side.
+- **Codes:** 8 characters, 10 minutes, once each; a code that two people type at the same moment
+  works for only one of them. The link page allows 20 tries an hour from one address, and a radio
+  20 codes an hour; an address can set up 5 radios an hour, and the service 200 a day.
+- **Publishing the skill** (so others can use it without the beta): Amazon's reviewers need a
+  device to test. Run `REVIEW=1 ./cloud/deploy.sh` (add `BRAND="…"` for another name): it adds a
+  review code (in SETUP.txt) that links only a pretend demo radio (`lambda/demo.mjs`), never a
+  real one. Put it in the skill's Testing Instructions. After approval, `REVIEW=0 ./cloud/deploy.sh`
+  ends every demo link.
 - **Keeping Node.js current:** the function runs on Lambda's `nodejs24.x`, and AWS applies
   security patches to it automatically (runtime updates: Auto). When a newer major version leaves
   preview, change `NODE_RUNTIME` in `deploy.sh` and re-run; CI tests the function on the same
   version. Node.js 24 is supported until Apr 30, 2028.
-- **Replace the radio's certificate:** delete `cloud/out/radio-*.pem`, re-run, paste the new pair.
-  (Deactivate the old one in IoT Core → Security → Certificates.)
+- **Replace a radio's certificate:** forget its setup and set it up again (it becomes a new radio;
+  deactivate the old certificate in IoT Core → Security → Certificates).
 
 ## Tests
 

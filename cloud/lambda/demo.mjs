@@ -1,12 +1,12 @@
 // The demo radio: a pretend radio for Amazon's and Google's certification reviewers, so they
-// never get the real one. Linking with REVIEW_PASSWORD (instead of LINK_PASSWORD) gives tokens
+// never get the real one. Linking with REVIEW_CODE (instead of a code from a radio) gives tokens
 // marked as demo; requests with those tokens see and change only this radio. It is always
 // online, plays nothing, and remembers its state in the codes table (one item, key "demo-radio")
-// so a reviewer who turns it off then asks Alexa sees it off. Removing REVIEW_PASSWORD from the
+// so a reviewer who turns it off then asks Alexa sees it off. Removing REVIEW_CODE from the
 // function's settings ends every demo link at once.
 import * as M from './model.mjs';
 
-export const enabled = () => !!process.env.REVIEW_PASSWORD;
+export const enabled = () => !!process.env.REVIEW_CODE;
 const KEY = 'demo-radio';
 
 export const initial = () => ({

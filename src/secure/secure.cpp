@@ -24,6 +24,7 @@
 #include "dial.h"
 #include "fw_update.h"
 #include "checksum.h"
+#include "cloud.h"
 #include "hub_logic.h"
 #include "link_proto.h"
 #include "logbuf.h"
@@ -428,7 +429,11 @@ static esp_err_t hProfiles(httpd_req_t* r) {
   else if (action == "active") {
     std::vector<std::string> ids;
     for (JsonVariant v : d["ids"].as<JsonArray>()) ids.push_back((const char*)(v | ""));
-    ok = accounts::setActiveProfiles(tok, ids, err);
+    std::map<std::string, std::string> pins;  // {profile id: PIN} for PIN-protected profiles
+    for (JsonPair kv : d["pins"].as<JsonObject>()) pins[kv.key().c_str()] = (const char*)(kv.value() | "");
+    ok = accounts::setActiveProfiles(tok, ids, pins, err);
+  } else if (action == "pin") {  // {id, pin ("" removes it), current}
+    ok = accounts::setProfilePin(s.account, id, (const char*)(d["pin"] | ""), (const char*)(d["current"] | ""), s.role == Role::Admin, err);
   } else return sendErr(r, 400, "Unknown action.");
   if (!ok) return sendErr(r, 400, err.c_str());
   accounts::session(tok, s);
@@ -444,6 +449,53 @@ static esp_err_t hPrefs(httpd_req_t* r) {  // display settings of the screen's f
   String b;
   if (!readBody(r, b, 8192)) return sendErr(r, 413, "Too big.");
   return accounts::setPrefs(s.profiles[0], b) ? sendJson(r, 200, "{\"ok\":true}") : sendErr(r, 400, "Not valid settings.");
+}
+
+// Voice control for the signed-in account (any member): status, a link code for one of its own
+// profiles, its links (admins: everyone's) and disconnecting them. Admins also set it up.
+static esp_err_t hVoice(httpd_req_t* r) {
+  accounts::Session s;
+  if (!requireAccount(r, s)) return ESP_OK;
+  bool admin = s.role == Role::Admin;
+  auto reply = [&]() {
+    JsonDocument d;
+    JsonObject o = d.to<JsonObject>();
+    cloud::voiceJson(s.account, admin, o);
+    accounts::profilesJson(s.account, o["profiles"].to<JsonArray>());
+    String out;
+    serializeJson(d, out);
+    return sendJson(r, 200, out);
+  };
+  if (r->method == HTTP_GET) return reply();
+  bool ok;
+  JsonDocument d = bodyJson(r, ok);
+  if (!ok) return sendErr(r, 400, "Bad request.");
+  std::string action = (const char*)(d["action"] | "");
+  String err;
+  if (action == "setup") {
+    if (!admin) return sendErr(r, 403, "Only an admin can set up voice control.");
+    JsonDocument c;
+    c["setup"] = true;
+    if (!cloud::configure(c.as<JsonVariantConst>(), err)) return sendErr(r, 400, err);
+  } else if (action == "code") {
+    std::string prof = (const char*)(d["profile"] | ""), name;
+    JsonDocument pd;
+    JsonArray mine = pd.to<JsonArray>();
+    accounts::profilesJson(s.account, mine);
+    bool found = false;
+    for (JsonObject p : mine)
+      if (prof == (const char*)(p["id"] | "")) found = true, name = (const char*)(p["name"] | "");
+    if (!found) return sendErr(r, 403, "Pick one of your own profiles.");
+    if (!accounts::unlockProfile(s.account, prof, (const char*)(d["pin"] | ""), err)) return sendErr(r, 403, err);
+    if (!cloud::requestCode(s.account, prof, name, err)) return sendErr(r, 400, err);
+  } else if (action == "unlink") {
+    if (!cloud::requestUnlink((const char*)(d["link"] | ""), s.account, admin, err)) return sendErr(r, 400, err);
+  } else if (action == "refresh") {
+    cloud::requestRefresh();
+  } else {
+    return sendErr(r, 400, "Unknown action.");
+  }
+  return reply();
 }
 
 // ------------------------------------------------------------------ certificate
@@ -890,6 +942,8 @@ static bool start() {
   reg("/api/accounts", HTTP_POST, hAccounts);
   reg("/api/profiles", HTTP_GET, hProfiles);
   reg("/api/profiles", HTTP_POST, hProfiles);
+  reg("/api/voice", HTTP_GET, hVoice);
+  reg("/api/voice", HTTP_POST, hVoice);
   reg("/api/me/prefs", HTTP_GET, hPrefs);
   reg("/api/me/prefs", HTTP_PUT, hPrefs);
   reg("/api/update", HTTP_POST, hUpdate);

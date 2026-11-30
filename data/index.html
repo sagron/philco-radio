@@ -507,20 +507,28 @@
     <p class="np" style="margin-top:6px">Updates come from this project's GitHub releases. Stations, calibration, sound profiles and settings are kept.</p>
   </section>
 
-  <section id="voiceSec" class="adminOnly">
+  <section id="voiceSec">
     <h2>Alexa &amp; Google</h2>
-    <p class="np">Control the radio by voice from Echo and Nest speakers. The radio connects out to your own AWS account (no open ports); <code>cloud/deploy.sh</code> sets it up and prints what goes in the boxes below — see the README for the few minutes of clicking in the Alexa and Google consoles.</p>
+    <p class="np">Control the radio by voice from Echo and Nest speakers. Each person links their own Alexa or Google with a code for one of their profiles, so voice uses that profile's favorites. The radio connects out to the Shantyman voice service; nothing connects in.</p>
     <div class="np" id="vcStat"></div>
+    <div id="vcSetupBox" hidden style="margin-top:8px">
+      <button id="vcSetup">Set up voice control</button>
+      <p class="np" style="margin-top:4px">The radio makes its own key and registers itself. Nothing to copy or paste.</p>
+    </div>
+    <div id="vcCodeBox" hidden style="margin-top:8px">
+      <div class="row"><select id="vcProf" style="flex:1" aria-label="Profile to link"></select><input id="vcPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="PIN" hidden style="flex:0 0 6.5em"><button id="vcGet" style="flex:0 0 auto">Get a code</button></div>
+      <div id="vcCode" style="margin-top:6px"></div>
+    </div>
     <div class="list" id="vcLinks" style="margin-top:6px"></div>
-    <div class="row" style="margin-top:6px"><input id="vcName" placeholder="Name to say, e.g. Shantyman" maxlength="30" style="flex:1"><button id="vcRename" style="flex:0 0 auto">Rename</button></div>
-    <p class="np" style="margin-top:4px">After renaming, say "Alexa, discover devices" and "Hey Google, sync my devices".</p>
-    <details style="margin-top:6px"><summary class="np">Connection (from the deploy script)</summary>
-      <div class="row" style="margin-top:6px"><input id="vcEndpoint" placeholder="AWS IoT endpoint (…-ats.iot.us-east-1.amazonaws.com)" autocapitalize="off" spellcheck="false" style="flex:1"></div>
-      <div class="row" style="margin-top:6px"><input id="vcThing" placeholder="Thing name (shantyman-radio)" autocapitalize="off" spellcheck="false" style="flex:1"></div>
-      <textarea id="vcCert" rows="3" placeholder="-----BEGIN CERTIFICATE----- (radio-cert.pem)" style="width:100%;font:12px monospace;margin-top:6px"></textarea>
-      <textarea id="vcKey" rows="3" placeholder="-----BEGIN RSA PRIVATE KEY----- (radio-key.pem)" style="width:100%;font:12px monospace;margin-top:6px"></textarea>
-      <div class="row" style="margin-top:6px"><button id="vcOn">Save and connect</button><button id="vcOff">Turn off</button></div>
-    </details>
+    <div class="adminOnly" id="vcAdmin" style="margin-top:8px">
+      <div class="row"><input id="vcName" placeholder="Name to say, e.g. Shantyman" maxlength="30" style="flex:1"><button id="vcRename" style="flex:0 0 auto">Rename</button></div>
+      <p class="np" style="margin-top:4px">After renaming, say "Alexa, discover devices" and "Hey Google, sync my devices".</p>
+      <details style="margin-top:6px"><summary class="np">Advanced</summary>
+        <div class="row" style="margin-top:6px"><input id="vcService" placeholder="Voice service address (https://…)" autocapitalize="off" spellcheck="false" style="flex:1"><button id="vcSaveSvc" style="flex:0 0 auto">Save</button></div>
+        <div class="row" style="margin-top:6px"><button id="vcOff">Turn voice control off</button><button id="vcForget">Forget this radio's setup</button></div>
+        <p class="np" style="margin-top:4px">Forgetting ends every link: the radio can be set up again as a new radio.</p>
+      </details>
+    </div>
     <details style="margin-top:6px"><summary class="np">What you can say</summary>
       <ul class="np" style="margin:6px 0 0 18px;padding:0;line-height:1.6" id="vcSay"></ul>
     </details>
@@ -808,8 +816,7 @@ function startDemo() {
         sked: { auto: true, season: 'b26', checked: Math.round(Date.now() / 1000) - 3 * 3600, status: 'Schedule b26: 1 broadcaster updated, 1 no longer listed', running: false },
         streams: { auto: true, running: false, progress: 0, total: 0, checked: Math.round(Date.now() / 1000) - 2 * 86400, bad: 1, rev: 1 },
         scenes: { list: ['Classic', 'Warm glow', 'Night', 'Fireside', 'Party', 'Rainbow'], current: 0 },
-        cloud: { on: true, name: 'Shantyman', endpoint: 'a1b2c3d4e5-ats.iot.us-east-1.amazonaws.com', thing: 'shantyman-radio', certSet: true, keySet: true, connected: true, error: '',
-          assistants: [{ id: 'alexa', name: 'Alexa', linkedAt: Math.floor(Date.now() / 1000) - 86400 * 12, usedAt: Math.floor(Date.now() / 1000) - 7300 }, { id: 'google', name: 'Google', linkedAt: 0, usedAt: 0 }] },
+        cloud: { on: true, name: 'Shantyman', setUp: true, settingUp: false, service: 'https://voice.example', connected: true, error: '' },
         ha: { on: false, host: '', port: 1883, user: '', passSet: false, tls: false, connected: false, error: '', device: 'shantyman_a1b2c3' },
         alerts: [{ id: 'update', text: 'Update to v0.2.0 failed: the download stopped part way. The radio is still on v0.1.0. (demo)' }],
         fw: { auto: true, version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
@@ -1987,82 +1994,127 @@ $('#haOn').onclick = () => { send({ cmd: 'haConfig', on: true, host: $('#haHost'
 $('#haOff').onclick = () => send({ cmd: 'haConfig', on: false });
 
 // ---------- Alexa & Google (AWS)
-let vcShown = false;
-function renderVoice() {
-  const v = S.cloud; if (!v) return;
-  if (!vcShown) { vcShown = true; $('#vcName').value = v.name || 'Shantyman'; $('#vcEndpoint').value = v.endpoint || ''; $('#vcThing').value = v.thing || 'shantyman-radio'; }
-  $('#vcCert').placeholder = v.certSet ? 'Certificate saved — paste a new one to replace it' : '-----BEGIN CERTIFICATE----- (radio-cert.pem)';
-  $('#vcKey').placeholder = v.keySet ? 'Key saved — paste a new one to replace it' : '-----BEGIN RSA PRIVATE KEY----- (radio-key.pem)';
-  $('#vcStat').textContent = !v.on ? 'Off.' : v.connected ? `✓ Connected — Alexa and Google know the radio as "${v.name}".` : v.error ? '⚠ ' + v.error : 'Connecting…';
-  drawVoiceLinks(v);
-  const n = v.name || 'Shantyman';
-  $('#vcSay').innerHTML = [
-    `"Alexa, turn on the ${n}" · "turn off"`,
-    `"Alexa, set the ${n} volume to 30" · "turn up the ${n}" · "mute the ${n}"`,
-    `"Alexa, change the input to FM / AM / Shortwave / Phono / Bluetooth / USB / Music library / Internet radio on the ${n}"`,
-    `"Alexa, change the channel to 101.5 on the ${n}" · "…to WXRT" · "…to channel 3" (favorite #3)`,
-    `"Alexa, next / previous on the ${n}" · "pause" · "resume"`,
-    `"Alexa, set the ${n} sound profile to Late night"`,
-    `"Alexa, set the ${n} bass to 4" · "treble" · "turn off the ${n} subwoofer"`,
-    `"Alexa, set the ${n} sleep timer to 30"`,
-    `"Alexa / Hey Google, turn off the ${n} dial lights" · "set the ${n} dial lights to 50 percent" · "make the ${n} dial lights blue" · "warm white"`,
-    `"Alexa, set the ${n} dial lights effect to flicker" · "Hey Google, set the ${n} dial lights effect to twinkle"`,
-    `"Turn on / off the ${n} drawer light" · "set the ${n} drawer light to 40 percent" · "make it warm white"`,
-    `"Turn on the ${n} back light" · "set the ${n} back light to 30 percent" · "make the ${n} back light purple" (once it's fitted)`,
-    `"Turn on the ${n} floor light" · "set the ${n} floor light to 20 percent" (once it's fitted)`,
-    `Scenes: "Alexa, turn on ${n} Night" · "Hey Google, activate ${n} Party" · "set the ${n} dial lights scene to Fireside"`,
-    `"Hey Google, turn on the ${n}" · "set the ${n} volume to 30" · "switch the ${n} to Bluetooth"`,
-    `"Hey Google, play KEXP on the ${n}" · "next on the ${n}" · "set the ${n} sound profile to Music"`,
-    `"Hey Google, set a 30-minute timer on the ${n}" (sleep timer) · "turn off the ${n} subwoofer"`,
-  ].map(t => `<li>${esc(t)}</li>`).join('');
-}
-// Each assistant's link: when it was linked and last used, and Disconnect (it has to be linked
-// again in its own app afterwards: linking always starts there).
-const VC_RELINK = { alexa: 'the Alexa app → More → Skills & Games → Your Skills → the radio\'s skill → Enable / Link', google: 'the Google Home app → + → Works with Google → the radio\'s integration' };
+// ---------- Alexa & Google. /api/voice answers for the signed-in account: the radio's voice
+// status, this account's profiles and current code, and the links it may see (admins: all).
+let vcShown = false, VC = null, vcLoading = false, vcTimer = 0, vcSeen = '';
+const VC_WHO = { alexa: 'Alexa', google: 'Google' };
 function vcAgo(t) {
   const s = Date.now() / 1000 - t;
   return s < 120 ? 'just now' : s < 7200 ? Math.round(s / 60) + ' min ago' : s < 172800 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' days ago';
 }
-function drawVoiceLinks(v) {
-  const as = v.assistants || [];
-  $('#vcLinks').hidden = !v.on;
-  const left = v.pairExp ? v.pairExp - Math.floor(Date.now() / 1000) : 0;
-  const pairRow = !v.on ? '' : left > 0
-    ? `<div class="item"><div>Link code <b style="font:600 1.5em ui-monospace,monospace;letter-spacing:.12em;display:block;margin:.15em 0">${esc((v.pairCode || '').replace(/^(.{4})/, '$1-'))}</b><small>Type it with the link password when Alexa or Google asks. Works once · <span id="vcPairLeft">${Math.ceil(left / 60)} min</span> left</small></div><button data-vcpair="0">Cancel</button></div>`
-    : `<div class="item"><div>Link an assistant<small>Get a code first: linking needs the link password and a code from here, so the password alone can't link anything.</small></div><button data-vcpair="1"${v.connected || DEMO ? '' : ' disabled'}>Get a link code</button></div>`;
-  clearTimeout(drawVoiceLinks.t);
-  if (left > 0) drawVoiceLinks.t = setTimeout(() => drawVoiceLinks(v), Math.min(30000, left * 1000 + 500));
-  $('#vcLinks').innerHTML = pairRow + as.map(a => {
-    const when = a.linkedAt ? 'Linked ' + new Date(a.linkedAt * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) + (a.usedAt ? ' · used ' + vcAgo(a.usedAt) : '') : 'Not linked — link it in ' + VC_RELINK[a.id];
-    return `<div class="item"><div>${esc(a.name)}<small>${esc(when)}</small></div>${a.linkedAt ? `<button data-vcoff="${esc(a.id)}">Disconnect</button>` : ''}</div>`;
-  }).join('');
-  $$('[data-vcpair]').forEach(b => b.onclick = () => {
-    const on = b.dataset.vcpair === '1';
-    if (DEMO) { if (on) { const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; v.pairCode = Array.from({ length: 8 }, () => abc[Math.floor(Math.random() * 31)]).join(''); v.pairExp = Math.floor(Date.now() / 1000) + 600; } else v.pairExp = 0; renderVoice(); return; }
-    vcSave({ pair: on }, on ? 'Here\'s your link code. Now link in the Alexa or Google Home app.' : 'Link code cancelled.');
-  });
-  $$('[data-vcoff]').forEach(b => b.onclick = async () => {
-    const a = as.find(x => x.id === b.dataset.vcoff); if (!a) return;
-    if (!await uiAsk(`Disconnect ${a.name}? It stops controlling the radio until it's linked again in ${VC_RELINK[a.id]}.`, 'Disconnect', true)) return;
-    if (DEMO) { a.linkedAt = a.usedAt = 0; renderVoice(); $('#vcMsg').textContent = `${a.name} is disconnected.`; return; }
-    vcSave({ disconnect: a.id }, v.connected ? `${a.name} is disconnected.` : `${a.name} will be disconnected as soon as the radio reconnects to AWS.`);
-  });
+function vcDemo() {
+  return { setUp: true, settingUp: false, on: true, connected: true, name: 'Shantyman', admin: true, busy: false,
+    profiles: [{ id: 'p0000demo', name: 'Sam', color: '#e8a33c', pin: false }, { id: 'p0000kids', name: 'Kids', color: '#5fb3d9', pin: true }],
+    links: [{ id: 'a'.repeat(32), assistant: 'alexa', acct: 'Sam', prof: 'p0000demo', name: 'Sam', at: Math.floor(Date.now() / 1000) - 86400 * 3, used: Math.floor(Date.now() / 1000) - 600, mine: true }] };
 }
-async function vcSave(body, msg) {
+async function vcLoad() {
+  if (vcLoading) return;
+  if (DEMO) { VC ||= vcDemo(); return renderVoice(); }
+  vcLoading = true;
+  try {
+    const r = await fetch('/api/voice', { credentials: 'same-origin' });
+    if (r.ok) VC = await r.json();
+  } catch (e) {}
+  vcLoading = false;
+  renderVoice();
+}
+async function vcPost(body) {
   $('#vcMsg').textContent = '';
-  if (DEMO) { Object.assign(S.cloud, body.name ? { name: body.name } : {}, body.on !== undefined ? { on: body.on, connected: body.on && !!(S.cloud.endpoint || body.endpoint) } : {}, body.endpoint ? { endpoint: body.endpoint } : {}, body.cert ? { certSet: true } : {}, body.key ? { keySet: true } : {});
-    if (body.on && !S.cloud.connected) S.cloud.error = 'Fill in the endpoint, certificate and key from the deploy script first.'; else S.cloud.error = '';
-    renderVoice(); $('#vcMsg').textContent = msg; return; }
+  if (DEMO) {
+    if (body.action === 'code') {
+      const p = VC.profiles.find(x => x.id === body.profile);
+      if (p.pin && body.pin !== '1234') { $('#vcMsg').textContent = body.pin ? 'That PIN isn\'t right. (Demo PIN: 1234)' : `Enter the PIN for ${p.name}.`; return false; }
+      const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+      VC.code = { code: Array.from({ length: 8 }, () => abc[Math.floor(Math.random() * 31)]).join(''), exp: Math.floor(Date.now() / 1000) + 600, prof: p.id, name: p.name };
+    } else if (body.action === 'unlink') VC.links = VC.links.filter(l => l.id !== body.link);
+    renderVoice();
+    return true;
+  }
+  try {
+    const r = await fetch('/api/voice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Couldn\'t do that (' + r.status + ')');
+    VC = j;
+    renderVoice();
+    return true;
+  } catch (e) { $('#vcMsg').textContent = e.message; return false; }
+}
+function renderVoice() {
+  const c = S.cloud || {};
+  if (!vcShown && c.name !== undefined) { vcShown = true; $('#vcName').value = c.name || 'Shantyman'; $('#vcService').value = c.service || ''; }
+  // The radio's shared status changed (set up, connected): ask for this account's view again.
+  const seen = [c.setUp, c.settingUp, c.connected, c.on].join();
+  if (!VC || seen !== vcSeen) { vcSeen = seen; if (!DEMO || !VC) vcLoad(); if (!VC) return; }
+  const v = VC;
+  $('#vcStat').textContent = !v.setUp ? (v.settingUp ? 'Setting up… (this takes a few seconds)' : 'Not set up yet.' + (v.admin ? '' : ' An admin can set it up here.'))
+    : !v.on ? 'Off.' : v.connected ? `✓ Connected — Alexa and Google know the radio as "${v.name}".` : v.error ? '⚠ ' + v.error : 'Connecting…';
+  $('#vcSetupBox').hidden = v.setUp || !v.admin;
+  $('#vcSetup').disabled = !!v.settingUp;
+  $('#vcCodeBox').hidden = !v.setUp || !v.on;
+  // Profiles this account can link (its own); a lock marks the ones with a PIN.
+  const sel = $('#vcProf'), keep = sel.value;
+  const profs = v.profiles || [];
+  sel.innerHTML = profs.map(p => `<option value="${esc(p.id)}">${esc(p.name)}${p.pin ? ' 🔒' : ''}</option>`).join('') || '<option value="">Add a profile first</option>';
+  if (profs.some(p => p.id === keep)) sel.value = keep;
+  const picked = profs.find(p => p.id === sel.value);
+  $('#vcPin').hidden = !picked?.pin;
+  $('#vcGet').disabled = !picked || v.busy;
+  const left = v.code ? v.code.exp - Math.floor(Date.now() / 1000) : 0;
+  $('#vcCode').innerHTML = v.code && left > 0
+    ? `<div class="item"><div>Code for ${esc(v.code.name)} <b style="font:600 1.7em ui-monospace,monospace;letter-spacing:.14em;display:block;margin:.15em 0">${esc(v.code.code.replace(/^(.{4})/, '$1-'))}</b>
+       <small>In the Alexa app: Skills → Shantyman → Link. In Google Home: + → Works with Google → Shantyman. Type this code when asked. Works once · ${Math.ceil(left / 60)} min left.</small></div></div>`
+    : v.busy ? '<p class="np">Getting a code…</p>' : v.jobError ? `<p class="np">⚠ ${esc(v.jobError)}</p>` : '';
+  // Links: members see their own, admins everyone's.
+  const links = v.links || [];
+  $('#vcLinks').innerHTML = links.map(l => {
+    const who = `${VC_WHO[l.assistant] || l.assistant} · ${l.name || 'profile'}${v.admin && !l.mine ? ` (${l.acct})` : ''}`;
+    const when = (l.at ? 'Linked ' + new Date(l.at * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'Linked') + (l.used ? ' · used ' + vcAgo(l.used) : '');
+    return `<div class="item"><div>${esc(who)}<small>${esc(when)}</small></div><button data-vcoff="${esc(l.id)}">Disconnect</button></div>`;
+  }).join('') || (v.setUp ? '<p class="np">Nothing linked yet.</p>' : '');
+  $$('[data-vcoff]').forEach(b => b.onclick = async () => {
+    const l = links.find(x => x.id === b.dataset.vcoff); if (!l) return;
+    if (!await uiAsk(`Disconnect ${VC_WHO[l.assistant] || 'it'} (${l.name})? It stops controlling the radio until it's linked again with a new code.`, 'Disconnect', true)) return;
+    if (await vcPost({ action: 'unlink', link: l.id })) $('#vcMsg').textContent = 'Disconnected.';
+  });
+  clearTimeout(vcTimer);
+  if (v.settingUp || v.busy) vcTimer = setTimeout(vcLoad, 1500);
+  else if (v.code && left > 0) vcTimer = setTimeout(renderVoice, 30000);
+  const n = v.name || 'Shantyman';
+  $('#vcSay').innerHTML = [
+    `"Alexa, turn on ${n}" · "turn off"`,
+    `"Alexa, set the ${n} volume to 30" · "turn up ${n}" · "mute ${n}"`,
+    `"Alexa, change the input to FM / AM / Shortwave / Phono / Bluetooth / USB / Music library / Internet radio on ${n}"`,
+    `"Alexa, change the channel to 101.5 on ${n}" · "…to WXRT" · "…to channel 3" (favorite #3 of your profile)`,
+    `"Alexa, next / previous on ${n}" · "pause" · "resume"`,
+    `"Alexa, set the ${n} sound profile to Late night"`,
+    `"Alexa, set the ${n} bass to 4" · "treble" · "turn off the ${n} subwoofer"`,
+    `"Alexa, set the ${n} sleep timer to 30"`,
+    `"Alexa / Hey Google, turn off the ${n} dial lights" · "set the ${n} dial lights to 50 percent" · "make the ${n} dial lights blue"`,
+    `"Turn on / off the ${n} drawer light" · "back light" · "floor light" (once fitted)`,
+    `Scenes: "Alexa, turn on ${n} Night" · "Hey Google, activate ${n} Party"`,
+    `"Hey Google, play KEXP on ${n}" · "next on ${n}" · "set a 30-minute timer on ${n}" (sleep timer)`,
+  ].map(t => `<li>${esc(t)}</li>`).join('');
+}
+$('#vcProf').onchange = () => { $('#vcPin').value = ''; renderVoice(); };
+$('#vcGet').onclick = () => vcPost({ action: 'code', profile: $('#vcProf').value, pin: $('#vcPin').value }).then(ok => { if (ok) $('#vcPin').value = ''; });
+$('#vcSetup').onclick = () => vcPost({ action: 'setup' });
+async function vcAdmin(body, msg) {
+  $('#vcMsg').textContent = '';
+  if (DEMO) { Object.assign(S.cloud, body); $('#vcMsg').textContent = msg; return; }
   try {
     const r = await fetch('/api/cloud', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || 'Couldn\'t save (' + r.status + ')');
-    S.cloud = j; renderVoice(); $('#vcCert').value = $('#vcKey').value = ''; $('#vcMsg').textContent = msg;
+    S.cloud = j; VC = null; renderVoice(); $('#vcMsg').textContent = msg;
   } catch (e) { $('#vcMsg').textContent = e.message; }
 }
-$('#vcRename').onclick = () => vcSave({ name: $('#vcName').value.trim() }, 'Renamed. Now say "Alexa, discover devices" and "Hey Google, sync my devices".');
-$('#vcOn').onclick = () => vcSave({ on: true, name: $('#vcName').value.trim(), endpoint: $('#vcEndpoint').value.trim(), thing: $('#vcThing').value.trim(), cert: $('#vcCert').value.trim(), key: $('#vcKey').value.trim() }, 'Saved — connecting to AWS.');
-$('#vcOff').onclick = () => vcSave({ on: false }, 'Voice control is off.');
+$('#vcRename').onclick = () => vcAdmin({ name: $('#vcName').value.trim() }, 'Renamed. Now say "Alexa, discover devices" and "Hey Google, sync my devices".');
+$('#vcSaveSvc').onclick = () => vcAdmin({ service: $('#vcService').value.trim() }, 'Saved.');
+$('#vcOff').onclick = () => vcAdmin({ on: !(VC && VC.on) }, VC && VC.on ? 'Voice control is off.' : 'Voice control is on.');
+$('#vcForget').onclick = async () => {
+  if (!await uiAsk('Forget this radio\'s voice setup? Every Alexa and Google link to it stops working. You can set it up again as a new radio.', 'Forget', true)) return;
+  vcAdmin({ forget: true }, 'Forgotten. Set up voice control again whenever you like.');
+};
 
 // ---------- lighting scenes
 let scEditing = false;

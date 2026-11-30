@@ -22,7 +22,7 @@
   function demoMe(name) {
     const d = dget();
     d.state = 'in'; d.account = name || d.account || 'Demo';
-    if (!d.profiles) d.profiles = [{ id: 'p1', name: d.account, color: '#e8a33c' }, { id: 'p2', name: 'Kids', color: '#6fa8ff' }];
+    if (!d.profiles) d.profiles = [{ id: 'p1', name: d.account, color: '#e8a33c' }, { id: 'p2', name: 'Kids', color: '#6fa8ff', pin: true, pinCode: '1234' }];
     if (!d.active) d.active = ['p1'];
     dset(d);
     return { signedIn: true, account: d.account, role: 'admin', profiles: d.profiles, active: d.active, fav: {} };
@@ -41,7 +41,16 @@
       if (body.action === 'add') { if (ps.length >= 8) throw new Error('8 profiles at most.'); ps.push({ id: 'p' + Date.now(), name: body.name, color: body.color || ['#7fc98f', '#d98cc4', '#e6d36a', '#8fd0e0'][ps.length % 4] }); }
       else if (body.action === 'rename') { const p = ps.find(x => x.id === body.id); if (p) { p.name = body.name; if (body.color) p.color = body.color; } }
       else if (body.action === 'remove') { if (ps.length < 2) throw new Error('An account keeps at least one profile.'); d.profiles = ps.filter(x => x.id !== body.id); d.active = (d.active || []).filter(x => x !== body.id); if (!d.active.length) d.active = [d.profiles[0].id]; }
-      else if (body.action === 'active') d.active = body.ids;
+      else if (body.action === 'active') {
+        for (const id of body.ids) {  // demo PINs: whatever was set (the Kids profile starts with 1234)
+          const p = ps.find(x => x.id === id);
+          if (p && p.pin && !(d.active || []).includes(id) && (body.pins || {})[id] !== (p.pinCode || '1234')) throw new Error((body.pins || {})[id] ? 'That PIN isn\'t right. (Demo: 1234)' : 'Enter the PIN for ' + p.name + '.');
+        }
+        d.active = body.ids;
+      } else if (body.action === 'pin') {
+        const p = ps.find(x => x.id === body.id);
+        if (p) { p.pin = !!body.pin; p.pinCode = body.pin || ''; }
+      }
       dset(d);
       return demoMe();
     }
@@ -185,13 +194,33 @@
       if (!root) build();
       let mode = 'pick', sel = (me.active || []).slice(), timer = 0, left = 0, editing = null;
       const stopTimer = () => { clearInterval(timer); timer = 0; const c = $('.pa-count', root); if (c) c.textContent = ''; };
+      // A PIN-protected profile this screen doesn't have yet asks for its PIN first.
+      const askPin = p => new Promise(ok => {
+        root.innerHTML = `<div class="pa-box"><h2>${esc(p.name)}</h2><p>Enter the PIN for this profile.</p>
+          <input type="password" class="pa-pin" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="PIN" style="font-size:24px;letter-spacing:.3em;text-align:center">
+          <div class="pa-err"></div><div class="pa-row" style="margin-top:14px"><button class="pa-main" data-pin-ok style="margin:0;flex:1">OK</button><button data-pin-no>Cancel</button></div></div>`;
+        const inp = $('.pa-pin', root);
+        const go = () => ok(inp.value.trim());
+        $('[data-pin-ok]', root).onclick = go;
+        $('[data-pin-no]', root).onclick = () => ok(null);
+        inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+        setTimeout(() => inp.focus(), 30);
+      });
       const done = async ids => {
         stopTimer();
+        const pins = {};
+        for (const id of ids) {
+          const p = (me.profiles || []).find(x => x.id === id);
+          if (!p || !p.pin || (me.active || []).includes(id)) continue;
+          const pin = await askPin(p);
+          if (pin === null) return draw();
+          pins[id] = pin;
+        }
         try {
-          me = await api('/api/profiles', { action: 'active', ids });
+          me = await api('/api/profiles', { action: 'active', ids, pins });
           try { localStorage.setItem(lastKey(), JSON.stringify(ids)); } catch (e) {}
           close(); notify(); resolve(me);
-        } catch (x) { $('.pa-err', root).textContent = x.message; }
+        } catch (x) { draw(); $('.pa-err', root).textContent = x.message; }
       };
       const av = p => `<div class="pa-av" style="background:${esc(p.color)}">${esc((p.name || '?').slice(0, 1).toUpperCase())}</div>`;
       const draw = () => {
@@ -199,7 +228,7 @@
         const ps = me.profiles || [];
         const tiles = ps.map(p => {
           const cls = mode === 'together' ? (sel.includes(p.id) ? 'sel' : '') : (!first && mode === 'pick' && (me.active || []).includes(p.id) ? 'cur' : '');
-          return `<button class="pa-tile ${cls}" data-id="${p.id}" title="${esc(p.name)}">${av(p)}<span class="pa-nm">${esc(p.name)}</span>
+          return `<button class="pa-tile ${cls}" data-id="${p.id}" title="${esc(p.name)}">${av(p)}<span class="pa-nm">${esc(p.name)}${p.pin ? ' 🔒' : ''}</span>
             ${mode === 'together' && sel.includes(p.id) ? `<span class="pa-badge">${sel.indexOf(p.id) + 1}</span>` : ''}
             ${mode === 'manage' ? '<span class="pa-edit">✎</span>' : ''}</button>`;
         }).join('') + (mode === 'manage' && ps.length < 8 ? `<button class="pa-tile pa-addt" data-add><div class="pa-av">+</div><span class="pa-nm">Add profile</span></button>` : '');
@@ -224,6 +253,11 @@
           <label>Name</label><input type="text" class="pa-name" maxlength="32" value="${esc(p.name)}" placeholder="Profile name">
           <label>Colour</label><div class="pa-row" style="margin-top:4px">${['#e8a33c', '#6fa8ff', '#7fc98f', '#d98cc4', '#e6d36a', '#8fd0e0', '#e07a5f', '#b8a1e3'].map(c =>
             `<button class="pa-col" data-col="${c}" style="width:36px;height:36px;padding:0;border-radius:50%;background:${c};${c === p.color ? 'outline:3px solid var(--cream,#f2e6c9);outline-offset:2px' : ''}"></button>`).join('')}</div>
+          ${editing === 'new' ? '' : `<label style="margin-top:14px">PIN ${p.pin ? '(set)' : '(optional)'}</label>
+          <p style="margin:2px 0 6px;font-size:13px;opacity:.8">A PIN is asked for when someone picks this profile on a new screen, or links Alexa or Google to it.</p>
+          ${p.pin && me.role !== 'admin' ? '<input type="password" class="pa-pincur" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Current PIN">' : ''}
+          <input type="password" class="pa-pinnew" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="${p.pin ? 'New PIN (4–8 digits)' : '4–8 digits'}" style="margin-top:6px">
+          <div class="pa-row" style="margin-top:6px"><button data-pin-set>${p.pin ? 'Change PIN' : 'Set PIN'}</button>${p.pin ? '<button data-pin-clear>Remove PIN</button>' : ''}</div>`}
           <div class="pa-row" style="margin-top:18px"><button class="pa-main" data-save style="margin:0;flex:1">Save</button>
             ${editing !== 'new' && me.profiles.length > 1 ? '<button data-del>Remove</button>' : ''}<button data-cancel>Cancel</button></div>
         </div>`;
@@ -259,6 +293,19 @@
             editing = null; draw(); notify();
           } catch (x) { $('.pa-err', root).textContent = x.message; }
         });
+        const setPin = async pin => {
+          const cur = $('.pa-pincur', root);
+          try {
+            me = await api('/api/profiles', { action: 'pin', id: editing, pin, current: cur ? cur.value.trim() : '' });
+            draw(); $('.pa-err', root).textContent = pin ? 'PIN saved.' : 'PIN removed.';
+          } catch (x) { $('.pa-err', root).textContent = x.message; }
+        };
+        on('[data-pin-set]', () => {
+          const pin = ($('.pa-pinnew', root).value || '').trim();
+          if (!/^\d{4,8}$/.test(pin)) { $('.pa-err', root).textContent = 'A PIN is 4 to 8 digits.'; return; }
+          setPin(pin);
+        });
+        on('[data-pin-clear]', () => setPin(''));
         on('[data-del]', async b => {
           if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Remove — sure?'; return; }
           try { me = await api('/api/profiles', { action: 'remove', id: editing }); editing = null; draw(); notify(); } catch (x) { $('.pa-err', root).textContent = x.message; }
@@ -270,7 +317,7 @@
       // Start-up only: carry on as the last profile(s) if nobody picks within 10 s.
       if (first) {
         let last = null; try { last = JSON.parse(localStorage.getItem(lastKey()) || 'null'); } catch (e) {}
-        const ids = (last || []).filter(id => me.profiles.some(p => p.id === id));
+        const ids = (last || []).filter(id => me.profiles.some(p => p.id === id && (!p.pin || (me.active || []).includes(id))));  // a PIN profile doesn't carry on by itself
         if (ids.length) {
           const names = ids.map(id => me.profiles.find(p => p.id === id).name).join(' + ');
           left = 10;
