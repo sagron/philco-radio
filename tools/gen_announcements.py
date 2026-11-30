@@ -22,13 +22,13 @@ CLIPS = [  # id, words as the announcer says them
 # short ("radi'"); a secondary stress (ˌO, British ˌQ) gives it its full length. Same idea for
 # "-wave", "-graph" and "-tooth". a = American voices, b = British voices.
 PHONEMES = {
-    "a": {"am": [("A.M.", "ˌAˈɛm"), ("Radio", "ɹˈAdiˌOːː")], "sw": [("Shortwave", "ʃˈɔɹtwˌAv")],
+    "a": {"am": [("A.M.", "ˈA ˈɛm"), ("Radio", "ɹˈAdiˌOːː")], "sw": [("Shortwave", "ʃˈɔɹtwˌAv")],
           "fm": [("F.M.", "ˌɛfˈɛm"), ("Radio", "ɹˈAdiˌOːː")], "phono": [("Phonograph", "fˈOnəɡɹˌæf")],
           "bluetooth": [("Bluetooth", "blˈutˌuθ")],
           "usb": [("Music", "mjˈuzɪk"), ("from", "fɹʌm"), ("U.S.B.", "jˌuˌɛsbˈiː")],
           "network": [("Music", "mjˈuzɪk"), ("library", "lˈIbɹˌɛɹiː")],
           "internet": [("Internet", "ˈɪntəɹnˌɛt"), ("radio", "ɹˈAdiˌOːː")]},
-    "b": {"am": [("A.M.", "ˌAˈɛm"), ("Radio", "ɹˈAdiˌQːː")], "sw": [("Shortwave", "ʃˈɔːtwˌAv")],
+    "b": {"am": [("A.M.", "ˈA ˈɛm"), ("Radio", "ɹˈAdiˌQːː")], "sw": [("Shortwave", "ʃˈɔːtwˌAv")],
           "fm": [("F.M.", "ˌɛfˈɛm"), ("Radio", "ɹˈAdiˌQːː")], "phono": [("Phonograph", "fˈQnəɡɹˌɑːf")],
           "bluetooth": [("Bluetooth", "blˈuːtˌuːθ")],
           "usb": [("Music", "mjˈuːzɪk"), ("from", "fɹɒm"), ("U.S.B.", "jˌuːˌɛsbˈiːː")],
