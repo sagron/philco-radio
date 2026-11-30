@@ -1033,6 +1033,7 @@ static void registerSetupRoutes() {
   server.on("/api/setup", HTTP_POST, [](AsyncWebServerRequest* r) {
     auto val = [&](const char* k) { return r->hasParam(k, true) ? r->getParam(k, true)->value() : String(); };
     if (netcfg::save(val("ssid"), val("pass"), val("wiim"), val("ui"))) {
+      netcfg::setFindMe(val("findMe") == "1");  // the checkbox; unticked = never reported online
       setupJoinAt = millis();
       setupDone = false;
       netcfg::joinFromSetup();

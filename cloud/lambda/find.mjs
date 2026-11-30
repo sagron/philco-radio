@@ -22,13 +22,16 @@ export function privateIp(s) {
   return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
 }
 
+// {ip, id} = here I am; {id, forget: true} = take me off (the first account was made, or the owner
+// turned it off), so the radio doesn't linger on the page for the rest of the hour.
 export async function announce(body, ip) {
-  const addr = String(body?.ip || ''), id = String(body?.id || '').replace(/[^0-9a-f]/gi, '').slice(0, 16);
-  if (!privateIp(addr) || id.length < 8) return { status: 400, body: { error: 'bad_request' } };
+  const addr = String(body?.ip || ''), id = String(body?.id || '').replace(/[^0-9a-f]/gi, '').slice(0, 16), forget = body?.forget === true;
+  if (id.length < 8 || (!forget && !privateIp(addr))) return { status: 400, body: { error: 'bad_request' } };
   if (!(await rate(`here#${ip}#${Math.floor(now() / 3600)}`, 30, 3600))) return { status: 429, body: { error: 'slow_down' } };
   const k = keyFor(ip), cur = (await store().get(k)) || { radios: {} };
   const radios = Object.fromEntries(Object.entries(cur.radios || {}).filter(([, r]) => r.t > now() - KEEP));
-  radios[id] = { ip: addr, t: now() };
+  if (forget) delete radios[id];
+  else radios[id] = { ip: addr, t: now() };
   const kept = Object.entries(radios).sort((a, b) => b[1].t - a[1].t).slice(0, MAX);
   await store().put(k, { radios: Object.fromEntries(kept), exp: now() + KEEP });
   return { status: 200, body: { ok: true } };

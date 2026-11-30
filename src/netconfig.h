@@ -34,7 +34,10 @@ bool inSetupPortal();
 // After Save on the setup page: join the home Wi-Fi now, keeping the setup network up so the
 // phone can be shown the radio's address. held = keep it open even though the home Wi-Fi is up.
 void joinFromSetup();
-bool takeFreshSetup();  // true once after the setup page saved Wi-Fi (for "find my radio")
+bool takeFreshSetup();
+// "Let my phone find the radio online" (setup page checkbox, on unless unticked).
+void setFindMe(bool on);
+bool findMeAllowed();  // true once after the setup page saved Wi-Fi (for "find my radio")
 void holdPortal(bool held);
 bool portalHeld();
 void loopSetupPortal();  // DNS for the captive portal

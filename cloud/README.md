@@ -87,6 +87,16 @@ Until the skill is published it works for your Amazon account and anyone you add
 (Distribution → Beta test); the Google integration works for people added to its Google Cloud
 project (Viewer). Publishing removes both limits.
 
+## Your own domain (optional, e.g. find.shantyman.app)
+
+The Find my radio page and the link page work on the function URL as they are. To put them on a
+domain of your own, put a CloudFront distribution in front of the function URL and have it add a
+custom origin header `X-Origin-Verify: <long random secret>` and forward the
+`CloudFront-Viewer-Address` header; set the same secret as the function's `ORIGIN_SECRET`. The
+service only believes CloudFront's viewer address on requests carrying that secret; anything sent
+straight to the function URL is judged by its own connection address, so nobody can claim to be
+on someone else's network.
+
 ## Changing things later
 
 - **Rename the radio:** in the app; then "discover devices" / "sync my devices".

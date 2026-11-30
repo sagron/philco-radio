@@ -29,3 +29,22 @@ test('the same radio moving address shows once, at its newest address', async ()
   await find.announce({ ip: '10.0.0.9', id: 'ffffeeee0000' }, '1.2.3.4');
   assert.deepEqual((await find.found('1.2.3.4')).sort(), ['10.0.0.9', '192.168.1.77']);
 });
+
+test('a radio can take itself off at once', async () => {
+  await find.announce({ ip: '192.168.1.42', id: 'a1b2c3d4e5f6' }, '1.2.3.4');
+  assert.equal((await find.announce({ id: 'a1b2c3d4e5f6', forget: true }, '1.2.3.4')).status, 200);
+  assert.deepEqual(await find.found('1.2.3.4'), []);
+});
+
+test('behind CloudFront the viewer address counts only with the origin secret', async () => {
+  const { clientIp } = await import('../index.mjs');
+  const ev = headers => ({ headers, requestContext: { http: { sourceIp: '130.176.0.1' } } });
+  delete process.env.ORIGIN_SECRET;
+  assert.equal(clientIp(ev({ 'cloudfront-viewer-address': '1.2.3.4:5555' })), '130.176.0.1', 'no secret set: never trusted');
+  process.env.ORIGIN_SECRET = 's3cret-value';
+  assert.equal(clientIp(ev({ 'cloudfront-viewer-address': '1.2.3.4:5555' })), '130.176.0.1', 'no secret header: a forged claim');
+  assert.equal(clientIp(ev({ 'cloudfront-viewer-address': '1.2.3.4:5555', 'x-origin-verify': 'wrong' })), '130.176.0.1');
+  assert.equal(clientIp(ev({ 'cloudfront-viewer-address': '1.2.3.4:5555', 'x-origin-verify': 's3cret-value' })), '1.2.3.4');
+  assert.equal(clientIp(ev({ 'cloudfront-viewer-address': '[2001:db8::1]:443', 'x-origin-verify': 's3cret-value' })), '2001:db8::1');
+  delete process.env.ORIGIN_SECRET;
+});

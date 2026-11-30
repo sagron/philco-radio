@@ -32,6 +32,8 @@
         <label>WiiM IP address (optional: the radio finds it by itself)</label>
         <input name="wiim" inputmode="decimal" placeholder="192.168.1.50">
       </details>
+      <label class="check"><input type="checkbox" name="findMe" value="1" checked> Let my phone find the radio online for an hour</label>
+      <p class="small">If this phone loses the setup page, open <b>Find my radio</b> on your home Wi-Fi to get the radio's address. The radio sends only its address on your home network, and stops once you create your account.</p>
       <p class="err" id="err" hidden></p>
       <button id="go">Connect</button>
     </form>
@@ -54,7 +56,8 @@
   </div>
 </main>
 <style>
-  .err { color: #ff9a7a; } .ok { color: #9fd18a; font: 20px Georgia, serif; }
+  .err { color: #ff9a7a; } label.check { display: flex; gap: 10px; align-items: center; font: 15px system-ui, sans-serif; color: #f2e6c9; margin-top: 16px; }
+  label.check input { width: auto; } .small { font-size: 13px; margin: 4px 0 0; } .ok { color: #9fd18a; font: 20px Georgia, serif; }
   .addr { font: 24px ui-monospace, monospace; background: #1e130b; border: 1px solid #5a3c26; border-radius: 10px; padding: 14px; text-align: center; word-break: break-all; user-select: all; }
   details { margin-top: 14px; font: 14px system-ui, sans-serif; color: #b49c7a; } ol { font: 14px/1.5 system-ui, sans-serif; color: #f2e6c9; padding-left: 20px; }
   button.quiet { background: none; border: 1px solid #5a3c26; color: #f2e6c9; margin-top: 10px; }
