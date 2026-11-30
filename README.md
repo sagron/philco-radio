@@ -784,7 +784,7 @@ button for it.
   and the profile at the right. The profile button's menu holds Settings and Notifications (a red dot on it when
   something needs attention) and switching profile; signed out or as a guest, ⚙ shows instead. On a
   phone in portrait the buttons are a little smaller and the profile shows as your initial; on the
-  smallest phones (or with the QR button turned off) the guest QR is in the profile menu instead. The speaker button drops down the volume slider (flat on a
+  smallest phones (or with the QR button turned off) the guest QR is in the profile menu instead; with guest access off it isn't shown anywhere. The speaker button drops down the volume slider (flat on a
   wide screen, upright on a narrow one) with − / + (hold to keep going) and mute; it shows the
   level for a moment while it changes. All controls are always shown; add
   `?controls=0` to hide them (a look-only display), `?viz=vu` to pick the starting visualizer.
