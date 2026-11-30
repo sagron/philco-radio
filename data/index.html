@@ -796,13 +796,20 @@ function uiNote(msg) {  // a short note at the bottom, for actions with no other
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const DEMO_SCENES = () => [['classic', 'Classic'], ['warm-glow', 'Warm glow'], ['night', 'Night'], ['fireside', 'Fireside'], ['party', 'Party'], ['rainbow', 'Rainbow'], ['velvet', 'Velvet']].map(([id, name]) => ({ id, name, builtIn: true }));
+const HOLIDAYS = [  // [mood id, mood name, scene id, scene name, genre, season] (as holidays.cpp and moods.cpp)
+  ['christmas', 'Christmas', 'christmas', 'Christmas', 'christmas', '1125-1226'], ['hanukkah', 'Hanukkah', 'hanukkah', 'Hanukkah', 'jewish', '1120-105'],
+  ['new-years-eve', "New Year's Eve", 'new-year', 'New Year', 'party', '1226-102'], ['valentines-day', "Valentine's Day", 'valentine', 'Valentine', 'love songs', '207-215'],
+  ['st-patricks-day', "St. Patrick's Day", 'shamrock', 'Shamrock', 'irish', '310-318'], ['fourth-of-july', 'Fourth of July', 'fireworks', 'Fireworks', 'americana', '628-705'],
+  ['halloween', 'Halloween', 'halloween', 'Halloween', 'halloween', '1001-1101'], ['thanksgiving', 'Thanksgiving', 'harvest', 'Harvest', 'acoustic', '1115-1130']];
+const DEMO_SCENES = () => [['classic', 'Classic'], ['warm-glow', 'Warm glow'], ['night', 'Night'], ['fireside', 'Fireside'], ['party', 'Party'], ['rainbow', 'Rainbow'], ['velvet', 'Velvet']].map(([id, name]) => ({ id, name, builtIn: true }))
+  .concat(HOLIDAYS.map(h => ({ id: h[2], name: h[3], builtIn: true, season: h[5] })));
 const DEMO_MOODS = () => [
   { id: 'classic', name: 'Classic', scene: 'classic', music: 'radio', value: '', profile: 'Vintage', volume: -1, sleep: 0 },
   { id: 'party', name: 'Party', scene: 'rainbow', music: 'genre', value: 'dance', profile: 'Music', volume: 60, sleep: 0 },
   { id: 'dinner', name: 'Dinner', scene: 'warm-glow', music: 'genre', value: 'jazz', profile: 'Music', volume: 30, sleep: 0 },
   { id: 'bedtime', name: 'Bedtime', scene: 'night', music: 'genre', value: 'ambient', profile: '', volume: 18, sleep: 30 },
-  { id: 'sexy-time', name: 'Sexy time', scene: 'velvet', music: 'genre', value: 'rnb', profile: 'Music', volume: 28, sleep: 60 }].map(m => ({ ...m, builtIn: true }));
+  { id: 'sexy-time', name: 'Sexy time', scene: 'velvet', music: 'genre', value: 'rnb', profile: 'Music', volume: 28, sleep: 60 }].map(m => ({ ...m, builtIn: true }))
+  .concat(HOLIDAYS.map(h => ({ id: h[0], name: h[1], scene: h[2], music: 'genre', value: h[4], profile: 'Music', volume: 35, sleep: 0, builtIn: true, season: h[5] })));
 
 // ---------- demo mode: no radio needed (?demo, or a page built with SHANTYMAN_DEMO)
 const DEMO = !!window.SHANTYMAN_DEMO || new URLSearchParams(location.search).has('demo');
@@ -2243,9 +2250,25 @@ const nameKey = n => String(n).toLowerCase().replace(/\s+/g, '');
 // Whose each one is, shown under its name: built-in, everyone's (made on this radio), yours, or shared by someone else.
 // Another account's profile also says the account, since each account can have its own "Kids".
 const ownerOf = x => (x.ownerName || profName(x.owner)) + (x.ownerAccount && x.ownerAccount !== ((S.my && S.my.account) || (authMe && authMe.account)) ? ` (${x.ownerAccount})` : '');
-const group = x => !x.owner ? (x.builtIn ? 0 : 1) : myIds().includes(x.owner) ? 2 : 3;
+// Holiday built-ins carry their season ("1125-1226", month*100+day): up front in season (first in the
+// list), otherwise behind "More holidays".
+function seasonOn(x) {
+  if (!x.season) return true;
+  const [f, t] = x.season.split('-').map(Number), n = new Date(), d = (n.getMonth() + 1) * 100 + n.getDate();
+  return f <= t ? d >= f && d <= t : d >= f || d <= t;
+}
+let showHolidays = false;
+const group = x => x.season ? (seasonOn(x) ? -1 : 4) : !x.owner ? (x.builtIn ? 0 : 1) : myIds().includes(x.owner) ? 2 : 3;
+// The chips to show: everything but out-of-season holidays (unless asked, or one is in use), plus the toggle.
+function withHolidays(list, current, attr) {
+  const hidden = list.filter(x => x.season && !seasonOn(x) && x.id !== current);
+  const shown = showHolidays ? list : list.filter(x => !hidden.includes(x));
+  const toggle = hidden.length ? `<button class="chip" ${attr}>${showHolidays ? 'Fewer holidays' : `More holidays (${hidden.length})…`}</button>` : '';
+  return { shown, toggle };
+}
 function tag(x) {
   const g = group(x), who = myIds().length > 1 ? `${ownerOf(x)}'s` : 'Yours';  // two people on one screen: say which
+  if (x.season) return seasonOn(x) ? 'Holiday · now' : 'Holiday';
   return g === 0 ? 'Built-in' : g === 1 ? 'Everyone\'s' : g === 2 ? `${who} · ${x.shared ? 'shared' : 'private'}` : `Shared by ${ownerOf(x)}`;
 }
 const whose = x => !x.owner ? (x.builtIn ? 'Built-in, everyone\'s' : 'Everyone\'s') : group(x) === 2 ? `${tag(x)}` : `Shared by ${ownerOf(x)}`;
@@ -2267,8 +2290,9 @@ function nameClash(list, name, owner, shared, id) {
 let mdEditing = false, mdForm = null;  // mdForm: the mood being edited ({…, id}) or a new one
 function renderMoods() {
   const md = S.moods; if (!md) return;
-  const list = byGroup(mdAll());
-  $('#mdList').innerHTML = list.map(m => chip(m, m.id === md.current, 'data-md', mdEditing, mdEditing ? '✎ ' : '')).join('');
+  const { shown: list, toggle } = withHolidays(byGroup(mdAll()), md.current, 'data-mdholi');
+  $('#mdList').innerHTML = list.map(m => chip(m, m.id === md.current, 'data-md', mdEditing, mdEditing ? '✎ ' : '')).join('') + toggle;
+  $$('[data-mdholi]').forEach(b => b.onclick = () => { showHolidays = !showHolidays; renderMoods(); renderScenes(); });
   $$('[data-md]').forEach(b => b.onclick = () => {
     const m = list.find(x => x.id === b.dataset.md); if (!m) return;
     if (mdEditing) { mdEditing = false; mdOpen({ ...m }); }
@@ -2316,7 +2340,7 @@ $('#mdVol').oninput = mdShow;
 $('#mdNew').onclick = () => mdOpen({ music: 'genre', volume: -1, sleep: 0 });
 $('#mdEdit').onclick = () => { mdEditing = !mdEditing; renderMoods(); };
 $('#mdCancel').onclick = () => { $('#mdForm').hidden = true; mdForm = null; };
-$('#mdReset').onclick = async () => { if (await uiAsk('Put back the built-in moods (Classic, Party, Dinner, Bedtime, Sexy time)? Radio-wide moods are removed; each profile\'s own stay.', 'Put back', true)) send({ cmd: 'moodsReset' }); };
+$('#mdReset').onclick = async () => { if (await uiAsk('Put back the built-in moods (Classic, Party, Dinner, Bedtime, Sexy time and the holidays)? Radio-wide moods are removed; each profile\'s own stay.', 'Put back', true)) send({ cmd: 'moodsReset' }); };
 $('#mdDel').onclick = async () => {
   if (!mdForm || mdForm.id === undefined) return;
   if (!await uiAsk(`Delete the ${mdForm.name} mood?`, 'Delete', true)) return;
@@ -2345,8 +2369,9 @@ $('#mdSave').onclick = () => {
 let scEditing = false, scPick = null;
 function renderScenes() {
   const sc = S.scenes; if (!sc) return;
-  const list = byGroup(scAll());
-  $('#scList').innerHTML = list.map(x => chip(x, x.id === sc.current, 'data-sc', scEditing, scEditing ? '✎ ' : '')).join('');
+  const { shown: list, toggle } = withHolidays(byGroup(scAll()), sc.current, 'data-scholi');
+  $('#scList').innerHTML = list.map(x => chip(x, x.id === sc.current, 'data-sc', scEditing, scEditing ? '✎ ' : '')).join('') + toggle;
+  $$('[data-scholi]').forEach(b => b.onclick = () => { showHolidays = !showHolidays; renderMoods(); renderScenes(); });
   $$('[data-sc]').forEach(b => b.onclick = () => {
     const x = list.find(y => y.id === b.dataset.sc); if (!x) return;
     if (scEditing) scOpen(x); else send({ cmd: 'lightScene', id: x.id });

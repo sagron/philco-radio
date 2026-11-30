@@ -942,10 +942,14 @@ function volSet(v) {  // while dragging: show at once, send at most ten times a 
 function drawMoods() {
   // Everyone's (built-in, radio-wide, shared) plus this screen's profiles' own (marked ●), by id.
   const md = S.moods || { list: [], current: '' }, sc = S.scenes || { list: [], current: '' }, pr = S.profiles || [], my = S.my || {};
-  const mds = [...(md.list || []), ...(my.moods || [])], scs = [...(sc.list || []), ...(my.scenes || [])];
+  // Holiday built-ins only in their season (or while in use); the app lists the rest.
+  const now = new Date(), today = (now.getMonth() + 1) * 100 + now.getDate();
+  const inSeason = x => { if (!x.season) return true; const [f, t] = x.season.split('-').map(Number); return f <= t ? today >= f && today <= t : today >= f || today <= t; };
+  const mds = [...(md.list || []), ...(my.moods || [])].filter(x => inSeason(x) || x.id === md.current),
+    scs = [...(sc.list || []), ...(my.scenes || [])].filter(x => inSeason(x) || x.id === sc.current);
   // Under each name: nothing for built-ins, "Everyone's", "Yours" (● private) or "Kids's" for one someone shared.
-  const mine = my.active || [], grp = x => !x.owner ? (x.builtIn ? 0 : 1) : mine.includes(x.owner) ? 2 : 3;
-  const sub = x => [null, 'Everyone\'s', x.shared ? 'Yours · shared' : 'Yours ●', `${x.ownerName || 'Someone'}'s` + (x.ownerAccount && my.account && x.ownerAccount !== my.account ? ` (${x.ownerAccount})` : '')][grp(x)];
+  const mine = my.active || [], grp = x => x.season ? -1 : !x.owner ? (x.builtIn ? 0 : 1) : mine.includes(x.owner) ? 2 : 3;
+  const sub = x => x.season ? 'Holiday' : [null, 'Everyone\'s', x.shared ? 'Yours · shared' : 'Yours ●', `${x.ownerName || 'Someone'}'s` + (x.ownerAccount && my.account && x.ownerAccount !== my.account ? ` (${x.ownerAccount})` : '')][grp(x)];
   const order = l => l.map((x, i) => [x, i]).sort((a, b) => grp(a[0]) - grp(b[0]) || a[1] - b[1]).map(p => p[0]);
   const chips = (el, items) => { $(el).innerHTML = items.map(([label, on, cmd, small]) => `<button class="${on ? 'on' : ''}" data-cmd='${esc(JSON.stringify(cmd))}'>${esc(label)}${small ? `<small style="display:block;font-size:.7em;opacity:.7">${esc(small)}</small>` : ''}</button>`).join(''); };
   chips('#mpMoods', order(mds).map(m => [m.name, m.id === md.current, { cmd: 'mood', id: m.id }, sub(m)]));
