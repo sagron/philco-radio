@@ -99,7 +99,7 @@ constexpr float TURNTABLE_RUNNING_MA = 120.0f;
 constexpr uint32_t TURNTABLE_OFF_TIMEOUT_MS = 30UL * 60 * 1000;
 
 // ---------- Network
-constexpr const char* MDNS_NAME = "shantyman";  // name on the network until the radio is named (then <name>.local); changeable in the app
+constexpr const char* MDNS_NAME = "shantyman";  // name on the network until the radio is named (then shantyman-<name>.local); changeable in the app
 constexpr const char* NTP_SERVER = "pool.ntp.org";
 constexpr const char* RADIO_BROWSER_HOST = "de1.api.radio-browser.info";
 // Shortwave schedule files (sked-b26.csv etc.), checked daily by sked_update.

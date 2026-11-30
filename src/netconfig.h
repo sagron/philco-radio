@@ -16,11 +16,11 @@ String wiimHost();     // IP or host name; empty = find it automatically
 String wiimId();       // the WiiM's own uuid, learned on first contact (follows it to a new address)
 String wiimSubnets();  // other subnets/VLANs to search, e.g. "192.168.20.0/24"
 String uiPassword();
-String hostName();     // name asked for on the network: set by hand, or the radio's name ("Den" → den), or "shantyman"
+String hostName();     // name asked for on the network: set by hand, or the radio's name ("Den" → shantyman-den), or "shantyman"
 bool hostFollowsName();  // not set by hand
 void setRadioName(const String& name);  // the radio's (voice) name changed
 bool takeNameChanged();  // true once when the name to answer to changed because the radio was renamed
-String liveHostName();   // what mDNS actually answers to: "den-2" if another device had "den" already
+String liveHostName();   // what mDNS actually answers to: "shantyman-den-2" if another radio already had it
 void startMdns();        // (re)start mDNS on hostName(), advertising HTTPS on 443
 
 bool save(const String& ssid, const String& pass, const String& wiim, const String& uiPass);

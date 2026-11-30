@@ -99,7 +99,7 @@ void setWiimId(const String& id) {
   std::lock_guard<std::mutex> l(mu);
   s_wiimId = id;
 }
-// The radio's name ("Den", "Kitchen radio") as a network name: den.local, kitchen-radio.local.
+// The radio's name ("Den", "Kitchen radio") as a network name: shantyman-den.local, shantyman-kitchen-radio.local.
 static String slugName(const String& name) {
   String out;
   for (char c : name) {
@@ -108,6 +108,12 @@ static String slugName(const String& name) {
     else if (out.length() && !out.endsWith("-")) out += '-';
     if (out.length() >= 32) break;
   }
+  while (out.endsWith("-")) out.remove(out.length() - 1);
+  // Prefixed so it can't clash with other things on the network (a printer called "kitchen"):
+  // "Den" → shantyman-den, "Shantyman" or "Shantyman kitchen" stay shantyman / shantyman-kitchen.
+  if (out.isEmpty() || out == MDNS_NAME) return MDNS_NAME;
+  if (!out.startsWith(String(MDNS_NAME) + "-")) out = String(MDNS_NAME) + "-" + out;
+  if (out.length() > 40) out.remove(40);
   while (out.endsWith("-")) out.remove(out.length() - 1);
   return out;
 }
@@ -295,7 +301,7 @@ void loopSetupPortal() {
   if (portal) dns.processNextRequest();
 }
 
-// mDNS settles name clashes by itself (a second "den" becomes "den-2"), so read back what it uses.
+// mDNS settles name clashes by itself (a second "shantyman-den" becomes "shantyman-den-2"), so read back what it uses.
 String liveHostName() {
   char buf[64] = {};
   if (mdns_hostname_get(buf) == ESP_OK && buf[0]) return String(buf);
