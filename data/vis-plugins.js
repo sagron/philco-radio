@@ -116,8 +116,8 @@
       }
       ctx.globalCompositeOperation = 'lighter';
       for (const p of s.p) {
-        p.vy += h * 0.25 * env.dt; p.vx *= 0.985; p.vy *= 0.985;
-        p.x += p.vx * env.dt; p.y += p.vy * env.dt; p.life -= env.dt * 0.6;
+        p.vy += h * 0.25 * env.dt * (p.slow ? 0.06 : 1); p.vx *= 0.985; p.vy *= 0.985;  // the year hangs in the air
+        p.x += p.vx * env.dt; p.y += p.vy * env.dt; p.life -= env.dt * (p.slow ? 0.45 : 0.6);
         ctx.fillStyle = `hsla(${p.hue},90%,65%,${Math.max(0, p.life)})`;
         ctx.fillRect(p.x, p.y, 2.5, 2.5);
       }
@@ -562,6 +562,19 @@
       const x = Math.random() * w, y = Math.random() * h * 0.7, r = rnd(10, 40), b = g.createRadialGradient(x, y, 0, x, y, r);
       b.addColorStop(0, `rgba(255,${170 + Math.random() * 60},90,.10)`); b.addColorStop(1, 'rgba(255,180,90,0)'); g.fillStyle = b; g.fillRect(x - r, y - r, r * 2, r * 2);
     }
+    { // a window onto the snowy night, top left (Santa sometimes flies past it)
+      const W0 = s.win = { x: w * 0.05, y: h * 0.1, w: Math.min(w * 0.2, h * 0.34), h: Math.min(w * 0.2, h * 0.34) * 1.3 };
+      const sky = g.createLinearGradient(0, W0.y, 0, W0.y + W0.h); sky.addColorStop(0, '#0b1a38'); sky.addColorStop(1, '#2a3f66');
+      g.fillStyle = sky; g.fillRect(W0.x, W0.y, W0.w, W0.h);
+      for (let i = 0; i < 25; i++) { g.fillStyle = `rgba(255,255,255,${rnd(0.3, 0.9)})`; g.fillRect(W0.x + Math.random() * W0.w, W0.y + Math.random() * W0.h * 0.6, 1.2, 1.2); }
+      const mx = W0.x + W0.w * 0.72, my = W0.y + W0.h * 0.22, mr = W0.w * 0.1, moon = g.createRadialGradient(mx, my, 0, mx, my, mr * 3);
+      moon.addColorStop(0, 'rgba(255,250,230,1)'); moon.addColorStop(0.33, 'rgba(255,250,230,.95)'); moon.addColorStop(0.36, 'rgba(255,250,230,.15)'); moon.addColorStop(1, 'rgba(255,250,230,0)');
+      g.fillStyle = moon; g.fillRect(mx - mr * 3, my - mr * 3, mr * 6, mr * 6);
+      g.fillStyle = '#dfe6f2'; g.beginPath(); g.moveTo(W0.x, W0.y + W0.h); g.quadraticCurveTo(W0.x + W0.w * 0.4, W0.y + W0.h * 0.82, W0.x + W0.w, W0.y + W0.h * 0.9); g.lineTo(W0.x + W0.w, W0.y + W0.h); g.fill();  // snowy hill
+      g.strokeStyle = '#3a2516'; g.lineWidth = Math.max(4, W0.w * 0.05); g.strokeRect(W0.x, W0.y, W0.w, W0.h);
+      g.lineWidth = Math.max(2, W0.w * 0.025); g.beginPath(); g.moveTo(W0.x + W0.w / 2, W0.y); g.lineTo(W0.x + W0.w / 2, W0.y + W0.h); g.moveTo(W0.x, W0.y + W0.h / 2); g.lineTo(W0.x + W0.w, W0.y + W0.h / 2); g.stroke();
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(W0.x - 6, W0.y + W0.h + 2, W0.w + 12, 8);
+    }
     const floor = h * 0.9; g.fillStyle = '#1a0f09'; g.fillRect(0, floor, w, h - floor);
     const cx = w / 2, top = h * 0.1, bot = h * 0.86, H = bot - top, half = Math.min(w * 0.3, H * 0.42);
     s.tree = { cx, top, bot, H, half };
@@ -653,11 +666,16 @@
   // A polished brass menorah with wax candles; the right number lit for the night of Hanukkah
   // (all eight outside it), shamash in the middle. Flames sway with a little noise and light the metal.
   const HANUKKAH_FIRST_EVE = { 2025: [12, 14], 2026: [12, 4], 2027: [12, 24], 2028: [12, 12], 2029: [12, 1], 2030: [12, 20], 2031: [12, 9], 2032: [11, 27] };
+  // Candles lit tonight: the first is lit at nightfall on the eve (taken as 5 pm); the count goes up
+  // by one each evening to eight. In the weeks before, only the shamash is lit (waiting); after the
+  // eighth night, and in years past the table, all eight.
   function hanukkahNight(now = new Date()) {
     for (const y of [now.getFullYear(), now.getFullYear() - 1]) {
       const e = HANUKKAH_FIRST_EVE[y]; if (!e) continue;
       const start = new Date(y, e[0] - 1, e[1], 17), n = Math.floor((now - start) / 864e5) + 1;
       if (n >= 1 && n <= 8) return n;
+      if (n < 1 && n > -40) return 0;   // Hanukkah hasn't begun yet
+      if (n > 8 && n < 40) return 8;    // just over
     }
     return 8;
   }
@@ -699,6 +717,7 @@
     resize(env) { paintMenorah(env); },
     frame(env) {
       const { ctx, w, h, music, t } = env, s = env.state;
+      if (!s.nightAt || t - s.nightAt > 60) { s.nightAt = t; s.night = hanukkahNight(); }  // the count moves on at nightfall
       ctx.drawImage(s.bg, 0, 0, w, h);
       // candles burn right to left from the shamash's view: tonight's are the rightmost n
       const order = [4, 3, 2, 1, -1, -2, -3, -4], lit = s.candles.filter(c => c.shamash || order.indexOf(c.i) < s.night);
@@ -807,4 +826,177 @@
         ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.a); ctx.fillStyle = `hsl(${it.hue},80%,${it.l}%)`; leaf(ctx, it.r); ctx.restore();
       }
     } });
+  // ================================================================ Surprises
+  // Rare little scenes inside the seasonal effects: every few minutes, at random. Add ?eggs to the
+  // display's address to see them every few seconds.
+  const EGGS_FAST = /[?&]eggs\b/.test(location.search);
+  function rare(env, key, minS, maxS, dur) {
+    const e = (env.state.eggs = env.state.eggs || {}), f = EGGS_FAST ? 0.04 : 1;
+    const q = e[key] || (e[key] = { next: env.t + rnd(minS, maxS) * f, at: -1, fired: false });
+    if (q.at < 0 && env.t >= q.next) { q.at = env.t; q.fired = false; }
+    if (q.at < 0) return null;
+    const k = (env.t - q.at) / dur;
+    if (k > 1) { q.at = -1; q.next = env.t + rnd(minS, maxS) * f; return null; }
+    const first = !q.fired; q.fired = true;
+    return { k, first };
+  }
+  function egg(id, fn) {
+    const p = V.plugin && V.plugin(id); if (!p) return;
+    const f = p.frame;
+    p.frame = function (env) { f.call(this, env); const c = env.ctx; c.save(); try { fn(env); } catch (e) { console.warn('surprise', id, e); } c.restore(); };
+  }
+  const ease = k => k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  const inDecember = () => { const d = new Date(); return d.getMonth() === 11 && d.getDate() <= 25; };
+
+  // Christmas tree: Santa's sleigh and reindeer across the moon in the window, Rudolph's nose glowing.
+  function santa(ctx, x, y, sc, t) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.fillStyle = ctx.strokeStyle = '#070b16'; ctx.lineWidth = 1.1; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(18, 0); ctx.quadraticCurveTo(23, 0, 22, -6); ctx.lineTo(3, -6); ctx.quadraticCurveTo(-1, -6, 0, 0); ctx.fill();  // sleigh
+    ctx.beginPath(); ctx.moveTo(-3, 3); ctx.lineTo(22, 3); ctx.quadraticCurveTo(26, 3, 25, -1); ctx.stroke();                                              // runner
+    ctx.beginPath(); ctx.arc(8, -9, 3.3, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.moveTo(5.5, -11); ctx.lineTo(9, -17); ctx.lineTo(11.5, -11); ctx.fill();  // Santa
+    ctx.beginPath(); ctx.arc(16, -9, 4, 0, TAU); ctx.fill();                                                                                                // sack
+    for (let i = 0; i < 4; i++) {
+      const rx = 30 + i * 10, ry = -6 - i * 1.6 + Math.sin(t * 9 + i) * 0.8, leg = Math.sin(t * 14 + i * 1.3) * 2.2;
+      ctx.beginPath(); ctx.ellipse(rx, ry, 4.2, 1.9, -0.1, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(rx + 3, ry - 1); ctx.lineTo(rx + 5, ry - 4); ctx.stroke(); ctx.beginPath(); ctx.arc(rx + 5.6, ry - 4.6, 1.3, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(rx + 5, ry - 5.7); ctx.lineTo(rx + 3.8, ry - 8.5); ctx.moveTo(rx + 6.2, ry - 5.7); ctx.lineTo(rx + 7.4, ry - 8.5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(rx - 2.5, ry + 1); ctx.lineTo(rx - 3.5 - leg, ry + 4.5); ctx.moveTo(rx + 2.5, ry + 1); ctx.lineTo(rx + 3.5 + leg, ry + 4.5); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.moveTo(12, -8); ctx.lineTo(27, -6.5); ctx.stroke();  // reins
+    const nx = 30 + 30 + 6.8, ny = -6 - 3 * 1.6 + Math.sin(t * 9 + 3) * 0.8 - 4.6;
+    ctx.restore();
+    const gx = x + nx * sc, gy = y + ny * sc, g = ctx.createRadialGradient(gx, gy, 0, gx, gy, 5 * sc);
+    g.addColorStop(0, 'rgba(255,60,40,1)'); g.addColorStop(1, 'rgba(255,40,20,0)'); ctx.fillStyle = g; ctx.fillRect(gx - 5 * sc, gy - 5 * sc, 10 * sc, 10 * sc);
+  }
+  egg('xmas-tree', env => {
+    const { ctx, t, dt } = env, s = env.state, W0 = s.win; if (!W0) return;
+    ctx.beginPath(); ctx.rect(W0.x, W0.y, W0.w, W0.h); ctx.clip();
+    s.wsnow = s.wsnow || Array.from({ length: 30 }, () => ({ x: Math.random(), y: Math.random(), v: rnd(0.05, 0.12) }));
+    ctx.fillStyle = 'rgba(255,255,255,.8)';
+    for (const f of s.wsnow) { f.y += f.v * dt; if (f.y > 1) { f.y = 0; f.x = Math.random(); } ctx.fillRect(W0.x + f.x * W0.w, W0.y + f.y * W0.h, 1.5, 1.5); }
+    const e = rare(env, 'santa', 150, 420, 9);
+    if (e) { const sc = W0.w / 150; santa(ctx, W0.x - 80 * sc + (W0.w + 100 * sc) * e.k, W0.y + W0.h * (0.5 - 0.28 * Math.sin(e.k * Math.PI)), sc, t); }
+  });
+
+  // Fireplace: now and then a log settles with a burst of sparks; in December, Santa's boots come
+  // down the chimney, wiggle, and think better of it.
+  egg('fireplace', env => {
+    const { ctx, t } = env, s = env.state, b = s.box, f = s.fire;
+    const sh = rare(env, 'settle', 90, 240, 0.6);
+    if (sh && sh.first) { s.flare = 1.6; for (let i = 0; i < 45; i++) s.sparks.push({ x: f.x + f.w * rnd(0.3, 0.7), y: s.fuel[0].y - 10, vx: rnd(-90, 90), vy: rnd(-320, -120), life: 1 }); }
+    if (!inDecember()) return;
+    const e = rare(env, 'boots', 360, 900, 5); if (!e) return;
+    const k = e.k, down = k < 0.25 ? ease(k / 0.25) : k > 0.75 ? 1 - ease((k - 0.75) / 0.25) : 1, bw = b.w * 0.07, drop = b.h * 0.24 * down;
+    ctx.beginPath(); ctx.rect(b.x, b.y, b.w, b.h); ctx.clip();
+    for (const side of [-1, 1]) {
+      const x = b.x + b.w / 2 + side * bw * 0.7 + Math.sin(t * 9 + side) * (k > 0.3 && k < 0.7 ? bw * 0.12 : 0), y = b.y - b.h * 0.08 + drop;
+      ctx.fillStyle = '#8f1218'; ctx.fillRect(x - bw * 0.35, b.y - 10, bw * 0.7, y - b.y + 10);                     // trousers
+      ctx.fillStyle = '#efeae0'; ctx.fillRect(x - bw * 0.45, y - bw * 0.25, bw * 0.9, bw * 0.3);                      // fur cuff
+      ctx.fillStyle = '#111'; ctx.beginPath(); ctx.roundRect(x - bw * 0.38, y + bw * 0.05, bw * 0.76, bw * 0.75, bw * 0.12); ctx.fill();  // boot
+      ctx.beginPath(); ctx.ellipse(x + side * bw * 0.25, y + bw * 0.78, bw * 0.55, bw * 0.2, 0, 0, TAU); ctx.fill();   // toe
+    }
+  });
+
+  // Menorah: a dreidel spins across the table, slows, wobbles and falls on a letter.
+  egg('menorah', env => {
+    const { ctx, w, h, t } = env;
+    const e = rare(env, 'dreidel', 200, 480, 7); if (!e) return;
+    const k = e.k, table = h * 0.86, size = Math.min(w, h) * 0.09, travel = Math.min(1, k / 0.55);
+    const x = w * 0.1 + w * 0.3 * (1 - Math.pow(1 - travel, 2)), spin = k < 0.7 ? 1 - k / 0.7 : 0, fall = k > 0.7 ? Math.min(1, (k - 0.7) / 0.08) : 0;
+    const letters = ['נ', 'ג', 'ה', 'ש'], face = spin > 0 ? Math.floor(t * 25 * (0.2 + spin)) % 4 : 2;
+    ctx.globalAlpha = k > 0.92 ? (1 - k) / 0.08 : 1;
+    ctx.translate(x, table - size * 0.1); ctx.rotate(Math.sin(t * 8) * 0.25 * (1 - spin) * (1 - fall) + fall * 1.35);
+    const wob = spin > 0 ? Math.abs(Math.cos(t * 30 * (0.2 + spin))) : 1;
+    const body = ctx.createLinearGradient(-size / 2, 0, size / 2, 0); body.addColorStop(0, '#2a4f9a'); body.addColorStop(0.5, '#7fa8f0'); body.addColorStop(1, '#1d3a75');
+    ctx.fillStyle = body; ctx.beginPath();
+    ctx.moveTo(-size / 2 * wob, -size * 1.2); ctx.lineTo(size / 2 * wob, -size * 1.2); ctx.lineTo(size / 2 * wob, -size * 0.45); ctx.lineTo(0, 0); ctx.lineTo(-size / 2 * wob, -size * 0.45); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#c9a24a'; ctx.fillRect(-size * 0.07, -size * 1.55, size * 0.14, size * 0.38);  // handle
+    ctx.fillStyle = '#f4e3a8'; ctx.font = `bold ${size * 0.6}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (wob > 0.35) ctx.fillText(letters[face], 0, -size * 0.82);
+  });
+
+  // Jack-o'-lanterns: a witch on her broomstick crosses the moon; sometimes a ghost drifts by.
+  egg('pumpkins', env => {
+    const { ctx, w, h, t } = env;
+    const wi = rare(env, 'witch', 120, 360, 6);
+    if (wi) {
+      const x = -w * 0.1 + w * 1.2 * wi.k, y = h * 0.2 + Math.sin(wi.k * Math.PI * 2) * h * 0.03, sc = Math.min(w, h) / 260;
+      ctx.translate(x, y); ctx.scale(sc, sc); ctx.rotate(-0.12); ctx.fillStyle = ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-34, 4); ctx.lineTo(26, -2); ctx.stroke();                                         // broom handle
+      ctx.beginPath(); ctx.moveTo(-34, 4); ctx.lineTo(-50, -4); ctx.lineTo(-52, 6); ctx.lineTo(-48, 14); ctx.closePath(); ctx.fill();  // bristles
+      ctx.beginPath(); ctx.moveTo(-14, 2); ctx.lineTo(-4, -18); ctx.lineTo(6, 0); ctx.fill();                          // body and cloak
+      ctx.beginPath(); ctx.arc(-3, -21, 4, 0, TAU); ctx.fill();                                                      // head
+      ctx.beginPath(); ctx.moveTo(-11, -23); ctx.lineTo(5, -23); ctx.lineTo(-5, -40); ctx.fill();                      // hat
+      ctx.beginPath(); ctx.moveTo(-14, 2); ctx.quadraticCurveTo(-24, -6 + Math.sin(t * 8) * 3, -30, -2); ctx.lineTo(-12, -6); ctx.fill();  // cloak in the wind
+      return;
+    }
+    const gh = rare(env, 'ghost', 180, 480, 9);
+    if (gh) {
+      const x = w * 1.1 - w * 1.2 * gh.k, y = h * 0.55 + Math.sin(t * 1.5) * h * 0.04, r = Math.min(w, h) * 0.06;
+      ctx.globalAlpha = Math.sin(gh.k * Math.PI) * 0.75; ctx.fillStyle = '#eef3ff'; ctx.shadowColor = '#cfe0ff'; ctx.shadowBlur = 25;
+      ctx.beginPath(); ctx.arc(x, y, r, Math.PI, 0); ctx.lineTo(x + r, y + r * 1.4);
+      for (let i = 0; i <= 6; i++) ctx.lineTo(x + r - (i / 6) * r * 2, y + r * 1.4 + (i % 2 ? -r * 0.25 : 0) + Math.sin(t * 6 + i) * r * 0.06);
+      ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.fillStyle = '#1a1030'; ctx.beginPath(); ctx.ellipse(x - r * 0.35, y - r * 0.1, r * 0.12, r * 0.2, 0, 0, TAU); ctx.ellipse(x + r * 0.35, y - r * 0.1, r * 0.12, r * 0.2, 0, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x, y + r * 0.45, r * 0.15, r * 0.22, 0, 0, TAU); ctx.fill();
+    }
+  });
+
+  // Fireworks: around New Year, now and then one bursts into the year in gold; on the Fourth's,
+  // one bursts into a star.
+  egg('fireworks', env => {
+    const d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
+    if (!(md >= 1226 || md <= 102)) return;
+    const e = rare(env, 'year', 60, 180, 0.1); if (!e || !e.first) return;
+    const year = String(d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear()), c = offscreen(220, 70), g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.font = 'bold 60px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(year, 110, 38);
+    const px = g.getImageData(0, 0, 220, 70).data, pts = [], sc = Math.min(env.w / 300, env.h / 140), ox = env.w / 2 - 110 * sc, oy = env.h * 0.35 - 35 * sc;
+    for (let y = 0; y < 70; y += 3) for (let x = 0; x < 220; x += 3) if (px[(y * 220 + x) * 4 + 3] > 128) pts.push([ox + x * sc, oy + y * sc]);
+    for (const [px2, py2] of pts) env.state.p.push({ x: px2, y: py2, vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6, life: 1.6, hue: 45 + Math.random() * 10, slow: true });
+  });
+  egg('fireworks-usa', env => {
+    const e = rare(env, 'star', 50, 150, 0.1); if (!e || !e.first) return;
+    const cx = env.w * rnd(0.3, 0.7), cy = env.h * rnd(0.25, 0.45), R = Math.min(env.w, env.h) * 0.22, pts = [];
+    for (let i = 0; i < 10; i++) {  // a five-pointed star's outline, flying outward as it grows
+      const a0 = (i / 10) * TAU - Math.PI / 2, a1 = ((i + 1) / 10) * TAU - Math.PI / 2, r0 = i % 2 ? 0.42 : 1, r1 = i % 2 ? 1 : 0.42;
+      for (let j = 0; j < 14; j++) { const u = j / 14, x = Math.cos(a0) * r0 * (1 - u) + Math.cos(a1) * r1 * u, y = Math.sin(a0) * r0 * (1 - u) + Math.sin(a1) * r1 * u; pts.push([x, y]); }
+    }
+    for (const [x, y] of pts) env.state.p.push({ x: cx, y: cy, vx: x * R * 1.3, vy: y * R * 1.3, life: 1.3, c: '255,255,255' });
+  });
+
+  // Hearts: a big glowing heart beats in the middle for a few seconds.
+  egg('hearts', env => {
+    const { ctx, w, h, music } = env, e = rare(env, 'big', 90, 300, 5); if (!e) return;
+    const a = Math.sin(e.k * Math.PI), r = Math.min(w, h) * (0.24 + (music.beat ? 0.03 : 0)) * (0.8 + a * 0.2);
+    ctx.globalAlpha = a; ctx.translate(w / 2, h / 2); ctx.fillStyle = '#ff3b6b'; ctx.shadowColor = '#ff6b8f'; ctx.shadowBlur = 40; heart(ctx, r);
+  });
+
+  // Shamrocks: a rainbow arcs across, with gold glinting at its end.
+  egg('shamrocks', env => {
+    const { ctx, w, h, t } = env, e = rare(env, 'rainbow', 120, 360, 9); if (!e) return;
+    const a = Math.sin(e.k * Math.PI) * 0.55, cx = w * 0.5, cy = h * 1.05, R = Math.min(w * 0.55, h * 0.95);
+    ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#0a84ff', '#5e5ce6', '#bf5af2'].forEach((c, i) => {
+      ctx.globalAlpha = a; ctx.strokeStyle = c; ctx.lineWidth = R * 0.035; ctx.beginPath(); ctx.arc(cx, cy, R - i * R * 0.035, Math.PI, TAU); ctx.stroke();
+    });
+    const gx = cx + R * 0.85, gy = h * 0.97;
+    ctx.globalAlpha = a * 1.6; ctx.fillStyle = '#1b1b1b'; ctx.beginPath(); ctx.ellipse(gx, gy, R * 0.07, R * 0.045, 0, 0, TAU); ctx.fill();  // the pot
+    for (let i = 0; i < 6; i++) { const sx = gx + Math.sin(t * 3 + i * 2) * R * 0.05, sy = gy - R * 0.05 - Math.abs(Math.cos(t * 2 + i)) * R * 0.04; ctx.fillStyle = '#ffd60a'; ctx.beginPath(); ctx.arc(sx, sy, 2.5, 0, TAU); ctx.fill(); }
+  });
+
+  // Autumn leaves: a turkey struts across the bottom.
+  egg('leaves', env => {
+    const { ctx, w, h, t } = env, e = rare(env, 'turkey', 120, 360, 10); if (!e) return;
+    const sc = Math.min(w, h) / 380, x = -60 * sc + (w + 120 * sc) * e.k, y = h * 0.93, step = Math.sin(t * 7);
+    ctx.translate(x, y); ctx.scale(sc, sc);
+    ['#5a2e12', '#8a4a1c', '#b8732e', '#d79b4a'].forEach((c, i) => {  // tail fan
+      ctx.fillStyle = c; ctx.beginPath(); ctx.arc(-6, -30, 34 - i * 6, Math.PI * 0.9, Math.PI * 2.1); ctx.lineTo(-6, -30); ctx.fill();
+    });
+    ctx.fillStyle = '#3d2210'; ctx.beginPath(); ctx.ellipse(4, -24, 18, 14, 0, 0, TAU); ctx.fill();          // body
+    ctx.strokeStyle = '#c98a2a'; ctx.lineWidth = 2.5;                                                        // legs
+    ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(-3 + step * 4, 0); ctx.moveTo(8, -12); ctx.lineTo(11 - step * 4, 0); ctx.stroke();
+    ctx.fillStyle = '#3d2210'; ctx.beginPath(); ctx.moveTo(14, -30); ctx.quadraticCurveTo(24, -44, 22, -52); ctx.lineTo(18, -50); ctx.quadraticCurveTo(18, -40, 10, -32); ctx.fill();  // neck
+    ctx.fillStyle = '#8ab0c8'; ctx.beginPath(); ctx.arc(22, -54, 4.5, 0, TAU); ctx.fill();                   // head
+    ctx.fillStyle = '#d23a2a'; ctx.beginPath(); ctx.ellipse(25, -50, 2, 4, 0.3, 0, TAU); ctx.fill();          // wattle
+    ctx.fillStyle = '#e8b83a'; ctx.beginPath(); ctx.moveTo(26, -55); ctx.lineTo(30, -54); ctx.lineTo(26, -53); ctx.fill();  // beak
+  });
 })();
