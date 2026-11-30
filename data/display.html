@@ -273,12 +273,12 @@
      Narrow screens show the list first, full width, and a page opens over it with a Back arrow. */
   #set .sheet { display: grid; grid-template-columns: 12.5em minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 1.4em; overflow: hidden !important; padding-bottom: 0 !important; }
   #set .sheet > .hd { grid-column: 1 / -1; }
-  #set .sheet > .tabs { grid-column: 1; grid-row: 2; position: static !important; overscroll-behavior: contain; display: flex; flex-direction: column; gap: .15em; overflow-y: auto !important; padding: .2em 1.2em 1.2em 0 !important; margin: 0; border-right: 1px solid #ffffff14; background: none !important; }
+  #set .sheet > .tabs { grid-column: 1; grid-row: 2; position: static !important; overscroll-behavior: contain; display: flex; flex-direction: column; gap: .1em; overflow-y: auto !important; padding: .2em 1.2em .8em 0 !important; margin: 0; border-right: 1px solid #ffffff14; background: none !important; }
   #set .sheet > section { grid-column: 2; grid-row: 2; overflow-y: auto; overscroll-behavior: contain; min-height: 0; padding-bottom: 1.4em; padding-right: .2em; text-align: left; }
-  #set .sheet > .tabs .tgrp { font-size: .7em; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); padding: .9em .9em .35em; min-width: 0 !important; }
+  #set .sheet > .tabs .tgrp { font-size: .7em; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); padding: .7em .9em .3em; min-width: 0 !important; }
   #set .sheet > .tabs .tgrp:first-child { padding-top: .3em; }
   #set .sheet > .tabs .tbrk { display: none; }
-  #set .sheet > .tabs button { flex: 0 0 auto !important; display: flex; align-items: center; width: 100%; text-align: left; height: 2.25em !important; padding: 0 .9em; border: 0 !important; border-radius: .7em; background: none; letter-spacing: .02em !important; font-size: .95em !important; color: var(--cream); }
+  #set .sheet > .tabs button { flex: 0 0 auto !important; display: flex; align-items: center; width: 100%; text-align: left; height: 2.05em !important; padding: 0 .9em; border: 0 !important; border-radius: .7em; background: none; letter-spacing: .02em !important; font-size: .95em !important; color: var(--cream); }
   #set .sheet > .tabs button:hover { background: #ffffff0c; }
   #set .sheet > .tabs button.on { background: #e8a23a24 !important; color: var(--amber) !important; box-shadow: inset 3px 0 0 var(--amber); }
   #set .sheet > .tabs button b { margin-left: auto !important; }
@@ -522,7 +522,7 @@
 <div id="set" role="dialog" aria-modal="true" aria-label="Display settings"><div class="sheet">
   <div class="hd"><button id="setBack" title="All settings" aria-label="All settings">‹</button><h3 id="setTitle">Settings</h3><button id="setClose" title="Close">✕</button></div>
   <div class="tabs" role="tablist"><span class="tgrp">This screen</span><button data-pg="screen" class="on">Screen</button><button data-pg="saver">Screensaver</button><button data-pg="viz">Visualizer</button><button data-pg="theme">Theme</button><button data-pg="fx">Effects</button>
-    <span class="tbrk ownerOnly"></span><span class="tgrp ownerOnly">Radio</span><button class="ownerOnly" data-pg="alerts" id="tabAlerts">Notifications</button><button class="ownerOnly" data-radio="sound">Sound</button><button class="ownerOnly" data-radio="stations">Stations</button><button class="ownerOnly" data-pg="guests">Guests</button><button class="ownerOnly" data-radio="schedules">Schedules</button><button class="ownerOnly" data-radio="lights">Lights &amp; more</button><button class="ownerOnly" data-radio="people">People &amp; access</button><button class="ownerOnly" data-radio="system">System</button></div>
+    <span class="tbrk ownerOnly"></span><span class="tgrp ownerOnly">Radio</span><button class="ownerOnly" data-pg="alerts" id="tabAlerts">Notifications</button><button class="ownerOnly" data-radio="sound">Sound</button><button class="ownerOnly" data-radio="stations">Stations</button><button class="ownerOnly" data-pg="guests">Guests</button><button class="ownerOnly" data-radio="schedules">Schedules</button><button class="ownerOnly" data-radio="lights">Lights</button><button class="ownerOnly" data-radio="smarthome">Smart home</button><button class="ownerOnly" data-radio="people">People &amp; access</button><button class="ownerOnly" data-radio="hardware">Hardware</button><button class="ownerOnly" data-radio="system">System</button></div>
   <section data-pg="screen">
     <div class="it"><span>24-hour clock</span><button class="sw" id="s24"></button></div>
     <div class="it"><span>Temperature</span><select id="sUnits"><option value="auto">Automatic (°F in the US)</option><option value="F">°F</option><option value="C">°C</option></select></div>
@@ -1115,7 +1115,7 @@ $('#gBtn').onclick = () => { GSET.btn = !GSET.btn; saveG(); applyGuestBtn(); dra
 $('#wSsid').oninput = e => { GSET.ssid = e.target.value.trim(); saveG(); };
 $('#wPass').oninput = e => { GSET.pass = e.target.value; saveG(); };
 $('#wSec').onchange = e => { GSET.sec = e.target.value; saveG(); };
-function openSettings(on, keep) { $('#set').classList.toggle('open', on); if (on) { drawSettings(); setMenu(!keep && narrowSet()); } }
+function openSettings(on, keep) { $('#set').classList.toggle('open', on); if (on) { drawSettings(); $('#set [data-radio=smarthome]').hidden = !(typeof authMe !== 'undefined' && authMe && authMe.role === 'admin'); /* Alexa/Google and Home Assistant are admin-only */ setMenu(!keep && narrowSet()); } }
 $('#setBack').onclick = () => setMenu(true);
 $('#bGear').onclick = e => { e.stopPropagation(); openSettings(true); };
 $('#setClose').onclick = () => openSettings(false);
@@ -1401,9 +1401,11 @@ const RADIO_TABS = {
   sound: { go: 'sound' },
   stations: { go: 'stations' },
   schedules: { go: 'setup', h2: ['Sleep timer', 'Wake to radio'] },
-  lights: { go: 'setup', h2: ['Settings'] },
+  lights: { go: 'setup', h2: ['Lights'] },
+  smarthome: { go: 'setup', h2: ['Alexa & Google', 'Home Assistant'] },
   people: { go: 'setup', h2: ['People', 'Signed-in devices', 'Accounts', 'HTTPS certificate'] },
-  system: { go: 'setup', h2: ['Firmware', 'Controls', 'Dial calibration', 'Hardware test', 'Alexa & Google', 'Home Assistant', 'Diagnostics', 'Backup', 'Accessibility'] },
+  hardware: { go: 'setup', h2: ['Controls', 'Dial calibration', 'Hardware test'] },
+  system: { go: 'setup', h2: ['Firmware', 'Network', 'Diagnostics', 'Backup', 'Accessibility'] },
 };
 // Notifications page: what the radio wants an admin to know (a failed or rolled-back update, a
 // certificate expiring or failing to renew), each with a way to the setting and, where it can be,

@@ -751,8 +751,9 @@ shows) or the artwork tile on the now-playing display to pick an album or song.
 `https://music.local` opens the now-playing page on every device: phones, tablets, TVs and
 computers. **Settings** (in the profile menu, or ⚙ when not signed in) is one sheet with a list of
 sections down the left side: **This screen** (screen, screensaver, visualizer, theme, effects) and,
-for members and admins, **Radio** (notifications, sound, stations, guests, schedules, lights & more,
-people & access, system). On a narrow screen, such as a phone held upright, the list fills the
+for members and admins, **Radio** (notifications, sound, stations, guests, schedules, lights, smart home,
+people & access, hardware — controls, dial calibration and the hardware test — and system — firmware,
+network, diagnostics, backup and accessibility). On a narrow screen, such as a phone held upright, the list fills the
 sheet and each section opens as its own page with a Back arrow.
 Each radio tab shows just that part of the remote, inside the same sheet, and nothing appears in
 two places; Notifications has its own page (first under Radio, also opened from the profile menu), where each alert has a Dismiss button and a button to the setting that fixes it. The panel is the remote page itself
