@@ -43,6 +43,14 @@ Internet tab. Settings, accounts, the network, firmware and guests can't be chan
 
 ## Setting it up (about 20 minutes, once)
 
+> **AWS's newer "project" accounts** are fixed to one region (e.g. US East (Ohio)) and Alexa needs
+> the function in US East (N. Virginia) for US English. Activate advanced features (free; it
+> removes the project spend limit, so add a budget alert), add `"lambda:*"` to the
+> `UsEast1Partitional` exception list in the account's region policy
+> (`AdvancedModeRegionRestrictionSecurityControlPolicy`), then deploy with
+> `AWS_REGION=us-east-2 LAMBDA_REGION=us-east-1 ./cloud/deploy.sh`: the radio's connection and
+> the codes table stay in Ohio, only the function goes to N. Virginia.
+
 1. **AWS** — make an account (Paid plan), install the AWS CLI and run `aws configure`.
 2. **Deploy** — from the repo: `./cloud/deploy.sh`. It makes the radio's identity in IoT Core,
    the Lambda function and the secrets, and writes everything to paste into `cloud/out/SETUP.txt`
