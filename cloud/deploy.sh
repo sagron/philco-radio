@@ -105,7 +105,8 @@ CODES_ARN="arn:aws:dynamodb:$REGION:$ACCOUNT:table/$CODES_TABLE"
 aws iam put-role-policy --role-name "$ROLE" --policy-name radio-access --policy-document "{\"Version\":\"2012-10-17\",\"Statement\":[
  {\"Effect\":\"Allow\",\"Action\":\"iot:Publish\",\"Resource\":\"$P:topic/shantyman/shantyman-*/cmd\"},
  {\"Effect\":\"Allow\",\"Action\":\"iot:GetThingShadow\",\"Resource\":\"$P:thing/shantyman-*\"},
- {\"Effect\":\"Allow\",\"Action\":[\"iot:CreateThing\",\"iot:AttachThingPrincipal\"],\"Resource\":\"$P:thing/shantyman-*\"},
+ {\"Effect\":\"Allow\",\"Action\":\"iot:CreateThing\",\"Resource\":\"$P:thing/shantyman-*\"},
+ {\"Effect\":\"Allow\",\"Action\":\"iot:AttachThingPrincipal\",\"Resource\":[\"$P:thing/shantyman-*\",\"$P:cert/*\"]},
  {\"Effect\":\"Allow\",\"Action\":\"iot:AttachPolicy\",\"Resource\":\"$P:cert/*\"},
  {\"Effect\":\"Allow\",\"Action\":\"iot:CreateCertificateFromCsr\",\"Resource\":\"*\"},
  {\"Effect\":\"Allow\",\"Action\":[\"dynamodb:PutItem\",\"dynamodb:GetItem\",\"dynamodb:UpdateItem\",\"dynamodb:DeleteItem\"],\"Resource\":\"$CODES_ARN\"},
