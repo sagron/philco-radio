@@ -18,6 +18,10 @@ set -euo pipefail
 cd "$(dirname "$0")"
 REGION="${AWS_REGION:-us-east-1}"            # the radio's connection (IoT Core) and the codes table
 LAMBDA_REGION="${LAMBDA_REGION:-$REGION}"     # the function: must be one Alexa accepts (see below)
+# The function's Node.js: the newest Lambda runtime that's out of preview. AWS installs security
+# patches within it automatically; for a new major version, change this and re-run (it's applied
+# to an existing function too). Node.js 24 is supported until Apr 30, 2028.
+NODE_RUNTIME="${NODE_RUNTIME:-nodejs24.x}"
 THING="${THING_NAME:-shantyman-radio}"
 FN="${FUNCTION_NAME:-shantyman-voice}"
 ROLE="${FN}-role"
@@ -118,9 +122,9 @@ ENVVARS="Variables={IOT_ENDPOINT=$IOT_ENDPOINT,THING_NAME=$THING,TOKEN_SECRET=$T
 if awsl lambda get-function --function-name "$FN" >/dev/null 2>&1; then
   awsl lambda update-function-code --function-name "$FN" --zip-file "fileb://$OUT/lambda.zip" >/dev/null
   awsl lambda wait function-updated --function-name "$FN"
-  awsl lambda update-function-configuration --function-name "$FN" --environment "$ENVVARS" >/dev/null
+  awsl lambda update-function-configuration --function-name "$FN" --runtime "$NODE_RUNTIME" --environment "$ENVVARS" >/dev/null
 else
-  awsl lambda create-function --function-name "$FN" --runtime nodejs22.x --architectures arm64 \
+  awsl lambda create-function --function-name "$FN" --runtime "$NODE_RUNTIME" --architectures arm64 \
     --handler index.handler --role "$ROLE_ARN" --zip-file "fileb://$OUT/lambda.zip" \
     --timeout 8 --memory-size 256 --environment "$ENVVARS" >/dev/null
 fi

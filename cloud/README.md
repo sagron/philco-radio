@@ -97,6 +97,10 @@ Internet tab. Settings, accounts, the network, firmware and guests can't be chan
   the devices' maker; REVIEW=1 adds a review password (in SETUP.txt) that links only a pretend
   demo radio (`lambda/demo.mjs`, no link code needed), never yours. Put it in the skill's
   Testing Instructions. After approval, `REVIEW=0 ./cloud/deploy.sh` ends every demo link.
+- **Keeping Node.js current:** the function runs on Lambda's `nodejs24.x`, and AWS applies
+  security patches to it automatically (runtime updates: Auto). When a newer major version leaves
+  preview, change `NODE_RUNTIME` in `deploy.sh` and re-run; CI tests the function on the same
+  version. Node.js 24 is supported until Apr 30, 2028.
 - **Replace the radio's certificate:** delete `cloud/out/radio-*.pem`, re-run, paste the new pair.
   (Deactivate the old one in IoT Core → Security → Certificates.)
 

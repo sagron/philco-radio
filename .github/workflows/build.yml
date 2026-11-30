@@ -21,6 +21,9 @@ jobs:
       - uses: actions/checkout@v6
       - name: Core logic tests
         run: make -C test/host
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24  # the voice function's Lambda runtime (NODE_RUNTIME in cloud/deploy.sh)
       - name: Voice control (Alexa / Google) tests
         run: cd cloud/lambda && npm test
       - uses: actions/setup-node@v6
