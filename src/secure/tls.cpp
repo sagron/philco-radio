@@ -89,7 +89,7 @@ static bool makeSelfSigned(const String& host, const String& ip) {
     key = (const char*)buf;
     LittleFS.mkdir("/tls");
     ok = writeFile("/tls/cert.pem", cert) && writeFile("/tls/key.pem", key);
-    writeFile("/tls/self", "1");
+    writeFile("/tls/self", ip);  // made for this address: a new address makes a new one
   } while (false);
   mbedtls_x509write_crt_free(&crt);
   mbedtls_pk_free(&pk);
@@ -102,7 +102,11 @@ static bool makeSelfSigned(const String& host, const String& ip) {
 bool ensure(const String& host, const String& ip) {
   cert = readFile("/tls/cert.pem");
   key = readFile("/tls/key.pem");
-  if (cert.length() && key.length()) return true;
+  // A self-signed certificate names the radio's address; after a new DHCP address make a new one
+  // (an uploaded or Let's Encrypt certificate is for a domain name, so it's kept).
+  bool stale = LittleFS.exists("/tls/self") && ip.length() && ip != "0.0.0.0" && readFile("/tls/self") != ip;
+  if (cert.length() && key.length() && !stale) return true;
+  if (stale) log_i("tls: the radio's address is now %s: new self-signed certificate", ip.c_str());
   return makeSelfSigned(host, ip);
 }
 

@@ -37,7 +37,13 @@ void joinFromSetup();
 bool takeFreshSetup();
 // "Let my phone find the radio online" (setup page checkbox, on unless unticked).
 void setFindMe(bool on);
-bool findMeAllowed();  // true once after the setup page saved Wi-Fi (for "find my radio")
+bool findMeAllowed();
+// The radio's address on the home network, remembered across restarts. noteIp() records the
+// current one and returns true when it differs from the last (a new DHCP lease).
+bool noteIp(const String& ip);
+String oldIp();          // the address before the change, until the admin dismisses the notice
+void clearIpNotice();
+bool takeIpChanged();    // true once after a change (for "find my radio")  // true once after the setup page saved Wi-Fi (for "find my radio")
 void holdPortal(bool held);
 bool portalHeld();
 void loopSetupPortal();  // DNS for the captive portal

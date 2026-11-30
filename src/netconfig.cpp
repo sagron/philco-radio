@@ -122,6 +122,51 @@ void clearWifi() {
   s_pass = "";
 }
 
+static String lastIp;
+static String oldCache;
+static bool oldLoaded = false;
+static volatile bool ipChanged = false;
+bool noteIp(const String& ip) {
+  std::lock_guard<std::mutex> l(mu);
+  if (ip.isEmpty() || ip == "0.0.0.0" || ip == lastIp) return false;
+  Preferences p;
+  p.begin("net", false);
+  String before = p.getString("ip", "");
+  bool changed = before.length() && before != ip;
+  p.putString("ip", ip);
+  if (changed) p.putString("ipOld", before);
+  p.end();
+  if (changed) oldCache = before, oldLoaded = true;
+  lastIp = ip;
+  if (changed) ipChanged = true;
+  return changed;
+}
+String oldIp() {  // read on every state update, so cached
+  std::lock_guard<std::mutex> l(mu);
+  if (!oldLoaded) {
+    Preferences p;
+    p.begin("net", true);
+    oldCache = p.getString("ipOld", "");
+    p.end();
+    oldLoaded = true;
+  }
+  return oldCache;
+}
+void clearIpNotice() {
+  std::lock_guard<std::mutex> l(mu);
+  Preferences p;
+  p.begin("net", false);
+  p.remove("ipOld");
+  p.end();
+  oldCache = "";
+  oldLoaded = true;
+}
+bool takeIpChanged() {
+  bool c = ipChanged;
+  ipChanged = false;
+  return c;
+}
+
 static int8_t findOk = -1;  // cached "findMe" preference
 void setFindMe(bool on) {
   Preferences p;

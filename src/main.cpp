@@ -255,6 +255,23 @@ void loop() {
     offlineSince = 0;
     if (netcfg::inSetupPortal() && netcfg::hasWifi() && !netcfg::portalHeld()) netcfg::stopSetupPortal();
     onWifiUp();
+    // A new DHCP address (at a restart or while running): new self-signed certificate for it,
+    // "find my radio" for an hour, and a notice for the admin (bookmarks, printed guest cards).
+    static uint32_t ipCheck = 0;
+    if (now - ipCheck > 5000) {
+      ipCheck = now;
+      static String seen;
+      String ip = WiFi.localIP().toString();
+      if (ip != seen && ip != "0.0.0.0") {
+        bool running = seen.length() > 0;
+        seen = ip;
+        if (netcfg::noteIp(ip)) {
+          log_w("The radio's address changed to %s", ip.c_str());
+          touchState(false);
+        }
+        if (running) secure::reloadCertificate();  // the server restarts with a certificate for the new address
+      }
+    }
   } else {
     if (!offlineSince) offlineSince = now ? now : 1;
     uint32_t limit = everConnected ? SETUP_AFTER_DROPOUT_MS : SETUP_AFTER_BOOT_MS;
