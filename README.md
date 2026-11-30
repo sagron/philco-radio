@@ -704,6 +704,17 @@ and on the display's ✦ sheet; the rest of the year they're under *More holiday
 by voice ("Alexa, turn on Shantyman Christmas"). Radios set up before they existed get them once;
 one an admin deletes stays deleted. VERIFY: each genre tag finds good stations in Radio Browser.
 
+**Mood visuals.** Each mood also picks the now-playing display's full-screen visual: a Christmas tree
+with twinkling lights and snow, a menorah, fireworks (red, white and blue for the Fourth), hearts,
+shamrocks, jack-o'-lanterns with bats, falling autumn leaves, a fireplace for Dinner, a lava lamp for
+Sexy time, the VU meters for Classic (Bedtime leaves it alone). While the mood plays, the visual stays
+on that effect (no cycling), the screensaver and the ⛶ button start with it, and a display nobody has
+touched for a minute switches to it straight away. Your own moods can pick any visual in the editor.
+In season, the display's top bar also has a **holiday button** with the holiday's picture (the next
+holiday, plus a second one if it's within two weeks, like Hanukkah and Christmas): tap to start its
+mood; it glows while it plays, and tapping again opens the moods sheet. Display settings → *Holiday
+button and visuals* turns both off for that screen.
+
 **Whose scenes and moods.** Every chip says under its name: *Built-in*, *Everyone's* (made on this radio), *Yours · private*, *Yours · shared*, or *Shared by Kids* (the owner's profile name, plus their account if it isn't yours, e.g. *Shared by Kids (sam)*); the list is in that order. Profile names are unique within an account but each account can have its own "Kids". The built-in ones, and any an admin saves with no profile picked, are
 everyone's. One a member saves belongs to their profile and only shows on screens using that
 profile, and by voice for the Alexa/Google link that uses it, until they **share** it

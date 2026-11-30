@@ -54,6 +54,7 @@
   let root, canvas, ctx, bar, info, label, running = false, mode = '', cur = null, env = null, raf = 0, lastT = 0, hue = 0;
   let cycleOn = store('cycle') !== '0', cycleSecs = +(store('cycleSecs') || 30), cycleAt = 0, saverMin = +(store('saver') || 0);
   let saverFx = store('saverFx') || 'random';            // 'random', 'last' or an effect id
+  let moodFx = null;                                     // the playing mood's effect (setMoodFx)
   let off = new Set((store('off') || '').split(',').filter(Boolean));  // effects turned off in settings
   const active = () => { const a = plugins.filter(p => !off.has(p.id)); return a.length ? a : plugins; };
   let lastNpKey = '', barT = 0, infoT = 0, labelT = 0, idleSince = performance.now();
@@ -177,7 +178,7 @@
     lastT = t;
     updateMusic(dt);
     hue = (hue + dt * (6 + music.level * 30)) % 360;
-    if (cycleOn && active().length > 1 && t > cycleAt) step(1);
+    if (cycleOn && !moodFx && active().length > 1 && t > cycleAt) step(1);  // a mood's own effect stays put
     if (!cur) return;
     env.t += dt; env.dt = dt; env.hue = hue; env.np = hooks.np() || {};
     ctx.save();
@@ -210,6 +211,8 @@
     const act = active(), rand = () => plugins.indexOf(act[Math.floor(Math.random() * act.length)]);
     let first = last >= 0 && !off.has(plugins[last].id) ? last : plugins.indexOf(act[0]);
     if (mode === 'saver') first = saverFx === 'random' ? rand() : saverFx === 'last' ? first : Math.max(0, plugins.findIndex(p => p.id === saverFx));
+    const mi = moodFx ? plugins.findIndex(p => p.id === moodFx) : -1;
+    if (mi >= 0) first = mi;  // the mood's effect (Christmas tree, fireworks…)
     if (wi >= 0) first = wi;
     raf = requestAnimationFrame(ts => { lastT = ts / 1000; cycleAt = lastT + cycleSecs; show(first); if (mode === 'demand') poke(); loop(ts); });
     if (mode === 'demand' && root.requestFullscreen && !document.fullscreenElement) root.requestFullscreen().catch(() => {});
@@ -259,6 +262,15 @@
       const m = new Date().getMinutes();
       c.style.transform = `translate(${Math.round(Math.sin(m * 0.7) * 12)}px, ${Math.round(Math.cos(m * 1.1) * 10)}px)`;
     },
+    // A mood picks an effect (holidays: Christmas tree, fireworks…): shown now if one is on screen,
+    // and what the screensaver and full screen start with, without cycling away, until the mood ends.
+    setMoodFx(id) {
+      const i = id ? plugins.findIndex(p => p.id === id) : -1;
+      moodFx = i >= 0 ? plugins[i].id : null;
+      if (running && i >= 0 && cur !== plugins[i]) show(i);
+    },
+    moodFx: () => moodFx,
+    idleMs: () => performance.now() - idleSince,
     setSaver(min) { saverMin = +min || 0; store('saver', saverMin); drawBar(); },
     saverMinutes: () => saverMin,
     // Settings (kept in this browser): { saver, saverFx, cycle, cycleSecs, off: [ids] }

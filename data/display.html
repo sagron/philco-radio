@@ -188,7 +188,8 @@
     header #clockBox { margin: 0 auto; }
     /* One button size across the row. */
     #bPower, #bShare, #volCtl #bVol, #srcChip, #bWho { height: max(9vmin, 34px) !important; min-height: 0 !important; }
-    #bPower, #bShare { width: max(9vmin, 34px) !important; min-width: 0 !important; margin-right: 0; }
+    #bPower, #bShare, #bMood, #holiCtl button { width: max(9vmin, 34px) !important; min-width: 0 !important; margin-right: 0; }
+    #bMood, #holiCtl button { height: max(9vmin, 34px) !important; min-height: 0 !important; }
     #volCtl { margin-right: 0; }
     #volCtl #bVol { width: max(12vmin, 44px) !important; min-width: 0 !important; }
     #bWho { width: max(9vmin, 34px) !important; min-width: 0 !important; padding: 0 !important; border-radius: 50% !important; font-size: 0 !important; }
@@ -224,6 +225,10 @@
   #volPop.open { display: flex; }
   /* Moods button: a sheet of moods, light scenes, sound profiles and the sleep timer (guests too). */
   #moodCtl { position: relative; }
+  /* Holiday button(s): the in-season holiday's picture; tap to start its mood (glows while it plays). */
+  #holiCtl { display: contents; }
+  #holiCtl button svg { width: 1.15em; height: 1.15em; }
+  #holiCtl button.on { box-shadow: 0 0 0 2px var(--accent, #e8a33c), 0 0 2.4vmin var(--accent, #e8a33c); }
   #moodPop { position: absolute; top: calc(100% + 1.2vmin); right: 0; z-index: 6; display: none; width: min(88vw, 64vmin); min-width: 260px; max-height: 70vh;
     overflow-y: auto; padding: 1.6vmin 1.8vmin; background: rgba(var(--bg-rgb),.97); border: 1px solid var(--line); border-radius: 2vmin; box-shadow: 0 2vmin 5vmin #000a; text-align: left; }
   #moodPop.open { display: block; }
@@ -417,6 +422,11 @@
   #bShare { appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); border-radius: 99px; width: 7vmin; height: 7vmin;
     min-width: 32px; min-height: 32px; font-size: 3.4vmin; display: flex; align-items: center; justify-content: center; padding: 0; margin-right: 1vmin; cursor: pointer; }
   #bShare:active { background: var(--amber); color: var(--walnut); }
+  /* The moods ✦ button and the holiday button(s) look like the QR button. */
+  #bMood, #holiCtl button { appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); border-radius: 99px; width: 7vmin; height: 7vmin;
+    min-width: 32px; min-height: 32px; font-size: 3.4vmin; display: flex; align-items: center; justify-content: center; padding: 0; margin-right: 1vmin; cursor: pointer; }
+  #bMood:active, #holiCtl button:active { background: var(--amber); color: var(--walnut); }
+  #holiCtl button { order: 20; }  /* the span is display: contents, so its buttons sit in the header's row */
   body.noguest #bShare, body.guestoff #bShare, body.guest .ownerOnly { display: none !important; }
   #share { position: fixed; inset: 0; z-index: 36; display: none; align-items: center; justify-content: center; background: #000c; padding: 3vmin; }
   #share.open { display: flex; }
@@ -488,6 +498,7 @@
         <div id="volTrack" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" tabindex="0"><div id="volFill"></div><div id="volKnob"></div></div>
         <div id="volNum"></div><button id="bVolDn" title="Quieter">−</button><button id="bMute" title="Mute"></button></div></span>
     <button id="bShare" title="Guest access: scan to control the radio" aria-label="Guest QR code"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 18.5v2M18.5 14h2" stroke-linecap="round"/></svg></button>
+    <span id="holiCtl"></span>
     <span id="moodCtl"><button id="bMood" title="Moods, lights, sound and sleep timer" aria-label="Moods" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></button>
       <div id="moodPop" role="dialog" aria-label="Moods">
         <div class="mpH">Moods</div><div class="mpChips" id="mpMoods"></div><div class="mpNote" id="mpGenre" hidden>Playing a genre: ⏭ picks another station in it.</div>
@@ -545,6 +556,7 @@
   <section data-pg="screen">
     <div class="it"><span>24-hour clock</span><button class="sw" id="s24"></button></div>
     <div class="it"><span>Temperature</span><select id="sUnits"><option value="auto">Automatic (°F in the US)</option><option value="F">°F</option><option value="C">°C</option></select></div>
+    <div class="it"><span>Holiday button and visuals<small>In season, a button with the holiday's picture starts its mood; moods also pick the full-screen visual (fireworks, a Christmas tree…)</small></span><button class="sw" id="sHoli"></button></div>
     <div class="it"><span>Gentle drift<small>Moves everything a few pixels now and then so nothing burns in</small></span><button class="sw" id="sDrift"></button></div>
     <div class="it"><span>When the radio is off</span><select id="sStandby"><option value="clock">Show a dim clock</option><option value="black">Black screen</option></select></div>
     <div class="it"><span>Reset all display settings</span><button id="sReset">Reset</button></div>
@@ -820,6 +832,7 @@ function render() {
   try { prefetchAll(); renderPlace(); if (!render.ticked && S.wx && S.wx.sys) { render.ticked = true; tick(); } } catch (e) {}
   try { renderAlertChip(); } catch (e) {}
   try { drawMoods(); } catch (e) {}
+  try { drawHoliday(); applyMoodVis(); } catch (e) {}
   document.body.classList.toggle('off', !S.power);
   if (!S.power && window.ShantymanVis) ShantymanVis.stop();
   document.body.classList.toggle('radio', S.source === 'RADIO');
@@ -961,6 +974,50 @@ function drawMoods() {
   $('#bMood').hidden = !mds.length && !scs.length;
   $$('#moodPop [data-cmd]').forEach(b => b.onclick = e => { e.stopPropagation(); send(JSON.parse(b.dataset.cmd)); });
 }
+// ---------- Holidays: a button with the picture of the holiday in season, and a mood's own visual
+// Original simple icons (stroke = currentColor), one per holiday mood.
+const HOLI_ICON = {
+  'christmas': '<path d="M12 2l1 2.2 2.3.2-1.8 1.5.6 2.3L12 7l-2.1 1.2.6-2.3-1.8-1.5 2.3-.2z" fill="currentColor"/><path d="M12 7l-5 6h3l-4 5h12l-4-5h3z"/><path d="M12 18v3"/>',
+  'hanukkah': '<path d="M12 6v12M5 20h14M12 18c-5 0-7-3-7-8M12 18c5 0 7-3 7-8M12 18c-3 0-4-3-4-6M12 18c3 0 4-3 4-6"/><path d="M12 2.5c.8 1 .8 2 0 2.5-.8-.5-.8-1.5 0-2.5zM5 6.5c.6.8.6 1.6 0 2-.6-.4-.6-1.2 0-2zM19 6.5c.6.8.6 1.6 0 2-.6-.4-.6-1.2 0-2z" fill="currentColor"/>',
+  'new-years-eve': '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>',
+  'valentines-day': '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="currentColor" stroke="none"/>',
+  'st-patricks-day': '<path d="M12 12c-3-4-7-2-5 1 1 1.5 3 1.5 5-1zm0 0c3-4 7-2 5 1-1 1.5-3 1.5-5-1zm0 0c-3 3-1 7 1 5 1.3-1.3 1.3-3-1-5zM12 12c0 4 1 7 3 9" fill="currentColor"/>',
+  'fourth-of-july': '<path d="M12 4v5M12 15v5M4 12h5M15 12h5M6.3 6.3l3.2 3.2M14.5 14.5l3.2 3.2M6.3 17.7l3.2-3.2M14.5 9.5l3.2-3.2"/><path d="M19 3l.6 1.3 1.4.1-1.1.9.4 1.4-1.3-.8-1.2.8.3-1.4-1.1-.9 1.4-.1zM5 16l.5 1 1 .1-.8.7.3 1-.9-.6-.9.6.3-1-.8-.7 1-.1z" fill="currentColor" stroke="none"/>',
+  'halloween': '<ellipse cx="12" cy="13.5" rx="8" ry="6.5"/><path d="M12 7V4.5M9.5 7.5C8 9 8 18 9.5 19.5M14.5 7.5C16 9 16 18 14.5 19.5"/><path d="M8.5 12l1.5-1.5 1 1.5zM13 12l1.5-1.5 1 1.5zM8.5 15.5c2 1.5 5 1.5 7 0" fill="currentColor"/>',
+  'thanksgiving': '<path d="M12 3l1.5 3.5 3-1.5-.5 3.5 3.5.5-2.5 2.5 2 2.5h-3.5l.5 3-3-2-1 3.5-1-3.5-3 2 .5-3H5.5l2-2.5L5 9l3.5-.5L8 5l3 1.5z" fill="currentColor" stroke="none"/><path d="M12 15v6"/>',
+};
+// The holiday's own day this year (month*100+day), to pick the next one when seasons overlap.
+function holiDay(id, y) {
+  if (id === 'thanksgiving') { const d = new Date(y, 10, 1), first = (11 - d.getDay()) % 7 + 1; return 1100 + first + 21; }  // 4th Thursday of November
+  return { christmas: 1225, hanukkah: 1218, 'new-years-eve': 1231, 'valentines-day': 214, 'st-patricks-day': 317, 'fourth-of-july': 704, halloween: 1031 }[id] || 0;
+}
+function drawHoliday() {
+  const box = $('#holiCtl'); if (!box) return;
+  const md = S && S.moods;
+  if (DSET.holiday === false || !md) { box.innerHTML = ''; return; }
+  const now = new Date(), today = (now.getMonth() + 1) * 100 + now.getDate(), y = now.getFullYear();
+  const inSeason = x => { const [f, t] = x.season.split('-').map(Number); return f <= t ? today >= f && today <= t : today >= f || today <= t; };
+  const until = d => { const a = new Date(y, Math.floor(d / 100) - 1, d % 100), n = new Date(y, now.getMonth(), now.getDate()); let k = (a - n) / 864e5; if (k < -3) k += 365; return k; };
+  const list = (md.list || []).filter(x => x.season && HOLI_ICON[x.id] && inSeason(x)).map(x => ({ x, k: until(holiDay(x.id, y)) })).sort((a, b) => a.k - b.k);
+  const pick = list.filter((e, i) => i === 0 || (i === 1 && e.k - list[0].k <= 14)).map(e => e.x);  // the next one, and a second close behind
+  box.innerHTML = pick.map(x => `<button data-holi="${esc(x.id)}" class="${x.id === md.current ? 'on' : ''}" title="${esc(x.name)}" aria-label="${esc(x.name)} mood"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HOLI_ICON[x.id]}</svg></button>`).join('');
+  $$('#holiCtl [data-holi]').forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    if (b.dataset.holi === md.current) openMoods(true); else send({ cmd: 'mood', id: b.dataset.holi });
+  });
+}
+// A mood's visual: the full-screen effect follows the playing mood, and starts by itself on a display
+// nobody has touched for a minute (a wall display shows the Christmas tree when Christmas starts).
+let moodVisFor = null;
+function applyMoodVis() {
+  if (!window.ShantymanVis || !S || !S.moods) return;
+  const cur = S.power && DSET.holiday !== false ? S.moods.current || '' : '';
+  if (cur === moodVisFor) return;
+  moodVisFor = cur;
+  const m = [...(S.moods.list || []), ...((S.my && S.my.moods) || [])].find(x => x.id === cur), fx = (m && m.vis) || null;
+  ShantymanVis.setMoodFx(fx);
+  if (fx && !ShantymanVis.isOn() && ShantymanVis.idleMs() > 60000) ShantymanVis.start('saver');
+}
 function openMoods(on) { $('#moodPop').classList.toggle('open', on); $('#bMood').setAttribute('aria-expanded', on); if (on) { openVol(false); drawMoods(); } }
 $('#bMood').onclick = e => { e.stopPropagation(); openMoods(!$('#moodPop').classList.contains('open')); };
 $('#moodPop').onclick = e => e.stopPropagation();
@@ -1035,7 +1092,7 @@ for (const [id, dir] of [['#tDn', -1], ['#tUp', 1]]) {
 }
 
 // ---------- this screen's settings (local storage)
-const DSET_DEF = { clock24: false, drift: true, standby: 'clock', units: 'auto' };
+const DSET_DEF = { clock24: false, drift: true, standby: 'clock', units: 'auto', holiday: true };
 let DSET = { ...DSET_DEF };
 try { DSET = { ...DSET_DEF, ...JSON.parse(localStorage.getItem('shantymanDisplay') || '{}') }; } catch (e) {}
 function saveDset() { try { localStorage.setItem('shantymanDisplay', JSON.stringify(DSET)); } catch (e) {} }
@@ -1075,7 +1132,7 @@ function drawSettings() {
     list.filter(p => !vs.off.includes(p.id)).map(p => `<option value="${p.id}">${p.name}</option>`).join('');
   $('#sSaverFx').value = [...$('#sSaverFx').options].some(o => o.value === vs.saverFx) ? vs.saverFx : 'random';
   drawTheme(); drawGuests();
-  sw('#s24', DSET.clock24); $('#sUnits').value = DSET.units || 'auto'; sw('#sDrift', DSET.drift); $('#sStandby').value = DSET.standby;
+  sw('#s24', DSET.clock24); $('#sUnits').value = DSET.units || 'auto'; sw('#sDrift', DSET.drift); sw('#sHoli', DSET.holiday !== false); $('#sStandby').value = DSET.standby;
   $$('#sFx [data-fx]').forEach(c => c.onchange = () => {
     const off = [...$$('#sFx [data-fx]')].filter(x => !x.checked).map(x => x.dataset.fx);
     if (off.length === list.length) { c.checked = true; return; }  // keep at least one
@@ -1189,6 +1246,7 @@ $('#sSaverFx').onchange = e => ShantymanVis.setSettings({ saverFx: e.target.valu
 $('#s24').onclick = () => { DSET.clock24 = !DSET.clock24; saveDset(); tick(); drawSettings(); };
 $('#sUnits').onchange = e => { DSET.units = e.target.value; saveDset(); renderPlace(); };
 $('#sDrift').onclick = () => { DSET.drift = !DSET.drift; saveDset(); tick(); drawSettings(); };
+$('#sHoli').onclick = () => { DSET.holiday = DSET.holiday === false; saveDset(); drawSettings(); render(); };
 $('#sStandby').onchange = e => { DSET.standby = e.target.value; saveDset(); tick(); };
 $('#sReset').onclick = () => {
   DSET = { ...DSET_DEF }; saveDset(); THEME = { preset: 'walnut', custom: {} }; saveTheme(); viz = 'bars'; try { localStorage.removeItem('shantymanViz'); } catch (x) {}
@@ -1574,7 +1632,11 @@ function startDemo() {
         profiles: ['Vintage', 'Music', 'Voice', 'Late night'], profile: 1, sleepMin: 0,
         scenes: { list: [['classic', 'Classic'], ['warm-glow', 'Warm glow'], ['night', 'Night'], ['fireside', 'Fireside'], ['party', 'Party'], ['rainbow', 'Rainbow'], ['velvet', 'Velvet']].map(([id, name]) => ({ id, name, builtIn: true })).concat([{ id: 's00000002', name: 'Glow party', owner: 'p-kids', ownerName: 'Kids', shared: true }]), current: 'classic' },
         moods: { current: '', list: [{ id: 'classic', name: 'Classic', scene: 'classic', music: 'radio', value: '', profile: 'Vintage' }, { id: 'party', name: 'Party', scene: 'rainbow', value: 'dance', volume: 60 }, { id: 'dinner', name: 'Dinner', scene: 'warm-glow', value: 'jazz', volume: 30 },
-          { id: 'bedtime', name: 'Bedtime', scene: 'night', value: 'ambient', volume: 18, sleep: 30 }, { id: 'sexy-time', name: 'Sexy time', scene: 'velvet', value: 'rnb', volume: 28, sleep: 60 }].map(m => ({ ...m, builtIn: true })) },
+          { id: 'bedtime', name: 'Bedtime', scene: 'night', value: 'ambient', volume: 18, sleep: 30 }, { id: 'sexy-time', name: 'Sexy time', scene: 'velvet', value: 'rnb', volume: 28, sleep: 60 }]
+          .concat([['christmas', 'Christmas', 'christmas', 'xmas-tree', '1125-1226'], ['hanukkah', 'Hanukkah', 'hanukkah', 'menorah', '1120-105'], ['new-years-eve', "New Year's Eve", 'new-year', 'fireworks', '1226-102'],
+            ['valentines-day', "Valentine's Day", 'valentine', 'hearts', '207-215'], ['st-patricks-day', "St. Patrick's Day", 'shamrock', 'shamrocks', '310-318'], ['fourth-of-july', 'Fourth of July', 'fireworks', 'fireworks-usa', '628-705'],
+            ['halloween', 'Halloween', 'halloween', 'pumpkins', '1001-1101'], ['thanksgiving', 'Thanksgiving', 'harvest', 'leaves', '1115-1130']].map(([id, name, scene, vis, season]) => ({ id, name, scene, value: 'holiday', volume: 35, vis, season })))
+          .map(m => ({ ...m, builtIn: true, vis: m.vis || { classic: 'vu', party: 'tunnel', dinner: 'fireplace', 'sexy-time': 'lava' }[m.id] })) },
         my: { account: 'demo', active: ['p-me'], scenes: [{ id: 's00000001', name: 'Reading', owner: 'p-me', shared: false }], moods: [] } };
   window.demoCmdLocal = window.demoCmd = o => {
     if (o.cmd === 'setPlace') {

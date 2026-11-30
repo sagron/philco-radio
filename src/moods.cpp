@@ -29,6 +29,7 @@ struct Mood {
   bool shared = true;
   String scene, music = "keep", value, profile;  // scene: a scene id
   int volume = -1, sleep = 0;
+  String vis;  // the display's visualizer while it plays ("" = leave it): fireworks, xmas-tree…
 };
 static std::vector<Mood> list;
 static int cur = -1;
@@ -76,7 +77,7 @@ static bool validId(const String& id) {
   return true;
 }
 
-static std::vector<Mood> builtIns() {
+static std::vector<Mood> builtInsRaw() {
   auto m = [](const char* id, const char* name, const char* scene, const char* music, const char* value, const char* profile, int vol,
               int sleep) {
     Mood x;
@@ -107,6 +108,21 @@ static std::vector<Mood> builtIns() {
       m("thanksgiving", "Thanksgiving", "harvest", "genre", "acoustic", "Music", 30, 0),
   };
 }
+// Each built-in mood's visualizer on the now-playing display (vis-plugins.js).
+static const char* builtInVis(const String& id) {
+  static const char* const map[][2] = {{"classic", "vu"}, {"party", "tunnel"}, {"dinner", "fireplace"}, {"sexy-time", "lava"},
+                                       {"christmas", "xmas-tree"}, {"hanukkah", "menorah"}, {"new-years-eve", "fireworks"},
+                                       {"valentines-day", "hearts"}, {"st-patricks-day", "shamrocks"}, {"fourth-of-july", "fireworks-usa"},
+                                       {"halloween", "pumpkins"}, {"thanksgiving", "leaves"}};
+  for (auto& r : map)
+    if (id == r[0]) return r[1];
+  return "";  // Bedtime: no visualizer
+}
+static std::vector<Mood> builtIns() {
+  std::vector<Mood> l = builtInsRaw();
+  for (auto& m : l) m.vis = builtInVis(m.id);
+  return l;
+}
 
 static bool builtInId(const String& id) {
   for (const char* b : {"classic", "party", "dinner", "bedtime", "sexy-time", "christmas", "hanukkah", "new-years-eve", "valentines-day",
@@ -130,6 +146,7 @@ static void toJson(const Mood& m, JsonObject o, bool withOwner) {
   o["profile"] = m.profile;
   o["volume"] = m.volume;
   o["sleep"] = m.sleep;
+  if (m.vis.length()) o["vis"] = m.vis;
 }
 // The settings part (not id, owner or sharing).
 static bool fromJson(JsonVariantConst o, Mood& m, String& err) {
@@ -150,6 +167,8 @@ static bool fromJson(JsonVariantConst o, Mood& m, String& err) {
   if (m.value.length() > 60 || m.profile.length() > 30) return err = "That's too long.", false;
   if (m.volume < -1 || m.volume > 100) m.volume = -1;
   if (m.sleep < 0 || m.sleep > 180) m.sleep = 0;
+  m.vis = (const char*)(o["vis"] | "");
+  if (m.vis.length() && (m.vis.length() > 24 || !validId(m.vis))) m.vis = "";
   return true;
 }
 
@@ -200,6 +219,13 @@ void begin() {
     }
     if (added) persist();
     p.putUChar("bv", 2);
+  }
+  if (p.getUChar("bv", 1) < 3) {  // v3: built-in moods choose the display's visualizer
+    bool changed = false;
+    for (auto& m : list)
+      if (m.owner.isEmpty() && !m.vis.length() && builtInId(m.id) && *builtInVis(m.id)) m.vis = builtInVis(m.id), changed = true;
+    if (changed) persist();
+    p.putUChar("bv", 3);
   }
   p.end();
 }
