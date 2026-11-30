@@ -2069,8 +2069,20 @@ function renderVoice() {
   $('#vcLinks').innerHTML = links.map(l => {
     const who = `${VC_WHO[l.assistant] || l.assistant} · ${l.name || 'profile'}${v.admin && !l.mine ? ` (${l.acct})` : ''}`;
     const when = (l.at ? 'Linked ' + new Date(l.at * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'Linked') + (l.used ? ' · used ' + vcAgo(l.used) : '');
-    return `<div class="item"><div>${esc(who)}<small>${esc(when)}</small></div><button data-vcoff="${esc(l.id)}">Disconnect</button></div>`;
+    // Your own links can move to another of your profiles without linking again.
+    const pick = l.mine && profs.length > 1 ? `<select data-vcprof="${esc(l.id)}" aria-label="Profile for this link" style="flex:0 0 auto;max-width:9em">${profs.map(p =>
+      `<option value="${esc(p.id)}"${p.id === l.prof ? ' selected' : ''}>${esc(p.name)}${p.pin ? ' 🔒' : ''}</option>`).join('')}</select>` : '';
+    return `<div class="item"><div>${esc(who)}<small>${esc(when)}</small></div>${pick}<button data-vcoff="${esc(l.id)}">Disconnect</button></div>`;
   }).join('') || (v.setUp ? '<p class="np">Nothing linked yet.</p>' : '');
+  $$('[data-vcprof]').forEach(sel => sel.onchange = async () => {
+    const l = links.find(x => x.id === sel.dataset.vcprof), p = profs.find(x => x.id === sel.value);
+    if (!l || !p) return;
+    let pin = '';
+    if (p.pin && !v.admin) { pin = await uiAskText(`PIN for ${p.name}`, 'password', 'OK'); if (pin === null || pin === undefined) { sel.value = l.prof; return; } }
+    if (DEMO) { if (p.pin && pin !== '1234' && !v.admin) { $('#vcMsg').textContent = 'That PIN isn\'t right. (Demo PIN: 1234)'; sel.value = l.prof; return; } l.prof = p.id; l.name = p.name; renderVoice(); $('#vcMsg').textContent = `Now uses ${p.name}.`; return; }
+    if (await vcPost({ action: 'reprofile', link: l.id, profile: p.id, pin })) $('#vcMsg').textContent = `${VC_WHO[l.assistant] || 'It'} now uses ${p.name}'s favorites.`;
+    else sel.value = l.prof;
+  });
   $$('[data-vcoff]').forEach(b => b.onclick = async () => {
     const l = links.find(x => x.id === b.dataset.vcoff); if (!l) return;
     if (!await uiAsk(`Disconnect ${VC_WHO[l.assistant] || 'it'} (${l.name})? It stops controlling the radio until it's linked again with a new code.`, 'Disconnect', true)) return;

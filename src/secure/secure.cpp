@@ -489,6 +489,20 @@ static esp_err_t hVoice(httpd_req_t* r) {
     std::string perr;
     if (!accounts::unlockProfile(s.account, prof, (const char*)(d["pin"] | ""), perr)) return sendErr(r, 403, perr.c_str());
     if (!cloud::requestCode(s.account, prof, name, err)) return sendErr(r, 400, err);
+  } else if (action == "reprofile") {  // {link, profile, pin}: a profile of the account that made the link
+    std::string link = (const char*)(d["link"] | ""), prof = (const char*)(d["profile"] | ""), owner = cloud::linkAccount(link), name;
+    if (owner.empty()) return sendErr(r, 404, "That link isn't on this radio.");
+    if (!admin && owner != s.account) return sendErr(r, 403, "Only an admin can change someone else's link.");
+    JsonDocument pd;
+    JsonArray theirs = pd.to<JsonArray>();
+    accounts::profilesJson(owner, theirs);
+    bool found = false;
+    for (JsonObject p : theirs)
+      if (prof == (const char*)(p["id"] | "")) found = true, name = (const char*)(p["name"] | "");
+    if (!found) return sendErr(r, 400, "Pick a profile of the account that made this link.");
+    std::string perr;
+    if (!admin && !accounts::unlockProfile(owner, prof, (const char*)(d["pin"] | ""), perr)) return sendErr(r, 403, perr.c_str());
+    if (!cloud::requestReprofile(link, s.account, admin, prof, name, err)) return sendErr(r, 400, err);
   } else if (action == "unlink") {
     if (!cloud::requestUnlink((const char*)(d["link"] | ""), s.account, admin, err)) return sendErr(r, 400, err);
   } else if (action == "refresh") {
