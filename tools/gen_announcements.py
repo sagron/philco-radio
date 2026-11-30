@@ -39,19 +39,25 @@ def main():
     ap.add_argument("--voices", help="comma-separated voices, one sub-folder each")
     ap.add_argument("--out", required=True)
     ap.add_argument("--speed", type=float, default=0.92)
+    # Ending punctuation: without it the model clips the last vowel ("radi-"); a full stop or
+    # an ellipsis makes it finish the word. --ends ".,..." renders one folder per ending to compare.
+    ap.add_argument("--end", default=".")
+    ap.add_argument("--ends", help="compare endings, e.g. '.|...|!' (folders <voice>_<n>)")
     a = ap.parse_args()
     from kokoro import KPipeline
     voices = [a.voice] if a.voice else a.voices.split(",")
+    ends = a.ends.split("|") if a.ends else [a.end]
     pipes = {}
     with tempfile.TemporaryDirectory() as tmp:
         for v in voices:
+          for n, end in enumerate(ends):
             lang = v[0]  # a = American English, b = British English
             pipe = pipes.setdefault(lang, KPipeline(lang_code=lang))
-            out = a.out if a.voice else os.path.join(a.out, v)
+            out = a.out if a.voice else os.path.join(a.out, v + (f"_{n}" if a.ends else ""))
             os.makedirs(out, exist_ok=True)
             for cid, text in CLIPS:
                 wav = os.path.join(tmp, f"{v}_{cid}.wav")
-                render(pipe, v, text, wav, a.speed)
+                render(pipe, v, text.rstrip(".") + end, wav, a.speed)
                 encode(wav, os.path.join(out, cid + ".mp3"))
                 print(v, cid, os.path.getsize(os.path.join(out, cid + ".mp3")), "bytes")
 
