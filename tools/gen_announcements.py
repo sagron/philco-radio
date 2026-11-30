@@ -19,8 +19,10 @@ CLIPS = [  # id, words as the announcer says them
 ]
 # Spelled out phonetically (the model's own phoneme set, misaki) so every voice says each word
 # the same way. The main fix: the model reads the last "o" of "radio" unstressed and cuts it
-# short ("radi'"); a secondary stress (ˌO, British ˌQ) gives it its full length. Same idea for
-# "-wave", "-graph" and "-tooth". a = American voices, b = British voices.
+# short ("radi'"); a secondary stress and two length marks (ˌOːː, British ˌQːː) let it ring out.
+# Words ending in a vowel ("library", "U.S.B.") get a length mark too, "-wave", "-graph" and
+# "-tooth" a secondary stress, and "A.M." is two separate, stressed letters (run together it can
+# sound like "aim"). a = American voices, b = British voices.
 PHONEMES = {
     "a": {"am": [("A.M.", "ˈA ˈɛm"), ("Radio", "ɹˈAdiˌOːː")], "sw": [("Shortwave", "ʃˈɔɹtwˌAv")],
           "fm": [("F.M.", "ˌɛfˈɛm"), ("Radio", "ɹˈAdiˌOːː")], "phono": [("Phonograph", "fˈOnəɡɹˌæf")],
