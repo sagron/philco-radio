@@ -49,7 +49,7 @@
     <button id="copy" type="button" class="quiet">Copy address</button>
     <ol>
       <li>Tap <b>Done</b>. The radio restarts (about 20 seconds).</li>
-      <li>Rejoin your home Wi-Fi on this phone.</li>
+      <li>The setup network closes and this phone goes back to your home Wi-Fi by itself (if it doesn't, pick it in Wi-Fi settings). This page then opens the radio if it can.</li>
       <li>Open the address above in your browser. It will warn about the radio's own certificate: choose to continue.</li>
     </ol>
     <button id="done" type="button">Done</button>
@@ -71,7 +71,7 @@ fetch('/api/setupStatus').then(r => r.json()).then(j => { if (j.state === 'conne
 fetch('/api/scan').then(r => r.json()).then(list => {
   $('nets').innerHTML = list.map(n => `<option value="${n.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">`).join('');
 }).catch(() => {});
-let url = '', misses = 0;
+let url = '', misses = 0, finished = false;
 $('f').onsubmit = async e => {
   e.preventDefault();
   $('err').hidden = true;
@@ -100,9 +100,11 @@ async function poll() {
     url = 'https://' + j.ip;
     $('addr').textContent = url;
     $('alt').textContent = j.name ? `On most phones https://${j.name} works too.` : '';
-    show(3);
-    return;
+    if (!finished) { show(3); return; }
   }
+  // After Done: the radio restarts on the same address. Once this phone is back on the home
+  // Wi-Fi (Find my radio answers) or ~40 s have passed, open the radio.
+  if (finished && !j.state && url && misses > 40) { location.href = url + '/'; return; }
   if (j.state === 'failed') { $('err').textContent = j.error; $('err').hidden = false; show(1); return; }
   if (!j.state && ++misses > 3) $('wait').innerHTML = 'Connecting… If this phone dropped off <b>Shantyman-Setup</b>, rejoin it to see the address, or switch to your home Wi-Fi and scan the <b>Find my radio</b> QR code in the guide.';
   setTimeout(poll, 1000);
@@ -114,7 +116,8 @@ $('copy').onclick = async () => {
 $('done').onclick = async () => {
   try { await fetch('/api/setupDone', { method: 'POST' }); } catch (e) {}
   $('done').disabled = true;
-  $('done').textContent = 'Restarting… rejoin your home Wi-Fi now';
+  $('done').textContent = 'Restarting… this phone will go back to your home Wi-Fi';
+  finished = true; misses = 0; poll();  // keep watching: once on the home Wi-Fi, Find my radio takes this page to the radio
 };
 </script>
 </body>
