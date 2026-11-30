@@ -73,6 +73,8 @@ struct PlayRequest {
   String lastGood;      // last URL that played for this station
   String rbUuid;
   String searchName;    // Radio Browser name search (fallbacks)
+  String searchTag;     // or a genre: Radio Browser tag search (most-listened first)
+  int tagSkip = 0;      // skip that many genre results ("another one")
 };
 
 struct PlayResult {

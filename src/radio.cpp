@@ -259,10 +259,27 @@ static String staticUrl() { return web::selfUrl("/static.wav"); }
 static void play(const Station* s);
 static void handlePlayResult();
 
+// ---- A genre (from a mode, e.g. Party → dance): a Radio Browser tag search, played on the
+// Internet source. Next / previous step through that genre's stations instead of the list.
+static Station genre;
+static String genreTag;
+static bool genreOn = false;
+static int genreSkip = 0;
+static void pickGenre(bool now) {
+  if (playing) fx::dip();
+  playing = nullptr;  // the same pretend station, a different stream: play again
+  state.stationName = genre.name.c_str();
+  state.onStation = true;
+  netPending = true;
+  netAt = now ? millis() - TUNE_SETTLE_MS : millis();
+  touchState();
+}
+
 // ---- Internet tab (no dial frequency; the tune knob and station keys step through the list)
 static void pickInternet(int idx, bool now) {
   int n = (int)stations.internet.size();
   if (!n) return;
+  genreOn = false;
   state.internetIdx = (uint8_t)(((idx % n) + n) % n);
   const Station& s = stations.internet[state.internetIdx];
   if (playing) fx::dip();
@@ -283,7 +300,27 @@ void playInternet(int idx) {
   }
 }
 
-void stepInternet(int dir, bool now) { pickInternet((int)state.internetIdx + dir, now); }
+void stepInternet(int dir, bool now) {
+  if (genreOn) {
+    genreSkip = max(0, genreSkip + dir);
+    return pickGenre(now);
+  }
+  pickInternet((int)state.internetIdx + dir, now);
+}
+
+void playGenre(const String& tag, const String& label) {
+  String t = tag;
+  t.trim();
+  if (!t.length()) return;
+  genreTag = t;
+  genre = Station();
+  genre.name = (label.length() ? label : t).c_str();
+  genreSkip = 0;
+  genreOn = true;
+  if (state.source != Source::Internet) cmd::selectSource(Source::Internet);  // announces, then resume() starts it
+  else pickGenre(true);
+}
+bool playingGenre() { return genreOn && state.source == Source::Internet; }
 
 static void play(const Station* s) {
   playing = s;
@@ -297,6 +334,12 @@ static void play(const Station* s) {
   r.lastGood = streams::lastGood(playingKey);
   r.rbUuid = s->rbUuid.c_str();
   r.searchName = (s->rbName.empty() ? s->name : s->rbName).c_str();
+  if (s == &genre) {  // a genre: search by tag only, and always fresh (so "another one" changes it)
+    r.lastGood = "";
+    r.searchName = "";
+    r.searchTag = genreTag;
+    r.tagSkip = genreSkip;
+  }
   fx::muteForStart();  // starts quiet, fades in once the WiiM reports it's playing
   net::play(r);
 }
@@ -315,7 +358,8 @@ void resume() {
   staticPlaying = false;
   netPending = false;
   if (state.source == Source::Internet) {
-    pickInternet(state.internetIdx, true);  // nothing saved: just follow whatever the WiiM plays
+    if (genreOn) pickGenre(true);
+    else pickInternet(state.internetIdx, true);  // nothing saved: just follow whatever the WiiM plays
     return;
   }
   settled = false;
@@ -332,9 +376,9 @@ void update(uint32_t now) {
   }
   if (!state.power) return;
   if (state.source == Source::Internet) {
-    if (netPending && now - netAt >= TUNE_SETTLE_MS && state.internetIdx < stations.internet.size()) {
+    if (netPending && now - netAt >= TUNE_SETTLE_MS && (genreOn || state.internetIdx < stations.internet.size())) {
       netPending = false;
-      const Station* s = &stations.internet[state.internetIdx];
+      const Station* s = genreOn ? &genre : &stations.internet[state.internetIdx];
       if (state.noInternet) playStatic();
       else if (s != playing) play(s);
       touchState();
@@ -398,6 +442,10 @@ static void handlePlayResult() {
     lastPlaySeq = r.seq;
     if (playing && r.ok) {
       fx::fadeIn(1500);
+      if (playing == &genre && r.name[0]) {  // "Dance · <the station that played>"
+        state.stationName = String(genre.name.c_str()) + " · " + r.name;
+        touchState();
+      }
       state.streamFallback = r.fallback;
       streams::markResult(playingKey, true, r.url);
     } else if (playing) {

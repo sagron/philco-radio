@@ -13,6 +13,7 @@ String name(int i);
 int current();                          // the scene in use, or -1 once a light setting changes
 bool apply(int i);
 bool applyByName(const char* n);
+bool ensureBuiltIn(const char* n);     // a built-in look missing from the list comes back (true if there)
 bool save(const char* name);            // the current look; same name replaces it (max 16)
 bool remove(int i);
 void reset();                           // back to the built-in scenes

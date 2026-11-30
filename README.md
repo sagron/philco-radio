@@ -597,7 +597,10 @@ a real certificate for your own domain fixes it.
   (up to 8), e.g. you and the kids. Each time the page opens it asks **Who's listening?**; tap a
   profile to go in, and tap the name chip at the top later to switch. On start-up a screen nobody
   touches carries on as its last profile after 10 s, so a wall display comes back by itself after
-  a power cut. *Listen together* picks several: their favorites show up together (starring saves
+  a power cut. A profile can have a **PIN** (4–8 digits, set in *Manage profiles*): it's asked when
+  a screen picks that profile for the first time and when someone links Alexa or Google to it;
+  five wrong tries lock it for five minutes, and admins can reset it. A PIN profile never carries
+  on by itself. *Listen together* picks several: their favorites show up together (starring saves
   to the one marked 1) and display settings (theme, clock, visualizers, screensaver) come from the
   one marked 1 and follow that profile to any screen. *Manage profiles* adds, renames, recolours
   and removes them.
@@ -671,9 +674,25 @@ to expiring or failing to renew.
 
 Setup → Settings → **Lighting scenes**: one tap sets every light — dial brightness, the drawer
 light, the back-wall and floor glows, and the color and effect for every mode. Built in: Classic, Warm glow, Night, Fireside,
-Party, Rainbow. Set the lights up the way you like and *Save the current look as…* a new scene
+Party, Rainbow, Velvet. Set the lights up the way you like and *Save the current look as…* a new scene
 (or over an old one), remove scenes, or bring the built-in ones back. Changing any light by hand
 leaves the scene. Scenes are in backups and work by voice ("Alexa, turn on Shantyman Night").
+
+## Modes
+
+**Modes** set up the whole radio in one go: a lighting scene, something to play, and optionally
+the sound profile, volume and a sleep timer. Built in: **Party** (Rainbow lights, dance music,
+volume 60), **Dinner** (Warm glow, jazz, 30), **Bedtime** (Night, ambient, 18, 30-minute sleep
+timer) and **Sexy time** (Velvet: low deep red and magenta breathing slowly, R&B, 28, an hour's
+sleep timer). Music can be a **genre** (the most-listened working stations with that tag in
+Radio Browser; ⏭ picks another one), one of your internet stations, a dial station, or whatever's
+playing. Members and admins make and edit modes (Setup → Lights → Modes); **anyone can turn one
+on**, guests too, from the display's ✦ button or by voice ("Alexa, turn on Shantyman Party").
+A guest's mode volume stays within the guest limit.
+
+**Guests** use the radio's features but change nothing that's kept: stations, volume, lights and
+scenes, sound profile, bass, treble and sub, the sleep timer and modes, yes; favorites, saving or
+editing scenes and modes, station lists and settings, no.
 
 ## Alexa and Google Assistant
 

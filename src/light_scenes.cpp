@@ -69,9 +69,9 @@ static Scene withBack(Scene s, uint8_t bright, uint32_t color, shantyman::LightF
   return s;
 }
 
-static void defaults() {
+static std::vector<Scene> builtIns() {
   using F = shantyman::LightFx;
-  list.clear();
+  std::vector<Scene> list;
   list.push_back(builtIn("Classic", 180, 160, 0, 0, F::Steady, 60, 50, true));
   // Classic: the radio as it was, no back-wall or floor glow. The others light the wall behind it
   // and the floor under it too.
@@ -80,7 +80,11 @@ static void defaults() {
   list.push_back(withBack(builtIn("Fireside", 170, 140, 0x9A2800A0, 0x60180080, F::Flicker, 45, 40), 130, 0x9A2800A0, F::Flicker, 45, 40));
   list.push_back(withBack(builtIn("Party", 255, 220, 0xFF00C000, 0x0000FF40, F::ColorCycle, 100, 70), 220, 0x0000FF40, F::ColorCycle, 100, 70));
   list.push_back(withBack(builtIn("Rainbow", 220, 180, 0xFFFFFF00, 0x000000FF, F::Rainbow, 100, 50), 200, 0xFFFFFF00, F::Rainbow, 100, 30));
+  // Velvet: low deep red and magenta, breathing slowly.
+  list.push_back(withBack(builtIn("Velvet", 70, 35, 0xB0001800, 0x70002C00, F::Breathe, 55, 18), 70, 0x90002400, F::Breathe, 55, 18));
+  return list;
 }
+static void defaults() { list = builtIns(); }
 
 static void persist() {
   JsonDocument d;
@@ -132,6 +136,20 @@ bool apply(int i) {
   persist();
   touchState();
   return true;
+}
+
+// A built-in look that isn't in the list (deleted, or saved before it existed) comes back.
+bool ensureBuiltIn(const char* n) {
+  for (auto& x : list)
+    if (x.name.equalsIgnoreCase(n)) return true;
+  if (list.size() >= 16) return false;
+  for (auto& b : builtIns())
+    if (b.name.equalsIgnoreCase(n)) {
+      list.push_back(b);
+      persist();
+      return true;
+    }
+  return false;
 }
 
 bool applyByName(const char* n) {

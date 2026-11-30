@@ -22,6 +22,7 @@
 #include "light_color.h"
 #include "light_fx.h"
 #include "light_scenes.h"
+#include "modes.h"
 #include "lights.h"
 #include "link_proto.h"
 #include "radio.h"
@@ -473,6 +474,8 @@ void loop(uint32_t now) {
     JsonArray sc = d["scenes"].to<JsonArray>();
     for (int i = 0; i < scenes::count(); i++) sc.add(scenes::name(i));
     d["scene"] = scenes::current();
+    JsonArray md = d["modes"].to<JsonArray>();  // modes are scenes to Alexa and Google too
+    for (int i = 0; i < modes::count(); i++) md.add(modes::name(i));
   }
   // Stations Alexa and Google can tune by name or number: favorites first, then the rest of
   // the named stations, then internet radio (kept short: the shadow is limited to 8 KB).

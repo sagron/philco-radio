@@ -78,6 +78,17 @@ int search(const String& name, String* urlsOut, int max, String* firstNameOut) {
                urlsOut, max, firstNameOut, nullptr);
 }
 
+int searchTag(const String& tag, String* urlsOut, int max, String* firstNameOut, int skip) {
+  if (tag.isEmpty() || max <= 0) return 0;
+  String low = tag;
+  low.toLowerCase();
+  low.trim();
+  std::string enc = shantyman::urlEncode(low.c_str());
+  return fetch(String("/json/stations/bytag/") + enc.c_str() + "?hidebroken=true&order=clickcount&reverse=true&limit=" + String(max) +
+                   "&offset=" + String(skip < 0 ? 0 : skip),
+               urlsOut, max, firstNameOut, nullptr);
+}
+
 bool searchByName(const String& name, String& urlOut, String& nameOut, bool& lastCheckOk) {
   lastCheckOk = true;
   return search(name, &urlOut, 1, &nameOut) == 1;

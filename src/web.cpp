@@ -19,6 +19,7 @@
 #include "ha.h"
 #include "light_color.h"
 #include "light_scenes.h"
+#include "modes.h"
 #include "lights.h"
 #include "rollback.h"
 #include "panel.h"
@@ -171,6 +172,8 @@ static String stateJson() {
   d["drawerBright"] = state.drawerBright;
   for (int a = 0; a < AMB_COUNT; a++) state.amb[a].toJson(d[ambName(a)].to<JsonObject>());  // back-wall and floor glows
   scenes::addStatus(d["scenes"].to<JsonObject>());
+  modes::addStatus(d["modes"].to<JsonObject>());
+  d["genre"] = radio::playingGenre();
   {  // what the lights look like right now (for voice control and the scene list)
     int m = lights::colorMode();
     JsonObject ln = d["lightNow"].to<JsonObject>();
@@ -586,6 +589,14 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   } else if (!strcmp(c, "lightSceneSave")) scenes::save(d["name"] | "");
   else if (!strcmp(c, "lightSceneDelete")) scenes::remove(d["index"] | -1);
   else if (!strcmp(c, "lightScenesReset")) scenes::reset();
+  else if (!strcmp(c, "mode")) {  // {name} or {index}: anyone, guests too (their volume stays within the guest limit)
+    if (d["name"].is<const char*>()) modes::applyByName(d["name"], guest);
+    else modes::apply(d["index"] | -1, guest);
+  } else if (!strcmp(c, "modeSave")) {  // members: {mode: {name, scene, music, value, profile, volume, sleep}}
+    String err;
+    if (!modes::save(d["mode"], err)) log_w("mode not saved: %s", err.c_str());
+  } else if (!strcmp(c, "modeDelete")) modes::remove(d["index"] | -1);
+  else if (!strcmp(c, "modesReset")) modes::reset();
   else if (!strcmp(c, "lightColor")) {
     // Voice: {zone: "dial"|"drawer"|"back"|"floor", hex: "#rrggbb"} or {zone, kelvin: 2700}. The
     // dial color is set for every mode with the radio on (so it stays when the source changes);
@@ -804,6 +815,7 @@ static String backupJson() {
   ha::exportJson(d["ha"].to<JsonObject>());
   cloud::exportJson(d["cloud"].to<JsonObject>());
   scenes::exportJson(d["lightScenes"].to<JsonArray>());
+  modes::exportJson(d["modes"].to<JsonArray>());
   String out;
   serializeJson(d, out);
   return out;
@@ -917,6 +929,7 @@ static bool applyRestore(const String& body) {
   if (d["secure"].is<JsonObject>() && !secure::restoreFrom(d["secure"])) ok = false;
   if (d["ha"].is<JsonObject>()) ha::configure(d["ha"]);
   if (d["lightScenes"].is<JsonArray>()) scenes::restore(d["lightScenes"]);
+  if (d["modes"].is<JsonArray>()) modes::restore(d["modes"]);
   if (d["cloud"].is<JsonObject>()) {
     String err;
     if (!cloud::configure(d["cloud"], err)) ok = false;

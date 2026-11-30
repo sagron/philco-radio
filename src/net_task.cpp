@@ -332,6 +332,12 @@ static void runPlay(PlayRequest r) {
     if (name.isEmpty()) name = first;
     for (int i = 0; i < k; i++) add(urls[i]);
   };
+  if (!r.searchTag.isEmpty()) {  // a genre: the most-listened working stations with that tag
+    String urls[4], first;
+    int k = radiobrowser::searchTag(r.searchTag, urls, 4, &first, r.tagSkip);
+    if (name.isEmpty()) name = first;
+    for (int i = 0; i < k; i++) add(urls[i]);
+  }
   if (n == 0) searchMore();
 
   for (int i = 0; i < n || (!searched && (searchMore(), i < n)); i++) {
