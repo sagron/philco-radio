@@ -31,6 +31,26 @@
     #title { font-size: clamp(22px, 5.4vmin, 60px) !important; }
     #stage { gap: 1.4vmin !important; }
   }
+  /* Short landscape screens (phones turned sideways): the bands sit beside the source button,
+     the place bar is one line, the visualizer strip is slimmer, and the artwork and title are
+     sized from the height so everything shows. */
+  @media (orientation: landscape) and (max-height: 520px) {
+    header { padding-bottom: 0 !important; }
+    header .srcCol { flex-direction: row !important; gap: 1vmin; }
+    header .srcCol #bands { position: static !important; transform: none !important; }
+    #srcChip { width: auto !important; min-width: 0 !important; padding: 0 1em; }
+    #art { --art: min(30vw, calc(100vh - 210px)) !important; width: var(--art) !important; height: var(--art) !important; }
+    main { gap: 4vw; }
+    #title { font-size: clamp(18px, 7vh, 44px) !important; -webkit-line-clamp: 2; }
+    #artist { font-size: clamp(14px, 4.6vh, 30px) !important; margin-top: .6vh; }
+    #album { font-size: clamp(12px, 3.6vh, 24px) !important; }
+    #src { margin-bottom: .8vh; }
+    #prog, #trans { margin-top: 1.4vh; }
+    #placeBar { flex-direction: row !important; gap: 2.6vmin; margin: .4vh auto; }
+    #placeBar .ln + .ln::before { content: '·'; margin-right: 2.6vmin; opacity: .7; }
+    #vizwrap { height: 12vh !important; min-height: 36px; }
+    #stage { gap: 1.2vh !important; padding-top: max(2vh, env(safe-area-inset-top)); padding-bottom: max(2vh, env(safe-area-inset-bottom)); }
+  }
   main { overflow: hidden; }
   #stage { position: absolute; inset: 0; padding: max(3vmin, env(safe-area-inset-top)) 4vmin max(3vmin, env(safe-area-inset-bottom));
     display: grid; grid-template-rows: auto 1fr auto; gap: 2vmin; transition: transform 4s ease; }
