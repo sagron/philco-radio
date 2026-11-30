@@ -37,10 +37,12 @@ PHONEMES = {
 }
 
 
-def spelled(lang, cid, text, end, oh=None):
+def spelled(lang, cid, text, end, oh=None, am=None):
     words = PHONEMES.get(lang, {}).get(cid)
     if not words:
         return text.rstrip(".") + end
+    if am:  # try another way of saying "A.M." (--am)
+        words = [(w, am) if w == "A.M." else (w, p) for w, p in words]
     if oh:  # try another ending for the "o" of radio (--oh)
         words = [(w, p.rsplit("ˌ", 1)[0] + oh.replace("O", "Q" if lang == "b" else "O")) if w.lower() == "radio" else (w, p) for w, p in words]
     return " ".join(f"[{w}](/{p}/)" for w, p in words) + end
@@ -75,6 +77,8 @@ def main():
     # an ellipsis makes it finish the word. --ends ".,..." renders one folder per ending to compare.
     ap.add_argument("--end", default=".")
     ap.add_argument("--oh", help="compare endings for radio's o, e.g. 'ˌO|ˌOː|ˈO'")
+    ap.add_argument("--am", help="compare ways of saying A.M., e.g. 'ˌAˈɛm|ˈA ˈɛm'")
+    ap.add_argument("--only", help="only these clip ids, e.g. am,fm")
     ap.add_argument("--plain", action="store_true", help="let the model guess the pronunciation")
     ap.add_argument("--ends", help="compare endings, e.g. '.|...|!' (folders <voice>_<n>)")
     a = ap.parse_args()
@@ -83,18 +87,23 @@ def main():
     ends = a.ends.split("|") if a.ends else [a.end]
     ohs = a.oh.split("|") if a.oh else [None]
     if a.oh: ends = ends * len(ohs)
+    ams = a.am.split("|") if a.am else [None]
+    if a.am: ends = ends * len(ams)
     pipes = {}
     with tempfile.TemporaryDirectory() as tmp:
         for v in voices:
           for n, end in enumerate(ends):
             oh = ohs[n] if a.oh else None
+            am = ams[n] if a.am else None
             lang = v[0]  # a = American English, b = British English
             pipe = pipes.setdefault(lang, KPipeline(lang_code=lang))
-            out = a.out if a.voice else os.path.join(a.out, v + (f"_{n}" if a.ends or a.oh else ""))
+            out = a.out if a.voice else os.path.join(a.out, v + (f"_{n}" if a.ends or a.oh or a.am else ""))
             os.makedirs(out, exist_ok=True)
             for cid, text in CLIPS:
+                if a.only and cid not in a.only.split(","):
+                    continue
                 wav = os.path.join(tmp, f"{v}_{cid}.wav")
-                ph = render(pipe, v, text if a.plain else spelled(lang, cid, text, end, oh), wav, a.speed)
+                ph = render(pipe, v, text if a.plain else spelled(lang, cid, text, end, oh, am), wav, a.speed)
                 with open(os.path.join(a.out, "phonemes.txt"), "a") as log:
                     log.write(f"{os.path.basename(out)}\t{cid}\t{text}\t{ph}\n")
                 encode(wav, os.path.join(out, cid + ".mp3"))
