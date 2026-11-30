@@ -362,7 +362,7 @@
   #bShare { appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); border-radius: 99px; width: 7vmin; height: 7vmin;
     min-width: 32px; min-height: 32px; font-size: 3.4vmin; display: flex; align-items: center; justify-content: center; padding: 0; margin-right: 1vmin; cursor: pointer; }
   #bShare:active { background: var(--amber); color: var(--walnut); }
-  body.noguest #bShare, body.guest .ownerOnly { display: none !important; }
+  body.noguest #bShare, body.guestoff #bShare, body.guest .ownerOnly { display: none !important; }
   #share { position: fixed; inset: 0; z-index: 36; display: none; align-items: center; justify-content: center; background: #000c; padding: 3vmin; }
   #share.open { display: flex; }
   /* Sized to the screen so it never needs scrolling: the codes shrink to fit beside each other. */
@@ -747,6 +747,7 @@ function fmtFreq(s) {
 let shownArt = '';
 function render() {
   if (!S) return;
+  document.body.classList.toggle('guestoff', !!(S.guest && S.guest.on === false));  // guest access off: no QR anywhere
   try { prefetchAll(); renderPlace(); if (!render.ticked && S.wx && S.wx.sys) { render.ticked = true; tick(); } } catch (e) {}
   try { renderAlertChip(); } catch (e) {}
   document.body.classList.toggle('off', !S.power);
@@ -1249,8 +1250,8 @@ function openWho(on) {
   $('#wmName').textContent = (PhilcoAuth.label && PhilcoAuth.label()) || (authMe && authMe.account) || '';
   // The guest QR is offered here only when its header button isn't showing (the smallest phones,
   // or the button turned off in Settings → Guests).
-  const sh = $('#bShare');
-  $('#wmShare').hidden = !!(sh.offsetParent && sh.getBoundingClientRect().width);
+  const sh = $('#bShare'), off = !!(S && S.guest && S.guest.on === false);
+  $('#wmShare').hidden = off || !!(sh.offsetParent && sh.getBoundingClientRect().width);
   const r = $('#bWho').getBoundingClientRect();
   m.style.top = Math.round(r.bottom + 8) + 'px';
   m.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px';
