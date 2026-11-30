@@ -5,6 +5,7 @@ import * as alexa from '../alexa.mjs';
 import * as google from '../google.mjs';
 import * as oauth from '../oauth.mjs';
 
+const okPair = { pairCheck: async () => '' };  // the link code is tested on its own below
 const S = () => ({
   name: 'Philco', power: true, volume: 30, muted: false, src: 'FM', khz: 97300, station: 'WXRT', playing: false,
   profile: 1, profiles: ['Vintage', 'Music', 'Voice', 'Late night'], treble: 0, bass: 2, subOn: true, sleepMin: 0, lights: 70,
@@ -217,9 +218,9 @@ test('google sync, query and execute', async () => {
 test('oauth: link, token, refresh, and only Amazon/Google redirects', async () => {
   Object.assign(process.env, { TOKEN_SECRET: 'x'.repeat(32), LINK_PASSWORD: 'pw-123456', GOOGLE_CLIENT_ID: 'g', GOOGLE_CLIENT_SECRET: 'gs', ALEXA_CLIENT_ID: 'a', ALEXA_CLIENT_SECRET: 'as', TOKEN_GEN: '1' });
   const redirect = 'https://oauth-redirect.googleusercontent.com/r/proj';
-  assert.equal(oauth.authorize('GET', { client_id: 'g', redirect_uri: 'https://evil.example/cb' }, {}).status, 400);
-  assert.equal(oauth.authorize('POST', {}, { client_id: 'g', redirect_uri: redirect, password: 'wrong' }).status, 401);
-  const ok = oauth.authorize('POST', {}, { client_id: 'g', redirect_uri: redirect, state: 'st', password: 'pw-123456' });
+  assert.equal((await oauth.authorize('GET', { client_id: 'g', redirect_uri: 'https://evil.example/cb' }, {}, okPair)).status, 400);
+  assert.equal((await oauth.authorize('POST', {}, { client_id: 'g', redirect_uri: redirect, password: 'wrong' }, okPair)).status, 401);
+  const ok = (await oauth.authorize('POST', {}, { client_id: 'g', redirect_uri: redirect, state: 'st', password: 'pw-123456' }, okPair));
   assert.equal(ok.status, 302);
   const code = new URL(ok.location).searchParams.get('code');
   const used = new Set(), once = async id => !used.has(id) && !!used.add(id);  // stands in for DynamoDB
@@ -246,7 +247,7 @@ test('oauth: link, token, refresh, and only Amazon/Google redirects', async () =
   assert.ok(await oauth.verifyAccess(alexaTok, gen));
   // Linking Google again gives tokens under the new number, and tells the radio.
   const told = [];
-  const ok2 = oauth.authorize('POST', {}, { client_id: 'g', redirect_uri: redirect, password: 'pw-123456' });
+  const ok2 = (await oauth.authorize('POST', {}, { client_id: 'g', redirect_uri: redirect, password: 'pw-123456' }, okPair));
   const t2 = await oauth.token({ grant_type: 'authorization_code', code: new URL(ok2.location).searchParams.get('code') }, Buffer.from('g:gs').toString('base64'), { useOnce: once, linkGen: gen, linked: async w => told.push(w) });
   assert.ok(await oauth.verifyAccess(t2.body.access_token, gen));
   assert.deepEqual(told, ['google']);
@@ -335,4 +336,71 @@ test('bad input is refused cleanly, and the link page cannot be framed', async (
   assert.equal(page.statusCode, 200);
   assert.equal(page.headers['x-frame-options'], 'DENY');
   assert.match(page.headers['content-security-policy'], /frame-ancestors 'none'/);
+});
+
+test('review password links only the demo radio, which never reaches the real one', async () => {
+  const demo = await import('../demo.mjs');
+  Object.assign(process.env, { TOKEN_SECRET: 'y'.repeat(32), LINK_PASSWORD: 'pw-123456', REVIEW_PASSWORD: 'review-7890', ALEXA_CLIENT_ID: 'a', ALEXA_CLIENT_SECRET: 'as', TOKEN_GEN: '1' });
+  let saved = null;
+  demo.useStore({ get: async () => saved, put: async s => { saved = s; } });
+  const redirect = 'https://layla.amazon.com/api/skill/link/M2X';
+  const ok = (await oauth.authorize('POST', {}, { client_id: 'a', redirect_uri: redirect, password: 'review-7890' }, okPair));
+  assert.equal(ok.status, 302);
+  const used = new Set(), once = async id => !used.has(id) && !!used.add(id), told = [];
+  const t = await oauth.token({ grant_type: 'authorization_code', code: new URL(ok.location).searchParams.get('code') }, Buffer.from('a:as').toString('base64'),
+    { useOnce: once, linkGen: async () => 5, linked: async w => told.push(w) });
+  assert.equal(t.status, 200);
+  assert.deepEqual(told, [], 'the real radio is not told about a reviewer link');
+  const tok = t.body.access_token;
+  assert.ok(!(await oauth.verifyAccess(tok, async () => 1)), 'the real radio refuses a demo token');
+  assert.ok(await oauth.verifyAccess(tok, undefined, true));
+  // A real token can't use the demo radio either.
+  const real = oauth.sign({ t: 'access', c: 'a', a: 'alexa', v: 1, g: '1', exp: Math.floor(Date.now() / 1000) + 60 });
+  assert.ok(!(await oauth.verifyAccess(real, undefined, true)));
+  // The demo radio answers discovery and remembers a change.
+  const deps = demo.deps(x => oauth.verifyAccess(x, undefined, true));
+  const dir = (namespace, name, payload = {}, endpointId) => ({ directive: { header: { namespace, name, messageId: 'm', payloadVersion: '3', correlationToken: 'c' },
+    endpoint: endpointId ? { endpointId, scope: { type: 'BearerToken', token: tok } } : undefined, payload: endpointId ? payload : { scope: { type: 'BearerToken', token: tok } } } });
+  const disc = await alexa.handle(dir('Alexa.Discovery', 'Discover'), deps);
+  assert.ok(disc.event.payload.endpoints.some(e => e.friendlyName === 'Living Room Radio'));
+  await alexa.handle(dir('Alexa.PowerController', 'TurnOff', {}, M.DEVICE_ID), deps);
+  assert.equal(saved.power, false);
+  // Refresh keeps it a demo link; removing REVIEW_PASSWORD ends every demo link.
+  const r = await oauth.token({ grant_type: 'refresh_token', refresh_token: t.body.refresh_token, client_id: 'a', client_secret: 'as' });
+  assert.ok(await oauth.verifyAccess(r.body.access_token, undefined, true));
+  delete process.env.REVIEW_PASSWORD;
+  assert.ok(!(await oauth.verifyAccess(tok, undefined, true)));
+  assert.equal((await oauth.token({ grant_type: 'refresh_token', refresh_token: t.body.refresh_token, client_id: 'a', client_secret: 'as' })).body.error, 'invalid_grant');
+  assert.equal((await oauth.authorize('POST', {}, { client_id: 'a', redirect_uri: redirect, password: 'review-7890' }, okPair)).status, 401);
+});
+
+test('link code: needed with the password, once, 5 tries, and expires', async () => {
+  const pair = await import('../pair.mjs');
+  Object.assign(process.env, { TOKEN_SECRET: 'z'.repeat(32), LINK_PASSWORD: 'pw-123456', ALEXA_CLIENT_ID: 'a', ALEXA_CLIENT_SECRET: 'as', TOKEN_GEN: '1' });
+  delete process.env.REVIEW_PASSWORD;
+  const tries = {}, used = new Set();
+  pair.useStore({ tryOnce: async h => (tries[h] = (tries[h] || 0) + 1) <= pair.MAX_TRIES, useOnce: async h => !used.has(h) && !!used.add(h) });
+  const now = Math.floor(Date.now() / 1000);
+  let shadow = { h: pair.hash('K7PX4MQ9'), exp: now + 600 };
+  const opts = { pairCheck: code => pair.check(code, shadow) };
+  const redirect = 'https://layla.amazon.com/api/skill/link/M2X';
+  const post = (password, code) => oauth.authorize('POST', {}, { client_id: 'a', redirect_uri: redirect, password, code }, opts);
+  assert.equal((await post('pw-123456', '')).status, 401, 'password alone is not enough');
+  assert.equal((await post('pw-123456', 'AAAA2222')).status, 401);
+  assert.equal((await post('wrong', 'K7PX4MQ9')).status, 401, 'code alone is not enough');
+  assert.equal((await post('pw-123456', 'k7px-4mq9')).status, 302, 'typed in any case, with a dash');
+  assert.match((await post('pw-123456', 'K7PX4MQ9')).html, /already used/);
+  assert.equal((await oauth.authorize('POST', {}, { client_id: 'a', redirect_uri: redirect, password: 'pw-123456', code: 'K7PX4MQ9' })).status, 401, 'no code check, no link');
+  // A fresh code: five tries use it up, even when the fifth is right.
+  shadow = { h: pair.hash('M3Q8TZ5W'), exp: now + 600 };
+  for (let i = 0; i < 4; i++) await post('pw-123456', 'WRONG222');
+  assert.equal((await post('pw-123456', 'M3Q8TZ5W')).status, 302, 'the fifth try still counts');
+  shadow = { h: pair.hash('R9VN6HC2'), exp: now + 600 };
+  for (let i = 0; i < 5; i++) await post('pw-123456', 'WRONG222');
+  assert.match((await post('pw-123456', 'R9VN6HC2')).html, /Too many tries/);
+  // Expired, or no code made.
+  shadow = { h: pair.hash('D4GJ7KS3'), exp: now - 1 };
+  assert.match((await post('pw-123456', 'D4GJ7KS3')).html, /Get a link code/);
+  shadow = undefined;
+  assert.match((await post('pw-123456', 'D4GJ7KS3')).html, /Get a link code/);
 });

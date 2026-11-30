@@ -4,6 +4,9 @@
 #include <Preferences.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
+#include <esp_random.h>
+#include <mbedtls/sha256.h>
+#include <time.h>
 
 #include "app_state.h"
 #include "bands.h"
@@ -34,6 +37,12 @@ struct Link {
 static Link links[2];
 static const char* const LINK_IDS[2] = {"alexa", "google"};
 static const char* const LINK_NAMES[2] = {"Alexa", "Google"};
+// Link code: linking an assistant also needs a code an admin gets here (see cloud/lambda/pair.mjs).
+// Only its SHA-256 goes in the shadow; it lasts 10 minutes and is cleared once an assistant links.
+static String pairCode, pairHash;  // under mu
+static uint32_t pairExp = 0;       // unix time; 0 = no code
+static const uint32_t PAIR_SECS = 600;
+static void clearPair() { pairCode = pairHash = "", pairExp = 0; }  // caller holds mu
 static int linkIndex(const char* who) { return !strcmp(who, "alexa") ? 0 : !strcmp(who, "google") ? 1 : -1; }
 static SemaphoreHandle_t mu;
 static WiFiClientSecure tls;
@@ -104,6 +113,7 @@ static void onMessage(char* topic, byte* payload, unsigned int len) {
       if (c["linked"] | false) {
         links[i].linkedAt = t;
         saveLinks();
+        clearPair();  // spent
       } else if (!links[i].linkedAt) {
         links[i].linkedAt = t;  // in use, linked before we kept dates
         saveLinks();
@@ -274,6 +284,13 @@ void loop(uint32_t now) {
   for (size_t i = 0; i < tab.internet.size() && i < 40; i++) in.add(tab.internet[i].name.c_str());
   xSemaphoreTake(mu, portMAX_DELAY);
   for (int i = 0; i < 2; i++) d["links"][LINK_IDS[i]] = links[i].gen;  // the Lambda function checks tokens against these
+  if (pairExp && (uint32_t)time(nullptr) > pairExp) clearPair();
+  if (pairExp) {
+    d["pair"]["h"] = pairHash;
+    d["pair"]["exp"] = pairExp;
+  } else {
+    d["pair"] = nullptr;  // removes it from the shadow
+  }
   xSemaphoreGive(mu);
   String js;
   serializeJson(d, js);
@@ -292,6 +309,30 @@ void begin() {
 }
 
 bool configure(JsonVariantConst d, String& err) {
+  if (d["pair"].is<bool>()) {  // true: a new link code (replacing any old one); false: cancel it
+    xSemaphoreTake(mu, portMAX_DELAY);
+    clearPair();
+    xSemaphoreGive(mu);
+    if (d["pair"].as<bool>()) {
+      if (!online) return err = "The radio isn't connected to AWS right now, so a link code wouldn't reach it.", false;
+      time_t now = time(nullptr);
+      if (now < 1700000000) return err = "The radio's clock isn't set yet. Try again in a minute.", false;
+      const char* abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";  // no 0/O, 1/I/L
+      String code;
+      for (int i = 0; i < 8; i++) code += abc[esp_random() % 31];
+      uint8_t h[32];
+      mbedtls_sha256((const unsigned char*)code.c_str(), code.length(), h, 0);
+      char hex[65];
+      for (int i = 0; i < 32; i++) snprintf(hex + i * 2, 3, "%02x", h[i]);
+      xSemaphoreTake(mu, portMAX_DELAY);
+      pairCode = code;
+      pairHash = hex;
+      pairExp = (uint32_t)now + PAIR_SECS;
+      xSemaphoreGive(mu);
+    }
+    touchState(false);
+    return true;
+  }
   if (d["disconnect"].is<const char*>()) {  // sign one assistant out; it has to be linked again in its app
     int i = linkIndex(d["disconnect"]);
     if (i < 0) return err = "Unknown assistant.", false;
@@ -360,6 +401,10 @@ void addStatus(JsonObject o) {
   o["certSet"] = cfg.cert.length() > 0;
   o["keySet"] = cfg.key.length() > 0;
   o["error"] = lastError;
+  if (pairExp && (uint32_t)time(nullptr) <= pairExp) {  // /api/cloud is admin-only
+    o["pairCode"] = pairCode;
+    o["pairExp"] = pairExp;
+  }
   JsonArray as = o["assistants"].to<JsonArray>();
   for (int i = 0; i < 2; i++) {
     JsonObject a = as.add<JsonObject>();

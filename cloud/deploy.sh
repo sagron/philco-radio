@@ -75,8 +75,20 @@ TOKEN_GEN=1
 ENV
   chmod 600 "$OUT/secrets.env"
 fi
+# A review password links Amazon's/Google's certification reviewers to a pretend demo radio
+# (lambda/demo.mjs), never the real one: REVIEW=1 adds one, REVIEW=0 removes it (ending every
+# demo link). Needed only while the skill is in certification.
+if [ "${REVIEW:-}" = 1 ] && ! grep -q '^REVIEW_PASSWORD=' "$OUT/secrets.env"; then
+  echo "REVIEW_PASSWORD=$(openssl rand -base64 24 | tr -d '/+=\n' | cut -c1-16)" >> "$OUT/secrets.env"
+elif [ "${REVIEW:-}" = 0 ]; then
+  sed -i.bak '/^REVIEW_PASSWORD=/d' "$OUT/secrets.env" && rm -f "$OUT/secrets.env.bak"
+fi
 # shellcheck disable=SC1091
 . "$OUT/secrets.env"
+REVIEW_PASSWORD=${REVIEW_PASSWORD:-}
+# BRAND names the service on the link page and as the devices' maker (a published skill can't
+# use the Philco name), e.g. BRAND="Multimedia Control Center".
+BRAND=${BRAND:-}
 
 # ---- 3. The Lambda function's role: logs, reading the radio's shadow, sending it commands
 if ! aws iam get-role --role-name "$ROLE" >/dev/null 2>&1; then
@@ -97,13 +109,13 @@ if ! aws dynamodb describe-table --table-name "$CODES_TABLE" >/dev/null 2>&1; th
 fi
 CODES_ARN="arn:aws:dynamodb:$REGION:$ACCOUNT:table/$CODES_TABLE"
 aws iam put-role-policy --role-name "$ROLE" --policy-name radio-access --policy-document \
-  "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":\"iot:Publish\",\"Resource\":\"$P:topic/philco/$THING/cmd\"},{\"Effect\":\"Allow\",\"Action\":\"iot:GetThingShadow\",\"Resource\":\"$P:thing/$THING\"},{\"Effect\":\"Allow\",\"Action\":\"dynamodb:PutItem\",\"Resource\":\"$CODES_ARN\"}]}"
+  "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":\"iot:Publish\",\"Resource\":\"$P:topic/philco/$THING/cmd\"},{\"Effect\":\"Allow\",\"Action\":\"iot:GetThingShadow\",\"Resource\":\"$P:thing/$THING\"},{\"Effect\":\"Allow\",\"Action\":[\"dynamodb:PutItem\",\"dynamodb:GetItem\",\"dynamodb:UpdateItem\"],\"Resource\":\"$CODES_ARN\"}]}"
 ROLE_ARN=$(aws iam get-role --role-name "$ROLE" --query Role.Arn)
 
 # ---- 4. The function itself
 rm -f "$OUT/lambda.zip"
 (cd lambda && zip -q -r "../$OUT/lambda.zip" ./*.mjs package.json)
-ENVVARS="Variables={IOT_ENDPOINT=$IOT_ENDPOINT,THING_NAME=$THING,TOKEN_SECRET=$TOKEN_SECRET,LINK_PASSWORD=$LINK_PASSWORD,ALEXA_CLIENT_ID=$ALEXA_CLIENT_ID,ALEXA_CLIENT_SECRET=$ALEXA_CLIENT_SECRET,GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET,TOKEN_GEN=$TOKEN_GEN,CODES_TABLE=$CODES_TABLE,CODES_REGION=$REGION,IOT_REGION=$REGION}"
+ENVVARS="Variables={IOT_ENDPOINT=$IOT_ENDPOINT,THING_NAME=$THING,TOKEN_SECRET=$TOKEN_SECRET,LINK_PASSWORD=$LINK_PASSWORD,ALEXA_CLIENT_ID=$ALEXA_CLIENT_ID,ALEXA_CLIENT_SECRET=$ALEXA_CLIENT_SECRET,GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET,TOKEN_GEN=$TOKEN_GEN,CODES_TABLE=$CODES_TABLE,CODES_REGION=$REGION,IOT_REGION=$REGION${REVIEW_PASSWORD:+,REVIEW_PASSWORD=$REVIEW_PASSWORD}${BRAND:+,BRAND=$BRAND}}"
 if awsl lambda get-function --function-name "$FN" >/dev/null 2>&1; then
   awsl lambda update-function-code --function-name "$FN" --zip-file "fileb://$OUT/lambda.zip" >/dev/null
   awsl lambda wait function-updated --function-name "$FN"
@@ -166,5 +178,11 @@ fi
   echo
   echo "== When the Alexa or Google Home app asks for the link password =="
   echo "  $LINK_PASSWORD"
+  if [ -n "$REVIEW_PASSWORD" ]; then
+    echo
+    echo "== For certification reviewers only (Testing Instructions): links a pretend demo radio =="
+    echo "  $REVIEW_PASSWORD"
+    echo "  Remove it after approval: REVIEW=0 ./cloud/deploy.sh"
+  fi
 } | tee "$OUT/SETUP.txt"
 say "Saved to cloud/$OUT/SETUP.txt (private — it holds secrets)."

@@ -7,6 +7,8 @@
 import * as alexa from './alexa.mjs';
 import * as google from './google.mjs';
 import * as oauth from './oauth.mjs';
+import * as demo from './demo.mjs';
+import * as pair from './pair.mjs';
 
 const THING = process.env.THING_NAME || 'philco-radio';
 const ONLINE_SEC = 11 * 60;  // the radio reports at least every 5 minutes
@@ -75,6 +77,10 @@ async function verify(token) {
   return true;
 }
 const deps = { verify, getState, send, version: process.env.RADIO_VERSION || '' };
+// Reviewers' demo tokens get the pretend radio; everything else the real one (whose verify
+// refuses demo tokens, so they can never reach it).
+const demoDeps = demo.deps(token => oauth.verifyAccess(token, undefined, true));
+const depsFor = token => oauth.isDemo(oauth.check(token, 'access')) ? demoDeps : deps;
 
 function parseForm(event) {
   if (!event.body) return {};
@@ -85,7 +91,8 @@ const json = (status, body) => ({ statusCode: status, headers: { 'content-type':
 
 export async function handler(event) {
   if (event.directive) {  // Alexa
-    const out = await alexa.handle(event, deps);
+    const d = event.directive;
+    const out = await alexa.handle(event, depsFor(d.endpoint?.scope?.token || d.payload?.scope?.token));
     console.log('alexa', event.directive.header.namespace, event.directive.header.name, out.event?.header?.name);
     return out;
   }
@@ -97,12 +104,14 @@ export async function handler(event) {
     let body;
     try { body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body, 'base64').toString() : event.body || '{}'); }
     catch { return json(400, { error: 'bad_request' }); }
-    const r = await google.handle(body, bearer, deps);
+    const r = await google.handle(body, bearer, depsFor(bearer));
     console.log('google', body.inputs?.[0]?.intent, r.status);
     return json(r.status, r.body);
   }
   if (path === '/auth') {
-    const r = oauth.authorize(method, event.queryStringParameters || {}, parseForm(event));
+    // The link code is checked against the radio's shadow as it is now (not the cached read).
+    const r = await oauth.authorize(method, event.queryStringParameters || {}, parseForm(event),
+      { pairCheck: async code => pair.check(code, (await readShadow()).state?.pair) });
     // The link page can't be framed by another site (it asks for the link password).
     const safe = { 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'content-security-policy': "frame-ancestors 'none'; default-src 'none'; style-src 'unsafe-inline'; form-action https:", 'referrer-policy': 'no-referrer' };
     if (r.status === 302) return { statusCode: 302, headers: { location: r.location, ...safe } };
@@ -113,5 +122,5 @@ export async function handler(event) {
     const r = await oauth.token(parseForm(event), basic, { linkGen, linked: who => tellRadio(who, true) });
     return json(r.status, r.body);
   }
-  return { statusCode: 200, headers: { 'content-type': 'text/plain' }, body: 'Philco voice bridge' };
+  return { statusCode: 200, headers: { 'content-type': 'text/plain' }, body: `${process.env.BRAND || 'Philco'} voice bridge` };
 }

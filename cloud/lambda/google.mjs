@@ -24,7 +24,7 @@ export function syncDevice(s, swVersion = '') {
     traits: [T('OnOff'), T('Volume'), T('InputSelector'), T('TransportControl'), T('Channel'), T('Modes'), T('Toggles'), T('Timer')],
     name: { name, defaultNames: ['Philco radio'], nicknames: [name, 'radio'] },
     willReportState: false,
-    deviceInfo: { manufacturer: 'Philco (refit)', model: '46-1209', swVersion: String(swVersion || '') },
+    deviceInfo: { manufacturer: M.maker(), model: '46-1209', swVersion: String(swVersion || '') },
     attributes: {
       volumeMaxLevel: 100, volumeCanMuteAndUnmute: true, levelStepSize: 5, commandOnlyVolume: false,
       availableInputs: M.SOURCES.map(x => ({ key: x.code, names: syn(x.label, ...x.names.filter(n => n !== x.label)) })),
@@ -59,7 +59,7 @@ function lightDevice(s, id) {
     traits: [T('OnOff'), T('Brightness'), T('ColorSetting'), ...(dial ? [T('Modes')] : [])],
     name: { name, defaultNames: [info.def], nicknames: [name, info.nick] },
     willReportState: false,
-    deviceInfo: { manufacturer: 'Philco (refit)', model: info.model },
+    deviceInfo: { manufacturer: M.maker(), model: info.model },
     attributes: {
       commandOnlyBrightness: false,
       colorModel: 'rgb', colorTemperatureRange: { temperatureMinK: 1800, temperatureMaxK: 9000 },

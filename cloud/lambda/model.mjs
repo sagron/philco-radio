@@ -194,6 +194,8 @@ export function predict(s, cmds) {
   return n;
 }
 
+// Who the devices say made them (BRAND, for a published skill that can't use the Philco name).
+export const maker = () => process.env.BRAND || 'Philco (refit)';
 export const displayName = s => (s && s.name) || process.env.DEFAULT_NAME || 'Philco';
 export const lightsName = s => `${displayName(s)} dial lights`;
 export const drawerName = s => `${displayName(s)} drawer light`;
