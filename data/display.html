@@ -53,7 +53,10 @@
   }
   /* Side by side (landscape): the text block is centred on the tile, counting only what's shown. */
   @media (orientation: landscape) {
-    main { align-items: center; }
+    /* The tile and its text travel together as one group, centred across the screen; the text
+       stays left-aligned beside the tile and wraps before it gets too wide. */
+    main { align-items: center; grid-template-columns: auto minmax(0, max-content) !important; justify-content: center; }
+    .meta { width: min(46vw, 36em); }  /* a set width, so the group doesn't shift when the song changes */
     .meta { align-self: center; }
     #prog:not(.show) { display: none; }
     body:not(.ctl) #trans, #trans:not(:has(button:not([hidden]))) { display: none; }
