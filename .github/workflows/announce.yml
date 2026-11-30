@@ -7,6 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       mode: { description: "samples or commit", default: samples }
+      oh: { description: "samples only: radio endings to compare", default: "" }
       ends: { description: "samples only: endings to compare, e.g. .|...|!", default: "" }
       voices: { description: "voices", default: "am_michael,am_fenrir,am_puck,bm_george,bm_fable,af_heart,af_bella,bf_emma" }
 permissions:
@@ -24,7 +25,7 @@ jobs:
       - name: Samples
         if: inputs.mode == 'samples'
         run: |
-          python tools/gen_announcements.py --voices "${{ inputs.voices }}" ${{ inputs.ends && format('--ends "{0}"', inputs.ends) || '' }} --out /tmp/samples
+          python tools/gen_announcements.py --voices "${{ inputs.voices }}" ${{ inputs.ends && format('--ends "{0}"', inputs.ends) || '' }} ${{ inputs.oh && format('--oh "{0}"', inputs.oh) || '' }} --out /tmp/samples
           cd /tmp/samples && git init -q -b tts-samples && git add -A
           git -c user.name="github-actions" -c user.email="actions@github.com" commit -qm "Announcer samples: ${{ inputs.voices }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tts-samples
