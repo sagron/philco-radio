@@ -1,10 +1,10 @@
 #!/bin/sh
-# Placeholder announcer clips (data/announce/*.mp3), made offline with espeak-ng + the MBROLA
+# The "Classic robot" announcer clips (data/announce/classic/*.mp3), made offline with espeak-ng + the MBROLA
 # us2 voice and a "vintage broadcast" filter: narrow band, compression, a little room echo.
 # Replace any clip from the app (Sound → Announcements → Upload) with your own recording.
 # Needs: espeak-ng, mbrola, mbrola-us2, ffmpeg.
 set -e
-cd "$(dirname "$0")/../data/announce"
+cd "$(dirname "$0")/../data/announce/classic"
 say() {  # id text
   espeak-ng -v mb-us2 -s 135 -p 38 -w /tmp/ann_$1.wav "$2"
   ffmpeg -loglevel error -y -i /tmp/ann_$1.wav -af \

@@ -1,13 +1,13 @@
 # Announcer clips with the Kokoro neural voice (tools/gen_announcements.py). Run by hand only.
 #   samples: renders every clip in several voices to the tts-samples branch, to listen and pick.
-#   commit:  renders the chosen voice into data/announce and commits it to main.
+#   commit:  renders every voice into data/announce/<voice>/ and commits it to main (the radio
+#            carries them all; the voice is picked in Settings → System → Accessibility).
 name: announcements
 on:
   workflow_dispatch:
     inputs:
       mode: { description: "samples or commit", default: samples }
-      voice: { description: "voice for commit", default: am_michael }
-      voices: { description: "voices for samples", default: "am_michael,am_fenrir,am_puck,bm_george,bm_fable,af_heart,af_bella,bf_emma" }
+      voices: { description: "voices", default: "am_michael,am_fenrir,am_puck,bm_george,bm_fable,af_heart,af_bella,bf_emma" }
 permissions:
   contents: write
 jobs:
@@ -30,7 +30,7 @@ jobs:
       - name: Commit
         if: inputs.mode == 'commit'
         run: |
-          python tools/gen_announcements.py --voice "${{ inputs.voice }}" --out data/announce
+          python tools/gen_announcements.py --voices "${{ inputs.voices }}" --out data/announce
           git add data/announce
-          git -c user.name="github-actions" -c user.email="actions@github.com" commit -qm "Announcer clips: Kokoro voice ${{ inputs.voice }}" || exit 0
+          git -c user.name="github-actions" -c user.email="actions@github.com" commit -qm "Announcer clips: Kokoro voices ${{ inputs.voices }}" || exit 0
           git push -q
