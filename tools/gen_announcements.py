@@ -19,23 +19,23 @@ CLIPS = [  # id, words as the announcer says them
 ]
 # Spelled out phonetically (the model's own phoneme set, misaki) so every voice says each word
 # the same way. The main fix: the model reads the last "o" of "radio" unstressed and cuts it
-# short ("radi'"); a secondary stress and two length marks (ˌOːː, British ˌQːː) let it ring out.
+# short ("radi'"); full stress and two length marks (ˈOːː, British ˈQːː) let it ring out.
 # Words ending in a vowel ("library", "U.S.B.") get a length mark too, "-wave", "-graph" and
 # "-tooth" a secondary stress, and "A.M." is two separate, stressed letters (run together it can
 # sound like "aim"). a = American voices, b = British voices.
 PHONEMES = {
-    "a": {"am": [("A.M.", "ˈA ˈɛm"), ("Radio", "ɹˈAdiˌOːː")], "sw": [("Shortwave", "ʃˈɔɹtwˌAv")],
-          "fm": [("F.M.", "ˌɛfˈɛm"), ("Radio", "ɹˈAdiˌOːː")], "phono": [("Phonograph", "fˈOnəɡɹˌæf")],
+    "a": {"am": [("A.M.", "ˈA ˈɛm"), ("Radio", "ɹˈAdiˈOːː")], "sw": [("Shortwave", "ʃˈɔɹtwˌAv")],
+          "fm": [("F.M.", "ˌɛfˈɛm"), ("Radio", "ɹˈAdiˈOːː")], "phono": [("Phonograph", "fˈOnəɡɹˌæf")],
           "bluetooth": [("Bluetooth", "blˈutˌuθ")],
           "usb": [("Music", "mjˈuzɪk"), ("from", "fɹʌm"), ("U.S.B.", "jˌuˌɛsbˈiː")],
           "network": [("Music", "mjˈuzɪk"), ("library", "lˈIbɹˌɛɹiː")],
-          "internet": [("Internet", "ˈɪntəɹnˌɛt"), ("radio", "ɹˈAdiˌOːː")]},
-    "b": {"am": [("A.M.", "ˈA ˈɛm"), ("Radio", "ɹˈAdiˌQːː")], "sw": [("Shortwave", "ʃˈɔːtwˌAv")],
-          "fm": [("F.M.", "ˌɛfˈɛm"), ("Radio", "ɹˈAdiˌQːː")], "phono": [("Phonograph", "fˈQnəɡɹˌɑːf")],
+          "internet": [("Internet", "ˈɪntəɹnˌɛt"), ("radio", "ɹˈAdiˈOːː")]},
+    "b": {"am": [("A.M.", "ˈA ˈɛm"), ("Radio", "ɹˈAdiˈQːː")], "sw": [("Shortwave", "ʃˈɔːtwˌAv")],
+          "fm": [("F.M.", "ˌɛfˈɛm"), ("Radio", "ɹˈAdiˈQːː")], "phono": [("Phonograph", "fˈQnəɡɹˌɑːf")],
           "bluetooth": [("Bluetooth", "blˈuːtˌuːθ")],
           "usb": [("Music", "mjˈuːzɪk"), ("from", "fɹɒm"), ("U.S.B.", "jˌuːˌɛsbˈiːː")],
           "network": [("Music", "mjˈuːzɪk"), ("library", "lˈIbɹəɹiː")],
-          "internet": [("Internet", "ˈɪntənˌɛt"), ("radio", "ɹˈAdiˌQːː")]},
+          "internet": [("Internet", "ˈɪntənˌɛt"), ("radio", "ɹˈAdiˈQːː")]},
 }
 
 
@@ -46,7 +46,7 @@ def spelled(lang, cid, text, end, oh=None, am=None):
     if am:  # try another way of saying "A.M." (--am)
         words = [(w, am) if w == "A.M." else (w, p) for w, p in words]
     if oh:  # try another ending for the "o" of radio (--oh)
-        words = [(w, p.rsplit("ˌ", 1)[0] + oh.replace("O", "Q" if lang == "b" else "O")) if w.lower() == "radio" else (w, p) for w, p in words]
+        words = [(w, p[:p.index("di") + 2] + oh.replace("O", "Q" if lang == "b" else "O")) if w.lower() == "radio" else (w, p) for w, p in words]
     return " ".join(f"[{w}](/{p}/)" for w, p in words) + end
 
 
