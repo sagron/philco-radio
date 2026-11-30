@@ -244,6 +244,7 @@
       drawBar();
     },
     list: () => plugins.map(p => ({ id: p.id, name: p.name, author: p.author || '' })),
+    plugin: id => plugins.find(p => p.id === id) || null,  // for add-ons that extend an effect (vis-plugins.js surprises)
     attach(h) { hooks = { ...hooks, ...h }; },
     start, stop, isOn: () => running,
     // Local time, weather and place in a corner, on three lines:

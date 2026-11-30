@@ -715,6 +715,20 @@ holiday, plus a second one if it's within two weeks, like Hanukkah and Christmas
 mood; it glows while it plays, and tapping again opens the moods sheet. Display settings → *Holiday
 button and visuals* turns both off for that screen.
 
+The holiday visuals follow the music: the fireplace's flames are a spectrum (bass in the middle,
+louder = taller and hotter, a beat flares it with sparks), the tree's lights light up by band from
+bottom (bass) to top (treble) with a sparkle wave up the tree on each beat, and the menorah's eight
+flames are the eight bands (the shamash follows the overall level). The menorah lights the right
+candles for the night of Hanukkah (first at nightfall on the eve), only the shamash in the weeks
+before, all eight after.
+
+**Hidden surprises**, every few minutes at random: Santa's sleigh across the moon in the window by
+the tree, a log settling with a burst of sparks (and in December, Santa's boots coming down the
+chimney), a dreidel spinning across the table and falling, a witch crossing the Halloween moon or a
+ghost drifting by, the new year bursting in gold around New Year, a star-shaped firework on the
+Fourth, a big beating heart, a rainbow with a pot of gold, a turkey strutting through the leaves.
+Add `?eggs` to the display's address to see them every few seconds.
+
 **Whose scenes and moods.** Every chip says under its name: *Built-in*, *Everyone's* (made on this radio), *Yours · private*, *Yours · shared*, or *Shared by Kids* (the owner's profile name, plus their account if it isn't yours, e.g. *Shared by Kids (sam)*); the list is in that order. Profile names are unique within an account but each account can have its own "Kids". The built-in ones, and any an admin saves with no profile picked, are
 everyone's. One a member saves belongs to their profile and only shows on screens using that
 profile, and by voice for the Alexa/Google link that uses it, until they **share** it
