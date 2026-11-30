@@ -749,10 +749,10 @@ shows) or the artwork tile on the now-playing display to pick an album or song.
 ## One page for every screen
 
 `https://music.local` opens the now-playing page on every device: phones, tablets, TVs and
-computers. **Settings** (in the profile menu, or ⚙ when not signed in) has this screen's settings (screen, screensaver, visualizer, theme,
-guests, effects) and, for members and admins, the radio's: **Sound**, **Stations** and
-**Schedules & setup** open the full remote in a panel on the same page (people and guests too),
-full-screen on a phone. The panel is the remote page itself
+computers. **Settings** (in the profile menu, or ⚙ when not signed in) is one sheet with two rows
+of tabs: **This screen** (screen, screensaver, visualizer, theme, effects) and, for members and
+admins, **Radio** (sound, stations, guests, schedules & setup). Each radio tab shows just that part
+of the remote, inside the same sheet; notifications sit at the top of Schedules & setup. The panel is the remote page itself
 (`index.html`), loaded into the now-playing page and sharing its connection to the radio, so
 there is one set of features to maintain; `/index.html` still opens it on its own. Guests get the
 same page with guest controls and no ☰.
