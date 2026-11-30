@@ -1,12 +1,15 @@
-// Account linking for Alexa and Google (OAuth 2.0 authorization-code grant). Codes and tokens are
-// signed with TOKEN_SECRET; each code also carries a random id that can be exchanged only once
-// (a small DynamoDB table, CODES_TABLE, remembers the used ones until they'd have expired
-// anyway). Linking asks for LINK_PASSWORD, made by the deploy script and entered once in the
-// Alexa or Google Home app. Raising TOKEN_GEN signs everyone out (both assistants then ask to
-// link again). REVIEW_PASSWORD, when set, links to the pretend demo radio instead (demo.mjs), for
-// Amazon's and Google's certification reviewers; those codes and tokens carry d:1. BRAND names the
-// service on the link page (default "Shantyman").
+// Account linking for Alexa and Google (OAuth 2.0 authorization-code grant), TV-style: the link
+// page asks for the code a radio shows to its own signed-in users, and nothing else. Each code
+// names one radio and one profile; several codes can be typed at once, so one Amazon or Google
+// account can control several radios (Alexa allows one link per skill per account).
+//
+// Codes and tokens are signed with TOKEN_SECRET and name the link they belong to (registry.mjs).
+// Each authorization code also carries a random id that can be exchanged only once. Raising
+// TOKEN_GEN signs everyone out. REVIEW_CODE, when set, is a code that links the pretend demo
+// radio (demo.mjs) for Amazon's and Google's certification reviewers; those tokens carry d:1 and
+// can never reach a real radio. BRAND names the service on the link page (default "Shantyman").
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import * as reg from './registry.mjs';
 
 const b64 = b => Buffer.from(b).toString('base64url');
 const env = k => process.env[k] || '';
@@ -33,17 +36,16 @@ export function check(token, type, secret = env('TOKEN_SECRET')) {
 // Which assistant a client id belongs to.
 export const assistantOf = clientId => clientId && clientId === env('GOOGLE_CLIENT_ID') ? 'google' : 'alexa';
 
-// Each assistant's link has a number the radio keeps (its shadow's "links"); "Disconnect" in the
-// radio's settings raises it, and every token made under the old number stops working. Tokens
-// made before numbers existed count as 1.
-// A demo token only works while REVIEW_PASSWORD is set, and only on the demo radio: the real
-// radio's checks (demo: false) refuse it, and the demo's (demo: true) refuse real tokens.
+// The demo radio's link: reviewers only, and only while REVIEW_CODE is set.
+export const DEMO_LINK = { radios: { demo: { acct: 'Reviewer', prof: 'demo', name: 'Reviewer' } } };
 export const isDemo = p => !!p?.d;
-export async function verifyAccess(token, linkGen = async () => 1, demo = false) {
+
+// The live link behind an access token, or null. Demo tokens and real ones never cross.
+export async function verifyAccess(token, demo = false) {
   const p = check(token, 'access');
-  if (!p || isDemo(p) !== demo) return false;
-  if (demo) return !!env('REVIEW_PASSWORD');
-  return (p.v ?? 1) === await linkGen(p.a || assistantOf(p.c));
+  if (!p || isDemo(p) !== demo) return null;
+  if (demo) return env('REVIEW_CODE') ? DEMO_LINK : null;
+  return reg.liveLink(p.l);
 }
 
 const sameText = (a, b) => {
@@ -72,47 +74,53 @@ const page = (title, inner) => `<!doctype html><html><head><meta charset="utf-8"
 <title>${title}</title><style>body{font:16px system-ui,sans-serif;background:#1c120b;color:#f2e6c9;display:grid;place-items:center;min-height:100vh;margin:0}
 form,div.box{background:#2a1a10;border:1px solid #4a3322;border-radius:14px;padding:24px;width:min(90vw,360px)}h1{font:italic 28px Georgia,serif;color:#e8a33c;margin:0 0 8px}
 input,button{width:100%;box-sizing:border-box;font:inherit;padding:12px;border-radius:10px;border:1px solid #4a3322;margin-top:10px}input{background:#1c120b;color:#f2e6c9}
-button{background:#e8a33c;color:#241509;border:0;font-weight:600}p{color:#a8987a}.err{color:#ff9a7a}</style></head><body>${inner}</body></html>`;
-const brand = () => esc(env('BRAND') || 'Shantyman');
+input.code{font:600 22px ui-monospace,monospace;letter-spacing:.15em;text-align:center;text-transform:uppercase}
+button{background:#e8a33c;color:#241509;border:0;font-weight:600}p{color:#a8987a}.err{color:#ff9a7a}details{margin-top:12px;color:#a8987a}
+summary{cursor:pointer}</style></head><body>${inner}</body></html>`;
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const brand = () => esc(env('BRAND') || 'Shantyman');
 
-// GET/POST /auth — the page Alexa or Google opens when you link the radio. Linking the real radio
-// takes the link password AND a link code from the radio's settings (opts.pairCheck(code) → '' when
-// right, else the reason; see pair.mjs). Without a pairCheck nothing real can be linked.
+// GET/POST /auth — the page Alexa or Google opens when you link. opts.ip limits tries per address.
 export async function authorize(method, query, form, opts = {}) {
   const q = method === 'POST' ? form : query;
   const client = q.client_id || '', redirect = q.redirect_uri || '', state = q.state || '';
   if (!clients().some(c => c[0] === client) || !redirectAllowed(redirect))
     return { status: 400, html: page(brand(), `<div class="box"><h1>${brand()}</h1><p class="err">This link request isn't from Alexa or Google Home.</p></div>`) };
-  const form_ = err => page(`Link ${brand()}`, `<form method="post"><h1>${brand()}</h1><p>Enter your link password to let ${client === env('GOOGLE_CLIENT_ID') ? 'Google Home' : 'Alexa'} control the radio.</p>
-${err ? `<p class="err">${esc(err)}</p>` : ''}<input type="password" name="password" autocomplete="current-password" placeholder="Link password" autofocus required>
-<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="Link code from the radio's settings">
+  const who = client === env('GOOGLE_CLIENT_ID') ? 'Google Home' : 'Alexa';
+  const form_ = (err, typed = []) => page(`Link ${brand()}`, `<form method="post"><h1>${brand()}</h1>
+<p>On the radio, open <b>Settings → Alexa &amp; Google</b> and tap <b>Get a code</b>. Type it here to let ${who} control that radio.</p>
+${err ? `<p class="err">${esc(err)}</p>` : ''}<input class="code" name="code" value="${esc(typed[0] || '')}" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" autofocus required>
+<details${typed[1] || typed[2] ? ' open' : ''}><summary>Add another radio</summary>
+<input class="code" name="code2" value="${esc(typed[1] || '')}" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX">
+<input class="code" name="code3" value="${esc(typed[2] || '')}" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX"></details>
 <input type="hidden" name="client_id" value="${esc(client)}"><input type="hidden" name="redirect_uri" value="${esc(redirect)}"><input type="hidden" name="state" value="${esc(state)}">
-<input type="hidden" name="response_type" value="code"><button>Link the radio</button></form>`);
+<input type="hidden" name="response_type" value="code"><button>Link</button></form>`);
   if (method !== 'POST') return { status: 200, html: form_() };
-  const pw = form.password || '';
-  const real = !!env('LINK_PASSWORD') && sameText(pw, env('LINK_PASSWORD'));
-  const demo = !real && !!env('REVIEW_PASSWORD') && sameText(pw, env('REVIEW_PASSWORD'));
-  if (!real && !demo) return { status: 401, html: form_('That password isn\'t right.') };
-  if (real) {
-    const why = opts.pairCheck ? await opts.pairCheck(form.code || '') : 'Linking is not set up.';
-    if (why) return { status: 401, html: form_(why) };
-  }
-  const code = sign({ t: 'code', c: client, r: redirect, j: randomBytes(16).toString('hex'), g: env('TOKEN_GEN') || '1', exp: Math.floor(Date.now() / 1000) + 300, ...(demo ? { d: 1 } : {}) });
-  const u = new URL(redirect);
-  u.searchParams.set('code', code);
-  if (state) u.searchParams.set('state', state);
-  return { status: 302, location: u.toString() };
+  const typed = [form.code, form.code2, form.code3].map(c => String(c || '').slice(0, 12));
+  if (!(await reg.rate(`auth#${opts.ip || '?'}#${Math.floor(Date.now() / 3600e3)}`, reg.LIMITS.authPerIpHour, 3600)))
+    return { status: 429, html: form_('Too many tries from here. Try again in an hour.', typed) };
+  const exp = Math.floor(Date.now() / 1000) + 300, j = randomBytes(16).toString('hex'), g = env('TOKEN_GEN') || '1';
+  const done = extra => {
+    const u = new URL(redirect);
+    u.searchParams.set('code', sign({ t: 'code', c: client, r: redirect, j, g, exp, ...extra }));
+    if (state) u.searchParams.set('state', state);
+    return { status: 302, location: u.toString() };
+  };
+  // The reviewers' code (only on its own) links the demo radio.
+  if (env('REVIEW_CODE') && sameText(reg.normCode(typed[0]), reg.normCode(env('REVIEW_CODE'))) && !typed[1] && !typed[2]) return done({ d: 1 });
+  const r = await reg.redeemCodes(typed);
+  if (r.error) return { status: 401, html: form_(r.error, typed) };
+  const link = await reg.createLink(assistantOf(client), client, r.radios);
+  return done({ l: link });
 }
 
-// Marks a code as used; true only the first time. The default keeps used ids in DynamoDB
-// (CODES_TABLE, with a TTL on "exp"); without a table no code is accepted.
+// Marks an authorization code as used; true only the first time (the codes table, TTL "exp").
 let db;
 export async function useCodeOnce(id, exp) {
   const table = env('CODES_TABLE');
   if (!table || !/^[0-9a-f]{32}$/.test(id || '')) return false;
   const sdk = await import('@aws-sdk/client-dynamodb');
-  db ||= new sdk.DynamoDBClient(env('CODES_REGION') ? { region: env('CODES_REGION') } : {});  // the table can be in another region
+  db ||= new sdk.DynamoDBClient(env('CODES_REGION') ? { region: env('CODES_REGION') } : {});
   try {
     await db.send(new sdk.PutItemCommand({
       TableName: table,
@@ -127,10 +135,9 @@ export async function useCodeOnce(id, exp) {
 }
 
 // POST /token — exchanges a code (once) or a refresh token for an access token.
-//   opts.useOnce(id, exp) → first use?   opts.linkGen(assistant) → the radio's number for it
-//   opts.linked(assistant) → tells the radio a new link was made
+//   opts.useOnce(id, exp) → first use?   opts.linked(linkId, link, assistant) → tell the radios
 export async function token(form, basicAuth, opts = {}) {
-  const useOnce = opts.useOnce || useCodeOnce, linkGen = opts.linkGen || (async () => 1);
+  const useOnce = opts.useOnce || useCodeOnce;
   let id = form.client_id || '', secret = form.client_secret || '';
   if (basicAuth) {
     const raw = Buffer.from(basicAuth, 'base64').toString(), i = raw.indexOf(':');
@@ -142,28 +149,29 @@ export async function token(form, basicAuth, opts = {}) {
   const c = clients().find(x => x[0] === id);
   if (!c || !sameText(secret, c[1])) return { status: 401, body: { error: 'invalid_client' } };
   const who = assistantOf(id);
-  let ok = false, demo = false;
+  let p;
   if (form.grant_type === 'authorization_code') {
-    const p = check(form.code, 'code');
-    demo = isDemo(p);
+    p = check(form.code, 'code');
     // Checked in full first, then spent: a second exchange of the same code gets invalid_grant.
-    ok = !!p && p.c === id && (!form.redirect_uri || form.redirect_uri === p.r) && !!p.j && (!demo || !!env('REVIEW_PASSWORD')) && await useOnce(p.j, p.exp);
+    if (!p || p.c !== id || (form.redirect_uri && form.redirect_uri !== p.r) || !p.j) p = null;
+    else if (isDemo(p) ? !env('REVIEW_CODE') : !(await reg.liveLink(p.l))) p = null;
+    else if (!(await useOnce(p.j, p.exp))) p = null;
   } else if (form.grant_type === 'refresh_token') {
-    const p = check(form.refresh_token, 'refresh');
-    demo = isDemo(p);
-    ok = !!p && p.c === id && (demo ? !!env('REVIEW_PASSWORD')
-      : (p.v ?? 1) === await linkGen(who));  // disconnected in the radio's settings: link again
+    p = check(form.refresh_token, 'refresh');
+    if (!p || p.c !== id) p = null;
+    else if (isDemo(p) ? !env('REVIEW_CODE') : !(await reg.liveLink(p.l))) p = null;  // disconnected on the radio: link again
   } else return { status: 400, body: { error: 'unsupported_grant_type' } };
-  if (!ok) return { status: 400, body: { error: 'invalid_grant' } };
-  const g = env('TOKEN_GEN') || '1', now = Math.floor(Date.now() / 1000), v = demo ? 1 : await linkGen(who);
-  const d = demo ? { d: 1 } : {};
-  if (form.grant_type === 'authorization_code' && !demo && opts.linked) await opts.linked(who).catch(() => {});
+  if (!p) return { status: 400, body: { error: 'invalid_grant' } };
+  const g = env('TOKEN_GEN') || '1', now = Math.floor(Date.now() / 1000);
+  const ids = isDemo(p) ? { d: 1 } : { l: p.l };
+  if (form.grant_type === 'authorization_code' && !isDemo(p) && opts.linked)
+    await opts.linked(p.l, await reg.liveLink(p.l), who).catch(() => {});
   return {
     status: 200,
     body: {
       token_type: 'Bearer',
-      access_token: sign({ t: 'access', c: id, a: who, v, g, exp: now + 3600, ...d }),
-      refresh_token: form.grant_type === 'refresh_token' ? form.refresh_token : sign({ t: 'refresh', c: id, a: who, v, g, ...d }),
+      access_token: sign({ t: 'access', c: id, a: who, g, exp: now + 3600, ...ids }),
+      refresh_token: form.grant_type === 'refresh_token' ? form.refresh_token : sign({ t: 'refresh', c: id, a: who, g, ...ids }),
       expires_in: 3600,
     },
   };

@@ -181,4 +181,11 @@ bool sameOrigin(const std::string& origin, const std::string& host) {
   return true;
 }
 
+bool validPin(const std::string& pin) {
+  if (pin.size() < 4 || pin.size() > 8) return false;
+  for (char c : pin)
+    if (c < '0' || c > '9') return false;
+  return true;
+}
+
 }  // namespace shantyman

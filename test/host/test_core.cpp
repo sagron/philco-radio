@@ -995,6 +995,7 @@ static void testPathSafety() {
                          "/announce/custom/../../tls/key.pem", "/announce/x/y.mp3", "/.js", "/a.b.js", "/tls", "/"})
     CHECK(!publicAssetPath(no));
   CHECK(validProfileId("p0123abcd") && !validProfileId("p0123ABCD") && !validProfileId("../x") && !validProfileId("p0123abc"));
+  CHECK(validPin("1234") && validPin("12345678") && !validPin("123") && !validPin("123456789") && !validPin("12a4") && !validPin(""));
   CHECK(validHexColor("#e8a33c") && validHexColor("#E8A33C") && !validHexColor("#\"><svg") && !validHexColor("red") &&
         !validHexColor("#e8a33"));
   CHECK(sameOrigin("", "music.local") && sameOrigin("https://music.local", "music.local") &&

@@ -27,6 +27,7 @@
 #include "light_fx.h"
 #include "library.h"
 #include "guest_links.h"
+#include "secure/accounts.h"
 #include "secure/secure.h"
 #include "link_proto.h"
 #include "music_in.h"
@@ -370,6 +371,25 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
     else radio::nextStation(d["dir"] | 1);
   } else if (!strcmp(c, "playInternet")) radio::playInternet(d["i"] | 0);
   else if (!strcmp(c, "favorite")) radio::toggleFavorite();
+  else if (!strcmp(c, "favoriteN")) {  // from voice: favorite n of a profile (AM, FM then SW, each as the profile lists them)
+    std::string prof = (const char*)(d["profile"] | "");
+    int n = d["n"] | 0;
+    if (shantyman::validProfileId(prof) && n > 0) {
+      int i = 0;
+      for (int b = 0; b < shantyman::BAND_COUNT; b++) {
+        bool done = false;
+        for (uint32_t khz : accounts::favorites(prof, shantyman::bandInfo((shantyman::Band)b).name))
+          if (++i == n) {
+            if (!state.power) cmd::setPower(true);
+            radio::selectBand((shantyman::Band)b);
+            radio::tuneTo(khz);
+            done = true;
+            break;
+          }
+        if (done) break;
+      }
+    }
+  }
   else if (!strcmp(c, "favRemove")) radio::removeFavorite(d["khz"] | 0);
   else if (!strcmp(c, "treble")) cmd::setTreble(d["value"] | 0);
   else if (!strcmp(c, "bass")) cmd::setBass(d["value"] | 0);

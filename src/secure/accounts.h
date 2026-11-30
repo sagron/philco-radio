@@ -10,6 +10,8 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
 
+#include <map>
+
 #include <string>
 #include <vector>
 
@@ -48,7 +50,8 @@ bool session(const std::string& token, Session& out);
 void endSession(const std::string& token);
 void endSessionsOf(const std::string& account);
 void endSessionsOfExcept(const std::string& account, const std::string& keepToken);  // e.g. after changing your password
-bool setActiveProfiles(const std::string& token, const std::vector<std::string>& ids, std::string& err);
+bool setActiveProfiles(const std::string& token, const std::vector<std::string>& ids, const std::map<std::string, std::string>& pins,
+                       std::string& err);  // pins: profile id → PIN, for PIN-protected ones
 // Signed-in devices: [{id, account, agent, created, seen, current}] — one account's, or everyone's.
 void sessionsJson(const std::string& account, bool all, const std::string& currentToken, JsonArray out);
 // Sign one device out by its id; only your own unless you're an admin.
@@ -69,6 +72,12 @@ bool addProfile(const std::string& account, const std::string& name, std::string
 bool renameProfile(const std::string& account, const std::string& id, const std::string& name, const std::string& color,
                    std::string& err);
 bool removeProfile(const std::string& account, const std::string& id, std::string& err);
+// Optional PIN per profile (4–8 digits): needed to pick the profile on a screen that doesn't have
+// it yet, and to link Alexa or Google to it. Changing it takes the current PIN; admins can reset
+// it. "" removes it. Five wrong PINs lock the profile for five minutes.
+bool setProfilePin(const std::string& account, const std::string& id, const std::string& pin, const std::string& current, bool admin,
+                   std::string& err);
+bool unlockProfile(const std::string& account, const std::string& id, const std::string& pin, std::string& err);
 
 // Per-profile data
 String prefs(const std::string& id);                        // display settings JSON ("{}" if none)

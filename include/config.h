@@ -125,3 +125,10 @@ constexpr const char* INTERNET_CHECK_URL = "http://connectivitycheck.gstatic.com
 #ifndef FW_VERSION
 #define FW_VERSION "dev"
 #endif
+
+// The Shantyman voice service (cloud/deploy.sh prints its address). Radios set themselves up
+// here, and Alexa and Google reach them through it. A radio can be pointed elsewhere under
+// Settings → Alexa & Google → Advanced (for example a copy you run yourself).
+#ifndef VOICE_SERVICE_URL
+#define VOICE_SERVICE_URL "https://xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.lambda-url.us-east-1.on.aws"
+#endif
