@@ -270,6 +270,16 @@
   #set .tabs .tgrp:first-child { padding-left: 0; }
   #set .tabs { flex-wrap: wrap; overflow: visible; row-gap: .5em; }
   #set .tabs .tbrk { flex-basis: 100%; height: 0; }
+  #set .tabs button { flex: 0 0 auto !important; }
+  #setRadio #premote { overflow: visible; font-size: .95em; }
+  #setRadio #premote .tabbar, #setRadio #premote > header, #setRadio #premote #alertBar { display: none !important; }
+  #setRadio[data-tab="setup"] #premote #alertBar:not([hidden]) { display: block !important; }  /* notifications sit atop Setup */
+  #setRadio #premote section { background: none; border: 0; border-top: 1px solid #ffffff10; border-radius: 0; padding: .9em 0; margin: 0; }
+  #setRadio #premote section:first-of-type { border-top: 0; }
+  #setRadio #premote main { padding: 0 !important; max-width: none !important; margin: 0 !important; }
+  /* Same type as the rest of the sheet. */
+  #setRadio #premote, #setRadio #premote button, #setRadio #premote select, #setRadio #premote input { font-family: inherit !important; }
+  #setRadio #premote button { font-size: .93em; }
   #set .tabs .tgrp { min-width: 5.5em; padding-left: 0; }
   #set .hd { display: flex; align-items: center; position: sticky; top: 0; background: var(--walnut); padding: .8em 0 .5em; z-index: 2; }
   #set h3 { flex: 1; margin: 0; font: italic 600 1.35em Georgia, serif; color: var(--amber); }
@@ -478,8 +488,8 @@
 </div></div>
 <div id="set" role="dialog" aria-modal="true" aria-label="Display settings"><div class="sheet">
   <div class="hd"><h3>Settings</h3><button id="setClose" title="Close">✕</button></div>
-  <div class="tabs" role="tablist"><span class="tgrp">This screen</span><button data-pg="screen" class="on">Screen</button><button data-pg="saver">Screensaver</button><button data-pg="viz">Visualizer</button><button data-pg="theme">Theme</button><button data-pg="guests">Guests</button><button data-pg="fx">Effects</button>
-    <span class="tbrk ownerOnly"></span><span class="tgrp ownerOnly">Radio</span><button class="ownerOnly" data-radio="sound">Sound</button><button class="ownerOnly" data-radio="stations">Stations</button><button class="ownerOnly" data-radio="setup">Schedules &amp; setup</button></div>
+  <div class="tabs" role="tablist"><span class="tgrp">This screen</span><button data-pg="screen" class="on">Screen</button><button data-pg="saver">Screensaver</button><button data-pg="viz">Visualizer</button><button data-pg="theme">Theme</button><button data-pg="fx">Effects</button>
+    <span class="tbrk ownerOnly"></span><span class="tgrp ownerOnly">Radio</span><button class="ownerOnly" data-radio="sound">Sound</button><button class="ownerOnly" data-radio="stations">Stations</button><button class="ownerOnly" data-pg="guests">Guests</button><button class="ownerOnly" data-radio="setup">Schedules &amp; setup</button></div>
   <section data-pg="screen">
     <div class="it"><span>24-hour clock</span><button class="sw" id="s24"></button></div>
     <div class="it"><span>Temperature</span><select id="sUnits"><option value="auto">Automatic (°F in the US)</option><option value="F">°F</option><option value="C">°C</option></select></div>
@@ -500,6 +510,7 @@
     <div class="it"><span>Change every</span>
       <select id="sCycleSecs"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select></div>
   </section>
+  <section data-pg="radio" hidden><div id="setRadio"></div></section>
   <section data-pg="guests" hidden>
     <div class="ownerOnly">
       <div class="it"><span>Guest access<small>Guests scan the QR code (top right) to get a remote in their phone's browser — no app, no password</small></span><button class="sw" id="gOn"></button></div>
@@ -508,7 +519,7 @@
       <div class="it"><span>New guest link<small>The old QR code (and any guests using it) stop working</small></span><button id="gNew">Make a new link</button></div>
       <div class="it"><span>Guests can</span><small style="flex:1;text-align:right;color:var(--dim)">turn it on and off, change the source and station, play/pause and skip, and set the volume — not settings</small></div>
     </div>
-    <h4>Wi-Fi for the QR code</h4>
+    <h4>On this screen: Wi-Fi in the QR code</h4>
     <div class="note" style="margin-top:0">Optional: adds a second code that joins the phone to your Wi-Fi first. Saved on this screen only.</div>
     <div class="it"><span>Network name</span><input id="wSsid" class="txt" autocomplete="off" placeholder="e.g. Home-Guest"></div>
     <div class="it"><span>Password</span><input id="wPass" class="txt" type="password" autocomplete="new-password" placeholder="leave empty for an open network"></div>
@@ -989,7 +1000,7 @@ let setPage = 'screen';
 function showPage(pg) {
   setPage = pg;
   $$('#set .tabs button').forEach(b => b.classList.toggle('on', b.dataset.pg === pg));
-  $$('#set section').forEach(x => { x.hidden = x.dataset.pg !== pg; });
+  $$('#set .sheet > section').forEach(x => { x.hidden = x.dataset.pg !== pg; });  // not the radio app's own sections
 }
 $$('#set .tabs button').forEach(b => b.onclick = () => showPage(b.dataset.pg));
 function drawTheme() {
@@ -1337,15 +1348,22 @@ function fromRemoteDemo(a) {
   else if (S.source === 'RADIO' && a.nowPlaying && (!S.np || !S.np.title)) S.np = { title: S.station, artist: a.nowPlaying, art: '' };
   render();
 }
-// Radio settings (sound, stations, schedules, setup) are the phone app's sections, opened from ⚙.
-function openAll(tab) {
-  $('#all').classList.add('on');
+// Radio settings (sound, stations, schedules, setup) are the phone app's own sections, shown one
+// at a time inside the Settings sheet (the app is loaded once and moved here).
+function showRadio(tab) {
+  const host = $('#setRadio');
+  host.dataset.tab = tab;
+  if ($('#premote').parentNode !== host) host.appendChild($('#premote'));
+  $$('#set .tabs button').forEach(x => x.classList.toggle('on', x.dataset.radio === tab));
+  $$('#set .sheet > section').forEach(x => { x.hidden = x.dataset.pg !== 'radio'; });
   mountRemote().then(() => {
-    const b = tab && $('#premote').querySelector(`[data-go="${tab}"]`);
+    const b = $('#premote').querySelector(`[data-go="${tab}"]`);
     if (b) b.click();
+    $('#set .sheet').scrollTop = 0;
   });
 }
-$$('[data-radio]').forEach(b => b.onclick = () => { openSettings(false); openAll(b.dataset.radio); });
+function openAll(tab) { openSettings(true); showRadio(tab || 'setup'); }
+$$('[data-radio]').forEach(b => b.onclick = () => showRadio(b.dataset.radio));
 function closeAll() { $('#all').classList.remove('on'); }
 $('#allBack').onclick = () => { closeAll(); openSettings(true); };
 $('#allClose').onclick = closeAll;
