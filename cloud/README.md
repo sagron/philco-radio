@@ -63,14 +63,16 @@ Internet tab. Settings, accounts, the network, firmware and guests can't be chan
    - *Account linking*: Auth Code Grant, with the URIs, client ID and secret from SETUP.txt,
      HTTP Basic, scope `radio`.
    - Copy the skill ID and run `ALEXA_SKILL_ID=<id> ./cloud/deploy.sh`.
+   - On the radio: Settings → Smart home → Alexa & Google → **Get a link code** (admins only; good
+     for 10 minutes, once).
    - In the Alexa app: More → Skills & Games → Your Skills → **Dev** → Philco → *Enable to use*,
-     enter the link password from SETUP.txt, then "Alexa, discover devices".
+     enter the link password from SETUP.txt **and** the link code, then "Alexa, discover devices".
    The skill stays in development: only your Amazon account (and anyone you add as a beta
    tester) can use it. No certification needed.
 5. **Google** — at console.home.google.com: create a project → *Cloud-to-cloud* → add an
    integration, device type *Speaker*, with the fulfillment URL, OAuth client ID / secret and the
    authorization / token URLs from SETUP.txt. Then in the Google Home app: + → *Works with
-   Google* → find your integration ("[test] …") → link with the link password.
+   Google* → find your integration ("[test] …") → link with the link password and a fresh link code.
    Test integrations work on your own Google account.
 
 ## Changing things later
@@ -85,6 +87,16 @@ Internet tab. Settings, accounts, the network, firmware and guests can't be chan
 - **Linking codes work once.** The deploy script makes a small DynamoDB table
   (`philco-voice-codes`, on-demand, rows delete themselves) that remembers used codes; a code
   presented a second time is refused.
+- **Linking needs a link code from the radio, not just the password.** The radio puts only the
+  code's SHA-256 in its shadow; the link page checks it there. A code works once, five tries
+  (right or wrong) use it up, and it expires after 10 minutes. So a leaked password or a forwarded
+  link page can't connect anyone who isn't signed in to the radio as an admin.
+- **Publishing the skill** (so family members can use it without the 90-day beta): a published
+  skill can't be called Philco, and Amazon's reviewers need a device to test. Run
+  `BRAND="Multimedia Control Center" REVIEW=1 ./cloud/deploy.sh`: BRAND names the link page and
+  the devices' maker; REVIEW=1 adds a review password (in SETUP.txt) that links only a pretend
+  demo radio (`lambda/demo.mjs`, no link code needed), never yours. Put it in the skill's
+  Testing Instructions. After approval, `REVIEW=0 ./cloud/deploy.sh` ends every demo link.
 - **Replace the radio's certificate:** delete `cloud/out/radio-*.pem`, re-run, paste the new pair.
   (Deactivate the old one in IoT Core → Security → Certificates.)
 

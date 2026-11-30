@@ -2017,18 +2017,29 @@ function renderVoice() {
 }
 // Each assistant's link: when it was linked and last used, and Disconnect (it has to be linked
 // again in its own app afterwards: linking always starts there).
-const VC_RELINK = { alexa: 'the Alexa app → More → Skills & Games → Your Skills → your Philco skill → Enable / Link', google: 'the Google Home app → + → Works with Google → your Philco integration' };
+const VC_RELINK = { alexa: 'the Alexa app → More → Skills & Games → Your Skills → the radio\'s skill → Enable / Link', google: 'the Google Home app → + → Works with Google → the radio\'s integration' };
 function vcAgo(t) {
   const s = Date.now() / 1000 - t;
   return s < 120 ? 'just now' : s < 7200 ? Math.round(s / 60) + ' min ago' : s < 172800 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' days ago';
 }
 function drawVoiceLinks(v) {
   const as = v.assistants || [];
-  $('#vcLinks').hidden = !v.on || !as.length;
-  $('#vcLinks').innerHTML = as.map(a => {
+  $('#vcLinks').hidden = !v.on;
+  const left = v.pairExp ? v.pairExp - Math.floor(Date.now() / 1000) : 0;
+  const pairRow = !v.on ? '' : left > 0
+    ? `<div class="item"><div>Link code <b style="font:600 1.5em ui-monospace,monospace;letter-spacing:.12em;display:block;margin:.15em 0">${esc((v.pairCode || '').replace(/^(.{4})/, '$1-'))}</b><small>Type it with the link password when Alexa or Google asks. Works once · <span id="vcPairLeft">${Math.ceil(left / 60)} min</span> left</small></div><button data-vcpair="0">Cancel</button></div>`
+    : `<div class="item"><div>Link an assistant<small>Get a code first: linking needs the link password and a code from here, so the password alone can't link anything.</small></div><button data-vcpair="1"${v.connected || DEMO ? '' : ' disabled'}>Get a link code</button></div>`;
+  clearTimeout(drawVoiceLinks.t);
+  if (left > 0) drawVoiceLinks.t = setTimeout(() => drawVoiceLinks(v), Math.min(30000, left * 1000 + 500));
+  $('#vcLinks').innerHTML = pairRow + as.map(a => {
     const when = a.linkedAt ? 'Linked ' + new Date(a.linkedAt * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) + (a.usedAt ? ' · used ' + vcAgo(a.usedAt) : '') : 'Not linked — link it in ' + VC_RELINK[a.id];
     return `<div class="item"><div>${esc(a.name)}<small>${esc(when)}</small></div>${a.linkedAt ? `<button data-vcoff="${esc(a.id)}">Disconnect</button>` : ''}</div>`;
   }).join('');
+  $$('[data-vcpair]').forEach(b => b.onclick = () => {
+    const on = b.dataset.vcpair === '1';
+    if (DEMO) { if (on) { const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; v.pairCode = Array.from({ length: 8 }, () => abc[Math.floor(Math.random() * 31)]).join(''); v.pairExp = Math.floor(Date.now() / 1000) + 600; } else v.pairExp = 0; renderVoice(); return; }
+    vcSave({ pair: on }, on ? 'Here\'s your link code. Now link in the Alexa or Google Home app.' : 'Link code cancelled.');
+  });
   $$('[data-vcoff]').forEach(b => b.onclick = async () => {
     const a = as.find(x => x.id === b.dataset.vcoff); if (!a) return;
     if (!await uiAsk(`Disconnect ${a.name}? It stops controlling the radio until it's linked again in ${VC_RELINK[a.id]}.`, 'Disconnect', true)) return;
