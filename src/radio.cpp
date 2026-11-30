@@ -259,7 +259,7 @@ static String staticUrl() { return web::selfUrl("/static.wav"); }
 static void play(const Station* s);
 static void handlePlayResult();
 
-// ---- A genre (from a mode, e.g. Party → dance): a Radio Browser tag search, played on the
+// ---- A genre (from a mood, e.g. Party → dance): a Radio Browser tag search, played on the
 // Internet source. Next / previous step through that genre's stations instead of the list.
 static Station genre;
 static String genreTag;

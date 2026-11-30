@@ -23,7 +23,7 @@
 #include "cloud.h"
 #include "ha.h"
 #include "light_scenes.h"
-#include "modes.h"
+#include "moods.h"
 #include "logbuf.h"
 #include "rollback.h"
 #include "net_task.h"
@@ -174,7 +174,7 @@ void setup() {
   knobs::begin();
   panel::begin();
   scenes::begin();
-  modes::begin();
+  moods::begin();
   lights::begin();
   music::begin();
   library::begin();

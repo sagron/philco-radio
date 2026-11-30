@@ -1,4 +1,4 @@
-#include "modes.h"
+#include "moods.h"
 
 #include <LittleFS.h>
 #include <esp_random.h>
@@ -10,9 +10,9 @@
 #include "light_scenes.h"
 #include "radio.h"
 
-namespace modes {
+namespace moods {
 
-// Read by the web server's task (each screen's own scenes and modes), changed by the main loop.
+// Read by the web server's task (each screen's own scenes and moods), changed by the main loop.
 static SemaphoreHandle_t mu = nullptr;
 struct Guard {
   Guard() {
@@ -22,24 +22,24 @@ struct Guard {
   ~Guard() { xSemaphoreGiveRecursive(mu); }
 };
 
-struct Mode {
+struct Mood {
   String id, name, owner;  // owner "" = the radio's
   bool shared = true;
   String scene, music = "keep", value, profile;  // scene: a scene id
   int volume = -1, sleep = 0;
 };
-static std::vector<Mode> list;
+static std::vector<Mood> list;
 static int cur = -1;
-static const char* FILE_PATH = "/modes.json";
-static const size_t MAX_MODES = 32;
+static const char* FILE_PATH = "/moods.json";
+static const size_t MAX_MOODS = 32;
 
 static bool isMine(const String& owner, const Mine& mine) {
   for (auto& p : mine)
     if (owner == p.c_str()) return true;
   return false;
 }
-static bool visible(const Mode& m, const Mine& mine) { return m.owner.isEmpty() || m.shared || isMine(m.owner, mine); }
-static bool mayEdit(const Mode& m, const Mine& mine, bool admin) { return admin || m.owner.isEmpty() || isMine(m.owner, mine); }
+static bool visible(const Mood& m, const Mine& mine) { return m.owner.isEmpty() || m.shared || isMine(m.owner, mine); }
+static bool mayEdit(const Mood& m, const Mine& mine, bool admin) { return admin || m.owner.isEmpty() || isMine(m.owner, mine); }
 static int findId(const char* id) {
   for (int i = 0; i < (int)list.size(); i++)
     if (list[i].id == id) return i;
@@ -74,10 +74,10 @@ static bool validId(const String& id) {
   return true;
 }
 
-static std::vector<Mode> builtIns() {
+static std::vector<Mood> builtIns() {
   auto m = [](const char* id, const char* name, const char* scene, const char* music, const char* value, const char* profile, int vol,
               int sleep) {
-    Mode x;
+    Mood x;
     x.id = id;
     x.name = name;
     x.scene = scene;
@@ -102,7 +102,7 @@ static bool builtInId(const String& id) {
     if (id == b) return true;
   return false;
 }
-static void toJson(const Mode& m, JsonObject o, bool withOwner) {
+static void toJson(const Mood& m, JsonObject o, bool withOwner) {
   o["id"] = m.id;
   o["name"] = m.name;
   if (m.owner.isEmpty() && builtInId(m.id)) o["builtIn"] = true;
@@ -118,7 +118,7 @@ static void toJson(const Mode& m, JsonObject o, bool withOwner) {
   o["sleep"] = m.sleep;
 }
 // The settings part (not id, owner or sharing).
-static bool fromJson(JsonVariantConst o, Mode& m, String& err) {
+static bool fromJson(JsonVariantConst o, Mood& m, String& err) {
   m.name = (const char*)(o["name"] | "");
   m.name.trim();
   if (!m.name.length() || m.name.length() > 30 || m.name.indexOf('"') >= 0) return err = "Names are 1–30 characters, no quotes.", false;
@@ -153,8 +153,8 @@ static void load(JsonArrayConst in) {
   list.clear();
   String err;
   for (JsonVariantConst o : in) {
-    if (list.size() >= MAX_MODES) break;
-    Mode m;
+    if (list.size() >= MAX_MOODS) break;
+    Mood m;
     if (!fromJson(o, m, err)) continue;
     std::string owner = (const char*)(o["owner"] | "");
     if (!owner.empty() && !shantyman::validProfileId(owner)) continue;  // a restored backup is data
@@ -189,10 +189,10 @@ bool applyId(const char* id, const Mine& mine, bool guest) {
   Guard g;
   int i = findId(id);
   if (i < 0 || !visible(list[i], mine)) return false;
-  const Mode m = list[i];  // a copy: applying can't be confused by an edit in between
+  const Mood m = list[i];  // a copy: applying can't be confused by an edit in between
   if (!state.power) cmd::setPower(true);
   if (m.scene.length()) {
-    // Its scene as its owner sees it (a profile's mode may use that profile's own scene).
+    // Its scene as its owner sees it (a profile's mood may use that profile's own scene).
     Mine who = mine;
     if (!m.owner.isEmpty()) who.push_back(m.owner.c_str());
     scenes::ensureBuiltIn(m.scene.c_str());
@@ -236,20 +236,20 @@ bool applyId(const char* id, const Mine& mine, bool guest) {
 
 String save(JsonVariantConst o, const Mine& mine, bool admin, String& err) {
   Guard g;
-  Mode m;
+  Mood m;
   if (!fromJson(o, m, err)) return "";
   String id = o["id"] | "";
   int i = id.length() ? findId(id.c_str()) : -1;
-  if (id.length() && i < 0) return err = "That mode is gone.", "";
-  if (i >= 0 && !mayEdit(list[i], mine, admin)) return err = "Only its owner (or an admin) can change that mode.", "";
+  if (id.length() && i < 0) return err = "That mood is gone.", "";
+  if (i >= 0 && !mayEdit(list[i], mine, admin)) return err = "Only its owner (or an admin) can change that mood.", "";
   m.owner = i >= 0 ? list[i].owner : String(mine.empty() ? "" : mine[0].c_str());
   m.shared = m.owner.isEmpty() || (i >= 0 ? list[i].shared : (o["shared"] | false));
-  if (!nameFree(m.name, m.owner, m.shared, i >= 0 ? list[i].id : String())) return err = "There's already a mode called " + m.name + ".", "";
+  if (!nameFree(m.name, m.owner, m.shared, i >= 0 ? list[i].id : String())) return err = "There's already a mood called " + m.name + ".", "";
   if (i >= 0) {
     m.id = list[i].id;
     list[i] = m;
   } else {
-    if (list.size() >= MAX_MODES) return err = "That's the most modes the radio keeps (32).", "";
+    if (list.size() >= MAX_MOODS) return err = "That's the most moods the radio keeps (32).", "";
     m.id = newId();
     list.push_back(m);
     i = list.size() - 1;
@@ -262,8 +262,8 @@ String save(JsonVariantConst o, const Mine& mine, bool admin, String& err) {
 bool removeId(const char* id, const Mine& mine, bool admin, String& err) {
   Guard g;
   int i = findId(id);
-  if (i < 0) return err = "That mode is gone.", false;
-  if (!mayEdit(list[i], mine, admin)) return err = "Only its owner (or an admin) can remove that mode.", false;
+  if (i < 0) return err = "That mood is gone.", false;
+  if (!mayEdit(list[i], mine, admin)) return err = "Only its owner (or an admin) can remove that mood.", false;
   list.erase(list.begin() + i);
   if (cur == i) cur = -1;
   else if (cur > i) cur--;
@@ -275,11 +275,11 @@ bool removeId(const char* id, const Mine& mine, bool admin, String& err) {
 bool setShared(const char* id, bool shared, const Mine& mine, bool admin, String& err) {
   Guard g;
   int i = findId(id);
-  if (i < 0) return err = "That mode is gone.", false;
-  if (list[i].owner.isEmpty()) return err = "The radio's modes are for everyone already.", false;
-  if (!mayEdit(list[i], mine, admin)) return err = "Only its owner (or an admin) can share that mode.", false;
+  if (i < 0) return err = "That mood is gone.", false;
+  if (list[i].owner.isEmpty()) return err = "The radio's moods are for everyone already.", false;
+  if (!mayEdit(list[i], mine, admin)) return err = "Only its owner (or an admin) can share that mood.", false;
   if (shared && !nameFree(list[i].name, list[i].owner, true, list[i].id))
-    return err = "Everyone already has a mode called " + list[i].name + ". Rename yours first.", false;
+    return err = "Everyone already has a mood called " + list[i].name + ". Rename yours first.", false;
   list[i].shared = shared;
   persist();
   touchState();
@@ -299,14 +299,14 @@ void dropOwner(const char* owner) {
   if (list.size() != before) persist();
 }
 
-void reset() {  // the radio's modes back to the built-ins; profiles keep theirs
+void reset() {  // the radio's moods back to the built-ins; profiles keep theirs
   Guard g;
-  std::vector<Mode> theirs;
+  std::vector<Mood> theirs;
   for (auto& x : list)
     if (!x.owner.isEmpty()) theirs.push_back(x);
   list = builtIns();
   for (auto& x : theirs)
-    if (list.size() < MAX_MODES) {
+    if (list.size() < MAX_MOODS) {
       if (x.shared && !nameFree(x.name, x.owner, true, x.id)) x.shared = false;  // a built-in has its name: keep it private
       list.push_back(x);
     }
@@ -352,4 +352,4 @@ void restore(JsonArrayConst in) {
   persist();
 }
 
-}  // namespace modes
+}  // namespace moods

@@ -59,12 +59,12 @@ async function publish(thing, msg) {
   await c.send(new sdk.PublishCommand({ topic: `shantyman/${thing}/cmd`, qos: 1, payload: Buffer.from(JSON.stringify(msg)) }));
 }
 
-// The radio's state as one link sees it: everyone's scenes and modes plus the link's profile's own,
+// The radio's state as one link sees it: everyone's scenes and moods plus the link's profile's own,
 // as name lists with their ids beside them (the Alexa and Google modules work with names).
 export function forProfile(state, prof) {
   const st = { ...state, voiceProfile: prof };
   const mine = (state.mine || {})[prof] || {};
-  for (const [k, ids] of [['scenes', 'sceneIds'], ['modes', 'modeIds']]) {
+  for (const [k, ids] of [['scenes', 'sceneIds'], ['moods', 'moodIds']]) {
     const all = [...(Array.isArray(state[k]) ? state[k] : []), ...(mine[k] || [])];
     if (all.length && typeof all[0] === 'object') { st[k] = all.map(x => x.name); st[ids] = all.map(x => x.id); }
   }
