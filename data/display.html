@@ -398,7 +398,11 @@
     main { grid-template-columns: 1fr; justify-items: center; text-align: center; align-content: center; }
     #art { --art: min(58vw, 28vh); width: var(--art); }
     #vizwrap { height: 13vh; }
-    main { align-content: start; }  /* if it's ever too tall, the bottom (spare space) gives, not the artwork */
+    /* The tile and song details are centred in the space between the header and the place bar,
+       counting only what's shown; "safe" keeps the top in view if it's ever too tall. */
+    main { align-content: center; align-content: safe center; }
+    #prog:not(.show) { display: none; }
+    body:not(.ctl) #trans, #trans:not(:has(button:not([hidden]))) { display: none; }
   }
 </style>
 </head>
