@@ -259,18 +259,39 @@
      on a phone held upright it's a sheet from the bottom. Sizes are in em off one base size. */
   #set { position: fixed; inset: 0; z-index: 35; display: none; align-items: center; justify-content: center; background: #000b; padding: 3vmin; }
   #set.open { display: flex; }
-  #set .sheet { font-size: clamp(14px, 2.1vmin, 40px); width: min(100%, 48em); height: min(100%, 32em); overflow-y: auto; background: var(--walnut);
+  #set .sheet { font-size: clamp(14px, 2.1vmin, 40px); width: min(100%, 58em); height: min(100%, 40em); overflow-y: auto; background: var(--walnut);
     border: 1px solid var(--line); border-radius: 1.2em; padding: .2em 1.2em 1.4em; box-shadow: 0 1em 3em #000c; animation: setIn .2s ease; }
   @keyframes setIn { from { transform: scale(.97); opacity: 0; } }
   @media (orientation: portrait) and (max-width: 600px) {
     #set { align-items: flex-end; padding: 0; }
     #set .sheet { width: 100%; height: 88%; border-radius: 1.2em 1.2em 0 0; border-bottom: 0; font-size: 15px; }
   }
-  #set .tabs .tgrp { font-size: .72em; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); align-self: center; padding: 0 .3em 0 .6em; }
-  #set .tabs .tgrp:first-child { padding-left: 0; }
-  #set .tabs { flex-wrap: wrap; overflow: visible; row-gap: .5em; }
-  #set .tabs .tbrk { flex-basis: 100%; height: 0; }
-  #set .tabs button { flex: 0 0 auto !important; }
+  /* Side navigation: section list on the left, the page on the right; each side scrolls on its own.
+     Narrow screens show the list first, full width, and a page opens over it with a Back arrow. */
+  #set .sheet { display: grid; grid-template-columns: 12.5em minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 1.4em; overflow: hidden !important; padding-bottom: 0 !important; }
+  #set .sheet > .hd { grid-column: 1 / -1; }
+  #set .sheet > .tabs { grid-column: 1; grid-row: 2; position: static !important; display: flex; flex-direction: column; gap: .15em; overflow-y: auto !important; padding: .2em 1.2em 1.2em 0 !important; margin: 0; border-right: 1px solid #ffffff14; background: none !important; }
+  #set .sheet > section { grid-column: 2; grid-row: 2; overflow-y: auto; min-height: 0; padding-bottom: 1.4em; padding-right: .2em; text-align: left; }
+  #set .sheet > .tabs .tgrp { font-size: .7em; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); padding: .9em .9em .35em; min-width: 0 !important; }
+  #set .sheet > .tabs .tgrp:first-child { padding-top: .3em; }
+  #set .sheet > .tabs .tbrk { display: none; }
+  #set .sheet > .tabs button { flex: 0 0 auto !important; display: flex; align-items: center; width: 100%; text-align: left; height: 2.25em !important; padding: 0 .9em; border: 0 !important; border-radius: .7em; background: none; letter-spacing: .02em !important; font-size: .95em !important; color: var(--cream); }
+  #set .sheet > .tabs button:hover { background: #ffffff0c; }
+  #set .sheet > .tabs button.on { background: #e8a23a24 !important; color: var(--amber) !important; box-shadow: inset 3px 0 0 var(--amber); }
+  #set .sheet > .tabs button b { margin-left: auto !important; }
+  #setBack { display: none; width: 2.5em; padding: 0 !important; margin-right: .6em; font-size: 1.15em !important; }
+  @media (max-width: 699px) {
+    #set .sheet { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
+    #set .sheet > .tabs, #set .sheet > section { grid-column: 1; }
+    #set .sheet > .tabs { border-right: 0; padding-right: 0 !important; }
+    #set .sheet > .tabs button { height: 3.1em !important; border-bottom: 1px solid #ffffff10 !important; border-radius: 0; }
+    #set .sheet > .tabs button::after { content: '›'; margin-left: auto; padding-left: .6em; color: var(--dim); font-size: 1.3em; }
+    #set .sheet > .tabs button:has(b)::after { margin-left: .5em; }
+    #set .sheet > .tabs button.on { background: none !important; color: var(--cream) !important; box-shadow: none; }
+    #set .sheet.menu > section { display: none !important; }
+    #set .sheet:not(.menu) > .tabs { display: none; }
+    #set .sheet:not(.menu) #setBack { display: inline-block; }
+  }
   #setRadio #premote { overflow: visible; font-size: .95em; }
   #setRadio #premote .tabbar, #setRadio #premote > header, #setRadio #premote #alertBar { display: none !important; }
   /* Notifications have their own page. */
@@ -285,7 +306,7 @@
   #setRadio[data-tab="lights"] #premote section > h2:first-child { display: none; }  /* the tab is its title */
   #setRadio #premote section { background: none; border: 0; border-top: 1px solid #ffffff10; border-radius: 0; padding: .9em 0; margin: 0; }
   #setRadio #premote section:first-of-type { border-top: 0; }
-  #setRadio #premote main { padding: 0 !important; max-width: none !important; margin: 0 !important; }
+  #setRadio #premote main { padding: 0 !important; max-width: none !important; margin: 0 !important; justify-items: stretch !important; text-align: left !important; align-content: start !important; }  /* not the now-playing layout's centring */
   /* Same type as the rest of the sheet. */
   #setRadio #premote, #setRadio #premote button, #setRadio #premote select, #setRadio #premote input { font-family: inherit !important; }
   #setRadio #premote button { font-size: .93em; }
@@ -496,7 +517,7 @@
   <div class="note">Place search: Open-Meteo geocoding (GeoNames). Weather: Open-Meteo.</div>
 </div></div>
 <div id="set" role="dialog" aria-modal="true" aria-label="Display settings"><div class="sheet">
-  <div class="hd"><h3>Settings</h3><button id="setClose" title="Close">✕</button></div>
+  <div class="hd"><button id="setBack" title="All settings" aria-label="All settings">‹</button><h3 id="setTitle">Settings</h3><button id="setClose" title="Close">✕</button></div>
   <div class="tabs" role="tablist"><span class="tgrp">This screen</span><button data-pg="screen" class="on">Screen</button><button data-pg="saver">Screensaver</button><button data-pg="viz">Visualizer</button><button data-pg="theme">Theme</button><button data-pg="fx">Effects</button>
     <span class="tbrk ownerOnly"></span><span class="tgrp ownerOnly">Radio</span><button class="ownerOnly" data-pg="alerts" id="tabAlerts">Notifications</button><button class="ownerOnly" data-radio="sound">Sound</button><button class="ownerOnly" data-radio="stations">Stations</button><button class="ownerOnly" data-pg="guests">Guests</button><button class="ownerOnly" data-radio="schedules">Schedules</button><button class="ownerOnly" data-radio="lights">Lights &amp; more</button><button class="ownerOnly" data-radio="people">People &amp; access</button><button class="ownerOnly" data-radio="system">System</button></div>
   <section data-pg="screen">
@@ -1007,12 +1028,21 @@ function drawSettings() {
   $$('#sFx [data-try]').forEach(b => b.onclick = e => { e.preventDefault(); openSettings(false); try { localStorage.setItem('philcoVis.last', b.dataset.try); } catch (x) {} V.start('demand'); });
 }
 let setPage = 'screen';
+const narrowSet = () => matchMedia('(max-width: 699px)').matches;
+// Narrow screens: the section list is a page of its own; picking one opens it with a Back arrow.
+function setMenu(on) {
+  $('#set .sheet').classList.toggle('menu', on);
+  const b = $('#set .sheet > .tabs button.on');
+  $('#setTitle').textContent = on || !b || !narrowSet() ? 'Settings' : b.textContent.replace(/\d+$/, '').trim();
+}
+addEventListener('resize', () => { if ($('#set').classList.contains('open')) setMenu($('#set .sheet').classList.contains('menu')); });
 function showPage(pg) {
   setPage = pg;
-  $$('#set .tabs button').forEach(b => b.classList.toggle('on', b.dataset.pg === pg));
+  $$('#set .sheet > .tabs button').forEach(b => b.classList.toggle('on', b.dataset.pg === pg));
   $$('#set .sheet > section').forEach(x => { x.hidden = x.dataset.pg !== pg; });  // not the radio app's own sections
+  setMenu(false);
 }
-$$('#set .tabs button').forEach(b => b.onclick = () => showPage(b.dataset.pg));
+$$('#set .sheet > .tabs button').forEach(b => b.onclick = () => showPage(b.dataset.pg));
 function drawTheme() {
   const c = themeColors(), mod = Object.keys(THEME.custom || {}).length;
   $('#sThemes').innerHTML = Object.entries(THEMES).map(([id, t]) => `<button data-theme="${id}" class="${id === THEME.preset ? 'on' : ''}">
@@ -1082,7 +1112,8 @@ $('#gBtn').onclick = () => { GSET.btn = !GSET.btn; saveG(); applyGuestBtn(); dra
 $('#wSsid').oninput = e => { GSET.ssid = e.target.value.trim(); saveG(); };
 $('#wPass').oninput = e => { GSET.pass = e.target.value; saveG(); };
 $('#wSec').onchange = e => { GSET.sec = e.target.value; saveG(); };
-function openSettings(on) { $('#set').classList.toggle('open', on); if (on) drawSettings(); }
+function openSettings(on, keep) { $('#set').classList.toggle('open', on); if (on) { drawSettings(); setMenu(!keep && narrowSet()); } }
+$('#setBack').onclick = () => setMenu(true);
 $('#bGear').onclick = e => { e.stopPropagation(); openSettings(true); };
 $('#setClose').onclick = () => openSettings(false);
 $('#set').onclick = e => { e.stopPropagation(); if (e.target.id === 'set') openSettings(false); };
@@ -1406,18 +1437,19 @@ function showRadio(tab) {
   const host = $('#setRadio');
   host.dataset.tab = tab;
   if ($('#premote').parentNode !== host) host.appendChild($('#premote'));
-  $$('#set .tabs button').forEach(x => x.classList.toggle('on', x.dataset.radio === tab));
+  $$('#set .sheet > .tabs button').forEach(x => x.classList.toggle('on', x.dataset.radio === tab));
   $$('#set .sheet > section').forEach(x => { x.hidden = x.dataset.pg !== 'radio'; });
+  setMenu(false);
   mountRemote().then(() => {
     const go = (RADIO_TABS[tab] || {}).go || tab;
     const b = $('#premote').querySelector(`[data-go="${go}"]`);
     if (b) b.click();
     filterRadio(tab);
-    $('#set .sheet').scrollTop = 0;
+    $('#set .sheet > section[data-pg=radio]').scrollTop = 0;
   });
 }
-function openAll(tab) { openSettings(true); showRadio(tab || 'system'); }
-function openAlerts() { openSettings(true); showPage('alerts'); drawAlerts(); }
+function openAll(tab) { openSettings(true, true); showRadio(tab || 'system'); }
+function openAlerts() { openSettings(true, true); showPage('alerts'); drawAlerts(); }
 $$('[data-radio]').forEach(b => b.onclick = () => showRadio(b.dataset.radio));
 function closeAll() { $('#all').classList.remove('on'); }
 $('#allBack').onclick = () => { closeAll(); openSettings(true); };
