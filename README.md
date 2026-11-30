@@ -691,6 +691,8 @@ last band, or whatever's playing. Members and admins make and edit moods (Setup 
 on**, guests too, from the display's ✦ button or by voice ("Alexa, turn on Shantyman Party").
 A guest's mood volume stays within the guest limit.
 
+**Saying a mood:** "Alexa, turn on Shantyman Party", "Hey Google, activate Shantyman Party" (the radio's voice name, then the mood), or any phrase you like through an Alexa or Google Home routine. If one Alexa or Google account links two radios with the same name, the second is "Shantyman 2" (then 3…), in the order they were linked; the radio's Voice settings show it next to that link. Renaming a radio and saying "Alexa, discover devices" clears it.
+
 **Whose scenes and moods.** Every chip says under its name: *Built-in*, *Everyone's* (made on this radio), *Yours · private*, *Yours · shared*, or *Shared by Kids* (the owner's profile name, plus their account if it isn't yours, e.g. *Shared by Kids (sam)*); the list is in that order. Profile names are unique within an account but each account can have its own "Kids". The built-in ones, and any an admin saves with no profile picked, are
 everyone's. One a member saves belongs to their profile and only shows on screens using that
 profile, and by voice for the Alexa/Google link that uses it, until they **share** it

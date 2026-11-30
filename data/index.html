@@ -2138,7 +2138,9 @@ function renderVoice() {
     // Your own links can move to another of your profiles without linking again.
     const pick = l.mine && profs.length > 1 ? `<select data-vcprof="${esc(l.id)}" aria-label="Profile for this link" style="flex:0 0 auto;max-width:9em">${profs.map(p =>
       `<option value="${esc(p.id)}"${p.id === l.prof ? ' selected' : ''}>${esc(p.name)}${p.pin ? ' 🔒' : ''}</option>`).join('')}</select>` : '';
-    return `<div class="item"><div>${esc(who)}<small>${esc(when)}</small></div>${pick}<button data-vcoff="${esc(l.id)}">Disconnect</button></div>`;
+    // Another radio on the same link has this name, so the assistant numbers this one.
+    const calls = l.voice ? `<small>${esc(VC_WHO[l.assistant] || 'It')} calls this radio "${esc(l.voice)}": say "turn on ${esc(l.voice)} Party"</small>` : '';
+    return `<div class="item"><div>${esc(who)}<small>${esc(when)}</small>${calls}</div>${pick}<button data-vcoff="${esc(l.id)}">Disconnect</button></div>`;
   }).join('') || (v.setUp ? '<p class="np">Nothing linked yet.</p>' : '');
   $$('[data-vcprof]').forEach(sel => sel.onchange = async () => {
     const l = links.find(x => x.id === sel.dataset.vcprof), p = profs.find(x => x.id === sel.value);

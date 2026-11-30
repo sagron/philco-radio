@@ -43,6 +43,7 @@ static Cfg cfg;
 // Links (Alexa or Google accounts that can control this radio), as the service lists them.
 struct VLink {
   std::string id, assistant, acct, prof, name;
+  std::string voice;  // what the assistant calls this radio, if not its name ("Shantyman 2": two share a name)
   uint32_t at = 0, used = 0;
 };
 // A link code a signed-in account asked for (one per account at a time).
@@ -137,6 +138,13 @@ static void onMessage(char* topic, byte* payload, unsigned int len) {
       auto it = codes.find(v.acct);
       if (it != codes.end() && it->second.prof == v.prof.c_str()) codes.erase(it);  // spent
       linksAt = 0;  // fetch the list again soon (a code can name several radios)
+      return;
+    }
+    if (!strcmp(name, "voiceName")) {  // found at discovery: another linked radio has the same name
+      std::string id = (const char*)(c["link"] | ""), voice = (const char*)(c["voice"] | "");
+      Lock l;
+      for (auto& x : links)
+        if (x.id == id) x.voice = voice;
       return;
     }
     if (!strcmp(name, "voiceUsed")) {
@@ -326,6 +334,7 @@ static void doJob(const Job& j) {
       v.acct = (const char*)(o["acct"] | "");
       v.prof = (const char*)(o["prof"] | "");
       v.name = (const char*)(o["name"] | "");
+      v.voice = (const char*)(o["voice"] | "");
       v.at = o["at"] | 0;
       list.push_back(v);
     }
@@ -633,6 +642,7 @@ void voiceJson(const std::string& acct, bool admin, JsonObject o) {
     x["acct"] = v.acct;
     x["prof"] = v.prof;
     x["name"] = v.name;
+    if (!v.voice.empty()) x["voice"] = v.voice;
     x["at"] = v.at;
     x["used"] = v.used;
     x["mine"] = v.acct == acct;
