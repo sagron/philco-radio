@@ -902,6 +902,11 @@ static bool start() {
 
 void reloadCertificate() { restartWanted = true; }
 
+void endGuestSessions() {
+  accounts::endSessionsOf("");  // guest sessions have no account; their screens close on the next state push
+  touchState(false);
+}
+
 void backupInto(JsonObject out) {
   accounts::exportJson(out["accounts"].to<JsonObject>());
   acme::exportJson(out["acme"].to<JsonObject>());

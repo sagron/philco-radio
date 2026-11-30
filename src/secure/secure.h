@@ -27,5 +27,6 @@ void addAlerts(JsonArray out);
 // The board's BOOT button was held: for 15 minutes the sign-in page offers to set a new admin
 // password (someone is standing at the radio).
 void startRecovery();
+void endGuestSessions();  // every guest signed out (new guest link, or guest access turned off)
 
 }  // namespace secure

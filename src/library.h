@@ -30,6 +30,7 @@ uint32_t playUsb(uint32_t index);                                          // 1-
 // The latest result (servers, the last browse or USB list), for /api/lib.
 void toJson(JsonObject out);
 // The playlist the WiiM fetches after playDlna.
-String queueM3u();
+String queueM3u(const String& token);  // the current queue, for the link the WiiM was given
+void loop();                            // main loop: applies a source change made by a play request
 
 }  // namespace library

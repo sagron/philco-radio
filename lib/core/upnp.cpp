@@ -140,6 +140,29 @@ std::string resolveUrl(const std::string& base, const std::string& rel) {
   return dir + rel;
 }
 
+std::string urlHost(const std::string& url) {
+  size_t s = url.find("://");
+  if (s == std::string::npos) return "";
+  std::string scheme = url.substr(0, s);
+  for (auto& c : scheme) c = (char)tolower((unsigned char)c);
+  if (scheme != "http" && scheme != "https") return "";
+  size_t b = s + 3, e = url.find_first_of("/?#", b);
+  std::string auth = url.substr(b, e == std::string::npos ? std::string::npos : e - b);
+  size_t at = auth.rfind('@');
+  if (at != std::string::npos) auth = auth.substr(at + 1);
+  std::string host;
+  if (!auth.empty() && auth[0] == '[') host = auth.substr(0, auth.find(']') + 1);
+  else host = auth.substr(0, auth.find(':'));
+  for (auto& c : host) c = (char)tolower((unsigned char)c);
+  return host;
+}
+
+bool libraryUrlsSafe(const std::string& location, const std::string& controlUrl) {
+  std::string a = urlHost(location), b = urlHost(controlUrl);
+  if (a.empty() || a != b) return false;
+  return !(a == "localhost" || a.rfind("127.", 0) == 0 || a == "0.0.0.0" || a == "[::1]" || a == "[::]");
+}
+
 bool parseMediaServer(const std::string& xml, const std::string& location, MediaServer& out) {
   std::string base = xmlText(xml, "URLBase");
   if (base.empty()) base = location;

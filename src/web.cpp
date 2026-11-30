@@ -155,6 +155,7 @@ static String stateJson() {
   g["open"] = state.guestOpen;
   g["maxVol"] = state.guestMaxVol;
   g["key"] = state.guestKey;
+  g["rotate"] = state.guestRotateDays;
   g["count"] = wsg.count();
   d["treble"] = state.treble;
   d["bass"] = state.bass;
@@ -288,6 +289,50 @@ static String stateJson() {
 
 // Who may do what: philco::commandAllowed (guests: listen, change what's playing, volume up to a
 // limit; members: all but network, guest-access, firmware and restart settings; admins: all).
+// Guest links: a new code (the QR on the display and in the app updates by itself), every guest
+// signed out. By hand ("New link") or on a schedule, at 4 am local time.
+static uint32_t localDay(time_t t, int* hour = nullptr) {
+  struct tm lt;
+  localtime_r(&t, &lt);
+  if (hour) *hour = lt.tm_hour;
+  // days since 1970-01-01 of the local date (Howard Hinnant's days_from_civil)
+  int y = lt.tm_year + 1900, m = lt.tm_mon + 1, d = lt.tm_mday;
+  y -= m <= 2;
+  int era = (y >= 0 ? y : y - 399) / 400;
+  unsigned yoe = (unsigned)(y - era * 400), doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+  unsigned doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+  return (uint32_t)(era * 146097 + (int)doe - 719468);
+}
+static void newGuestLink() {
+  const char* abc = "abcdefghjkmnpqrstuvwxyz23456789";
+  state.guestKey = "";
+  for (int i = 0; i < 10; i++) state.guestKey += abc[esp_random() % 31];
+  time_t t = time(nullptr);
+  state.guestKeyDay = t > 1700000000 ? localDay(t) : 0;
+  guestSession = newToken();  // the inner server's guest token
+  wsg.closeAll();
+  secure::endGuestSessions();
+  touchState();
+}
+static void guestRotateCheck(uint32_t now) {
+  static uint32_t last = 0;
+  if (now - last < 60000) return;
+  last = now;
+  time_t t = time(nullptr);
+  if (t < 1700000000) return;  // no clock yet
+  int hour;
+  uint32_t today = localDay(t, &hour);
+  if (!state.guestKeyDay) {  // first time with a clock: start counting from today
+    state.guestKeyDay = today;
+    touchState();
+    return;
+  }
+  if (!state.guestRotateDays || today < state.guestKeyDay + state.guestRotateDays) return;
+  if (hour < 4 && today < state.guestKeyDay + state.guestRotateDays + 1) return;  // wait for 4 am, unless a day overdue
+  log_i("guest: scheduled new link");
+  newGuestLink();
+}
+
 static void handleCommand(const char* text, philco::Role role = philco::Role::Admin) {
   JsonDocument d;
   if (deserializeJson(d, text)) return;
@@ -416,15 +461,17 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
     if (d["on"].is<bool>()) state.guestOn = d["on"];
     if (d["open"].is<bool>()) state.guestOpen = d["open"];
     if (d["maxVol"].is<int>()) state.guestMaxVol = constrain((int)d["maxVol"], 5, 100);
-    if (!state.guestOn) wsg.closeAll();
+    if (d["rotate"].is<int>()) {
+      int r = d["rotate"];
+      state.guestRotateDays = (r == 1 || r == 7 || r == 30) ? r : 0;
+    }
+    if (!state.guestOn) {
+      wsg.closeAll();
+      secure::endGuestSessions();
+    }
     touchState();
   } else if (!strcmp(c, "guestNewKey")) {
-    const char* abc = "abcdefghjkmnpqrstuvwxyz23456789";
-    state.guestKey = "";
-    for (int i = 0; i < 8; i++) state.guestKey += abc[esp_random() % 31];
-    guestSession = newToken();  // old guest pages are logged out
-    wsg.closeAll();
-    touchState();
+    newGuestLink();
   }
   else if (!strcmp(c, "volStep")) {
     state.volStep = constrain((int)(d["step"] | 1), 1, 10);
@@ -708,6 +755,7 @@ static String backupJson() {
   st["guestOpen"] = state.guestOpen;
   st["guestMaxVol"] = state.guestMaxVol;
   st["guestKey"] = state.guestKey;
+  st["guestRotate"] = state.guestRotateDays;
   st["announce"] = state.announce;
   st["announceOnPower"] = state.announceOnPower;
   st["announceVoice"] = state.announceVoice;
@@ -824,6 +872,7 @@ static bool applyRestore(const String& body) {
       if (st["guestOpen"].is<bool>()) state.guestOpen = st["guestOpen"];
       if (st["guestMaxVol"].is<int>()) state.guestMaxVol = constrain((int)st["guestMaxVol"], 5, 100);
       if (st["guestKey"].is<const char*>() && strlen(st["guestKey"]) >= 6) state.guestKey = (const char*)st["guestKey"];
+      if (st["guestRotate"].is<int>()) state.guestRotateDays = st["guestRotate"];
       state.announce = st["announce"] | false;
       state.announceOnPower = st["announceOnPower"] | false;
       if (announce::validVoice(st["announceVoice"] | "")) state.announceVoice = (const char*)st["announceVoice"];
@@ -957,7 +1006,9 @@ void begin(const char* password) {
     return r->hasParam(k) ? r->getParam(k)->value() : String(def);
   };
   server.on("/api/lib/queue.m3u", HTTP_GET, [](AsyncWebServerRequest* r) {
-    r->send(200, "audio/x-mpegurl", library::queueM3u());
+    String m = library::queueM3u(r->hasParam("q") ? r->getParam("q")->value() : "");
+    if (m.isEmpty()) return r->send(404, "text/plain", "Not found");
+    r->send(200, "audio/x-mpegurl", m);
   });
   // Adding or removing a server by address is for the owner only.
   server.on("/api/lib/addserver", HTTP_GET, [=](AsyncWebServerRequest* r) {
@@ -1195,6 +1246,7 @@ String selfUrl(const String& path) {
 }
 
 void loop(uint32_t now) {
+  guestRotateCheck(now);
   // The first-time setup page (Philco-Setup Wi-Fi) is plain http on that network's own address,
   // and only while it is up: phones only pop up a setup page that way.
   if (netcfg::inSetupPortal() && !setupListener) setupListener = server.listenOn(WiFi.softAPIP());

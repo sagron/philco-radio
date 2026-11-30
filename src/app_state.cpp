@@ -121,6 +121,8 @@ void stateLoad() {
   state.guestOpen = prefs.getBool("gOpen", false);
   state.guestMaxVol = constrain(prefs.getUChar("gMaxV", 70), 5, 100);
   state.guestKey = prefs.getString("gKey", "");
+  state.guestRotateDays = prefs.getUChar("gRot", 7);
+  state.guestKeyDay = prefs.getULong("gDay", 0);
   if (state.guestKey.length() < 6) {  // first boot: make a code (no look-alike letters)
     const char* abc = "abcdefghjkmnpqrstuvwxyz23456789";
     state.guestKey = "";
@@ -203,6 +205,8 @@ static void stateSave() {
   prefs.putBool("gOpen", state.guestOpen);
   prefs.putUChar("gMaxV", state.guestMaxVol);
   prefs.putString("gKey", state.guestKey);
+  prefs.putUChar("gRot", state.guestRotateDays);
+  prefs.putULong("gDay", state.guestKeyDay);
   prefs.putBool("annc", state.announce);
   prefs.putBool("anncPwr", state.announceOnPower);
   prefs.putString("anncV", state.announceVoice);

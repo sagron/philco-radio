@@ -1172,7 +1172,20 @@ static void testTiles() {
   CHECK(!v.empty() && v.size() <= 180);
 }
 
+static void testLibraryUrls() {
+  using namespace philco;
+  CHECK(urlHost("http://192.168.1.20:32469/desc.xml") == "192.168.1.20");
+  CHECK(urlHost("HTTP://User:pw@NAS.local:8200/x") == "nas.local" && urlHost("ftp://x/y").empty() && urlHost("nope").empty());
+  CHECK(libraryUrlsSafe("http://192.168.1.20:32469/d.xml", "http://192.168.1.20:32469/ContentDirectory/control"));
+  CHECK(libraryUrlsSafe("http://nas.local:8200/rootDesc.xml", "http://NAS.local:8200/ctl/ContentDir"));
+  CHECK(!libraryUrlsSafe("http://192.168.1.20/d.xml", "http://192.168.1.99/ctl"));         // another host
+  CHECK(!libraryUrlsSafe("http://127.0.0.1/d.xml", "http://127.0.0.1/api/backup"));        // the radio itself
+  CHECK(!libraryUrlsSafe("http://localhost:80/d.xml", "http://localhost/ctl"));
+  CHECK(!libraryUrlsSafe("http://192.168.1.20/d.xml", "file:///etc/passwd"));
+}
+
 int main() {
+  testLibraryUrls();
   testAcme();
   testDevicesAndRollback();
   testVoice();
