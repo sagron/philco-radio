@@ -61,6 +61,7 @@ bool save(const String& ssid, const String& pass, const String& wiim, const Stri
   p.putString("pass", pass);
   if (!wiim.isEmpty()) p.putString("wiim", wiim);
   if (!uiPass.isEmpty()) p.putString("ui", uiPass);
+  p.putBool("fresh", true);  // "find my radio" for an hour after the restart
   p.end();
   load();
   return true;
@@ -121,16 +122,37 @@ void clearWifi() {
   s_pass = "";
 }
 
+bool takeFreshSetup() {
+  Preferences p;
+  p.begin("net", false);
+  bool f = p.getBool("fresh", false);
+  if (f) p.remove("fresh");
+  p.end();
+  return f;
+}
+
 void startSetupPortal() {
   if (portal) return;
   portal = true;
+  // The radio has one Wi-Fi radio: when it joins the home network, the setup network has to move
+  // to that network's channel, which drops the phone. So start it on the channel of the strongest
+  // network around (usually the home router), and most of the time nothing has to move.
+  WiFi.mode(WIFI_STA);
+  int n = WiFi.scanNetworks(false, false);
+  int ch = 1, best = -1000;
+  for (int i = 0; i < n; i++)
+    if (WiFi.RSSI(i) > best) best = WiFi.RSSI(i), ch = WiFi.channel(i);
+  if (hasWifi())  // a saved network wins (its channel is the one that matters)
+    for (int i = 0; i < n; i++)
+      if (WiFi.SSID(i) == s_ssid) { ch = WiFi.channel(i); break; }
+  WiFi.scanDelete();
   // AP+STA: keep trying the saved network in the background, and allow a WiFi scan.
   WiFi.mode(WIFI_AP_STA);
-  WiFi.softAP("Shantyman-Setup");
+  WiFi.softAP("Shantyman-Setup", nullptr, ch);
   if (hasWifi()) WiFi.begin(s_ssid.c_str(), s_pass.c_str());
   WiFi.scanNetworks(true);  // async; results served at /api/scan
   dns.start(53, "*", WiFi.softAPIP());  // every name resolves to us -> phone shows the page
-  log_w("Setup network 'Shantyman-Setup' at %s", WiFi.softAPIP().toString().c_str());
+  log_w("Setup network 'Shantyman-Setup' at %s, channel %d", WiFi.softAPIP().toString().c_str(), ch);
 }
 
 void stopSetupPortal() {

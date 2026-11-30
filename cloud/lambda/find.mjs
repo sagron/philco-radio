@@ -1,0 +1,51 @@
+// Find my radio: a phone on the home Wi-Fi opens /find and is shown the radios on the same
+// internet connection, so nobody needs ".local" names to work (Philips Hue finds bridges the same way).
+//
+// A radio reports its local address (POST /announce {ip, id}) only for the first hour after setup,
+// or until its first account is made. Only private addresses are kept (no way to point people at
+// some other site), for an hour, grouped by the public address the report came from, with no names.
+// Several homes can share one public address (carrier-grade NAT), so the page shows just numbers.
+import crypto from 'node:crypto';
+import { store } from './store.mjs';
+import { rate } from './registry.mjs';
+import { page, esc } from './oauth.mjs';
+
+const now = () => Math.floor(Date.now() / 1000);
+const KEEP = 3600, MAX = 8;
+const keyFor = ip => 'here#' + crypto.createHash('sha256').update(String(ip)).digest('hex').slice(0, 32);
+
+export function privateIp(s) {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(String(s || ''));
+  if (!m) return false;
+  const [a, b, c, d] = m.slice(1).map(Number);
+  if ([a, b, c, d].some(x => x > 255) || d === 0 || d === 255) return false;
+  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+}
+
+export async function announce(body, ip) {
+  const addr = String(body?.ip || ''), id = String(body?.id || '').replace(/[^0-9a-f]/gi, '').slice(0, 16);
+  if (!privateIp(addr) || id.length < 8) return { status: 400, body: { error: 'bad_request' } };
+  if (!(await rate(`here#${ip}#${Math.floor(now() / 3600)}`, 30, 3600))) return { status: 429, body: { error: 'slow_down' } };
+  const k = keyFor(ip), cur = (await store().get(k)) || { radios: {} };
+  const radios = Object.fromEntries(Object.entries(cur.radios || {}).filter(([, r]) => r.t > now() - KEEP));
+  radios[id] = { ip: addr, t: now() };
+  const kept = Object.entries(radios).sort((a, b) => b[1].t - a[1].t).slice(0, MAX);
+  await store().put(k, { radios: Object.fromEntries(kept), exp: now() + KEEP });
+  return { status: 200, body: { ok: true } };
+}
+
+export async function found(ip) {
+  const cur = await store().get(keyFor(ip));
+  return Object.values(cur?.radios || {}).filter(r => r.t > now() - KEEP && privateIp(r.ip)).sort((a, b) => b.t - a.t).map(r => r.ip);
+}
+
+export async function findPage(ip) {
+  const list = [...new Set(await found(ip))];
+  const brand = esc(process.env.BRAND || 'Shantyman');
+  const warn = '<p>Your browser will warn that the connection isn\'t private: the radio makes its own certificate. Choose to continue (on iPhone: <i>Show Details → visit this website</i>).</p>';
+  const body = list.length
+    ? `<h1>${brand}</h1><p>${list.length === 1 ? 'Your radio is here:' : 'Radios on this network:'}</p>${list.map(a =>
+        `<p><a href="https://${esc(a)}/" style="display:block;text-align:center;background:#e8a33c;color:#241509;padding:12px;border-radius:10px;font:600 20px ui-monospace,monospace;text-decoration:none">${esc(a)}</a></p>`).join('')}${warn}<p>Bookmark it, or tap <i>Share → Add to Home Screen</i> once it opens.</p>`
+    : `<h1>${brand}</h1><p class="err">No radio found yet.</p><p>Check that this phone is on your home Wi-Fi (not mobile data), wait a minute after setup and reload. A radio shows here for an hour after it's set up.</p><p>Or try <a style="color:#e8a33c" href="https://music.local/">https://music.local</a>, or look for the radio in your router's list of devices.</p>`;
+  return page(`Find your ${brand}`, `<div class="box">${body}</div>`);
+}

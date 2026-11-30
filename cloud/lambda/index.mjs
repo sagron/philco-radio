@@ -15,6 +15,7 @@ import * as reg from './registry.mjs';
 import * as demo from './demo.mjs';
 import * as M from './model.mjs';
 import { store } from './store.mjs';
+import * as find from './find.mjs';
 
 const ONLINE_SEC = 11 * 60;  // radios report at least every 5 minutes
 const SEP = ':';
@@ -276,6 +277,15 @@ export async function handler(event) {
     const body = parseJson(event);
     if (!body) return json(400, { error: 'bad_request' });
     return json(...Object.values(await reg.radioApi(body)));
+  }
+  if (path === '/announce' && method === 'POST') {  // a radio just set up says where it is on its home network
+    const body = parseJson(event);
+    if (!body) return json(400, { error: 'bad_request' });
+    return json(...Object.values(await find.announce(body, ip)));
+  }
+  if (path === '/find') {  // a phone on that home network looks for it
+    return { statusCode: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY',
+      'content-security-policy': "frame-ancestors 'none'; default-src 'none'; style-src 'unsafe-inline'", 'referrer-policy': 'no-referrer' }, body: await find.findPage(ip) };
   }
   if (path === '/auth') {
     const r = await oauth.authorize(method, event.queryStringParameters || {}, parseForm(event), { ip });
