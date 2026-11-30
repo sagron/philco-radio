@@ -24,8 +24,11 @@ FILTER = ("adelay=120,highpass=f=110,lowpass=f=8000,"
 
 def render(pipe, voice, text, wav, speed):
     import numpy as np, soundfile as sf
-    audio = [a for _, _, a in pipe(text, voice=voice, speed=speed)]
-    sf.write(wav, np.concatenate([np.asarray(a) for a in audio]), 24000)
+    audio, ph = [], []
+    for _, p, a in pipe(text, voice=voice, speed=speed):
+        audio.append(np.asarray(a)); ph.append(p)
+    sf.write(wav, np.concatenate(audio), 24000)
+    return " ".join(ph)
 
 
 def encode(wav, mp3):
@@ -57,7 +60,9 @@ def main():
             os.makedirs(out, exist_ok=True)
             for cid, text in CLIPS:
                 wav = os.path.join(tmp, f"{v}_{cid}.wav")
-                render(pipe, v, text.rstrip(".") + end, wav, a.speed)
+                ph = render(pipe, v, text.rstrip(".") + end, wav, a.speed)
+                with open(os.path.join(a.out, "phonemes.txt"), "a") as log:
+                    log.write(f"{os.path.basename(out)}\t{cid}\t{text}\t{ph}\n")
                 encode(wav, os.path.join(out, cid + ".mp3"))
                 print(v, cid, os.path.getsize(os.path.join(out, cid + ".mp3")), "bytes")
 
