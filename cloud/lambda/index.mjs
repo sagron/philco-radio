@@ -15,7 +15,10 @@ let iot;
 async function client() {
   if (!iot) {
     const sdk = await import('@aws-sdk/client-iot-data-plane');
-    iot = { sdk, c: new sdk.IoTDataPlaneClient({ endpoint: `https://${process.env.IOT_ENDPOINT}` }) };
+    // IoT Core may be in another region than the function (Alexa needs the function in
+    // us-east-1 / eu-west-1 / us-west-2; the radio's connection can live anywhere).
+    const region = process.env.IOT_REGION || (process.env.IOT_ENDPOINT || '').match(/\.iot\.([a-z0-9-]+)\.amazonaws\.com/)?.[1];
+    iot = { sdk, c: new sdk.IoTDataPlaneClient({ endpoint: `https://${process.env.IOT_ENDPOINT}`, ...(region ? { region } : {}) }) };
   }
   return iot;
 }

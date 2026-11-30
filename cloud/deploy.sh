@@ -8,12 +8,16 @@
 #
 # Needs the AWS CLI v2 (signed in: `aws configure`), zip and openssl. Region: us-east-1 by
 # default (Alexa calls North American skills there; use eu-west-1 for Europe/India, us-west-2
-# for Japan/Australia) — set AWS_REGION to change it. Re-running is safe: it updates the code
+# for Japan/Australia) — set AWS_REGION to change it. An account limited to other regions
+# (AWS's newer projects are fixed to e.g. us-east-2) can keep the radio's connection there and
+# put only the function where Alexa wants it: AWS_REGION=us-east-2 LAMBDA_REGION=us-east-1.
+# Re-running is safe: it updates the code
 # and keeps the certificate and secrets in cloud/out/ (keep that folder private; it's in
 # .gitignore).
 set -euo pipefail
 cd "$(dirname "$0")"
-REGION="${AWS_REGION:-us-east-1}"
+REGION="${AWS_REGION:-us-east-1}"            # the radio's connection (IoT Core) and the codes table
+LAMBDA_REGION="${LAMBDA_REGION:-$REGION}"     # the function: must be one Alexa accepts (see below)
 THING="${THING_NAME:-philco-radio}"
 FN="${FUNCTION_NAME:-philco-voice}"
 ROLE="${FN}-role"
@@ -22,6 +26,7 @@ OUT=out
 mkdir -p "$OUT"
 chmod 700 "$OUT"
 aws() { command aws --region "$REGION" --output text "$@"; }
+awsl() { command aws --region "$LAMBDA_REGION" --output text "$@"; }
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 
 ACCOUNT=$(aws sts get-caller-identity --query Account)
@@ -98,35 +103,35 @@ ROLE_ARN=$(aws iam get-role --role-name "$ROLE" --query Role.Arn)
 # ---- 4. The function itself
 rm -f "$OUT/lambda.zip"
 (cd lambda && zip -q -r "../$OUT/lambda.zip" ./*.mjs package.json)
-ENVVARS="Variables={IOT_ENDPOINT=$IOT_ENDPOINT,THING_NAME=$THING,TOKEN_SECRET=$TOKEN_SECRET,LINK_PASSWORD=$LINK_PASSWORD,ALEXA_CLIENT_ID=$ALEXA_CLIENT_ID,ALEXA_CLIENT_SECRET=$ALEXA_CLIENT_SECRET,GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET,TOKEN_GEN=$TOKEN_GEN,CODES_TABLE=$CODES_TABLE}"
-if aws lambda get-function --function-name "$FN" >/dev/null 2>&1; then
-  aws lambda update-function-code --function-name "$FN" --zip-file "fileb://$OUT/lambda.zip" >/dev/null
-  aws lambda wait function-updated --function-name "$FN"
-  aws lambda update-function-configuration --function-name "$FN" --environment "$ENVVARS" >/dev/null
+ENVVARS="Variables={IOT_ENDPOINT=$IOT_ENDPOINT,THING_NAME=$THING,TOKEN_SECRET=$TOKEN_SECRET,LINK_PASSWORD=$LINK_PASSWORD,ALEXA_CLIENT_ID=$ALEXA_CLIENT_ID,ALEXA_CLIENT_SECRET=$ALEXA_CLIENT_SECRET,GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET,TOKEN_GEN=$TOKEN_GEN,CODES_TABLE=$CODES_TABLE,CODES_REGION=$REGION,IOT_REGION=$REGION}"
+if awsl lambda get-function --function-name "$FN" >/dev/null 2>&1; then
+  awsl lambda update-function-code --function-name "$FN" --zip-file "fileb://$OUT/lambda.zip" >/dev/null
+  awsl lambda wait function-updated --function-name "$FN"
+  awsl lambda update-function-configuration --function-name "$FN" --environment "$ENVVARS" >/dev/null
 else
-  aws lambda create-function --function-name "$FN" --runtime nodejs22.x --architectures arm64 \
+  awsl lambda create-function --function-name "$FN" --runtime nodejs22.x --architectures arm64 \
     --handler index.handler --role "$ROLE_ARN" --zip-file "fileb://$OUT/lambda.zip" \
     --timeout 8 --memory-size 256 --environment "$ENVVARS" >/dev/null
 fi
-aws lambda wait function-updated --function-name "$FN"
-FN_ARN=$(aws lambda get-function --function-name "$FN" --query Configuration.FunctionArn)
+awsl lambda wait function-updated --function-name "$FN"
+FN_ARN=$(awsl lambda get-function --function-name "$FN" --query Configuration.FunctionArn)
 
 # A public web address for Google's requests and for account linking (the function checks a
 # signed token on every request; the linking page needs the link password).
-if ! aws lambda get-function-url-config --function-name "$FN" >/dev/null 2>&1; then
-  aws lambda create-function-url-config --function-name "$FN" --auth-type NONE >/dev/null
-  aws lambda add-permission --function-name "$FN" --statement-id public-url --action lambda:InvokeFunctionUrl \
+if ! awsl lambda get-function-url-config --function-name "$FN" >/dev/null 2>&1; then
+  awsl lambda create-function-url-config --function-name "$FN" --auth-type NONE >/dev/null
+  awsl lambda add-permission --function-name "$FN" --statement-id public-url --action lambda:InvokeFunctionUrl \
     --principal '*' --function-url-auth-type NONE >/dev/null
-  aws lambda add-permission --function-name "$FN" --statement-id public-url-invoke --action lambda:InvokeFunction \
+  awsl lambda add-permission --function-name "$FN" --statement-id public-url-invoke --action lambda:InvokeFunction \
     --principal '*' --invoked-via-function-url >/dev/null 2>&1 || true   # newer accounts need this too
 fi
-URL=$(aws lambda get-function-url-config --function-name "$FN" --query FunctionUrl)
+URL=$(awsl lambda get-function-url-config --function-name "$FN" --query FunctionUrl)
 URL="${URL%/}"
 
 # Alexa may call the function only from your skill.
 if [ -n "${ALEXA_SKILL_ID:-}" ]; then
-  aws lambda remove-permission --function-name "$FN" --statement-id alexa-skill >/dev/null 2>&1 || true
-  aws lambda add-permission --function-name "$FN" --statement-id alexa-skill --action lambda:InvokeFunction \
+  awsl lambda remove-permission --function-name "$FN" --statement-id alexa-skill >/dev/null 2>&1 || true
+  awsl lambda add-permission --function-name "$FN" --statement-id alexa-skill --action lambda:InvokeFunction \
     --principal alexa-connectedhome.amazon.com --event-source-token "$ALEXA_SKILL_ID" >/dev/null
 fi
 
