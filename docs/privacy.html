@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multimedia Control Center privacy</title>
+<style>
+/* VOICE: plain, formal memo; a privacy notice people can read in two minutes.
+   IDEA: a printed one-page notice, set like a well-made leaflet.
+   PICTURE: the short "what we keep / what we never keep" table near the top.
+   COLOUR and TYPE: black on white (white on near-black at night); Source Serif 4 headings, Inter body.
+   LAYOUT: one 680px column, conclusion first, then sections whose headings state their point. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#151515,#ececec);--muted:light-dark(#555,#a8a8a8);--rule:light-dark(#dcdcdc,#333)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+main{max-width:680px;margin:0 auto;padding:clamp(28px,6vw,72px) max(5vw,18px) 64px}
+h1{font:600 clamp(32px,6vw,44px)/1.08 "Source Serif 4",Georgia,serif;margin:0 0 10px;text-wrap:balance}
+h2{font:600 22px/1.25 "Source Serif 4",Georgia,serif;margin:36px 0 8px;text-wrap:balance}
+p,li{max-width:66ch}
+.lead{font-size:18px}
+.date{color:var(--muted);font-size:14px;margin:0 0 24px}
+table{width:100%;border-collapse:collapse;margin:20px 0 8px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--rule)}
+th{font-weight:600}
+td:first-child{width:38%;font-weight:500}
+ul{padding-left:1.2em}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--rule);color:var(--muted);font-size:14px}
+@media(max-width:600px){table{font-size:14px}td:first-child{width:auto}tr{display:grid;padding:8px 0;border-bottom:1px solid var(--rule)}th,td{border:0;padding:2px 0}thead{display:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Multimedia Control Center privacy notice</h1>
+<p class="date">Last updated November 30, 2026</p>
+
+<p class="lead">This skill lets Alexa and Google Assistant control a privately owned, internet-connected radio. It stores only what it needs to send commands to that one radio. It does not collect names, email addresses, voice recordings or listening history.</p>
+
+<table>
+<thead><tr><th>What is kept</th><th>Why, and for how long</th></tr></thead>
+<tbody>
+<tr><td>The radio's current settings</td><td>Power, volume, input, station, light settings, and the names of saved stations, so Alexa or Google can show and change them. Replaced every time the radio reports; nothing older is kept.</td></tr>
+<tr><td>Account-link numbers and dates</td><td>Whether each assistant is linked, and when it was linked or last used, so the owner can see and disconnect links. Kept until the owner disconnects.</td></tr>
+<tr><td>One-time linking records</td><td>Random identifiers that stop a linking code from being used twice, and a count of tries at a link code. Deleted automatically within about two hours.</td></tr>
+<tr><td>Service logs</td><td>Which kind of request arrived (for example "turn on") and whether it worked, for fixing faults. Deleted after 30 days.</td></tr>
+</tbody>
+</table>
+
+<h2>What is never collected</h2>
+<ul>
+<li>Your name, email address, phone number or home address.</li>
+<li>Voice recordings or transcripts. Amazon and Google handle speech; the skill receives only the resulting command, such as "set volume to 30".</li>
+<li>Music, listening history, or anything played on the radio.</li>
+<li>Your location, contacts or other Amazon or Google account data.</li>
+</ul>
+
+<h2>Linking is limited to the radio's owner</h2>
+<p>Linking requires a private password and a one-time code shown in the radio's own settings to its administrator. Tokens issued by linking can reach only that radio, and the owner can disconnect Alexa or Google from the radio at any time, which ends access immediately.</p>
+
+<h2>Data is not sold or shared</h2>
+<p>Nothing is sold, rented, or shared for advertising. Data is processed only by Amazon Web Services, which hosts the service in the United States (us-east-1 and us-east-2), and by Amazon or Google as part of running their assistants under their own privacy policies.</p>
+
+<h2>Deleting your data</h2>
+<p>Disable the skill in the Alexa app, or unlink it in the Google Home app, or press Disconnect in the radio's settings. The link is ended at once. Resetting the radio, or turning off its voice control, stops it reporting settings.</p>
+
+<h2>Children</h2>
+<p>The skill is not directed at children and collects no personal information from anyone.</p>
+
+<h2>Changes</h2>
+<p>If this notice changes, the date at the top changes with it.</p>
+
+<footer>Multimedia Control Center is an independent hobby project and is not affiliated with any radio manufacturer.</footer>
+</main>
+</body>
+</html>

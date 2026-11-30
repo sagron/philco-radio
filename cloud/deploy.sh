@@ -127,6 +127,9 @@ else
 fi
 awsl lambda wait function-updated --function-name "$FN"
 FN_ARN=$(awsl lambda get-function --function-name "$FN" --query Configuration.FunctionArn)
+# Logs are kept 30 days (the privacy policy says so).
+awsl logs create-log-group --log-group-name "/aws/lambda/$FN" >/dev/null 2>&1 || true
+awsl logs put-retention-policy --log-group-name "/aws/lambda/$FN" --retention-in-days 30
 
 # A public web address for Google's requests and for account linking (the function checks a
 # signed token on every request; the linking page needs the link password).
