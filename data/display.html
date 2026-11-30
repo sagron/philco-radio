@@ -553,6 +553,7 @@
       <div class="it"><span>New guest link automatically<small>At 4 am: the old QR code and printed cards stop working and guests are signed out; the code here updates by itself</small></span><select id="gRot"><option value="1">Every day</option><option value="7">Every week</option><option value="30">Every month</option><option value="0">Never</option></select></div>
       <div class="it"><span>New guest link now<small>The old QR code stops working and guests are signed out</small></span><button id="gNew">Make a new link</button></div>
       <div class="it"><span>Guests can</span><small style="flex:1;text-align:right;color:var(--dim)">turn it on and off, change the source and station, play/pause and skip, and set the volume — not settings</small></div>
+      <div id="gLinks"></div>
     </div>
     <h4>On this screen: Wi-Fi in the QR code</h4>
     <div class="note" style="margin-top:0">Optional: adds a second code that joins the phone to your Wi-Fi first. Saved on this screen only.</div>
@@ -591,6 +592,7 @@
 <script src="qrcode.js"></script>
 <script src="login.js"></script>
 <script src="library.js"></script>
+<script src="guestlinks.js"></script>
 <script src="vis.js"></script>
 <script src="vis-plugins.js"></script>
 <script src="vis-custom.js" onerror="this.remove()"></script>
@@ -1103,6 +1105,9 @@ function drawGuests() {
   const g = (S && S.guest) || {}, sw = (id, on) => $(id).classList.toggle('on', !!on);
   sw('#gOn', g.on); sw('#gOpen', g.open); sw('#gBtn', GSET.btn);
   $('#gMax').value = String(Math.round((g.maxVol || 70) / 10) * 10);
+  const admin = DEMO || (authMe && authMe.role === 'admin');
+  $('#gLinks').hidden = !admin;
+  if (admin && window.PhilcoGuestLinks) PhilcoGuestLinks.mount($('#gLinks'), { demo: DEMO, base: () => guestUrl().replace(/\/guest\?.*$/, '') });
   if (document.activeElement !== $('#gRot')) $('#gRot').value = String(g.rotate ?? 1);
   $('#gShort').textContent = `${(S && S.host) || 'music.local'}/guest`;
   if (document.activeElement !== $('#wSsid')) $('#wSsid').value = GSET.ssid;

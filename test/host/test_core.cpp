@@ -1009,6 +1009,9 @@ static void testPathSafety() {
   // Guests: the library and station list, never adding or removing library servers.
   CHECK(requestAllowed(Role::Guest, "GET", "/api/lib/browse") && !requestAllowed(Role::Guest, "GET", "/api/lib/addserver") &&
         !requestAllowed(Role::Guest, "GET", "/api/lib/rmserver") && !requestAllowed(Role::Member, "GET", "/api/lib/addserver"));
+  // Named guest links (their codes) are for admins only.
+  CHECK(!requestAllowed(Role::Member, "GET", "/api/guestlinks") && !requestAllowed(Role::Guest, "GET", "/api/guestlinks") &&
+        requestAllowed(Role::Admin, "POST", "/api/guestlinks"));
 }
 
 static void testUpnpHostile() {

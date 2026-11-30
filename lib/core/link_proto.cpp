@@ -87,7 +87,8 @@ bool requestAllowed(Role r, const char* method, const char* path) {
            (startsWith(path, "/api/lib/") || !strcmp(path, "/api/lib") || startsWith(path, "/api/guest/stations"));
   // Members: everything but backups/restore, restart, Wi-Fi setup and adding library servers.
   static const char* const adminPaths[] = {"/api/backup", "/api/restore", "/api/restart", "/api/setup",
-                                           "/api/scan", "/api/lib/addserver", "/api/lib/rmserver", "/api/cloud", nullptr};
+                                           "/api/scan", "/api/lib/addserver", "/api/lib/rmserver", "/api/cloud",
+                                           "/api/guestlinks", nullptr};
   for (const char* const* p = adminPaths; *p; p++)
     if (startsWith(path, *p)) return false;
   return true;

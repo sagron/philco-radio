@@ -19,6 +19,7 @@ namespace accounts {
 
 struct Session {
   std::string account;                // "" for a guest
+  std::string link;                   // guests: the named guest link they came in with ("" = the daily code)
   philco::Role role = philco::Role::Guest;
   std::vector<std::string> profiles;  // active profile ids, first = primary
   uint32_t expires = 0;               // epoch seconds (0 = until the clock is set)
@@ -39,7 +40,10 @@ philco::Role roleOf(const std::string& name);
 void listJson(JsonArray out);
 
 // Sessions (raw token goes in the cookie; only its hash is kept)
-std::string startSession(const std::string& account, philco::Role role, uint32_t hours, const std::string& agent = "");
+std::string startSession(const std::string& account, philco::Role role, uint32_t hours, const std::string& agent = "",
+                         const std::string& link = "", uint32_t expiresAt = 0);  // expiresAt: if sooner than hours
+void endGuestSessions(bool namedLinksToo);  // the daily code's guests, and optionally every guest
+void endLinkSessions(const std::string& link);  // guests who came in through one named link
 bool session(const std::string& token, Session& out);
 void endSession(const std::string& token);
 void endSessionsOf(const std::string& account);

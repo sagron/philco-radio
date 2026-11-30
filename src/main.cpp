@@ -17,6 +17,7 @@
 #include "knobs.h"
 #include "lights.h"
 #include "music_in.h"
+#include "guest_links.h"
 #include "library.h"
 #include "secure/secure.h"
 #include "cloud.h"
@@ -126,6 +127,7 @@ static void onWifiUp() {
   // No ports but 443: laptop uploads go to https://<name>/api/update (see platformio.ini).
   // configTime() resets TZ to UTC; the alarm needs local time.
   wake::applyTimeZone();
+  guestlinks::load();  // before the front end, which checks guest codes and restores their sign-ins
   secure::begin();  // HTTPS front end on 443
   log_i("Online at http://%s.local (%s)", netcfg::hostName().c_str(), WiFi.localIP().toString().c_str());
 }

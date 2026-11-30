@@ -1,5 +1,7 @@
 #include "accounts.h"
 
+#include "guest_links.h"
+
 #include <LittleFS.h>
 #include <esp_random.h>
 #include <mbedtls/md.h>
@@ -98,10 +100,12 @@ static void saveSessions() {
   JsonDocument d;
   JsonArray a = d.to<JsonArray>();
   for (auto& kv : sessions) {
-    if (kv.second.account.empty()) continue;  // guest sessions aren't kept across restarts
+    // Daily-code guests aren't kept across restarts; named-link guests and accounts are.
+    if (kv.second.account.empty() && kv.second.link.empty()) continue;
     JsonObject o = a.add<JsonObject>();
     o["h"] = kv.first;
     o["a"] = kv.second.account;
+    if (!kv.second.link.empty()) o["l"] = kv.second.link;
     o["e"] = kv.second.expires;
     o["g"] = kv.second.agent;
     o["c"] = kv.second.created;
@@ -154,11 +158,18 @@ void load() {
     JsonDocument d;
     if (!deserializeJson(d, s))
       for (JsonObject o : d.as<JsonArray>()) {
-        Account* a = find((const char*)(o["a"] | ""));
-        if (!a) continue;
         Session x;
-        x.account = a->name;
-        x.role = a->role;
+        std::string link = (const char*)(o["l"] | "");
+        Account* a = find((const char*)(o["a"] | ""));
+        if (a) {
+          x.account = a->name;
+          x.role = a->role;
+        } else if (!link.empty() && guestlinks::exists(link.c_str())) {
+          x.link = link;  // a guest from a named link that's still there
+          x.role = philco::Role::Guest;
+        } else {
+          continue;
+        }
         x.expires = o["e"] | 0;
         x.agent = (const char*)(o["g"] | "");
         x.created = o["c"] | 0;
@@ -283,15 +294,18 @@ void listJson(JsonArray out) {
   }
 }
 
-std::string startSession(const std::string& account, philco::Role role, uint32_t hours, const std::string& agent) {
+std::string startSession(const std::string& account, philco::Role role, uint32_t hours, const std::string& agent,
+                         const std::string& link, uint32_t expiresAt) {
   std::string tok = randomHex(32);
   Session s;
   s.account = account;
+  s.link = link;
   s.role = role;
   s.agent = agent.substr(0, 160);
   uint32_t now = nowEpoch();
   s.created = s.seen = now;
   s.expires = now ? now + hours * 3600 : 0;
+  if (expiresAt && now && expiresAt < s.expires) s.expires = expiresAt;
   Lock l;
   if (Account* a = find(account)) {
     s.role = a->role;
@@ -312,7 +326,7 @@ std::string startSession(const std::string& account, philco::Role role, uint32_t
     sessions.erase(victim);
   }
   sessions[sha256Hex(tok)] = s;
-  if (!account.empty()) saveSessions();
+  if (!account.empty() || !link.empty()) saveSessions();
   return tok;
 }
 
@@ -324,7 +338,7 @@ bool session(const std::string& tok, Session& out) {
   if (it == sessions.end()) return false;
   uint32_t now = nowEpoch();
   if (it->second.expires == 0 && now) {  // made before the clock was set: start counting now
-    it->second.expires = now + (it->second.account.empty() ? 24 : 60 * 24) * 3600;  // guests 24 h, accounts 60 days
+    it->second.expires = now + (!it->second.account.empty() ? 60 * 24 : it->second.link.empty() ? 24 : 90 * 24) * 3600;
   } else if (it->second.expires && now && it->second.expires < now) {
     sessions.erase(it);
     return false;
@@ -385,8 +399,24 @@ void endSessionsOfExcept(const std::string& account, const std::string& keepToke
 }
 
 void endSessionsOf(const std::string& account) {
+  if (account.empty()) return endGuestSessions(false);
   Lock l;
   for (auto it = sessions.begin(); it != sessions.end();) it = it->second.account == account ? sessions.erase(it) : ++it;
+  saveSessions();
+}
+
+void endGuestSessions(bool namedLinksToo) {
+  Lock l;
+  for (auto it = sessions.begin(); it != sessions.end();)
+    it = (it->second.account.empty() && (namedLinksToo || it->second.link.empty())) ? sessions.erase(it) : ++it;
+  saveSessions();
+}
+
+void endLinkSessions(const std::string& link) {
+  if (link.empty()) return;
+  Lock l;
+  for (auto it = sessions.begin(); it != sessions.end();)
+    it = (it->second.account.empty() && it->second.link == link) ? sessions.erase(it) : ++it;
   saveSessions();
 }
 

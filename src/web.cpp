@@ -26,6 +26,7 @@
 #include "lights.h"
 #include "light_fx.h"
 #include "library.h"
+#include "guest_links.h"
 #include "secure/secure.h"
 #include "link_proto.h"
 #include "music_in.h"
@@ -311,7 +312,7 @@ static void newGuestLink() {
   state.guestKeyDay = t > 1700000000 ? localDay(t) : 0;
   guestSession = newToken();  // the inner server's guest token
   wsg.closeAll();
-  secure::endGuestSessions();
+  secure::endGuestSessions(false);  // the daily code's guests; named links keep theirs
   touchState();
 }
 static void guestRotateCheck(uint32_t now) {
@@ -326,6 +327,10 @@ static void guestRotateCheck(uint32_t now) {
     state.guestKeyDay = today;
     touchState();
     return;
+  }
+  for (auto& id : guestlinks::pruneExpired((uint32_t)t)) {  // named links past their date
+    log_i("guest: link %s expired", id.c_str());
+    secure::endLinkSessions(id);
   }
   if (!state.guestRotateDays || today < state.guestKeyDay + state.guestRotateDays) return;
   if (hour < 4 && today < state.guestKeyDay + state.guestRotateDays + 1) return;  // wait for 4 am, unless a day overdue
@@ -467,7 +472,7 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
     }
     if (!state.guestOn) {
       wsg.closeAll();
-      secure::endGuestSessions();
+      secure::endGuestSessions(true);  // every guest, named links too
     }
     touchState();
   } else if (!strcmp(c, "guestNewKey")) {
@@ -1117,6 +1122,36 @@ void begin(const char* password) {
   }).setAuthentication("philco", uiPassword.c_str());
   // Alexa and Google through AWS: settings (admin; the certificate and key are too big for a
   // WebSocket command).
+  // Named guest links (admins: the HTTPS front end only lets admins reach /api/guestlinks).
+  server.on("/api/guestlinks", HTTP_GET, [](AsyncWebServerRequest* r) {
+    JsonDocument d;
+    guestlinks::listJson(d["links"].to<JsonArray>());
+    String out;
+    serializeJson(d, out);
+    r->send(200, "application/json", out);
+  }).setAuthentication("philco", uiPassword.c_str());
+  auto* glHandler = new AsyncCallbackJsonWebHandler("/api/guestlinks", [](AsyncWebServerRequest* r, JsonVariant& json) {
+    String err;
+    if (json["add"].is<JsonObject>()) {
+      guestlinks::add((const char*)(json["add"]["name"] | ""), json["add"]["days"] | -1, err);
+    } else if (json["remove"].is<const char*>()) {
+      String id = (const char*)json["remove"];
+      if (guestlinks::remove(id)) secure::endLinkSessions(id);  // their guests are signed out
+      else err = "That link is already gone.";
+    } else {
+      err = "Nothing to do.";
+    }
+    JsonDocument d;
+    if (err.length()) d["error"] = err;
+    guestlinks::listJson(d["links"].to<JsonArray>());
+    String out;
+    serializeJson(d, out);
+    r->send(err.length() ? 400 : 200, "application/json", out);
+  });
+  glHandler->setMethod(HTTP_POST);
+  glHandler->setMaxContentLength(1024);
+  glHandler->setAuthentication("philco", uiPassword.c_str());
+  server.addHandler(glHandler);
   server.on("/api/cloud", HTTP_GET, [](AsyncWebServerRequest* r) {
     JsonDocument d;
     cloud::addStatus(d.to<JsonObject>());

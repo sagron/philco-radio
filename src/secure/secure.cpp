@@ -19,6 +19,7 @@
 #include "accounts.h"
 #include "acme.h"
 #include "app_state.h"
+#include "guest_links.h"
 #include "bands.h"
 #include "dial.h"
 #include "fw_update.h"
@@ -320,18 +321,27 @@ static esp_err_t hLogout(httpd_req_t* r) {
   return sendJson(r, 200, "{\"ok\":true}");
 }
 
-// Guests: the QR code's link carries the passcode (state.guestKey).
-static bool guestOk(const std::string& k) {
-  if (!state.guestOn) return false;
-  return state.guestOpen || (!k.empty() && philco::sameSecret(k, state.guestKey.c_str()));
-}
+// Guests: the QR code's link carries the passcode — the daily code (state.guestKey) or one of the
+// named guest links (guestlinks).
 static esp_err_t guestSession(httpd_req_t* r, bool redirect) {
   std::string uri = r->uri, k = philco::queryParam(uri, "k");
-  if (!guestOk(k)) return sendErr(r, 403, state.guestOn ? "This guest link has expired." : "Guest access is off.");
-  // A guest sign-in lasts 24 hours, or until the guest link changes (web::newGuestLink signs every
-  // guest out), whichever comes first.
-  std::string tok = accounts::startSession("", Role::Guest, 24);
-  std::string c = "psess=" + tok + "; Path=/; Max-Age=86400; HttpOnly; Secure; SameSite=Lax";
+  if (!state.guestOn) return sendErr(r, 403, "Guest access is off.");
+  String link = k.empty() ? String() : guestlinks::match(k.c_str());
+  bool daily = !k.empty() && philco::sameSecret(k, state.guestKey.c_str());
+  if (link.isEmpty() && !daily && !state.guestOpen) return sendErr(r, 403, "This guest link has expired.");
+  std::string tok;
+  uint32_t maxAge;
+  if (!link.isEmpty()) {
+    // Named link: signed in until it expires or is removed, 90 days at a time.
+    tok = accounts::startSession("", Role::Guest, 90 * 24, agentOf(r), link.c_str(), guestlinks::expiresOf(link));
+    maxAge = 90 * 86400;
+  } else {
+    // Daily code: 24 hours, or until the code changes (web::newGuestLink signs those guests out),
+    // whichever comes first.
+    tok = accounts::startSession("", Role::Guest, 24);
+    maxAge = 86400;
+  }
+  std::string c = "psess=" + tok + "; Path=/; Max-Age=" + std::to_string(maxAge) + "; HttpOnly; Secure; SameSite=Lax";
   httpd_resp_set_hdr(r, "Set-Cookie", c.c_str());
   if (redirect) {
     httpd_resp_set_status(r, "302 Found");
@@ -904,8 +914,13 @@ static bool start() {
 
 void reloadCertificate() { restartWanted = true; }
 
-void endGuestSessions() {
-  accounts::endSessionsOf("");  // guest sessions have no account; their screens close on the next state push
+void endGuestSessions(bool namedLinksToo) {
+  accounts::endGuestSessions(namedLinksToo);  // their screens close on the next state push
+  touchState(false);
+}
+
+void endLinkSessions(const String& link) {
+  accounts::endLinkSessions(link.c_str());
   touchState(false);
 }
 
