@@ -34,7 +34,13 @@ static std::vector<Mode> builtIns() {
     x.sleep = sleep;
     return x;
   };
+  Mode classic;  // the radio as it was: Classic lights, Vintage sound, back to the dial
+  classic.name = "Classic";
+  classic.scene = "Classic";
+  classic.music = "radio";
+  classic.profile = "Vintage";
   return {
+      classic,
       m("Party", "Rainbow", "dance", "Music", 60, 0),
       m("Dinner", "Warm glow", "jazz", "Music", 30, 0),
       m("Bedtime", "Night", "ambient", "", 18, 30),
@@ -62,8 +68,9 @@ static bool fromJson(JsonVariantConst o, Mode& m, String& err) {
   m.profile = (const char*)(o["profile"] | "");
   m.volume = o["volume"] | -1;
   m.sleep = o["sleep"] | 0;
-  if (m.music != "keep" && m.music != "genre" && m.music != "internet" && m.music != "station") return err = "Unknown kind of music.", false;
-  if (m.music != "keep" && !m.value.length()) return err = "Say what to play (a genre, a station…).", false;
+  if (m.music != "keep" && m.music != "genre" && m.music != "internet" && m.music != "station" && m.music != "radio")
+    return err = "Unknown kind of music.", false;
+  if (m.music != "keep" && m.music != "radio" && !m.value.length()) return err = "Say what to play (a genre, a station…).", false;
   if (m.value.length() > 60 || m.scene.length() > 30 || m.profile.length() > 30) return err = "That's too long.", false;
   if (m.volume < -1 || m.volume > 100) m.volume = -1;
   if (m.sleep < 0 || m.sleep > 180) m.sleep = 0;
@@ -128,6 +135,10 @@ bool apply(int i, bool guest) {
         radio::playInternet((int)k);
         break;
       }
+  } else if (m.music == "radio") {  // the dial: a band ("FM"), or the one used last
+    shantyman::Band b = state.band;
+    if (m.value.length()) shantyman::bandFromName(m.value.c_str(), b);
+    radio::selectBand(b);
   } else if (m.music == "station") {  // "FM:97300"
     int c = m.value.indexOf(':');
     shantyman::Band b;

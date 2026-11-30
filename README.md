@@ -681,12 +681,13 @@ leaves the scene. Scenes are in backups and work by voice ("Alexa, turn on Shant
 ## Modes
 
 **Modes** set up the whole radio in one go: a lighting scene, something to play, and optionally
-the sound profile, volume and a sleep timer. Built in: **Party** (Rainbow lights, dance music,
+the sound profile, volume and a sleep timer. Built in: **Classic** (the radio as it was: Classic
+lights, Vintage sound, back to the dial), **Party** (Rainbow lights, dance music,
 volume 60), **Dinner** (Warm glow, jazz, 30), **Bedtime** (Night, ambient, 18, 30-minute sleep
 timer) and **Sexy time** (Velvet: low deep red and magenta breathing slowly, R&B, 28, an hour's
 sleep timer). Music can be a **genre** (the most-listened working stations with that tag in
-Radio Browser; ⏭ picks another one), one of your internet stations, a dial station, or whatever's
-playing. Members and admins make and edit modes (Setup → Lights → Modes); **anyone can turn one
+Radio Browser; ⏭ picks another one), one of your internet stations, a dial station, the dial's
+last band, or whatever's playing. Members and admins make and edit modes (Setup → Lights → Modes); **anyone can turn one
 on**, guests too, from the display's ✦ button or by voice ("Alexa, turn on Shantyman Party").
 A guest's mode volume stays within the guest limit.
 
