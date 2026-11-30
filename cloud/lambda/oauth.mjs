@@ -95,7 +95,7 @@ export async function useCodeOnce(id, exp) {
   const table = env('CODES_TABLE');
   if (!table || !/^[0-9a-f]{32}$/.test(id || '')) return false;
   const sdk = await import('@aws-sdk/client-dynamodb');
-  db ||= new sdk.DynamoDBClient({});
+  db ||= new sdk.DynamoDBClient(env('CODES_REGION') ? { region: env('CODES_REGION') } : {});  // the table can be in another region
   try {
     await db.send(new sdk.PutItemCommand({
       TableName: table,
