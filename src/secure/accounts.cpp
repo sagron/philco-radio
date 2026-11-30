@@ -518,12 +518,21 @@ void profilesJson(const std::string& account, JsonArray out) {
   }
 }
 
+// Profile names are unique within an account (ignoring case); other accounts can reuse them ("Kids" on each).
+static bool nameTakenLocked(Account* a, const std::string& name, const std::string& except) {
+  auto low = [](std::string x) { for (auto& c : x) c = tolower((unsigned char)c); return x; };
+  for (auto& p : a->profiles)
+    if (p != except && low(profs[p].name) == low(name)) return true;
+  return false;
+}
+
 bool addProfile(const std::string& account, const std::string& name, std::string& id, std::string& err) {
   if (!shantyman::validName(name)) return err = "Names are 1–32 characters, no quotes.", false;
   Lock l;
   Account* a = find(account);
   if (!a) return err = "No such account.", false;
   if ((int)a->profiles.size() >= MAX_PROFILES) return err = "That's the most profiles one account can have.", false;
+  if (nameTakenLocked(a, name, "")) return err = "You already have a profile with that name.", false;
   id = newProfileLocked(name);
   a->profiles.push_back(id);
   saveAccounts();
@@ -542,6 +551,7 @@ bool renameProfile(const std::string& account, const std::string& id, const std:
   Lock l;
   Account* a = find(account);
   if (!a || !owns(a, id)) return err = "Not one of your profiles.", false;
+  if (nameTakenLocked(a, name, id)) return err = "You already have a profile with that name.", false;
   profs[id].name = name;
   if (shantyman::validHexColor(color)) profs[id].color = color;
   saveAccounts();
@@ -639,6 +649,8 @@ static void nameOwnersLocked(JsonVariant list) {
     if (!*o) continue;
     auto it = profs.find(o);
     x["ownerName"] = it != profs.end() ? it->second.name.c_str() : "a removed profile";
+    for (auto& a : accts)  // and its account, since two accounts can each have a "Kids"
+      if (std::find(a.profiles.begin(), a.profiles.end(), o) != a.profiles.end()) { x["ownerAccount"] = a.name.c_str(); break; }
   }
 }
 void nameOwners(JsonVariant list) {

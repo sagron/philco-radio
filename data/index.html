@@ -848,9 +848,9 @@ function startDemo() {
         streamError: false, netOk: true, pairing: false, dialHomed: true, sleepMin: 0, sleepSet: 0, dialPos: 6000, wiimHost: '', ampHost: '192.168.1.50', ampName: 'WiiM Amp Pro', ampHow: 'found automatically (mDNS)', ampBusy: false, wiimSubnets: '', amps: [], internetIdx: 0, favorites: [], stRev: 0,
         sked: { auto: true, season: 'b26', checked: Math.round(Date.now() / 1000) - 3 * 3600, status: 'Schedule b26: 1 broadcaster updated, 1 no longer listed', running: false },
         streams: { auto: true, running: false, progress: 0, total: 0, checked: Math.round(Date.now() / 1000) - 2 * 86400, bad: 1, rev: 1 },
-        scenes: { list: [...DEMO_SCENES(), { id: 's00000002', name: 'Glow party', owner: 'p-kids', ownerName: 'Kids', shared: true }], current: 'classic' },
+        scenes: { list: [...DEMO_SCENES(), { id: 's00000002', name: 'Glow party', owner: 'p-kids', ownerName: 'Kids', shared: true }, { id: 's00000003', name: 'Movie night', owner: 'p-sam-kids', ownerName: 'Kids', ownerAccount: 'sam', shared: true }], current: 'classic' },
         modes: { current: '', list: DEMO_MODES() },
-        my: { active: ['p-me'], profiles: [{ id: 'p-me', name: 'You' }, { id: 'p-kids', name: 'Kids' }],
+        my: { account: 'demo', active: ['p-me'], profiles: [{ id: 'p-me', name: 'You' }, { id: 'p-kids', name: 'Kids' }],
           scenes: [{ id: 's00000001', name: 'Reading', owner: 'p-me', shared: false }], modes: [] },
         cloud: { on: true, name: 'Shantyman', setUp: true, settingUp: false, service: 'https://voice.example', connected: true, error: '' },
         ha: { on: false, host: '', port: 1883, user: '', passSet: false, tls: false, connected: false, error: '', device: 'shantyman_a1b2c3' },
@@ -2205,7 +2205,8 @@ const amAdmin = () => !authMe || authMe.legacy || authMe.role === 'admin';
 const canChange = x => amAdmin() || !x.owner || myIds().includes(x.owner);
 const nameKey = n => String(n).toLowerCase().replace(/\s+/g, '');
 // Whose each one is, shown under its name: built-in, everyone's (made on this radio), yours, or shared by someone else.
-const ownerOf = x => x.ownerName || profName(x.owner);
+// Another account's profile also says the account, since each account can have its own "Kids".
+const ownerOf = x => (x.ownerName || profName(x.owner)) + (x.ownerAccount && x.ownerAccount !== ((S.my && S.my.account) || (authMe && authMe.account)) ? ` (${x.ownerAccount})` : '');
 const group = x => !x.owner ? (x.builtIn ? 0 : 1) : myIds().includes(x.owner) ? 2 : 3;
 function tag(x) {
   const g = group(x), who = myIds().length > 1 ? `${ownerOf(x)}'s` : 'Yours';  // two people on one screen: say which
