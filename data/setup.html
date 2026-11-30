@@ -20,25 +20,85 @@
 <body>
 <main>
   <h1>SHANTYMAN</h1>
-  <p>Connect the radio to your home WiFi.</p>
-  <form method="post" action="/api/setup">
-    <label>WiFi network</label>
-    <input name="ssid" list="nets" required autocomplete="off">
-    <datalist id="nets"></datalist>
-    <label>WiFi password</label>
-    <input name="pass" type="password">
-    <label>WiiM Amp Pro IP address (optional, can change later)</label>
-    <input name="wiim" inputmode="decimal" placeholder="192.168.1.50">
-    <label>App password (user "shantyman")</label>
-    <input name="ui" type="password" placeholder="leave blank to keep current">
-    <button>Save and restart</button>
-  </form>
-  <p>After it restarts, rejoin your home WiFi and open <b>http://music.local</b>.</p>
+  <div id="step1">
+    <p>Connect the radio to your home Wi-Fi.</p>
+    <form id="f" method="post" action="/api/setup">
+      <label>Wi-Fi network</label>
+      <input name="ssid" list="nets" required autocomplete="off">
+      <datalist id="nets"></datalist>
+      <label>Wi-Fi password</label>
+      <input name="pass" type="password">
+      <details><summary>More</summary>
+        <label>WiiM IP address (optional: the radio finds it by itself)</label>
+        <input name="wiim" inputmode="decimal" placeholder="192.168.1.50">
+      </details>
+      <p class="err" id="err" hidden></p>
+      <button id="go">Connect</button>
+    </form>
+  </div>
+  <div id="step2" hidden>
+    <p id="wait">Connecting to your Wi-Fi…</p>
+  </div>
+  <div id="step3" hidden>
+    <p class="ok">Connected.</p>
+    <p>Your radio's address:</p>
+    <div class="addr" id="addr"></div>
+    <p>Take a screenshot or write it down. <span id="alt"></span></p>
+    <button id="copy" type="button" class="quiet">Copy address</button>
+    <ol>
+      <li>Tap <b>Done</b>. The radio restarts (about 20 seconds).</li>
+      <li>Rejoin your home Wi-Fi on this phone.</li>
+      <li>Open the address above in your browser. It will warn about the radio's own certificate: choose to continue.</li>
+    </ol>
+    <button id="done" type="button">Done</button>
+  </div>
 </main>
+<style>
+  .err { color: #ff9a7a; } .ok { color: #9fd18a; font: 20px Georgia, serif; }
+  .addr { font: 24px ui-monospace, monospace; background: #1e130b; border: 1px solid #5a3c26; border-radius: 10px; padding: 14px; text-align: center; word-break: break-all; user-select: all; }
+  details { margin-top: 14px; font: 14px system-ui, sans-serif; color: #b49c7a; } ol { font: 14px/1.5 system-ui, sans-serif; color: #f2e6c9; padding-left: 20px; }
+  button.quiet { background: none; border: 1px solid #5a3c26; color: #f2e6c9; margin-top: 10px; }
+</style>
 <script>
+const $ = id => document.getElementById(id);
+const show = n => ['step1', 'step2', 'step3'].forEach((id, i) => $(id).hidden = i !== n - 1);
 fetch('/api/scan').then(r => r.json()).then(list => {
-  document.getElementById('nets').innerHTML = list.map(n => `<option value="${n.replace(/"/g, '&quot;')}">`).join('');
+  $('nets').innerHTML = list.map(n => `<option value="${n.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">`).join('');
 }).catch(() => {});
+let url = '';
+$('f').onsubmit = async e => {
+  e.preventDefault();
+  $('err').hidden = true;
+  try {
+    const r = await fetch('/api/setup', { method: 'POST', body: new URLSearchParams(new FormData($('f'))) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'Something went wrong.');
+  } catch (x) { $('err').textContent = x.message; $('err').hidden = false; return; }
+  show(2);
+  poll();
+};
+async function poll() {
+  let j = {};
+  try { j = await (await fetch('/api/setupStatus')).json(); } catch (e) {}
+  if (j.state === 'connected') {
+    url = 'https://' + j.ip;
+    $('addr').textContent = url;
+    $('alt').textContent = j.name ? `On most phones https://${j.name} works too.` : '';
+    show(3);
+    return;
+  }
+  if (j.state === 'failed') { $('err').textContent = j.error; $('err').hidden = false; show(1); return; }
+  setTimeout(poll, 1000);
+}
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(url); $('copy').textContent = 'Copied'; }
+  catch (e) { $('copy').textContent = 'Press and hold the address to copy it'; }
+};
+$('done').onclick = async () => {
+  try { await fetch('/api/setupDone', { method: 'POST' }); } catch (e) {}
+  $('done').disabled = true;
+  $('done').textContent = 'Restarting… rejoin your home Wi-Fi now';
+};
 </script>
 </body>
 </html>

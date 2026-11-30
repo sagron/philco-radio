@@ -31,6 +31,11 @@ bool hasWifi();
 void startSetupPortal();  // opens "Shantyman-Setup" alongside the home-network retries
 void stopSetupPortal();   // home network is back: close it
 bool inSetupPortal();
+// After Save on the setup page: join the home Wi-Fi now, keeping the setup network up so the
+// phone can be shown the radio's address. held = keep it open even though the home Wi-Fi is up.
+void joinFromSetup();
+void holdPortal(bool held);
+bool portalHeld();
 void loopSetupPortal();  // DNS for the captive portal
 
 }  // namespace netcfg
