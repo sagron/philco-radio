@@ -944,7 +944,7 @@ function drawModes() {
   const mds = [...(md.list || []), ...(my.modes || [])], scs = [...(sc.list || []), ...(my.scenes || [])];
   // Under each name: nothing for built-ins, "Everyone's", "Yours" (● private) or "Kids's" for one someone shared.
   const mine = my.active || [], grp = x => !x.owner ? (x.builtIn ? 0 : 1) : mine.includes(x.owner) ? 2 : 3;
-  const sub = x => [null, 'Everyone\'s', x.shared ? 'Yours · shared' : 'Yours ●', `${x.ownerName || 'Someone'}'s`][grp(x)];
+  const sub = x => [null, 'Everyone\'s', x.shared ? 'Yours · shared' : 'Yours ●', `${x.ownerName || 'Someone'}'s` + (x.ownerAccount && my.account && x.ownerAccount !== my.account ? ` (${x.ownerAccount})` : '')][grp(x)];
   const order = l => l.map((x, i) => [x, i]).sort((a, b) => grp(a[0]) - grp(b[0]) || a[1] - b[1]).map(p => p[0]);
   const chips = (el, items) => { $(el).innerHTML = items.map(([label, on, cmd, small]) => `<button class="${on ? 'on' : ''}" data-cmd='${esc(JSON.stringify(cmd))}'>${esc(label)}${small ? `<small style="display:block;font-size:.7em;opacity:.7">${esc(small)}</small>` : ''}</button>`).join(''); };
   chips('#mpModes', order(mds).map(m => [m.name, m.id === md.current, { cmd: 'mode', id: m.id }, sub(m)]));
@@ -1568,7 +1568,7 @@ function startDemo() {
         scenes: { list: [['classic', 'Classic'], ['warm-glow', 'Warm glow'], ['night', 'Night'], ['fireside', 'Fireside'], ['party', 'Party'], ['rainbow', 'Rainbow'], ['velvet', 'Velvet']].map(([id, name]) => ({ id, name, builtIn: true })).concat([{ id: 's00000002', name: 'Glow party', owner: 'p-kids', ownerName: 'Kids', shared: true }]), current: 'classic' },
         modes: { current: '', list: [{ id: 'classic', name: 'Classic', scene: 'classic', music: 'radio', value: '', profile: 'Vintage' }, { id: 'party', name: 'Party', scene: 'rainbow', value: 'dance', volume: 60 }, { id: 'dinner', name: 'Dinner', scene: 'warm-glow', value: 'jazz', volume: 30 },
           { id: 'bedtime', name: 'Bedtime', scene: 'night', value: 'ambient', volume: 18, sleep: 30 }, { id: 'sexy-time', name: 'Sexy time', scene: 'velvet', value: 'rnb', volume: 28, sleep: 60 }].map(m => ({ ...m, builtIn: true })) },
-        my: { active: ['p-me'], scenes: [{ id: 's00000001', name: 'Reading', owner: 'p-me', shared: false }], modes: [] } };
+        my: { account: 'demo', active: ['p-me'], scenes: [{ id: 's00000001', name: 'Reading', owner: 'p-me', shared: false }], modes: [] } };
   window.demoCmdLocal = window.demoCmd = o => {
     if (o.cmd === 'setPlace') {
       if (o.follow) { S.place = { ...S.place, picked: false, lat: 35.47, lon: -97.52, label: S.place.sys, cc: 'US' }; S.wx.here = { ...S.wx.sys }; }
