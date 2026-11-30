@@ -382,18 +382,23 @@
   </section>
   <section>
     <h2>Guests</h2>
-    <p class="np" style="margin-top:0">Guests point their phone camera at this code (or the one on the now-playing display) and get a
-      remote in the browser — no app, no password. They can change the source, station and volume, not settings.</p>
-    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
-      <div id="gQr" style="background:#fff;padding:8px;border-radius:10px;line-height:0;width:150px"></div>
-      <div style="flex:1;min-width:160px"><div class="np" id="gUrl" style="word-break:break-all"></div>
-        <div class="row" style="margin-top:8px"><button id="gPrint">Print a card</button><button id="gNewA">New link</button></div></div>
-    </div>
-    <div class="list" style="margin-top:10px">
+    <p class="np" style="margin-top:0">Guests point their phone camera at a guest link's QR code and get a remote in the browser — no
+      app, no password. They can change the source, station and volume, not settings.</p>
+    <div class="list">
       <div class="item"><div>Guest access</div><button id="gOnA">On</button></div>
       <div class="item"><div>Loudest guests can set<small>Volume 0–100</small></div><select id="gMaxA" style="flex:0 0 80px"><option>30</option><option>40</option><option>50</option><option>60</option><option>70</option><option>80</option><option>90</option><option>100</option></select></div>
       <div class="item"><div>Anyone on the Wi-Fi<small>On: anyone on your Wi-Fi can open <span id="gShortA">music.local/guest</span>. Off: QR code only</small></div><button id="gOpenA">Off</button></div>
-      <div class="item"><div>New guest link<small>At 4 am: old links and printed cards stop working and guests are signed out. The code on the display updates by itself.</small></div><select id="gRotA" style="flex:0 0 auto;width:auto;max-width:48%"><option value="1">Every day</option><option value="7">Every week</option><option value="30">Every month</option><option value="0">Only when I tap New link</option></select></div>
+    </div>
+    <div class="gl"><h4>Automatic guest link</h4>
+      <p class="gl-note">Also on the now-playing display. It changes on its own at 4 am: the old code and printed cards stop working and the guests who used it are signed out.</p>
+      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+        <div id="gQr" style="background:#fff;padding:8px;border-radius:10px;line-height:0;width:150px"></div>
+        <div style="flex:1;min-width:160px"><div class="np" id="gUrl" style="word-break:break-all"></div>
+          <div class="row" style="margin-top:8px"><button id="gPrint">Print a card</button><button id="gNewA">Change it now</button></div></div>
+      </div>
+      <div class="list" style="margin-top:10px">
+        <div class="item"><div>Changes</div><select id="gRotA" style="flex:0 0 auto;width:auto;max-width:60%"><option value="1">Every day</option><option value="7">Every week</option><option value="30">Every month</option><option value="0">Only when I tap Change it now</option></select></div>
+      </div>
     </div>
     <div class="adminOnly" id="gLinksA"></div>
   </section>
@@ -2073,7 +2078,7 @@ $('#gOnA').onclick = () => send({ cmd: 'guest', on: !S.guest.on });
 $('#gOpenA').onclick = () => send({ cmd: 'guest', open: !S.guest.open });
 $('#gRotA').onchange = e => send({ cmd: 'guest', rotate: +e.target.value });
 $('#gMaxA').onchange = e => send({ cmd: 'guest', maxVol: +e.target.value });
-$('#gNewA').onclick = () => { if (confirmInline($('#gNewA'), 'Old codes stop working and guests are signed out — tap again')) send({ cmd: 'guestNewKey' }); };
+$('#gNewA').onclick = () => { if (confirmInline($('#gNewA'), 'The old code stops working and its guests are signed out — tap again')) send({ cmd: 'guestNewKey' }); };
 // Tap twice to confirm (no browser pop-ups).
 function confirmInline(btn, msg) {
   if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = btn.dataset.label; return true; }

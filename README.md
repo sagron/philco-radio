@@ -706,15 +706,15 @@ later limit guests to QR-code holders), which loads the display page in guest mo
   volume, up to a limit you choose (*Loudest guests can set*). Settings, stations and everything
   else stay with the owner: the radio only takes those commands on the password-protected socket.
   Guests also get your saved stations and the music library to pick from.
-- **The link changes by itself every day** at 4 am (Settings → Guests → *New guest link* can
-  make it weekly, monthly or only by hand). The old code stops working and every guest
-  is signed out; the QR on the display and in the app update on their own, but a printed card
-  needs reprinting (pick *Only when I tap New link* if you rely on one). *New link* does the same
-  at once. A guest sign-in lasts 24 hours or until the link changes, whichever comes first,
-  and ends when guest access is turned off.
+- **Automatic guest link**: the QR code on the display, which changes by itself every day at
+  4 am (Settings → Guests → *Automatic guest link* → *Changes* can make it weekly, monthly or
+  only by hand). The old code stops working and the guests who used it are signed out; the QR on
+  the display and in the app update on their own, but a printed card needs reprinting (use a
+  saved link for a card). *Change it now* does the same at once. A sign-in through it lasts
+  24 hours or until it changes, whichever comes first, and ends when guest access is turned off.
 - **Saved guest links** (admins, Settings → Guests): named links for people who come back —
   "Grandma", "Babysitter", a card by the door. Each has its own code and an expiry (1 week,
-  1 month, 3 months, 1 year or never), keeps working when the daily link changes, and has its own
+  1 month, 3 months, 1 year or never), keeps working when the automatic link changes, and has its own
   QR code, *Copy link* and *Remove*. Guests who came in through one stay signed in until it
   expires or is removed (90 days at a time; a restart doesn't sign them out). Up to 20; turning
   guest access off signs everyone out, saved links included.
