@@ -69,7 +69,14 @@ Internet tab. Settings, accounts, the network, firmware and guests can't be chan
 
 - **Rename the radio:** in the app; then "discover devices" / "sync my devices".
 - **New code:** re-run `./cloud/deploy.sh` (keeps the certificate and secrets).
+- **Disconnect one assistant:** Settings → Smart home → Alexa & Google → *Disconnect* next to
+  Alexa or Google. The radio raises that assistant's link number in its shadow and the function
+  refuses every token made under the old one; link again in the Alexa or Google Home app to
+  reconnect. The same list shows when each was linked and last used.
 - **Sign both assistants out:** raise `TOKEN_GEN` in `cloud/out/secrets.env` and re-run; link again.
+- **Linking codes work once.** The deploy script makes a small DynamoDB table
+  (`philco-voice-codes`, on-demand, rows delete themselves) that remembers used codes; a code
+  presented a second time is refused.
 - **Replace the radio's certificate:** delete `cloud/out/radio-*.pem`, re-run, paste the new pair.
   (Deactivate the old one in IoT Core → Security → Certificates.)
 

@@ -25,6 +25,16 @@ struct Cfg {
   String name = "Philco", endpoint, thing = "philco-radio", cert, key;
 };
 static Cfg cfg;
+// Each assistant's account link: a number the Lambda function checks every token against
+// (reported in the shadow as "links"; Disconnect raises it), and when it was linked / last used
+// (the Lambda function tells us). 0 = Alexa, 1 = Google.
+struct Link {
+  uint32_t gen = 1, linkedAt = 0, usedAt = 0;
+};
+static Link links[2];
+static const char* const LINK_IDS[2] = {"alexa", "google"};
+static const char* const LINK_NAMES[2] = {"Alexa", "Google"};
+static int linkIndex(const char* who) { return !strcmp(who, "alexa") ? 0 : !strcmp(who, "google") ? 1 : -1; }
 static SemaphoreHandle_t mu;
 static WiFiClientSecure tls;
 static PubSubClient mqtt;
@@ -52,6 +62,19 @@ static void load() {
   cfg.thing = p.getString("thing", "philco-radio");
   cfg.cert = p.getString("cert", "");
   cfg.key = p.getString("key", "");
+  for (int i = 0; i < 2; i++) {
+    links[i].gen = p.getULong(i ? "genG" : "genA", 1);
+    links[i].linkedAt = p.getULong(i ? "linkG" : "linkA", 0);
+  }
+  p.end();
+}
+static void saveLinks() {  // caller holds mu
+  Preferences p;
+  p.begin("cloud", false);
+  for (int i = 0; i < 2; i++) {
+    p.putULong(i ? "genG" : "genA", links[i].gen);
+    p.putULong(i ? "linkG" : "linkA", links[i].linkedAt);
+  }
   p.end();
 }
 static void save() {
@@ -73,6 +96,23 @@ static void onMessage(char* topic, byte* payload, unsigned int len) {
   if (deserializeJson(d, payload, len)) return;
   auto run = [](JsonVariantConst c) {
     const char* name = c["cmd"] | "";
+    if (!strcmp(name, "voiceLinked")) {  // a notice from the Lambda function, not a command
+      int i = linkIndex(c["who"] | "");
+      uint32_t t = c["t"] | 0;
+      if (i < 0 || !t) return;
+      xSemaphoreTake(mu, portMAX_DELAY);
+      if (c["linked"] | false) {
+        links[i].linkedAt = t;
+        saveLinks();
+      } else if (!links[i].linkedAt) {
+        links[i].linkedAt = t;  // in use, linked before we kept dates
+        saveLinks();
+      }
+      links[i].usedAt = t;
+      xSemaphoreGive(mu);
+      touchState(false);
+      return;
+    }
     if (!allowed(name)) {
       log_w("cloud: refused command '%s'", name);
       return;
@@ -232,6 +272,9 @@ void loop(uint32_t now) {
   }
   JsonArray in = d["inet"].to<JsonArray>();
   for (size_t i = 0; i < tab.internet.size() && i < 40; i++) in.add(tab.internet[i].name.c_str());
+  xSemaphoreTake(mu, portMAX_DELAY);
+  for (int i = 0; i < 2; i++) d["links"][LINK_IDS[i]] = links[i].gen;  // the Lambda function checks tokens against these
+  xSemaphoreGive(mu);
   String js;
   serializeJson(d, js);
   xSemaphoreTake(mu, portMAX_DELAY);
@@ -249,6 +292,17 @@ void begin() {
 }
 
 bool configure(JsonVariantConst d, String& err) {
+  if (d["disconnect"].is<const char*>()) {  // sign one assistant out; it has to be linked again in its app
+    int i = linkIndex(d["disconnect"]);
+    if (i < 0) return err = "Unknown assistant.", false;
+    xSemaphoreTake(mu, portMAX_DELAY);
+    links[i].gen++;
+    links[i].linkedAt = links[i].usedAt = 0;
+    saveLinks();
+    xSemaphoreGive(mu);
+    touchState(false);
+    return true;
+  }
   Cfg n;
   xSemaphoreTake(mu, portMAX_DELAY);
   n = cfg;
@@ -269,6 +323,15 @@ bool configure(JsonVariantConst d, String& err) {
   if (d["thing"].is<const char*>() && strlen(d["thing"].as<const char*>())) {
     n.thing = d["thing"].as<const char*>();
     n.thing.trim();
+  }
+  if (d["linkGen"].is<JsonObjectConst>()) {  // from a backup: never lower a number (a disconnect stays a disconnect)
+    xSemaphoreTake(mu, portMAX_DELAY);
+    for (int i = 0; i < 2; i++) {
+      uint32_t g = d["linkGen"][LINK_IDS[i]] | 0;
+      if (g > links[i].gen) links[i].gen = g;
+    }
+    saveLinks();
+    xSemaphoreGive(mu);
   }
   if (d["cert"].is<const char*>() && strlen(d["cert"].as<const char*>())) n.cert = d["cert"].as<const char*>();
   if (d["key"].is<const char*>() && strlen(d["key"].as<const char*>())) n.key = d["key"].as<const char*>();
@@ -297,6 +360,14 @@ void addStatus(JsonObject o) {
   o["certSet"] = cfg.cert.length() > 0;
   o["keySet"] = cfg.key.length() > 0;
   o["error"] = lastError;
+  JsonArray as = o["assistants"].to<JsonArray>();
+  for (int i = 0; i < 2; i++) {
+    JsonObject a = as.add<JsonObject>();
+    a["id"] = LINK_IDS[i];
+    a["name"] = LINK_NAMES[i];
+    a["linkedAt"] = links[i].linkedAt;
+    a["usedAt"] = links[i].usedAt;
+  }
   xSemaphoreGive(mu);
   o["connected"] = (bool)online;
 }
@@ -309,6 +380,7 @@ void exportJson(JsonObject o) {
   o["thing"] = cfg.thing;
   o["cert"] = cfg.cert;
   o["key"] = cfg.key;
+  for (int i = 0; i < 2; i++) o["linkGen"][LINK_IDS[i]] = links[i].gen;  // so a restore can't revive old links
   xSemaphoreGive(mu);
 }
 

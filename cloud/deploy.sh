@@ -80,14 +80,25 @@ if ! aws iam get-role --role-name "$ROLE" >/dev/null 2>&1; then
   aws iam attach-role-policy --role-name "$ROLE" --policy-arn arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
   sleep 10  # IAM needs a moment before Lambda can use a new role
 fi
+# Account-linking codes work once: this small table remembers the used ones (each row deletes
+# itself after about an hour). On-demand billing: a handful of writes a year costs nothing.
+CODES_TABLE="${FN}-codes"
+if ! aws dynamodb describe-table --table-name "$CODES_TABLE" >/dev/null 2>&1; then
+  aws dynamodb create-table --table-name "$CODES_TABLE" --billing-mode PAY_PER_REQUEST \
+    --attribute-definitions AttributeName=jti,AttributeType=S --key-schema AttributeName=jti,KeyType=HASH >/dev/null
+  aws dynamodb wait table-exists --table-name "$CODES_TABLE"
+  aws dynamodb update-time-to-live --table-name "$CODES_TABLE" \
+    --time-to-live-specification Enabled=true,AttributeName=exp >/dev/null
+fi
+CODES_ARN="arn:aws:dynamodb:$REGION:$ACCOUNT:table/$CODES_TABLE"
 aws iam put-role-policy --role-name "$ROLE" --policy-name radio-access --policy-document \
-  "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":\"iot:Publish\",\"Resource\":\"$P:topic/philco/$THING/cmd\"},{\"Effect\":\"Allow\",\"Action\":\"iot:GetThingShadow\",\"Resource\":\"$P:thing/$THING\"}]}"
+  "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":\"iot:Publish\",\"Resource\":\"$P:topic/philco/$THING/cmd\"},{\"Effect\":\"Allow\",\"Action\":\"iot:GetThingShadow\",\"Resource\":\"$P:thing/$THING\"},{\"Effect\":\"Allow\",\"Action\":\"dynamodb:PutItem\",\"Resource\":\"$CODES_ARN\"}]}"
 ROLE_ARN=$(aws iam get-role --role-name "$ROLE" --query Role.Arn)
 
 # ---- 4. The function itself
 rm -f "$OUT/lambda.zip"
 (cd lambda && zip -q -r "../$OUT/lambda.zip" ./*.mjs package.json)
-ENVVARS="Variables={IOT_ENDPOINT=$IOT_ENDPOINT,THING_NAME=$THING,TOKEN_SECRET=$TOKEN_SECRET,LINK_PASSWORD=$LINK_PASSWORD,ALEXA_CLIENT_ID=$ALEXA_CLIENT_ID,ALEXA_CLIENT_SECRET=$ALEXA_CLIENT_SECRET,GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET,TOKEN_GEN=$TOKEN_GEN}"
+ENVVARS="Variables={IOT_ENDPOINT=$IOT_ENDPOINT,THING_NAME=$THING,TOKEN_SECRET=$TOKEN_SECRET,LINK_PASSWORD=$LINK_PASSWORD,ALEXA_CLIENT_ID=$ALEXA_CLIENT_ID,ALEXA_CLIENT_SECRET=$ALEXA_CLIENT_SECRET,GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET,TOKEN_GEN=$TOKEN_GEN,CODES_TABLE=$CODES_TABLE}"
 if aws lambda get-function --function-name "$FN" >/dev/null 2>&1; then
   aws lambda update-function-code --function-name "$FN" --zip-file "fileb://$OUT/lambda.zip" >/dev/null
   aws lambda wait function-updated --function-name "$FN"
