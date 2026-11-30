@@ -264,14 +264,17 @@
   @keyframes setIn { from { transform: scale(.97); opacity: 0; } }
   @media (orientation: portrait) and (max-width: 600px) {
     #set { align-items: flex-end; padding: 0; }
-    #set .sheet { width: 100%; height: 88%; border-radius: 1.2em 1.2em 0 0; border-bottom: 0; font-size: 15px; }
+    /* Full screen on an upright phone: the sheet starts at the very top (below the notch) and
+       only its contents scroll. */
+    #set .sheet { width: 100%; height: 100%; border-radius: 0; border: 0; font-size: 15px; animation: none;
+      padding-top: env(safe-area-inset-top, 0px) !important; padding-bottom: env(safe-area-inset-bottom, 0px) !important; }
   }
   /* Side navigation: section list on the left, the page on the right; each side scrolls on its own.
      Narrow screens show the list first, full width, and a page opens over it with a Back arrow. */
   #set .sheet { display: grid; grid-template-columns: 12.5em minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 1.4em; overflow: hidden !important; padding-bottom: 0 !important; }
   #set .sheet > .hd { grid-column: 1 / -1; }
-  #set .sheet > .tabs { grid-column: 1; grid-row: 2; position: static !important; display: flex; flex-direction: column; gap: .15em; overflow-y: auto !important; padding: .2em 1.2em 1.2em 0 !important; margin: 0; border-right: 1px solid #ffffff14; background: none !important; }
-  #set .sheet > section { grid-column: 2; grid-row: 2; overflow-y: auto; min-height: 0; padding-bottom: 1.4em; padding-right: .2em; text-align: left; }
+  #set .sheet > .tabs { grid-column: 1; grid-row: 2; position: static !important; overscroll-behavior: contain; display: flex; flex-direction: column; gap: .15em; overflow-y: auto !important; padding: .2em 1.2em 1.2em 0 !important; margin: 0; border-right: 1px solid #ffffff14; background: none !important; }
+  #set .sheet > section { grid-column: 2; grid-row: 2; overflow-y: auto; overscroll-behavior: contain; min-height: 0; padding-bottom: 1.4em; padding-right: .2em; text-align: left; }
   #set .sheet > .tabs .tgrp { font-size: .7em; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); padding: .9em .9em .35em; min-width: 0 !important; }
   #set .sheet > .tabs .tgrp:first-child { padding-top: .3em; }
   #set .sheet > .tabs .tbrk { display: none; }
