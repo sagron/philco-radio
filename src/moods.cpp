@@ -1,4 +1,6 @@
 #include "moods.h"
+#include "holidays.h"
+#include <Preferences.h>
 
 #include <LittleFS.h>
 #include <esp_random.h>
@@ -94,11 +96,21 @@ static std::vector<Mood> builtIns() {
       m("dinner", "Dinner", "warm-glow", "genre", "jazz", "Music", 30, 0),
       m("bedtime", "Bedtime", "night", "genre", "ambient", "", 18, 30),
       m("sexy-time", "Sexy time", "velvet", "genre", "rnb", "Music", 28, 60),
+      // Holidays: offered up front in their season (holidays.cpp). Music is a Radio Browser tag.
+      m("christmas", "Christmas", "christmas", "genre", "christmas", "Music", 35, 0),
+      m("hanukkah", "Hanukkah", "hanukkah", "genre", "jewish", "Music", 32, 0),
+      m("new-years-eve", "New Year's Eve", "new-year", "genre", "party", "Music", 60, 0),
+      m("valentines-day", "Valentine's Day", "valentine", "genre", "love songs", "Music", 28, 0),
+      m("st-patricks-day", "St. Patrick's Day", "shamrock", "genre", "irish", "Music", 45, 0),
+      m("fourth-of-july", "Fourth of July", "fireworks", "genre", "americana", "Music", 50, 0),
+      m("halloween", "Halloween", "halloween", "genre", "halloween", "Music", 40, 0),
+      m("thanksgiving", "Thanksgiving", "harvest", "genre", "acoustic", "Music", 30, 0),
   };
 }
 
 static bool builtInId(const String& id) {
-  for (const char* b : {"classic", "party", "dinner", "bedtime", "sexy-time"})
+  for (const char* b : {"classic", "party", "dinner", "bedtime", "sexy-time", "christmas", "hanukkah", "new-years-eve", "valentines-day",
+                        "st-patricks-day", "fourth-of-july", "halloween", "thanksgiving"})
     if (id == b) return true;
   return false;
 }
@@ -106,6 +118,8 @@ static void toJson(const Mood& m, JsonObject o, bool withOwner) {
   o["id"] = m.id;
   o["name"] = m.name;
   if (m.owner.isEmpty() && builtInId(m.id)) o["builtIn"] = true;
+  shantyman::HolidaySeason h;
+  if (m.owner.isEmpty() && shantyman::holidaySeason(m.id.c_str(), h)) o["season"] = String(h.from) + "-" + String(h.to);
   if (withOwner && !m.owner.isEmpty()) {
     o["owner"] = m.owner;
     o["shared"] = m.shared;
@@ -174,6 +188,20 @@ void begin() {
   if (f && !deserializeJson(d, f) && d.is<JsonArray>()) load(d.as<JsonArrayConst>());
   else list = builtIns();
   if (f) f.close();
+  // Built-ins added in a later version (the holidays, v2) appear once; one removed later stays removed.
+  Preferences p;
+  p.begin("moods", false);
+  if (p.getUChar("bv", 1) < 2) {
+    bool added = false;
+    for (auto& b : builtIns()) {
+      if (findId(b.id.c_str()) >= 0 || list.size() >= MAX_MOODS || !nameFree(b.name, "", true, "")) continue;
+      list.push_back(b);
+      added = true;
+    }
+    if (added) persist();
+    p.putUChar("bv", 2);
+  }
+  p.end();
 }
 
 int count() {

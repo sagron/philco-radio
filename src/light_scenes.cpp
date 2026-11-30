@@ -1,4 +1,5 @@
 #include "light_scenes.h"
+#include "holidays.h"
 
 #include <esp_random.h>
 
@@ -133,6 +134,23 @@ static std::vector<Scene> builtIns() {
   list.push_back(withBack(builtIn("Rainbow", 220, 180, 0xFFFFFF00, 0x000000FF, F::Rainbow, 100, 50), 200, 0xFFFFFF00, F::Rainbow, 100, 30));
   // Velvet: low deep red and magenta, breathing slowly.
   list.push_back(withBack(builtIn("Velvet", 70, 35, 0xB0001800, 0x70002C00, F::Breathe, 55, 18), 70, 0x90002400, F::Breathe, 55, 18));
+  // Holidays (offered up front in their season, see holidays.cpp). Colors are 0xRRGGBBWW.
+  // Christmas: red dial twinkling, green cabinet, green glow twinkling behind.
+  list.push_back(withBack(builtIn("Christmas", 200, 170, 0xD0000000, 0x00A00000, F::Twinkle, 70, 40), 160, 0x00A00010, F::Twinkle, 60, 35));
+  // Hanukkah: blue and white, slow and calm.
+  list.push_back(withBack(builtIn("Hanukkah", 190, 170, 0x0030FF00, 0x000000C0, F::Breathe, 40, 25), 150, 0x0020C040, F::Twinkle, 45, 25));
+  // New Year: gold sparkle, white glitter behind.
+  list.push_back(withBack(builtIn("New Year", 240, 200, 0xFFA00020, 0x000000FF, F::Twinkle, 90, 80), 210, 0x000000FF, F::Twinkle, 100, 80));
+  // Valentine: pink breathing, deep red behind.
+  list.push_back(withBack(builtIn("Valentine", 150, 110, 0xFF105000, 0xC0002000, F::Breathe, 55, 25), 120, 0xC0001800, F::Breathe, 55, 25));
+  // Shamrock: green waves, bright green drifting behind.
+  list.push_back(withBack(builtIn("Shamrock", 210, 170, 0x00C00000, 0x20FF0000, F::Wave, 60, 45), 170, 0x00FF2000, F::Drift, 60, 40));
+  // Fireworks: red chasing over a blue cabinet, white and blue bursts behind.
+  list.push_back(withBack(builtIn("Fireworks", 240, 200, 0xFF000000, 0x0000FF00, F::Chase, 90, 70), 220, 0x0000FF30, F::Twinkle, 100, 85));
+  // Halloween: flickering orange, purple behind.
+  list.push_back(withBack(builtIn("Halloween", 170, 120, 0xFF400000, 0x6000A000, F::Flicker, 70, 55), 140, 0x7000C000, F::Flicker, 60, 45));
+  // Harvest: warm amber, a low fire-like glow behind (Thanksgiving).
+  list.push_back(withBack(builtIn("Harvest", 180, 150, 0xC0500020, 0x80300030, F::Drift, 35, 25), 130, 0x9A3000A0, F::Flicker, 35, 30));
   return list;
 }
 static String slug(const String& n) {  // "Warm glow" → "warm-glow"
@@ -172,8 +190,22 @@ void begin() {
   else defaults();
   if (f) f.close();
   Preferences p;
-  p.begin("scenes", true);
+  p.begin("scenes", false);
   cur = p.getChar("cur", -1);
+  // Built-ins added in a later version (the holidays, v2) appear once on radios that already had a
+  // list; one an admin removed later stays removed.
+  if (p.getUChar("bv", 1) < 2) {
+    bool added = false;
+    for (auto& b : builtIns()) {
+      String id = slug(b.name);
+      if (findId(id.c_str()) >= 0 || list.size() >= MAX_SCENES || !nameFree(b.name, "", true, "")) continue;
+      b.id = id;
+      list.push_back(b);
+      added = true;
+    }
+    if (added) persist();
+    p.putUChar("bv", 2);
+  }
   p.end();
   if (cur >= (int)list.size()) cur = -1;
 }
@@ -353,15 +385,21 @@ void changed() {
 }
 
 static bool builtInId(const String& id) {
-  for (const char* b : {"classic", "warm-glow", "night", "fireside", "party", "rainbow", "velvet"})
+  for (const char* b : {"classic", "warm-glow", "night", "fireside", "party", "rainbow", "velvet", "christmas", "hanukkah", "new-year",
+                        "valentine", "shamrock", "fireworks", "halloween", "harvest"})
     if (id == b) return true;
   return false;
+}
+static void addSeason(const Scene& s, JsonObject x) {  // holiday scenes: when they're offered up front
+  shantyman::HolidaySeason h;
+  if (s.owner.isEmpty() && shantyman::holidaySeason(s.id.c_str(), h)) x["season"] = String(h.from) + "-" + String(h.to);
 }
 static void item(const Scene& s, JsonArray a) {
   JsonObject x = a.add<JsonObject>();
   x["id"] = s.id;
   x["name"] = s.name;
   if (s.owner.isEmpty() && builtInId(s.id)) x["builtIn"] = true;
+  addSeason(s, x);
   if (!s.owner.isEmpty()) {
     x["owner"] = s.owner;
     x["shared"] = s.shared;

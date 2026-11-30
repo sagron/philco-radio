@@ -1208,7 +1208,17 @@ static void testCast() {
   CHECK(std::string(shantyman::castLabel(Cast::GoogleCast)) == "Google Cast" && std::string(shantyman::castLabel(Cast::None)).empty());
 }
 
+#include "holidays.h"
+static void testHolidays() {
+  shantyman::HolidaySeason s;
+  CHECK(shantyman::holidaySeason("christmas", s) && shantyman::inSeason(s, 12, 24) && !shantyman::inSeason(s, 7, 4));
+  CHECK(shantyman::holidaySeason("new-year", s) && shantyman::inSeason(s, 12, 31) && shantyman::inSeason(s, 1, 1) && !shantyman::inSeason(s, 1, 3));
+  CHECK(shantyman::holidaySeason("fireworks", s) && shantyman::inSeason(s, 7, 4));
+  CHECK(!shantyman::holidaySeason("party", s) && !shantyman::holidaySeason(nullptr, s));
+}
+
 int main() {
+  testHolidays();
   testCast();
   testLibraryUrls();
   testAcme();

@@ -693,6 +693,17 @@ A guest's mood volume stays within the guest limit.
 
 **Saying a mood:** "Alexa, turn on Shantyman Party", "Hey Google, activate Shantyman Party" (the radio's voice name, then the mood), or any phrase you like through an Alexa or Google Home routine. If one Alexa or Google account links two radios with the same name, the second is "Shantyman 2" (then 3…), in the order they were linked; the radio's Voice settings show it next to that link. Renaming a radio and saying "Alexa, discover devices" clears it.
 
+**Holiday moods** (each with its own lighting scene): **Christmas** (red dial twinkling over green,
+Christmas music), **Hanukkah** (calm blue and white, Jewish music), **New Year's Eve** (gold and white
+sparkle, party music, volume 60), **Valentine's Day** (pink and deep red breathing, love songs),
+**St. Patrick's Day** (green waves, Irish music), **Fourth of July** (red chasing over blue with white
+bursts, Americana), **Halloween** (flickering orange and purple, Halloween music) and **Thanksgiving**
+(warm amber, a low firelight glow, acoustic). In their season (e.g. Christmas from Nov 25 to Dec 26,
+Hanukkah from Nov 20 to Jan 5, since it moves with the Hebrew calendar) they're first in the list
+and on the display's ✦ sheet; the rest of the year they're under *More holidays* in the app, and always
+by voice ("Alexa, turn on Shantyman Christmas"). Radios set up before they existed get them once;
+one an admin deletes stays deleted. VERIFY: each genre tag finds good stations in Radio Browser.
+
 **Whose scenes and moods.** Every chip says under its name: *Built-in*, *Everyone's* (made on this radio), *Yours · private*, *Yours · shared*, or *Shared by Kids* (the owner's profile name, plus their account if it isn't yours, e.g. *Shared by Kids (sam)*); the list is in that order. Profile names are unique within an account but each account can have its own "Kids". The built-in ones, and any an admin saves with no profile picked, are
 everyone's. One a member saves belongs to their profile and only shows on screens using that
 profile, and by voice for the Alexa/Google link that uses it, until they **share** it
