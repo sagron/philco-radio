@@ -1,8 +1,10 @@
 #pragma once
 // Spoken mode announcements (Setup → Settings → Accessibility): when the mode changes, the
 // WiiM plays a short clip ("A.M. Radio", "Phonograph"...) before the station or input starts.
-// The radio serves the clips itself: data/announce/<id>.mp3 (placeholder voice made by
-// tools/gen_announcements.sh), or a recording uploaded from the app (/announce/custom/<id>.mp3).
+// The radio serves the clips itself, always at /announce/<id>.mp3: a recording uploaded from the
+// app (/announce/custom/<id>.mp3) if there is one, else the chosen voice's clip,
+// data/announce/<voice>/<id>.mp3 (Kokoro neural voices from tools/gen_announcements.py, plus
+// "classic", the old espeak placeholder from tools/gen_announcements.sh).
 #include <Arduino.h>
 #include <ArduinoJson.h>
 
@@ -16,7 +18,8 @@ void loop();
 const char* idForBand(int band);
 const char* idForSource(int source);
 bool validId(const char* id);
-String clipPath(const char* id);  // custom if uploaded, else the built-in one
+bool validVoice(const char* voice);
+String clipPath(const char* id);  // custom if uploaded, else the chosen voice's (or the default voice's)
 void addStatus(JsonObject o);
 
 }  // namespace announce

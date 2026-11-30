@@ -434,6 +434,9 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
   } else if (!strcmp(c, "announcePower")) {
     state.announceOnPower = d["on"] | false;
     touchState();
+  } else if (!strcmp(c, "announceVoice")) {
+    const char* v = d["voice"] | "";
+    if (announce::validVoice(v)) { state.announceVoice = v; touchState(); }
   } else if (!strcmp(c, "announceTest")) {
     if (state.power) announce::preview(d["id"] | "");
   } else if (!strcmp(c, "controlsReset")) panel::reset();
@@ -706,6 +709,7 @@ static String backupJson() {
   st["guestKey"] = state.guestKey;
   st["announce"] = state.announce;
   st["announceOnPower"] = state.announceOnPower;
+  st["announceVoice"] = state.announceVoice;
   JsonObject favs = st["favorites"].to<JsonObject>();
   for (int b = 0; b < philco::BAND_COUNT; b++) {
     JsonArray a = favs[philco::BANDS[b].name].to<JsonArray>();
@@ -821,6 +825,7 @@ static bool applyRestore(const String& body) {
       if (st["guestKey"].is<const char*>() && strlen(st["guestKey"]) >= 6) state.guestKey = (const char*)st["guestKey"];
       state.announce = st["announce"] | false;
       state.announceOnPower = st["announceOnPower"] | false;
+      if (announce::validVoice(st["announceVoice"] | "")) state.announceVoice = (const char*)st["announceVoice"];
       cmd::applySpeakerSetup();
     }
     JsonObject al = st["alarm"];

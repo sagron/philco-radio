@@ -272,12 +272,15 @@ previous/next station. The drawer switch → Phono can be turned off.
 
 ## Accessibility: spoken announcements
 
-Setup → Settings → **Accessibility** → "Announce mode changes": the WiiM plays a short clip
-("A.M. Radio", "Phonograph"…) before the new mode starts (about 1–2 s), optionally also when
-switching on. The radio serves the clips (`/announce/<id>.mp3`). The built-in ones are a
-placeholder voice made offline with espeak-ng and the MBROLA us2 voice through a vintage
-broadcast filter (`tools/gen_announcements.sh`). Upload your own MP3 for any of them (up to
-400 kB); uploads are kept across firmware updates.
+Settings → System → **Accessibility** → "Announce mode changes": the WiiM plays a short clip
+("A.M. Radio", "Phonograph"…) before the new mode starts (about 2 s), optionally also when
+switching on. **Voice** picks the announcer and plays a sample: eight voices made with the Kokoro
+neural text-to-speech model (American and British, men and women; `tools/gen_announcements.py`,
+rendered by the hand-run `announcements` workflow because it downloads the model), plus
+"Classic robot", the old espeak-ng/MBROLA placeholder (`tools/gen_announcements.sh`). All nine
+ship on the radio, about 1 MB in all (`data/announce/<voice>/`). The radio serves the chosen
+clip at `/announce/<id>.mp3`. Upload your own MP3 for any phrase (up to 400 kB); a recording
+takes the place of that phrase in every voice and is kept across firmware updates.
 
 ## Speakers, subwoofer and room system
 
