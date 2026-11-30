@@ -572,7 +572,7 @@
       <label>Name</label><input id="mdName" maxlength="30" placeholder="e.g. Party">
       <label>Lights</label><select id="mdScene"></select>
       <label>Music</label>
-      <div class="row"><select id="mdMusic" style="flex:1"><option value="keep">Keep what's playing</option><option value="genre">A genre</option><option value="internet">An internet station</option><option value="station">The station that's on now</option></select></div>
+      <div class="row"><select id="mdMusic" style="flex:1"><option value="keep">Keep what's playing</option><option value="genre">A genre</option><option value="internet">An internet station</option><option value="station">The station that's on now</option><option value="radio">The radio dial (last band)</option></select></div>
       <div class="row" style="margin-top:6px"><input id="mdValue" placeholder="Genre, e.g. jazz, dance, rnb, ambient" maxlength="60" style="flex:1"><select id="mdInet" hidden style="flex:1"></select></div>
       <label>Sound profile</label><select id="mdProfile"></select>
       <label>Volume</label>
@@ -837,6 +837,7 @@ function startDemo() {
         streams: { auto: true, running: false, progress: 0, total: 0, checked: Math.round(Date.now() / 1000) - 2 * 86400, bad: 1, rev: 1 },
         scenes: { list: ['Classic', 'Warm glow', 'Night', 'Fireside', 'Party', 'Rainbow', 'Velvet'], current: 0 },
         modes: { current: -1, list: [
+          { name: 'Classic', scene: 'Classic', music: 'radio', value: '', profile: 'Vintage', volume: -1, sleep: 0 },
           { name: 'Party', scene: 'Rainbow', music: 'genre', value: 'dance', profile: 'Music', volume: 60, sleep: 0 },
           { name: 'Dinner', scene: 'Warm glow', music: 'genre', value: 'jazz', profile: 'Music', volume: 30, sleep: 0 },
           { name: 'Bedtime', scene: 'Night', music: 'genre', value: 'ambient', profile: '', volume: 18, sleep: 30 },
@@ -979,12 +980,13 @@ function startDemo() {
         if (md.volume >= 0) S.volume = md.volume;
         if (md.profile) { const pi = (S.profiles || []).indexOf(md.profile); if (pi >= 0) S.profile = pi; }
         if (md.sleep) S.sleepMin = md.sleep;
+        if (md.music === 'radio') { S.source = 'RADIO'; S.genre = false; }
         if (md.music === 'genre') { S.source = 'INTERNET'; S.genre = true; const g = md.value[0].toUpperCase() + md.value.slice(1); S.station = g + ' · Demo FM'; S.nowPlaying = g + ' — demo track'; }
       }
     }
     else if (c === 'modeSave') { const i = S.modes.list.findIndex(x => x.name.toLowerCase() === m.mode.name.toLowerCase()); if (i >= 0) S.modes.list[i] = m.mode; else S.modes.list.push(m.mode); }
     else if (c === 'modeDelete') { S.modes.list.splice(m.index, 1); if (S.modes.current === m.index) S.modes.current = -1; }
-    else if (c === 'modesReset') { S.modes.list = S.modes.list.filter(x => ['Party', 'Dinner', 'Bedtime', 'Sexy time'].includes(x.name)); S.modes.current = -1; }
+    else if (c === 'modesReset') { S.modes.list = S.modes.list.filter(x => ['Classic', 'Party', 'Dinner', 'Bedtime', 'Sexy time'].includes(x.name)); S.modes.current = -1; }
     else if (c === 'lightScene') { S.scenes.current = m.index; const pre = [[180,160],[200,170],[40,40],[170,140],[255,220],[220,180]][m.index]; if (pre) { S.brightness = pre[0]; S.drawerBright = pre[1]; }
       const bk = [null, [140, 0x2A0A00FF, 'steady'], [45, 0x40100030, 'steady'], [130, 0x9A2800A0, 'flicker'], [220, 0x0000FF40, 'colorCycle'], [200, 0xFFFFFF00, 'rainbow']][m.index];
       if (m.index < 6) { S.back = { ...S.back, on: !!bk, ...(bk ? { bright: bk[0], color: bk[1], fx: bk[2] } : {}) };
@@ -2214,7 +2216,7 @@ $('#mdVol').oninput = mdShow;
 $('#mdNew').onclick = () => mdOpen({ music: 'genre', volume: -1, sleep: 0 });
 $('#mdEdit').onclick = () => { mdEditing = !mdEditing; renderModes(); };
 $('#mdCancel').onclick = () => { $('#mdForm').hidden = true; mdForm = null; };
-$('#mdReset').onclick = async () => { if (await uiAsk('Put back the built-in modes (Party, Dinner, Bedtime, Sexy time)? Your own modes are removed.', 'Put back', true)) send({ cmd: 'modesReset' }); };
+$('#mdReset').onclick = async () => { if (await uiAsk('Put back the built-in modes (Classic, Party, Dinner, Bedtime, Sexy time)? Your own modes are removed.', 'Put back', true)) send({ cmd: 'modesReset' }); };
 $('#mdDel').onclick = async () => {
   if (!mdForm || mdForm.index === undefined) return;
   if (!await uiAsk(`Delete the ${mdForm.name} mode?`, 'Delete', true)) return;

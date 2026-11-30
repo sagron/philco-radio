@@ -1560,7 +1560,7 @@ function startDemo() {
         netOk: true, noInternet: false, pairing: false, np: { ...tracks[0], art: '' },
         profiles: ['Vintage', 'Music', 'Voice', 'Late night'], profile: 1, sleepMin: 0,
         scenes: { list: ['Classic', 'Warm glow', 'Night', 'Fireside', 'Party', 'Rainbow', 'Velvet'], current: 0 },
-        modes: { current: -1, list: [{ name: 'Party', scene: 'Rainbow', value: 'dance', volume: 60 }, { name: 'Dinner', scene: 'Warm glow', value: 'jazz', volume: 30 },
+        modes: { current: -1, list: [{ name: 'Classic', scene: 'Classic', music: 'radio', value: '', profile: 'Vintage' }, { name: 'Party', scene: 'Rainbow', value: 'dance', volume: 60 }, { name: 'Dinner', scene: 'Warm glow', value: 'jazz', volume: 30 },
           { name: 'Bedtime', scene: 'Night', value: 'ambient', volume: 18, sleep: 30 }, { name: 'Sexy time', scene: 'Velvet', value: 'rnb', volume: 28, sleep: 60 }] } };
   window.demoCmdLocal = window.demoCmd = o => {
     if (o.cmd === 'setPlace') {
@@ -1568,7 +1568,8 @@ function startDemo() {
       else { S.place = { ...S.place, picked: true, lat: o.lat, lon: o.lon, label: o.label || `${(+o.lat).toFixed(2)}, ${(+o.lon).toFixed(2)}`, cc: o.cc };
         S.wx.here = { t: Math.round(10 + 20 * Math.abs(Math.sin(o.lat))), code: [0, 2, 3, 61, 71][Math.abs(Math.round(o.lon)) % 5], day: true, off: Math.round(o.lon / 15) * 3600, tz: 'GMT' + (Math.round(o.lon / 15) >= 0 ? '+' : '') + Math.round(o.lon / 15) }; }
     } else if (o.cmd === 'power') S.power = o.on;
-    else if (o.cmd === 'mode') { const m = S.modes.list[o.index]; if (m) { S.modes.current = o.index; S.power = true; S.scenes.current = S.scenes.list.indexOf(m.scene); S.volume = m.volume; if (m.sleep) S.sleepMin = m.sleep;
+    else if (o.cmd === 'mode') { const m = S.modes.list[o.index]; if (m) { S.modes.current = o.index; S.power = true; S.scenes.current = S.scenes.list.indexOf(m.scene); if (m.volume >= 0) S.volume = m.volume; if (m.sleep) S.sleepMin = m.sleep;
+      if (m.music === 'radio') { S.source = 'RADIO'; S.genre = false; S.station = 'WRSA 96.9'; S.np = { ...tracks[0], art: '' }; render(); return; }
       const g = m.value[0].toUpperCase() + m.value.slice(1); S.source = 'INTERNET'; S.genre = true; S.station = g + ' · Demo FM'; S.np = { title: g + ' radio', artist: 'Demo FM', art: '' }; } }
     else if (o.cmd === 'lightScene') { S.scenes.current = o.index; S.modes.current = -1; }
     else if (o.cmd === 'profile') S.profile = o.index;
