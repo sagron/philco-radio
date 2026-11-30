@@ -167,6 +167,10 @@ bool validHexColor(const std::string& c) {
   return true;
 }
 
+bool crossSiteApiRequest(const std::string& site, const std::string& mode) {
+  return site == "cross-site" || site == "same-site" || mode == "navigate";
+}
+
 bool sameOrigin(const std::string& origin, const std::string& host) {
   if (origin.empty()) return true;  // not a browser cross-site request (curl, the renewal script)
   if (host.empty()) return false;

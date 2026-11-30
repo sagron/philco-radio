@@ -72,6 +72,7 @@ static AsyncServer* setupListener = nullptr;
 static AsyncWebSocket ws("/ws");
 static AsyncWebSocket wsg("/wsg");  // guests: same state, limited commands
 static String guestSession;
+static const char* announceUploadError = "";  // why the last recording upload was refused
 // State and visualizer frames go to owners and guests alike.
 String guestStateJson(const String& full) {
   JsonDocument d;
@@ -1117,25 +1118,46 @@ void begin(const char* password) {
       "/api/announce", HTTP_POST,
       [](AsyncWebServerRequest* r) {
         bool ok = r->_tempObject != nullptr;  // set when the upload was accepted
-        r->send(ok ? 200 : 400, "application/json", ok ? "{\"ok\":true}" : "{\"ok\":false}");
+        r->send(ok ? 200 : 400, "application/json",
+                ok ? "{\"ok\":true}" : String("{\"ok\":false,\"error\":\"") + announceUploadError + "\"}");
         touchState(false);
       },
       [](AsyncWebServerRequest* r, const String&, size_t index, uint8_t* data, size_t len, bool final) {
+        // One upload at a time (the file and flags are shared), and never one that would leave
+        // the flash too full for the radio's own files (accounts, sessions, station lists).
         static File f;
         static bool tooBig = false;
-        constexpr size_t MAX_CLIP = 400 * 1024;
+        static AsyncWebServerRequest* owner = nullptr;
+        static uint32_t lastChunk = 0;  // an upload that stalls (phone went away) frees the slot
+        constexpr size_t MAX_CLIP = 400 * 1024, KEEP_FREE = 512 * 1024;
         String id = r->hasParam("id") ? r->getParam("id")->value() : "";
         if (!announce::validId(id.c_str())) return;
         String path = "/announce/custom/" + id + ".mp3";
         if (index == 0) {
+          if (owner && owner != r && millis() - lastChunk > 30000) {
+            if (f) f.close();
+            owner = nullptr;
+          }
+          if (owner && owner != r) { announceUploadError = "Another recording is uploading — try again in a moment."; return; }
+          owner = r;
           tooBig = false;
+          announceUploadError = "That file is over 400 kB.";
+          size_t freeNow = LittleFS.totalBytes() - LittleFS.usedBytes();
+          size_t replacing = LittleFS.exists(path) ? LittleFS.open(path).size() : 0;
+          if (freeNow + replacing < MAX_CLIP + KEEP_FREE) {
+            tooBig = true;
+            announceUploadError = "The radio's storage is nearly full — reset another recording first.";
+          }
           LittleFS.mkdir("/announce");
           LittleFS.mkdir("/announce/custom");
-          f = LittleFS.open(path + ".tmp", "w");
+          if (!tooBig) f = LittleFS.open(path + ".tmp", "w");
         }
+        if (owner != r) return;
+        lastChunk = millis();
         if (index + len > MAX_CLIP) tooBig = true;
         if (f && !tooBig) f.write(data, len);
         if (final) {
+          owner = nullptr;
           if (f) f.close();
           if (!tooBig && index + len > 0) {
             LittleFS.remove(path);

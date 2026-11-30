@@ -629,8 +629,12 @@ static esp_err_t proxyApi(httpd_req_t* r) {
   const char* method = r->method == HTTP_GET ? "GET" : r->method == HTTP_POST ? "POST" : r->method == HTTP_PUT ? "PUT" : "DELETE";
   std::string uri = r->uri, path = philco::pathOnly(uri);
   if (!philco::requestAllowed(s.role, method, path.c_str())) return sendErr(r, 403, "Not allowed for your account.");
+  if (philco::crossSiteApiRequest(header(r, "Sec-Fetch-Site"), header(r, "Sec-Fetch-Mode")))
+    return sendErr(r, 403, "Not from this radio's page.");
   String body;
-  if (r->content_len && !readBody(r, body)) return sendErr(r, 413, "Too big.");
+  // Announcement recordings can be up to 400 kB (the radio's own limit); everything else is small.
+  size_t maxBody = path == "/api/announce" ? 420 * 1024 : 131072;
+  if (r->content_len && !readBody(r, body, maxBody)) return sendErr(r, 413, "Too big.");
   if (s.role == Role::Guest) uri += std::string(uri.find('?') == std::string::npos ? "?" : "&") + "t=" + web::guestToken().c_str();
   HTTPClient http;
   http.setTimeout(20000);

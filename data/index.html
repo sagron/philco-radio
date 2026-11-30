@@ -2092,7 +2092,7 @@ $('#anncFile').onchange = async () => {
   if (DEMO) { if (demoClips[id]) URL.revokeObjectURL(demoClips[id]); demoClips[id] = URL.createObjectURL(f); S.announce.custom = [...new Set([...(S.announce.custom || []), id])]; render(); uiNote('Recording saved (demo — kept in this page only)'); return; }
   const fd = new FormData(); fd.append('clip', f, id + '.mp3');
   const r = await fetch('/api/announce?id=' + id, { method: 'POST', body: fd });
-  if (!r.ok) uiTell('The radio didn\'t accept that file.'); else uiNote('Recording saved');
+  if (!r.ok) { let why = ''; try { why = (await r.json()).error || ''; } catch (e) {} uiTell(why || 'The radio didn\'t accept that file.'); } else uiNote('Recording saved');
 };
 
 
