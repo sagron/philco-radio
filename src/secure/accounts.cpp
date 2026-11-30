@@ -324,7 +324,7 @@ bool session(const std::string& tok, Session& out) {
   if (it == sessions.end()) return false;
   uint32_t now = nowEpoch();
   if (it->second.expires == 0 && now) {  // made before the clock was set: start counting now
-    it->second.expires = now + (it->second.account.empty() ? 12 : 60 * 24) * 3600;
+    it->second.expires = now + (it->second.account.empty() ? 24 : 60 * 24) * 3600;  // guests 24 h, accounts 60 days
   } else if (it->second.expires && now && it->second.expires < now) {
     sessions.erase(it);
     return false;
