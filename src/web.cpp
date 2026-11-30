@@ -166,7 +166,8 @@ static String stateJson() {
   d["volStep"] = state.volStep;
   d["ip"] = WiFi.localIP().toString();
   d["radioId"] = cloud::radioId();  // pages use it to follow the radio to a new address (Find my radio)
-  d["host"] = netcfg::hostName() + ".local";
+  d["host"] = netcfg::liveHostName() + ".local";
+  d["hostAuto"] = netcfg::hostFollowsName();
   JsonObject g = d["guest"].to<JsonObject>();
   g["on"] = state.guestOn;
   g["open"] = state.guestOpen;
@@ -490,10 +491,8 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   else if (!strcmp(c, "setHostName")) {
     // New name on the network: mDNS answers to it right away; the router learns it on the next reconnect.
     if (netcfg::setHostName(d["name"] | "")) {
-      MDNS.end();
-      MDNS.begin(netcfg::hostName().c_str());
-      MDNS.addService("http", "tcp", 80);
-      WiFi.setHostname(netcfg::hostName().c_str());
+      netcfg::startMdns();
+      secure::reloadCertificate();  // a self-signed certificate names <name>.local
     }
     touchState(false);
   } else if (!strcmp(c, "setSubnets")) {
@@ -890,7 +889,7 @@ static String backupJson() {
   al["khz"] = state.alarmKhz;
   al["volume"] = state.alarmVolume;
   al["ramp"] = state.alarmRampSec;
-  st["hostName"] = netcfg::hostName();
+  st["hostName"] = netcfg::hostFollowsName() ? String() : netcfg::hostName();  // "" = follows the radio's name
   // Accounts, profiles, automatic-certificate settings and the certificate (ESP32-P4), and
   // Home Assistant. The file holds password hashes and tokens: keep it private.
   secure::backupInto(d["secure"].to<JsonObject>());
@@ -1061,7 +1060,7 @@ static void registerSetupRoutes() {
     else if (up) {
       d["state"] = "connected";
       d["ip"] = WiFi.localIP().toString();
-      d["name"] = netcfg::hostName() + ".local";
+      d["name"] = netcfg::liveHostName() + ".local";
     } else if (st == WL_NO_SSID_AVAIL) {
       d["state"] = "failed";
       d["error"] = "The radio can't see that network. Check the name, and that it's in range.";

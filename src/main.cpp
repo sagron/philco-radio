@@ -168,7 +168,7 @@ static void onWifiUp() {
   if (servicesStarted) return;
   servicesStarted = true;
   configTime(0, 0, NTP_SERVER);  // UTC; SW schedules are in UTC
-  MDNS.begin(netcfg::hostName().c_str());
+  netcfg::startMdns();
   // No ports but 443: laptop uploads go to https://<name>/api/update (see platformio.ini).
   // configTime() resets TZ to UTC; the alarm needs local time.
   wake::applyTimeZone();
@@ -255,6 +255,11 @@ void loop() {
     offlineSince = 0;
     if (netcfg::inSetupPortal() && netcfg::hasWifi() && !netcfg::portalHeld()) netcfg::stopSetupPortal();
     onWifiUp();
+    if (netcfg::takeNameChanged()) {  // the radio was renamed and the network name follows it
+      netcfg::startMdns();
+      secure::reloadCertificate();  // a self-signed certificate names <name>.local
+      touchState(false);
+    }
     // A new DHCP address (at a restart or while running): new self-signed certificate for it,
     // "find my radio" for an hour, and a notice for the admin (bookmarks, printed guest cards).
     static uint32_t ipCheck = 0;

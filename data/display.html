@@ -11,7 +11,7 @@
 <title>Shantyman — Now Playing</title>
 <!--
   Now-playing display for a tablet, an old phone or a TV browser on the same network.
-  Open http://music.local/display.html (add to the home screen for full screen).
+  Open https://<the radio's name>.local/display.html (e.g. shantyman.local) (add to the home screen for full screen).
   Options in the address: ?controls=0 to hide all controls (default: always shown),
   ?viz=bars|vu|dial (default bars; tap the visualizer to change), ?demo for a preview.
 -->
@@ -568,7 +568,7 @@
     <div class="ownerOnly">
       <div class="it"><span>Guest access<small>Guests scan the QR code (top right) to get a remote in their phone's browser — no app, no password</small></span><button class="sw" id="gOn"></button></div>
       <div class="it"><span>Loudest guests can set</span><select id="gMax"><option>30</option><option>40</option><option>50</option><option>60</option><option>70</option><option>80</option><option>90</option><option>100</option></select></div>
-      <div class="it"><span>Anyone on the Wi-Fi<small>On: anyone on your Wi-Fi can open <b id="gShort">music.local/guest</b>. Off: only people with the QR code</small></span><button class="sw" id="gOpen"></button></div>
+      <div class="it"><span>Anyone on the Wi-Fi<small>On: anyone on your Wi-Fi can open <b id="gShort">shantyman.local/guest</b>. Off: only people with the QR code</small></span><button class="sw" id="gOpen"></button></div>
       <div class="it"><span>Guests can</span><small style="flex:1;text-align:right;color:var(--dim)">turn it on and off, change the source and station, play/pause and skip, and set the volume — not settings</small></div>
       <div class="gl"><h4>Automatic guest link</h4>
         <p class="gl-note">The QR code at the top right of this screen. It changes on its own at 4 am: the old code and printed cards stop working and the guests who used it are signed out.</p></div>
@@ -1155,7 +1155,7 @@ function drawGuests() {
   $('#gLinks').hidden = !admin;
   if (admin && window.ShantymanGuestLinks) ShantymanGuestLinks.mount($('#gLinks'), { demo: DEMO, base: () => guestUrl().replace(/\/guest\?.*$/, '') });
   if (document.activeElement !== $('#gRot')) $('#gRot').value = String(g.rotate ?? 1);
-  $('#gShort').textContent = `${(S && S.host) || 'music.local'}/guest`;
+  $('#gShort').textContent = `${(S && S.host) || 'shantyman.local'}/guest`;
   if (document.activeElement !== $('#wSsid')) $('#wSsid').value = GSET.ssid;
   if (document.activeElement !== $('#wPass')) $('#wPass').value = GSET.pass;
   $('#wSec').value = GSET.sec;
@@ -1563,7 +1563,7 @@ function startDemo() {
   S = { power: true, source: 'RADIO', band: 'FM', khz: 96900, onStation: true, station: 'Example Country 96.9', volume: 32, muted: false, volStep: 1,
         place: { picked: false, lat: 35.47, lon: -97.52, label: 'Oklahoma City, OK', cc: 'US', sys: 'Oklahoma City, OK', sysCc: 'US', range: 120 },
         wx: { sys: { t: 18.5, code: 1, day: true, off: -21600, tz: 'CST' }, here: { t: 18.5, code: 1, day: true, off: -21600, tz: 'CST' } },
-        ip: '192.168.1.50', host: 'music.local', guest: { on: true, open: false, maxVol: 70, key: 'k7m2xq9pa4', count: 0, rotate: 1 },
+        ip: '192.168.1.50', host: 'shantyman.local', guest: { on: true, open: false, maxVol: 70, key: 'k7m2xq9pa4', count: 0, rotate: 1 },
         netOk: true, noInternet: false, pairing: false, np: { ...tracks[0], art: '' },
         profiles: ['Vintage', 'Music', 'Voice', 'Late night'], profile: 1, sleepMin: 0,
         scenes: { list: [['classic', 'Classic'], ['warm-glow', 'Warm glow'], ['night', 'Night'], ['fireside', 'Fireside'], ['party', 'Party'], ['rainbow', 'Rainbow'], ['velvet', 'Velvet']].map(([id, name]) => ({ id, name, builtIn: true })).concat([{ id: 's00000002', name: 'Glow party', owner: 'p-kids', ownerName: 'Kids', shared: true }]), current: 'classic' },
