@@ -486,7 +486,8 @@ static esp_err_t hVoice(httpd_req_t* r) {
     for (JsonObject p : mine)
       if (prof == (const char*)(p["id"] | "")) found = true, name = (const char*)(p["name"] | "");
     if (!found) return sendErr(r, 403, "Pick one of your own profiles.");
-    if (!accounts::unlockProfile(s.account, prof, (const char*)(d["pin"] | ""), err)) return sendErr(r, 403, err);
+    std::string perr;
+    if (!accounts::unlockProfile(s.account, prof, (const char*)(d["pin"] | ""), perr)) return sendErr(r, 403, perr.c_str());
     if (!cloud::requestCode(s.account, prof, name, err)) return sendErr(r, 400, err);
   } else if (action == "unlink") {
     if (!cloud::requestUnlink((const char*)(d["link"] | ""), s.account, admin, err)) return sendErr(r, 400, err);
