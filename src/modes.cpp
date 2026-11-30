@@ -1,55 +1,109 @@
 #include "modes.h"
 
 #include <LittleFS.h>
-#include <Preferences.h>
-
-#include <vector>
+#include <esp_random.h>
 
 #include "app_state.h"
 #include "bands.h"
 #include "commands.h"
+#include "hub_logic.h"
 #include "light_scenes.h"
 #include "radio.h"
 
 namespace modes {
 
+// Read by the web server's task (each screen's own scenes and modes), changed by the main loop.
+static SemaphoreHandle_t mu = nullptr;
+struct Guard {
+  Guard() {
+    if (!mu) mu = xSemaphoreCreateRecursiveMutex();
+    xSemaphoreTakeRecursive(mu, portMAX_DELAY);
+  }
+  ~Guard() { xSemaphoreGiveRecursive(mu); }
+};
+
 struct Mode {
-  String name, scene, music = "keep", value, profile;
+  String id, name, owner;  // owner "" = the radio's
+  bool shared = true;
+  String scene, music = "keep", value, profile;  // scene: a scene id
   int volume = -1, sleep = 0;
 };
 static std::vector<Mode> list;
 static int cur = -1;
 static const char* FILE_PATH = "/modes.json";
-static const size_t MAX_MODES = 16;
+static const size_t MAX_MODES = 32;
+
+static bool isMine(const String& owner, const Mine& mine) {
+  for (auto& p : mine)
+    if (owner == p.c_str()) return true;
+  return false;
+}
+static bool visible(const Mode& m, const Mine& mine) { return m.owner.isEmpty() || m.shared || isMine(m.owner, mine); }
+static bool mayEdit(const Mode& m, const Mine& mine, bool admin) { return admin || m.owner.isEmpty() || isMine(m.owner, mine); }
+static int findId(const char* id) {
+  for (int i = 0; i < (int)list.size(); i++)
+    if (list[i].id == id) return i;
+  return -1;
+}
+static String key(const String& n) {
+  String k;
+  for (char c : n)
+    if (c != ' ') k += (char)tolower(c);
+  return k;
+}
+// Names are unique within what anyone sees (as for scenes): something everyone sees can't match
+// any name; a profile's own only names everyone sees and that profile's own.
+static bool nameFree(const String& name, const String& owner, bool shared, const String& except) {
+  bool everyone = owner.isEmpty() || shared;
+  String k = key(name);
+  for (auto& x : list) {
+    if (x.id == except || key(x.name) != k) continue;
+    if (everyone || x.owner.isEmpty() || x.shared || x.owner == owner) return false;
+  }
+  return true;
+}
+static String newId() {
+  char b[10];
+  snprintf(b, sizeof b, "m%08lx", (unsigned long)esp_random());
+  return b;
+}
+static bool validId(const String& id) {
+  if (!id.length() || id.length() > 20) return false;
+  for (char c : id)
+    if (!isalnum((unsigned char)c) && c != '-') return false;
+  return true;
+}
 
 static std::vector<Mode> builtIns() {
-  auto m = [](const char* name, const char* scene, const char* genre, const char* profile, int vol, int sleep) {
+  auto m = [](const char* id, const char* name, const char* scene, const char* music, const char* value, const char* profile, int vol,
+              int sleep) {
     Mode x;
+    x.id = id;
     x.name = name;
     x.scene = scene;
-    x.music = "genre";
-    x.value = genre;
+    x.music = music;
+    x.value = value;
     x.profile = profile;
     x.volume = vol;
     x.sleep = sleep;
     return x;
   };
-  Mode classic;  // the radio as it was: Classic lights, Vintage sound, back to the dial
-  classic.name = "Classic";
-  classic.scene = "Classic";
-  classic.music = "radio";
-  classic.profile = "Vintage";
   return {
-      classic,
-      m("Party", "Rainbow", "dance", "Music", 60, 0),
-      m("Dinner", "Warm glow", "jazz", "Music", 30, 0),
-      m("Bedtime", "Night", "ambient", "", 18, 30),
-      m("Sexy time", "Velvet", "rnb", "Music", 28, 60),
+      m("classic", "Classic", "classic", "radio", "", "Vintage", -1, 0),  // the radio as it was
+      m("party", "Party", "rainbow", "genre", "dance", "Music", 60, 0),
+      m("dinner", "Dinner", "warm-glow", "genre", "jazz", "Music", 30, 0),
+      m("bedtime", "Bedtime", "night", "genre", "ambient", "", 18, 30),
+      m("sexy-time", "Sexy time", "velvet", "genre", "rnb", "Music", 28, 60),
   };
 }
 
-static void toJson(const Mode& m, JsonObject o) {
+static void toJson(const Mode& m, JsonObject o, bool withOwner) {
+  o["id"] = m.id;
   o["name"] = m.name;
+  if (withOwner && !m.owner.isEmpty()) {
+    o["owner"] = m.owner;
+    o["shared"] = m.shared;
+  }
   o["scene"] = m.scene;
   o["music"] = m.music;
   o["value"] = m.value;
@@ -57,11 +111,13 @@ static void toJson(const Mode& m, JsonObject o) {
   o["volume"] = m.volume;
   o["sleep"] = m.sleep;
 }
+// The settings part (not id, owner or sharing).
 static bool fromJson(JsonVariantConst o, Mode& m, String& err) {
   m.name = (const char*)(o["name"] | "");
   m.name.trim();
   if (!m.name.length() || m.name.length() > 30 || m.name.indexOf('"') >= 0) return err = "Names are 1–30 characters, no quotes.", false;
   m.scene = (const char*)(o["scene"] | "");
+  if (m.scene.length() && !validId(m.scene)) m.scene = "";
   m.music = (const char*)(o["music"] | "keep");
   m.value = (const char*)(o["value"] | "");
   m.value.trim();
@@ -71,7 +127,7 @@ static bool fromJson(JsonVariantConst o, Mode& m, String& err) {
   if (m.music != "keep" && m.music != "genre" && m.music != "internet" && m.music != "station" && m.music != "radio")
     return err = "Unknown kind of music.", false;
   if (m.music != "keep" && m.music != "radio" && !m.value.length()) return err = "Say what to play (a genre, a station…).", false;
-  if (m.value.length() > 60 || m.scene.length() > 30 || m.profile.length() > 30) return err = "That's too long.", false;
+  if (m.value.length() > 60 || m.profile.length() > 30) return err = "That's too long.", false;
   if (m.volume < -1 || m.volume > 100) m.volume = -1;
   if (m.sleep < 0 || m.sleep > 180) m.sleep = 0;
   return true;
@@ -87,34 +143,56 @@ static void persist() {
   }
 }
 
+static void load(JsonArrayConst in) {
+  list.clear();
+  String err;
+  for (JsonVariantConst o : in) {
+    if (list.size() >= MAX_MODES) break;
+    Mode m;
+    if (!fromJson(o, m, err)) continue;
+    std::string owner = (const char*)(o["owner"] | "");
+    if (!owner.empty() && !shantyman::validProfileId(owner)) continue;  // a restored backup is data
+    m.owner = owner.c_str();
+    m.shared = m.owner.isEmpty() || (o["shared"] | false);
+    String id = o["id"] | "";
+    bool ok = validId(id) && findId(id.c_str()) < 0;
+    m.id = ok ? id : newId();
+    list.push_back(m);
+  }
+}
+
 void begin() {
+  Guard g;
   File f = LittleFS.open(FILE_PATH, "r");
   JsonDocument d;
-  list.clear();
-  if (f && !deserializeJson(d, f) && d.is<JsonArray>()) {
-    String err;
-    for (JsonVariantConst o : d.as<JsonArrayConst>()) {
-      Mode m;
-      if (fromJson(o, m, err) && list.size() < MAX_MODES) list.push_back(m);
-    }
-  } else {
-    list = builtIns();
-  }
+  if (f && !deserializeJson(d, f) && d.is<JsonArray>()) load(d.as<JsonArrayConst>());
+  else list = builtIns();
   if (f) f.close();
 }
 
-int count() { return list.size(); }
-String name(int i) { return i >= 0 && i < (int)list.size() ? list[i].name : String(); }
-int current() { return cur; }
-void changed() { cur = -1; }
+int count() {
+  Guard g;
+  Guard g;
+  return list.size();
+}
+String name(int i) {
+  Guard g;
+  Guard g;
+  return i >= 0 && i < (int)list.size() ? list[i].name : String();
+}
 
-bool apply(int i, bool guest) {
-  if (i < 0 || i >= (int)list.size()) return false;
+bool applyId(const char* id, const Mine& mine, bool guest) {
+  Guard g;
+  int i = findId(id);
+  if (i < 0 || !visible(list[i], mine)) return false;
   const Mode m = list[i];  // a copy: applying can't be confused by an edit in between
   if (!state.power) cmd::setPower(true);
   if (m.scene.length()) {
+    // Its scene as its owner sees it (a profile's mode may use that profile's own scene).
+    Mine who = mine;
+    if (!m.owner.isEmpty()) who.push_back(m.owner.c_str());
     scenes::ensureBuiltIn(m.scene.c_str());
-    scenes::applyByName(m.scene.c_str());
+    scenes::applyId(m.scene.c_str(), who);
   }
   if (m.profile.length())
     for (size_t p = 0; p < profiles.size(); p++)
@@ -152,31 +230,36 @@ bool apply(int i, bool guest) {
   return true;
 }
 
-bool applyByName(const char* n, bool guest) {
-  for (int i = 0; i < (int)list.size(); i++)
-    if (list[i].name.equalsIgnoreCase(n)) return apply(i, guest);
-  return false;
-}
-
-bool save(JsonVariantConst o, String& err) {
+String save(JsonVariantConst o, const Mine& mine, bool admin, String& err) {
+  Guard g;
   Mode m;
-  if (!fromJson(o, m, err)) return false;
-  for (auto& x : list)
-    if (x.name.equalsIgnoreCase(m.name)) {
-      x = m;
-      persist();
-      touchState();
-      return true;
-    }
-  if (list.size() >= MAX_MODES) return err = "That's the most modes the radio keeps (16).", false;
-  list.push_back(m);
+  if (!fromJson(o, m, err)) return "";
+  String id = o["id"] | "";
+  int i = id.length() ? findId(id.c_str()) : -1;
+  if (id.length() && i < 0) return err = "That mode is gone.", "";
+  if (i >= 0 && !mayEdit(list[i], mine, admin)) return err = "Only its owner (or an admin) can change that mode.", "";
+  m.owner = i >= 0 ? list[i].owner : String(mine.empty() ? "" : mine[0].c_str());
+  m.shared = m.owner.isEmpty() || (i >= 0 ? list[i].shared : (o["shared"] | false));
+  if (!nameFree(m.name, m.owner, m.shared, i >= 0 ? list[i].id : String())) return err = "There's already a mode called " + m.name + ".", "";
+  if (i >= 0) {
+    m.id = list[i].id;
+    list[i] = m;
+  } else {
+    if (list.size() >= MAX_MODES) return err = "That's the most modes the radio keeps (32).", "";
+    m.id = newId();
+    list.push_back(m);
+    i = list.size() - 1;
+  }
   persist();
   touchState();
-  return true;
+  return list[i].id;
 }
 
-bool remove(int i) {
-  if (i < 0 || i >= (int)list.size()) return false;
+bool removeId(const char* id, const Mine& mine, bool admin, String& err) {
+  Guard g;
+  int i = findId(id);
+  if (i < 0) return err = "That mode is gone.", false;
+  if (!mayEdit(list[i], mine, admin)) return err = "Only its owner (or an admin) can remove that mode.", false;
   list.erase(list.begin() + i);
   if (cur == i) cur = -1;
   else if (cur > i) cur--;
@@ -185,31 +268,82 @@ bool remove(int i) {
   return true;
 }
 
-void reset() {
+bool setShared(const char* id, bool shared, const Mine& mine, bool admin, String& err) {
+  Guard g;
+  int i = findId(id);
+  if (i < 0) return err = "That mode is gone.", false;
+  if (list[i].owner.isEmpty()) return err = "The radio's modes are for everyone already.", false;
+  if (!mayEdit(list[i], mine, admin)) return err = "Only its owner (or an admin) can share that mode.", false;
+  if (shared && !nameFree(list[i].name, list[i].owner, true, list[i].id))
+    return err = "Everyone already has a mode called " + list[i].name + ". Rename yours first.", false;
+  list[i].shared = shared;
+  persist();
+  touchState();
+  return true;
+}
+
+void dropOwner(const char* owner) {
+  Guard g;
+  String o = owner;
+  size_t before = list.size();
+  for (int i = (int)list.size() - 1; i >= 0; i--)
+    if (list[i].owner == o) {
+      list.erase(list.begin() + i);
+      if (cur == i) cur = -1;
+      else if (cur > i) cur--;
+    }
+  if (list.size() != before) persist();
+}
+
+void reset() {  // the radio's modes back to the built-ins; profiles keep theirs
+  Guard g;
+  std::vector<Mode> theirs;
+  for (auto& x : list)
+    if (!x.owner.isEmpty()) theirs.push_back(x);
   list = builtIns();
+  for (auto& x : theirs)
+    if (list.size() < MAX_MODES) {
+      if (x.shared && !nameFree(x.name, x.owner, true, x.id)) x.shared = false;  // a built-in has its name: keep it private
+      list.push_back(x);
+    }
   cur = -1;
   persist();
   touchState();
 }
 
 void addStatus(JsonObject o) {
+  Guard g;
   JsonArray a = o["list"].to<JsonArray>();
-  for (auto& m : list) toJson(m, a.add<JsonObject>());
-  o["current"] = cur;
+  for (auto& m : list)
+    if (m.owner.isEmpty() || m.shared) toJson(m, a.add<JsonObject>(), true);
+  o["current"] = cur >= 0 && cur < (int)list.size() ? list[cur].id : String();
+}
+
+void mineJson(const Mine& mine, JsonArray out) {
+  Guard g;
+  for (auto& m : list)
+    if (!m.owner.isEmpty() && !m.shared && isMine(m.owner, mine)) toJson(m, out.add<JsonObject>(), true);
+}
+
+void forVoice(JsonArray everyone, JsonObject byProfile) {
+  Guard g;
+  for (auto& m : list) {
+    bool all = m.owner.isEmpty() || m.shared;
+    JsonArray a = all ? everyone : (byProfile[m.owner].is<JsonArray>() ? byProfile[m.owner].as<JsonArray>() : byProfile[m.owner].to<JsonArray>());
+    JsonObject x = a.add<JsonObject>();
+    x["id"] = m.id;
+    x["name"] = m.name;
+  }
 }
 
 void exportJson(JsonArray out) {
-  for (auto& m : list) toJson(m, out.add<JsonObject>());
+  Guard g;
+  for (auto& m : list) toJson(m, out.add<JsonObject>(), true);
 }
 
 void restore(JsonArrayConst in) {
-  std::vector<Mode> next;
-  String err;
-  for (JsonVariantConst o : in) {
-    Mode m;
-    if (fromJson(o, m, err) && next.size() < MAX_MODES) next.push_back(m);
-  }
-  list = next;
+  Guard g;
+  load(in);
   cur = -1;
   persist();
 }

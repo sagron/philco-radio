@@ -24,6 +24,8 @@
 #include "dial.h"
 #include "fw_update.h"
 #include "checksum.h"
+#include "light_scenes.h"
+#include "modes.h"
 #include "cloud.h"
 #include "hub_logic.h"
 #include "link_proto.h"
@@ -425,7 +427,10 @@ static esp_err_t hProfiles(httpd_req_t* r) {
     if (ok && *color) accounts::renameProfile(s.account, id, (const char*)(d["name"] | ""), color, err);
   }
   else if (action == "rename") ok = accounts::renameProfile(s.account, id, (const char*)(d["name"] | ""), (const char*)(d["color"] | ""), err);
-  else if (action == "remove") ok = accounts::removeProfile(s.account, id, err);
+  else if (action == "remove") {
+    ok = accounts::removeProfile(s.account, id, err);
+    if (ok) scenes::dropOwner(id.c_str()), modes::dropOwner(id.c_str());  // its own scenes and modes go too
+  }
   else if (action == "active") {
     std::vector<std::string> ids;
     for (JsonVariant v : d["ids"].as<JsonArray>()) ids.push_back((const char*)(v | ""));
@@ -803,7 +808,9 @@ static void handleWsCommand(const accounts::Session& s, const std::string& text)
     touchState(false);
     return;
   }
-  web::enqueueCommand(text.c_str(), (uint8_t)s.role);
+  std::string csv;  // the screen's active profiles: their own scenes and modes
+  for (auto& p : s.profiles) csv += (csv.empty() ? "" : ",") + p;
+  web::enqueueCommand(text.c_str(), (uint8_t)s.role, csv.c_str());
 }
 
 static esp_err_t hWs(httpd_req_t* r) {

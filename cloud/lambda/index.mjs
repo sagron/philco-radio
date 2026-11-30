@@ -59,6 +59,20 @@ async function publish(thing, msg) {
   await c.send(new sdk.PublishCommand({ topic: `shantyman/${thing}/cmd`, qos: 1, payload: Buffer.from(JSON.stringify(msg)) }));
 }
 
+// The radio's state as one link sees it: everyone's scenes and modes plus the link's profile's own,
+// as name lists with their ids beside them (the Alexa and Google modules work with names).
+export function forProfile(state, prof) {
+  const st = { ...state, voiceProfile: prof };
+  const mine = (state.mine || {})[prof] || {};
+  for (const [k, ids] of [['scenes', 'sceneIds'], ['modes', 'modeIds']]) {
+    const all = [...(Array.isArray(state[k]) ? state[k] : []), ...(mine[k] || [])];
+    if (all.length && typeof all[0] === 'object') { st[k] = all.map(x => x.name); st[ids] = all.map(x => x.id); }
+  }
+  if (typeof state.scene === 'string') st.scene = (st.sceneIds || []).indexOf(state.scene);
+  delete st.mine;
+  return st;
+}
+
 // What the Alexa and Google modules need for one radio. The link's profile rides along in the
 // state (favorites by number use it) and on every command (the radio uses it for favorites).
 function radioDeps(rid, entry) {
@@ -66,7 +80,7 @@ function radioDeps(rid, entry) {
   return {
     verify: async () => true,  // the token was checked once, before the request was split up
     version: '',
-    getState: async () => { const v = await readShadow(thing); return { state: { ...v.state, voiceProfile: entry?.prof }, online: v.online }; },
+    getState: async () => { const v = await readShadow(thing); return { state: forProfile(v.state, entry?.prof), online: v.online }; },
     send: cmds => publish(thing, { cmds, profile: entry?.prof, acct: entry?.acct }),
   };
 }

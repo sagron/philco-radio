@@ -18,14 +18,22 @@ export const SCENE_PREFIX = 'shantyman-scene-';       // one scene device per li
 // reordering scenes on the radio can never make "Shantyman Night" switch on a different scene.
 // Scene devices: the radio's modes (Party, Dinner…: lights, music, volume at once), then the
 // lighting scenes whose names no mode uses.
-export const allScenes = s => { const m = s.modes || []; return [...m, ...(s.scenes || []).filter(n => !m.some(x => norm(x) === norm(n)))]; };
+// Each entry keeps the radio's id (s.modeIds / s.sceneIds, when the radio sends them), so a device
+// stays the same device when it's renamed, and commands name the id.
+export function sceneEntries(s) {
+  const modes = (s.modes || []).map((name, i) => ({ name, mode: true, id: s.modeIds?.[i] }));
+  const taken = new Set(modes.map(m => norm(m.name)));
+  const scenes = (s.scenes || []).map((name, index) => ({ name, mode: false, index, id: s.sceneIds?.[index] })).filter(x => !taken.has(norm(x.name)));
+  return [...modes, ...scenes].map(e => ({ ...e, key: e.id ? (e.mode ? 'm.' : 's.') + e.id : e.name }));
+}
+export const allScenes = s => sceneEntries(s).map(e => e.name);
 export const isMode = (s, n) => (s.modes || []).some(x => norm(x) === norm(n));
-export const sceneId = (s, i) => SCENE_PREFIX + Buffer.from(String(allScenes(s)[i] ?? i)).toString('base64url');
+export const sceneId = (s, i) => SCENE_PREFIX + Buffer.from(String(sceneEntries(s)[i]?.key ?? i)).toString('base64url');
 export const isScene = id => String(id).startsWith(SCENE_PREFIX);
 export function sceneIndexOf(s, id) {
   if (!isScene(id)) return -1;
   const name = Buffer.from(String(id).slice(SCENE_PREFIX.length), 'base64url').toString();
-  return allScenes(s).findIndex(n => n.toLowerCase() === name.toLowerCase());
+  return sceneEntries(s).findIndex(e => e.key === name || e.name.toLowerCase() === name.toLowerCase());
 }
 
 // Light effects (lib/core/light_fx.cpp) with the names people say.
@@ -194,7 +202,7 @@ export function predict(s, cmds) {
       case 'backBright': n.backPct = Math.round(c.value * 100 / 255); n.scene = -1; break;
       case 'floorLight': if (c.on !== undefined) n.floorOn = c.on; n.scene = -1; break;
       case 'floorBright': n.floorPct = Math.round(c.value * 100 / 255); n.scene = -1; break;
-      case 'lightScene': n.scene = c.index; break;
+      case 'lightScene': n.scene = c.id !== undefined ? (n.sceneIds || []).indexOf(c.id) : c.index; break;
     }
   }
   return n;
@@ -253,15 +261,16 @@ export function effectCmds(name) {
 }
 // A scene device (by its place in allScenes, or its name): a mode, or a lighting scene.
 export function sceneCmds(s, which) {
-  const list = allScenes(s);
-  const i = typeof which === 'number' ? which : list.findIndex(n => norm(n) === norm(which));
-  if (i < 0 || i >= list.length) return null;
-  if (isMode(s, list[i])) return [{ cmd: 'mode', name: list[i] }];
-  return lightSceneCmds(s, list[i]);
+  const list = sceneEntries(s);
+  const e = typeof which === 'number' ? list[which] : list.find(x => norm(x.name) === norm(which));
+  if (!e) return null;
+  if (e.mode) return [{ cmd: 'mode', ...(e.id ? { id: e.id } : { name: e.name }) }];
+  return lightSceneCmds(s, e.index);
 }
 // The dial lights' own scene setting: lighting scenes only (by place in s.scenes, or name).
 export function lightSceneCmds(s, which) {
   const list = s.scenes || [];
   const i = typeof which === 'number' ? which : list.findIndex(n => norm(n) === norm(which));
-  return i >= 0 && i < list.length ? [{ cmd: 'lightScene', index: i }] : null;
+  if (i < 0 || i >= list.length) return null;
+  return [{ cmd: 'lightScene', ...(s.sceneIds?.[i] ? { id: s.sceneIds[i] } : { index: i }) }];
 }

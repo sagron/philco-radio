@@ -939,15 +939,18 @@ function volSet(v) {  // while dragging: show at once, send at most ten times a 
 }
 // ---------- Modes sheet (everyone, guests too): modes, light scenes, sound profiles, sleep timer
 function drawModes() {
-  const md = S.modes || { list: [], current: -1 }, sc = S.scenes || { list: [], current: -1 }, pr = S.profiles || [];
+  // Everyone's (built-in, radio-wide, shared) plus this screen's profiles' own (marked ●), by id.
+  const md = S.modes || { list: [], current: '' }, sc = S.scenes || { list: [], current: '' }, pr = S.profiles || [], my = S.my || {};
+  const mds = [...(md.list || []), ...(my.modes || [])], scs = [...(sc.list || []), ...(my.scenes || [])];
+  const mk = x => x.name + (x.owner && !x.shared ? ' ●' : '');
   const chips = (el, items) => { $(el).innerHTML = items.map(([label, on, cmd]) => `<button class="${on ? 'on' : ''}" data-cmd='${esc(JSON.stringify(cmd))}'>${esc(label)}</button>`).join(''); };
-  chips('#mpModes', md.list.map((m, i) => [m.name, i === md.current, { cmd: 'mode', index: i }]));
-  chips('#mpScenes', sc.list.map((n, i) => [n, i === sc.current, { cmd: 'lightScene', index: i }]));
+  chips('#mpModes', mds.map(m => [mk(m), m.id === md.current, { cmd: 'mode', id: m.id }]));
+  chips('#mpScenes', scs.map(x => [mk(x), x.id === sc.current, { cmd: 'lightScene', id: x.id }]));
   chips('#mpProfiles', pr.map((n, i) => [n, i === S.profile, { cmd: 'profile', index: i }]));
   const left = S.sleepMin || 0;
   chips('#mpSleep', [[left ? `Off (${left} min left)` : 'Off', !left, { cmd: 'sleep', minutes: 0 }], ...[15, 30, 60, 90].map(n => [n < 60 ? `${n} min` : n === 60 ? '1 hour' : '90 min', false, { cmd: 'sleep', minutes: n }])]);
   $('#mpGenre').hidden = !S.genre;
-  $('#bMode').hidden = !md.list.length && !sc.list.length;
+  $('#bMode').hidden = !mds.length && !scs.length;
   $$('#modePop [data-cmd]').forEach(b => b.onclick = e => { e.stopPropagation(); send(JSON.parse(b.dataset.cmd)); });
 }
 function openModes(on) { $('#modePop').classList.toggle('open', on); $('#bMode').setAttribute('aria-expanded', on); if (on) { openVol(false); drawModes(); } }
@@ -1559,19 +1562,20 @@ function startDemo() {
         ip: '192.168.1.50', host: 'music.local', guest: { on: true, open: false, maxVol: 70, key: 'k7m2xq9pa4', count: 0, rotate: 1 },
         netOk: true, noInternet: false, pairing: false, np: { ...tracks[0], art: '' },
         profiles: ['Vintage', 'Music', 'Voice', 'Late night'], profile: 1, sleepMin: 0,
-        scenes: { list: ['Classic', 'Warm glow', 'Night', 'Fireside', 'Party', 'Rainbow', 'Velvet'], current: 0 },
-        modes: { current: -1, list: [{ name: 'Classic', scene: 'Classic', music: 'radio', value: '', profile: 'Vintage' }, { name: 'Party', scene: 'Rainbow', value: 'dance', volume: 60 }, { name: 'Dinner', scene: 'Warm glow', value: 'jazz', volume: 30 },
-          { name: 'Bedtime', scene: 'Night', value: 'ambient', volume: 18, sleep: 30 }, { name: 'Sexy time', scene: 'Velvet', value: 'rnb', volume: 28, sleep: 60 }] } };
+        scenes: { list: [['classic', 'Classic'], ['warm-glow', 'Warm glow'], ['night', 'Night'], ['fireside', 'Fireside'], ['party', 'Party'], ['rainbow', 'Rainbow'], ['velvet', 'Velvet']].map(([id, name]) => ({ id, name })), current: 'classic' },
+        modes: { current: '', list: [{ id: 'classic', name: 'Classic', scene: 'classic', music: 'radio', value: '', profile: 'Vintage' }, { id: 'party', name: 'Party', scene: 'rainbow', value: 'dance', volume: 60 }, { id: 'dinner', name: 'Dinner', scene: 'warm-glow', value: 'jazz', volume: 30 },
+          { id: 'bedtime', name: 'Bedtime', scene: 'night', value: 'ambient', volume: 18, sleep: 30 }, { id: 'sexy-time', name: 'Sexy time', scene: 'velvet', value: 'rnb', volume: 28, sleep: 60 }] },
+        my: { scenes: [{ id: 's00000001', name: 'Reading', owner: 'p-me', shared: false }], modes: [] } };
   window.demoCmdLocal = window.demoCmd = o => {
     if (o.cmd === 'setPlace') {
       if (o.follow) { S.place = { ...S.place, picked: false, lat: 35.47, lon: -97.52, label: S.place.sys, cc: 'US' }; S.wx.here = { ...S.wx.sys }; }
       else { S.place = { ...S.place, picked: true, lat: o.lat, lon: o.lon, label: o.label || `${(+o.lat).toFixed(2)}, ${(+o.lon).toFixed(2)}`, cc: o.cc };
         S.wx.here = { t: Math.round(10 + 20 * Math.abs(Math.sin(o.lat))), code: [0, 2, 3, 61, 71][Math.abs(Math.round(o.lon)) % 5], day: true, off: Math.round(o.lon / 15) * 3600, tz: 'GMT' + (Math.round(o.lon / 15) >= 0 ? '+' : '') + Math.round(o.lon / 15) }; }
     } else if (o.cmd === 'power') S.power = o.on;
-    else if (o.cmd === 'mode') { const m = S.modes.list[o.index]; if (m) { S.modes.current = o.index; S.power = true; S.scenes.current = S.scenes.list.indexOf(m.scene); if (m.volume >= 0) S.volume = m.volume; if (m.sleep) S.sleepMin = m.sleep;
+    else if (o.cmd === 'mode') { const m = [...S.modes.list, ...S.my.modes].find(x => x.id === o.id); if (m) { S.modes.current = m.id; S.power = true; S.scenes.current = m.scene || S.scenes.current; if (m.volume >= 0) S.volume = m.volume; if (m.sleep) S.sleepMin = m.sleep;
       if (m.music === 'radio') { S.source = 'RADIO'; S.genre = false; S.station = 'Example Country 96.9'; S.np = { ...tracks[0], art: '' }; render(); return; }
       const g = m.value[0].toUpperCase() + m.value.slice(1); S.source = 'INTERNET'; S.genre = true; S.station = g + ' · Demo FM'; S.np = { title: g + ' radio', artist: 'Demo FM', art: '' }; } }
-    else if (o.cmd === 'lightScene') { S.scenes.current = o.index; S.modes.current = -1; }
+    else if (o.cmd === 'lightScene') { S.scenes.current = o.id; S.modes.current = ''; }
     else if (o.cmd === 'profile') S.profile = o.index;
     else if (o.cmd === 'sleep') S.sleepMin = o.minutes;
     else if (o.cmd === 'volume') S.volume = o.value;
