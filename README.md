@@ -710,7 +710,8 @@ later limit guests to QR-code holders), which loads the display page in guest mo
   make it weekly, monthly or only by hand). The old code stops working and every guest
   is signed out; the QR on the display and in the app update on their own, but a printed card
   needs reprinting (pick *Only when I tap New link* if you rely on one). *New link* does the same
-  at once. Guest sign-ins also end after 12 hours, and when guest access is turned off.
+  at once. A guest sign-in lasts 24 hours or until the link changes, whichever comes first,
+  and ends when guest access is turned off.
 - Guests need the code in the QR (the link carries it). *Anyone on the Wi-Fi* (off by default)
   would let anyone on your network open `music.local/guest` without it.
 - Optional Wi-Fi code: in the display's ⚙ Settings → Guests, enter your (guest) network and the QR

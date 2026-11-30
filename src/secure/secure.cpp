@@ -328,8 +328,10 @@ static bool guestOk(const std::string& k) {
 static esp_err_t guestSession(httpd_req_t* r, bool redirect) {
   std::string uri = r->uri, k = philco::queryParam(uri, "k");
   if (!guestOk(k)) return sendErr(r, 403, state.guestOn ? "This guest link has expired." : "Guest access is off.");
-  std::string tok = accounts::startSession("", Role::Guest, 12);
-  std::string c = "psess=" + tok + "; Path=/; Max-Age=43200; HttpOnly; Secure; SameSite=Lax";
+  // A guest sign-in lasts 24 hours, or until the guest link changes (web::newGuestLink signs every
+  // guest out), whichever comes first.
+  std::string tok = accounts::startSession("", Role::Guest, 24);
+  std::string c = "psess=" + tok + "; Path=/; Max-Age=86400; HttpOnly; Secure; SameSite=Lax";
   httpd_resp_set_hdr(r, "Set-Cookie", c.c_str());
   if (redirect) {
     httpd_resp_set_status(r, "302 Found");
