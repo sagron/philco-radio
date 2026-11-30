@@ -51,7 +51,7 @@ struct Code {
 };
 // Work for the cloud task (network calls never run on the web server's task).
 struct Job {
-  enum Kind { Setup, Pair, Unlink, Refresh } kind;
+  enum Kind { Setup, Pair, Unlink, Refresh, Reprofile } kind;
   std::string acct, prof, name, link;
 };
 
@@ -283,6 +283,20 @@ static void doJob(const Job& j) {
       uint32_t exp = r["exp"] | 0, now = nowUnix();
       c.exp = exp ? exp : now + 600;
       codes[j.acct] = c;
+      jobErrors.erase(j.acct);
+    } else {
+      jobErrors[j.acct] = why(code, r);
+    }
+  } else if (j.kind == Job::Reprofile) {
+    b["op"] = "reprofile";
+    b["link"] = j.link;
+    b["prof"] = j.prof;
+    b["name"] = j.name;
+    int code = post("/radio", b, r);
+    Lock l;
+    if (code == 200) {
+      for (auto& v : links)
+        if (v.id == j.link) v.prof = j.prof, v.name = j.name;
       jobErrors.erase(j.acct);
     } else {
       jobErrors[j.acct] = why(code, r);
@@ -643,6 +657,24 @@ bool requestUnlink(const std::string& link, const std::string& acct, bool admin,
     if (!found) return err = "That link isn't on this radio.", false;
   }
   return queue(Job{Job::Unlink, acct, "", "", link}, err);
+}
+std::string linkAccount(const std::string& link) {
+  Lock l;
+  for (auto& v : links)
+    if (v.id == link) return v.acct;
+  return "";
+}
+bool requestReprofile(const std::string& link, const std::string& acct, bool admin, const std::string& prof, const std::string& profName,
+                      String& err) {
+  {
+    Lock l;
+    const VLink* v = nullptr;
+    for (auto& x : links)
+      if (x.id == link) v = &x;
+    if (!v) return err = "That link isn't on this radio.", false;
+    if (!admin && v->acct != acct) return err = "Only an admin can change someone else's link.", false;
+  }
+  return queue(Job{Job::Reprofile, acct, prof, profName, link}, err);
 }
 void requestRefresh() {
   Lock l;

@@ -75,6 +75,7 @@ const clean = (t, n) => String(t ?? '').replace(/[\u0000-\u001f]/g, '').slice(0,
 // POST /radio {op, radio, secret, …}
 //   pair   {acct, prof, name} → {code, exp}: a link code for one profile of one account
 //   links  → {links: [{id, assistant, acct, prof, name, at}]}
+//   reprofile {link, prof, name} → the link uses another profile on this radio
 //   unlink {link} → this radio leaves that link (the link ends when it has no radios left)
 export async function radioApi(body) {
   const r = await radioFor(body);
@@ -94,6 +95,18 @@ export async function radioApi(body) {
     }
     case 'links':
       return { status: 200, body: { links: Object.entries(r.links || {}).map(([lid, l]) => ({ id: lid, ...l })) } };
+    case 'reprofile': {  // the same link, another profile of the same account (the radio checked the PIN)
+      const lid = String(body.link || ''), prof = clean(body.prof, 32), name = clean(body.name, 32);
+      if (!/^[0-9a-f]{32}$/.test(lid) || !prof) return { status: 400, body: { error: 'Unknown link.' } };
+      const cur = (r.links || {})[lid];
+      if (!cur) return { status: 404, body: { error: 'That link isn\'t on this radio.' } };
+      const l = await store().get(`link#${lid}`);
+      if (!l || !l.radios?.[id]) return { status: 404, body: { error: 'That link isn\'t on this radio.' } };
+      await store().setIn(`link#${lid}`, 'radios', id, { ...l.radios[id], prof, name });
+      await store().setIn(`radio#${id}`, 'links', lid, { ...cur, prof, name });
+      cache.delete(lid);
+      return { status: 200, body: { ok: true } };
+    }
     case 'unlink': {
       const lid = String(body.link || '');
       if (!/^[0-9a-f]{32}$/.test(lid)) return { status: 400, body: { error: 'Unknown link.' } };

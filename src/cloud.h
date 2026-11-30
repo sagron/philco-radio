@@ -30,6 +30,10 @@ String voiceName();             // what Alexa and Google call the radio ("Shanty
 void voiceJson(const std::string& acct, bool admin, JsonObject o);
 bool requestCode(const std::string& acct, const std::string& prof, const std::string& profName, String& err);
 bool requestUnlink(const std::string& link, const std::string& acct, bool admin, String& err);
+// The same link, another profile of the account that made it (the caller checked the profile and its PIN).
+bool requestReprofile(const std::string& link, const std::string& acct, bool admin, const std::string& prof, const std::string& profName,
+                      String& err);
+std::string linkAccount(const std::string& link);  // "" if it isn't on this radio
 void requestRefresh();
 
 // Is this command allowed from the cloud? (everyday controls only; host-tested list)

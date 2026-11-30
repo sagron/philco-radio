@@ -171,3 +171,16 @@ test('the link page limits tries from one address', async () => {
   const r = await oauth.authorize('POST', {}, { client_id: 'a', redirect_uri: REDIRECT, code: 'ABCD2345' }, { ip: '6.6.6.6' });
   assert.equal(r.status, 429);
 });
+
+test('a link can move to another profile on its radio without linking again', async () => {
+  const a = await newRadio();
+  const t = await link([await codeFor(a)]);
+  const r = await reg.radioApi({ op: 'reprofile', radio: a.radio, secret: a.secret, link: t.linkId, prof: 'p-kids', name: 'Kids' });
+  assert.equal(r.status, 200);
+  reg.forgetCache();
+  assert.equal((await oauth.verifyAccess(t.access_token)).radios[a.radio].prof, 'p-kids');
+  const links = (await reg.radioApi({ op: 'links', radio: a.radio, secret: a.secret })).body.links;
+  assert.equal(links[0].name, 'Kids');
+  const b = await newRadio();
+  assert.equal((await reg.radioApi({ op: 'reprofile', radio: b.radio, secret: b.secret, link: t.linkId, prof: 'p-x', name: 'X' })).status, 404, 'only the radio the link is on');
+});
