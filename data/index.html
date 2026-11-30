@@ -84,6 +84,19 @@
   .bar { height: 8px; border-radius: 4px; background: #1e130b; overflow: hidden; } .bar i { display: block; height: 100%; background: var(--amber); width: 0; }
   input[type=time] { color-scheme: dark; font: 22px system-ui, sans-serif; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: #1e130b; color: var(--cream); }
   .warnbox { font: 13px system-ui, sans-serif; color: var(--bad); margin: 6px 0; }
+  /* In-page dialogs and notes (browsers in kiosk mode, home-screen apps and embedded previews
+     often block confirm()/prompt()/alert(), so the page never relies on them). */
+  .uidlg { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: #000a; padding: 20px; }
+  .uidlg .box { background: var(--walnut2); color: var(--cream); border: 1px solid #ffffff22; border-radius: 16px; padding: 20px; width: min(100%, 420px); box-shadow: 0 12px 40px #000c; }
+  .uidlg p { margin: 0 0 14px; line-height: 1.45; }
+  .uidlg input { width: 100%; box-sizing: border-box; margin-bottom: 14px; }
+  .uidlg .row { display: flex; gap: 8px; justify-content: flex-end; }
+  .uidlg .row button { flex: 0 0 auto; min-width: 6em; }
+  .uidlg .yes { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
+  .uidlg .yes.danger { background: #c4492c; color: #fff; }
+  .uinote { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 1001; background: #000d; color: #f3e6cf;
+    border: 1px solid #ffffff22; padding: 10px 18px; border-radius: 99px; font-size: 14px; max-width: calc(100% - 40px); text-align: center; pointer-events: none; animation: uinote .2s ease; }
+  @keyframes uinote { from { opacity: 0; transform: translate(-50%, 8px); } }
 </style>
 </head>
 <body>
@@ -698,6 +711,33 @@ const RANGE = { AM: [550, 1700, 10], SW: [9300, 15500, 5], FM: [88000, 108000, 1
 const fmtF = (b, k) => b === 'FM' ? (k / 1000).toFixed(1) + '<small> MHz</small>'
                      : b === 'SW' ? (k / 1000).toFixed(2) + '<small> MHz</small>' : k + '<small> kHz</small>';
 const send = o => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
+// In-page replacements for confirm(), prompt() and alert(); each returns a promise.
+// Inside the now-playing page's Settings the remote's styles only apply under #premote, so they go there.
+const uiHost = () => document.getElementById('premote') || document.body;
+function uiDialog({ msg, ok = 'OK', cancel = 'Cancel', input = '', danger = false }) {
+  return new Promise(done => {
+    const d = document.createElement('div'); d.className = 'uidlg'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+    d.innerHTML = `<div class="box"><p></p>${input ? `<input type="${input}" autocomplete="${input === 'password' ? 'new-password' : 'off'}">` : ''}<div class="row">${cancel ? '<button class="no"></button>' : ''}<button class="yes${danger ? ' danger' : ''}"></button></div></div>`;
+    d.querySelector('p').textContent = msg; d.querySelector('.yes').textContent = ok; if (cancel) d.querySelector('.no').textContent = cancel;
+    const inp = d.querySelector('input');
+    const end = v => { d.remove(); done(v); };
+    d.querySelector('.yes').onclick = () => end(inp ? inp.value : true);
+    if (cancel) d.querySelector('.no').onclick = () => end(inp ? null : false);
+    d.onclick = e => { e.stopPropagation(); if (e.target === d) end(inp ? null : false); };
+    d.onpointerdown = e => e.stopPropagation();
+    d.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') end(inp ? null : false); if (e.key === 'Enter' && inp) end(inp.value); });
+    uiHost().appendChild(d); (inp || d.querySelector('.yes')).focus();
+  });
+}
+const uiAsk = (msg, ok = 'OK', danger = false) => uiDialog({ msg, ok, danger });
+const uiTell = msg => uiDialog({ msg, cancel: '' });
+const uiAskText = (msg, input = 'text', ok = 'Save') => uiDialog({ msg, input, ok });
+let uiNoteT;
+function uiNote(msg) {  // a short note at the bottom, for actions with no other visible result
+  let n = document.querySelector('.uinote'); if (n) n.remove();
+  n = document.createElement('div'); n.className = 'uinote'; n.setAttribute('role', 'status'); n.textContent = msg; uiHost().appendChild(n);
+  clearTimeout(uiNoteT); uiNoteT = setTimeout(() => n.remove(), 2600);
+}
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- demo mode: no radio needed (?demo, or a page built with PHILCO_DEMO)
@@ -878,7 +918,7 @@ function startDemo() {
     else if (c === 'guestNewKey') S.guest.key = Math.random().toString(36).slice(2, 10);
     else if (c === 'announce') S.announce.on = m.on;
     else if (c === 'announcePower') S.announce.onPower = m.on;
-    else if (c === 'announceTest') { $('#conn').textContent = '“' + (CLIPS.find(x => x[0] === m.id) || ['', m.id])[1] + '”'; setTimeout(() => $('#conn').textContent = 'demo', 1500); }
+    else if (c === 'announceTest') { try { const u = new SpeechSynthesisUtterance((CLIPS.find(x => x[0] === m.id) || ['', m.id])[1]); speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }  // the demo says it here
     else if (c === 'streamsAuto') S.streams.auto = m.on;
     else if (c === 'streamsNow') { const keys = [...new Set(stations.stations.filter(s => !m.band || s.band === m.band).map(stKey).filter(Boolean))];
       Object.assign(S.streams, { running: true, progress: 0, total: keys.length, band: m.band });
@@ -903,7 +943,7 @@ function startDemo() {
     else if (c === 'setTz') { S.alarm.tz = m.tz; S.alarm.tzName = m.name; }
     else if (c === 'localRange') { S.local.range = m.km; }
     else if (c === 'setAlarm') { for (const k of ['on', 'minute', 'days', 'band', 'khz', 'volume', 'ramp']) if (m[k] !== undefined) S.alarm[k] = m[k]; }
-    else if (c === 'wifiReset') alert('On the real radio this restarts into the "Philco-Setup" WiFi network.');
+    else if (c === 'wifiReset') uiTell('On the real radio this restarts into the "Philco-Setup" WiFi network.');
     sync(); } };
   setInterval(() => { if (sleepAt && Date.now() >= sleepAt) { S.power = false; sleepAt = 0; } if (sleepAt) sync(); }, 15000);
   $('#conn').textContent = 'demo'; $('#conn').className = 'pill ok';
@@ -1140,7 +1180,7 @@ $('#lcFx').onchange = () => { lcBusy = Date.now(); const m = +$('#lcMode').value
 $('#lcAmt').oninput = () => { lcBusy = Date.now(); const m = +$('#lcMode').value; S.leds.fxAmt[m] = +$('#lcAmt').value; send({ cmd: 'ledFx', mode: m, amount: +$('#lcAmt').value }); };
 $('#lcFx').closest('details').addEventListener('toggle', lcFxShow);
 $('#lcSpd').oninput = () => { lcBusy = Date.now(); const m = +$('#lcMode').value; S.leds.fxSpeed[m] = +$('#lcSpd').value; send({ cmd: 'ledFx', mode: m, speed: +$('#lcSpd').value }); };
-$('#lcReset').onclick = () => { if (confirm('Put every mode back to the default colors?')) { lcBusy = 0; send({ cmd: 'ledColorsReset' }); } };
+$('#lcReset').onclick = async () => { if (await uiAsk('Put every mode back to the default colors?', 'Reset colors')) { lcBusy = 0; send({ cmd: 'ledColorsReset' }); uiNote('Colors reset'); } };
 $('#ledSave').onclick = () => {
   const v = LED_COUNTS.map(id => parseInt($(id).value || '0', 10));
   const max = (S.leds && S.leds.max) || 300, total = v.reduce((a, b) => a + b, 0);
@@ -1367,7 +1407,7 @@ function renderStations() {
 $$('#stTabs button').forEach(b => b.onclick = () => { stBand = b.dataset.b; renderStations(); });
 
 $('#search').onclick = async () => {
-  const q = $('#q').value.trim(); if (!q) return;
+  const q = $('#q').value.trim(); if (!q) { $('#q').focus(); uiNote('Type a station name, call sign or genre first'); return; }
   $('#results').innerHTML = '<div class="np">Searching…</div>';
   try {
     const r = await fetch(`https://de1.api.radio-browser.info/json/stations/search?name=${encodeURIComponent(q)}&hidebroken=true&order=clickcount&reverse=true&limit=15`);
@@ -1439,10 +1479,10 @@ $('#saveSt').onclick = saveStationsNow;
 $$('[data-sleep]').forEach(b => b.onclick = () => send({ cmd: 'sleep', minutes: +b.dataset.sleep }));
 $$('[data-cb]').forEach(b => b.onclick = () => send({ cmd: 'calBand', band: b.dataset.cb }));
 $$('[data-jog]').forEach(b => b.onclick = () => send({ cmd: 'jog', steps: +b.dataset.jog }));
-$('#calAdd').onclick = () => { const f = parseFloat($('#calKhz').value); if (!f) return;
+$('#calAdd').onclick = () => { const f = parseFloat($('#calKhz').value); if (!f) { $('#calKhz').focus(); uiNote('Type the printed mark the pointer is on first'); return; }
   send({ cmd: 'calAdd', khz: Math.round(S.band === 'FM' ? f * 1000 : f) }); $('#calKhz').value = ''; };
 $('#calHome').onclick = () => send({ cmd: 'home' });
-$('#calClear').onclick = () => confirm(`Reset ${S.band} calibration to defaults?`) && send({ cmd: 'calClear' });
+$('#calClear').onclick = async () => { if (await uiAsk(`Reset ${S.band} calibration to defaults?`, 'Reset', true)) send({ cmd: 'calClear' }); };
 $('#calSave').onclick = () => send({ cmd: 'calSave' });
 
 // ---------- Setup: alarm, hardware test, firmware, backup; Stations: stream check
@@ -1546,7 +1586,7 @@ addEventListener('pagehide', () => { if (S.test && S.test.active) test({ action:
 
 // Firmware
 $('#fwCheck').onclick = () => send({ cmd: 'fwCheck' });
-$('#fwInstall').onclick = () => { if (confirm(`Install ${S.fw.latest}? The radio restarts when it's done (about a minute). Don't unplug it meanwhile.`)) send({ cmd: 'fwInstall' }); };
+$('#fwInstall').onclick = async () => { if (await uiAsk(`Install ${S.fw.latest}? The radio restarts when it's done (about a minute). Don't unplug it meanwhile.`, 'Install')) send({ cmd: 'fwInstall' }); };
 
 // Backup
 $('#bkDown').onclick = async () => {
@@ -1563,7 +1603,7 @@ $('#bkFile').onchange = async () => {
   let j; try { j = JSON.parse(await f.text()); } catch (e) { $('#bkMsg').textContent = 'That file isn\'t a backup.'; return; }
   if (j.app !== 'philco-radio') { $('#bkMsg').textContent = 'That file isn\'t a Philco backup.'; return; }
   const when = j.created ? new Date(j.created * 1000).toLocaleString() : 'an unknown date';
-  if (!confirm(`Restore the backup from ${when}? It replaces the stations, calibration, sound profiles and settings on the radio.`)) return;
+  if (!await uiAsk(`Restore the backup from ${when}? It replaces the stations, calibration, sound profiles and settings on the radio.`, 'Restore', true)) return;
   if (DEMO) { if (j.stations) { demoStations.stations = j.stations.stations || []; demoStations.internet = j.stations.internet || []; loadStations(); } $('#bkMsg').textContent = 'Restored (demo).'; return; }
   const r = await fetch('/api/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(j) });
   $('#bkMsg').textContent = r.ok ? 'Restoring…' : 'The radio rejected the file.';
@@ -1722,7 +1762,7 @@ function renderAnnounce() {
   const html = CLIPS.map(([id, text]) => `<div class="item"><div>“${text}”<small>${custom.includes(id) ? 'your recording' : 'built-in voice'}</small></div>
     <button data-play="${id}" ${S.power ? '' : 'disabled'} aria-label="Play">▶</button><button data-up="${id}">Upload</button>${custom.includes(id) ? `<button data-rm="${id}">Reset</button>` : ''}</div>`).join('');
   if ($('#anncClips').dataset.html !== html) { $('#anncClips').innerHTML = html; $('#anncClips').dataset.html = html;
-    $$('[data-play]').forEach(b => b.onclick = () => send({ cmd: 'announceTest', id: b.dataset.play }));
+    $$('[data-play]').forEach(b => b.onclick = () => { send({ cmd: 'announceTest', id: b.dataset.play }); uiNote('Playing “' + (CLIPS.find(x => x[0] === b.dataset.play) || ['', b.dataset.play])[1] + '” on the radio'); });
     $$('[data-up]').forEach(b => b.onclick = () => { anncUploadId = b.dataset.up; $('#anncFile').click(); });
     $$('[data-rm]').forEach(b => b.onclick = async () => { if (DEMO) { S.announce.custom = S.announce.custom.filter(x => x !== b.dataset.rm); render(); return; }
       await fetch('/api/announce?id=' + b.dataset.rm, { method: 'DELETE' }); }); }
@@ -1759,7 +1799,7 @@ async function loadAccounts() {
   const act = async (body, msg) => { try { await PhilcoAuth.api('/api/accounts', body); $('#acctMsg').textContent = msg; loadAccounts(); } catch (e) { $('#acctMsg').textContent = e.message; } };
   $$('[data-arole]').forEach(b => b.onclick = () => act({ action: 'role', name: b.dataset.arole, role: b.dataset.to }, 'Updated.'));
   $$('[data-adel]').forEach(b => b.onclick = () => { if (confirmInline(b, 'Remove? Tap again')) act({ action: 'remove', name: b.dataset.adel }, 'Removed.'); });
-  $$('[data-apw]').forEach(b => b.onclick = () => { const pw = prompt('New password for ' + b.dataset.apw + ' (6+ characters)'); if (pw) act({ action: 'password', name: b.dataset.apw, password: pw }, 'Password set; their screens sign in again.'); });
+  $$('[data-apw]').forEach(b => b.onclick = async () => { const pw = await uiAskText('New password for ' + b.dataset.apw + ' (6+ characters)', 'password', 'Set password'); if (pw) act({ action: 'password', name: b.dataset.apw, password: pw }, 'Password set; their screens sign in again.'); });
 }
 $('#newAdd').onclick = async () => {
   try { await PhilcoAuth.api('/api/accounts', { action: 'create', name: $('#newName').value.trim(), password: $('#newPw').value, role: $('#newRole').value }); $('#acctMsg').textContent = 'Account added.'; $('#newName').value = $('#newPw').value = ''; loadAccounts(); }
@@ -1971,7 +2011,7 @@ function renderScenes() {
   });
   $('#scEdit').textContent = scEditing ? 'Done' : 'Remove a scene…';
 }
-$('#scSave').onclick = () => { const n = $('#scName').value.trim(); if (!n) { $('#scName').focus(); return; } send({ cmd: 'lightSceneSave', name: n }); $('#scName').value = ''; };
+$('#scSave').onclick = () => { const n = $('#scName').value.trim(); if (!n) { $('#scName').focus(); uiNote('Type a name for the scene first'); return; } send({ cmd: 'lightSceneSave', name: n }); $('#scName').value = ''; };
 $('#scEdit').onclick = () => { scEditing = !scEditing; renderScenes(); };
 $('#scReset').onclick = () => { if (confirmInline($('#scReset'), 'Replace your scenes? Tap again')) send({ cmd: 'lightScenesReset' }); };
 
@@ -2027,11 +2067,11 @@ $('#gPrint').onclick = () => {
 $('#anncPwr').onclick = () => send({ cmd: 'announcePower', on: !S.announce.onPower });
 $('#anncFile').onchange = async () => {
   const f = $('#anncFile').files[0], id = anncUploadId; $('#anncFile').value = ''; if (!f || !id) return;
-  if (f.size > 400 * 1024) { alert('That file is over 400 kB. Trim it to a few seconds.'); return; }
+  if (f.size > 400 * 1024) { uiTell('That file is over 400 kB. Trim it to a few seconds.'); return; }
   if (DEMO) { S.announce.custom = [...new Set([...(S.announce.custom || []), id])]; render(); return; }
   const fd = new FormData(); fd.append('clip', f, id + '.mp3');
   const r = await fetch('/api/announce?id=' + id, { method: 'POST', body: fd });
-  if (!r.ok) alert('The radio didn\'t accept that file.');
+  if (!r.ok) uiTell('The radio didn\'t accept that file.'); else uiNote('Recording saved');
 };
 
 
@@ -2106,7 +2146,7 @@ function wiimAppUrl() {
   return 'https://wiimhome.com/app.html';
 }
 function renderWiimApp() { $$('.wiimApp').forEach(b => b.hidden = !S.netOk); }
-$$('.wiimApp').forEach(b => b.onclick = () => { location.href = wiimAppUrl(); });
+$$('.wiimApp').forEach(b => b.onclick = () => { const u = wiimAppUrl(); if (u.startsWith('intent:')) location.href = u; else window.open(u, '_blank', 'noopener'); });
 
 // ---------- Radio tab: Internet stations to pick from (shown while the Internet source is on)
 function renderQuickNet() {
@@ -2173,7 +2213,7 @@ $('#saveHost').onclick = () => {
   send({ cmd: 'setHostName', name: n });
   $('#hostMsg').textContent = `Saved — open it as ${location.protocol === 'http:' ? 'http' : 'https'}://${n}.local from now on (the router may take a reconnect to learn the new name).`;
 };
-$('#wifiReset').onclick = () => confirm('The radio will restart into its "Philco-Setup" WiFi network so you can pick a new network. Continue?') && send({ cmd: 'wifiReset' });
+$('#wifiReset').onclick = async () => { if (await uiAsk('The radio will restart into its "Philco-Setup" WiFi network so you can pick a new network. Continue?', 'Restart', true)) send({ cmd: 'wifiReset' }); };
 
 // ---------- Local stations (FCC list near your ZIP code, kept on the radio as /local.json)
 let localData = { stations: [] }, localRev = null;
