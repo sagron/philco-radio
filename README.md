@@ -678,38 +678,38 @@ Party, Rainbow, Velvet. Set the lights up the way you like and *Save the current
 (or over an old one), remove scenes, or bring the built-in ones back. Changing any light by hand
 leaves the scene. Scenes are in backups and work by voice ("Alexa, turn on Shantyman Night").
 
-## Modes
+## Moods
 
-**Modes** set up the whole radio in one go: a lighting scene, something to play, and optionally
+**Moods** set up the whole radio in one go: a lighting scene, something to play, and optionally
 the sound profile, volume and a sleep timer. Built in: **Classic** (the radio as it was: Classic
 lights, Vintage sound, back to the dial), **Party** (Rainbow lights, dance music,
 volume 60), **Dinner** (Warm glow, jazz, 30), **Bedtime** (Night, ambient, 18, 30-minute sleep
 timer) and **Sexy time** (Velvet: low deep red and magenta breathing slowly, R&B, 28, an hour's
 sleep timer). Music can be a **genre** (the most-listened working stations with that tag in
 Radio Browser; ⏭ picks another one), one of your internet stations, a dial station, the dial's
-last band, or whatever's playing. Members and admins make and edit modes (Setup → Lights → Modes); **anyone can turn one
+last band, or whatever's playing. Members and admins make and edit moods (Setup → Lights → Moods); **anyone can turn one
 on**, guests too, from the display's ✦ button or by voice ("Alexa, turn on Shantyman Party").
-A guest's mode volume stays within the guest limit.
+A guest's mood volume stays within the guest limit.
 
-**Whose scenes and modes.** Every chip says under its name: *Built-in*, *Everyone's* (made on this radio), *Yours · private*, *Yours · shared*, or *Shared by Kids* (the owner's profile name, plus their account if it isn't yours, e.g. *Shared by Kids (sam)*); the list is in that order. Profile names are unique within an account but each account can have its own "Kids". The built-in ones, and any an admin saves with no profile picked, are
+**Whose scenes and moods.** Every chip says under its name: *Built-in*, *Everyone's* (made on this radio), *Yours · private*, *Yours · shared*, or *Shared by Kids* (the owner's profile name, plus their account if it isn't yours, e.g. *Shared by Kids (sam)*); the list is in that order. Profile names are unique within an account but each account can have its own "Kids". The built-in ones, and any an admin saves with no profile picked, are
 everyone's. One a member saves belongs to their profile and only shows on screens using that
 profile, and by voice for the Alexa/Google link that uses it, until they **share** it
 with everyone on the radio. Its owner (or an admin) can rename, share, unshare or delete it;
-removing a profile removes its own. *Built-in modes/scenes* (admins) put back the radio's own and
+removing a profile removes its own. *Built-in moods/scenes* (admins) put back the radio's own and
 leave each profile's alone.
 
 Everything is kept and referred to by a **unique id** (built-ins have fixed ones like `party`,
-`warm-glow`; new ones get a random one), so renaming keeps modes pointing at their scene and voice
+`warm-glow`; new ones get a random one), so renaming keeps moods pointing at their scene and voice
 devices stay the same device. **Names don't clash** (ignoring case and spaces): something everyone
 sees can't share a name with anything else; a private one only has to avoid everyone's and its
 owner's other ones, so two people can each have their own "Reading". Sharing one whose name
-someone else uses is refused until it's renamed. A mode and a scene with the same name are fine
-in the app; by voice the mode wins. The app checks before sending and the radio checks again and
+someone else uses is refused until it's renamed. A mood and a scene with the same name are fine
+in the app; by voice the mood wins. The app checks before sending and the radio checks again and
 says why if it refuses.
 
 **Guests** use the radio's features but change nothing that's kept: stations, volume, lights and
-scenes, sound profile, bass, treble and sub, the sleep timer and modes, yes; favorites, saving or
-editing scenes and modes, station lists and settings, no.
+scenes, sound profile, bass, treble and sub, the sleep timer and moods, yes; favorites, saving or
+editing scenes and moods, station lists and settings, no.
 
 ## Alexa and Google Assistant
 

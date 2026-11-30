@@ -296,11 +296,11 @@ test('bad input is refused cleanly, and the link page cannot be framed', async (
 
 
 
-test('modes are scenes too: a mode wins over a lighting scene with its name', async () => {
-  const s = { ...S(), modes: ['Party', 'Sexy time'], scenes: ['Classic', 'Party', 'Night'] };
+test('moods are scenes too: a mood wins over a lighting scene with its name', async () => {
+  const s = { ...S(), moods: ['Party', 'Sexy time'], scenes: ['Classic', 'Party', 'Night'] };
   assert.deepEqual(M.allScenes(s), ['Party', 'Sexy time', 'Classic', 'Night']);
-  assert.deepEqual(M.sceneCmds(s, M.sceneIndexOf(s, M.sceneId(s, 0))), [{ cmd: 'mode', name: 'Party' }]);
-  assert.deepEqual(M.sceneCmds(s, 'sexy time'), [{ cmd: 'mode', name: 'Sexy time' }]);
+  assert.deepEqual(M.sceneCmds(s, M.sceneIndexOf(s, M.sceneId(s, 0))), [{ cmd: 'mood', name: 'Party' }]);
+  assert.deepEqual(M.sceneCmds(s, 'sexy time'), [{ cmd: 'mood', name: 'Sexy time' }]);
   assert.deepEqual(M.sceneCmds(s, 'Night'), [{ cmd: 'lightScene', index: 2 }]);
   assert.deepEqual(M.lightSceneCmds(s, 1), [{ cmd: 'lightScene', index: 1 }], 'the dial lights\' own setting still picks lighting scenes');
   const disc = await alexa.handle({ directive: { header: { namespace: 'Alexa.Discovery', name: 'Discover', messageId: 'm', payloadVersion: '3' },
@@ -310,19 +310,19 @@ test('modes are scenes too: a mode wins over a lighting scene with its name', as
   assert.equal(names.filter(n => n.endsWith(' Party')).length, 1, 'one Party device, the mode');
 });
 
-test('scenes and modes by id, with the link profile’s own', async () => {
+test('scenes and moods by id, with the link profile’s own', async () => {
   const { forProfile } = await import('../index.mjs');
   const M = await import('../model.mjs');
   const state = {
     scenes: [{ id: 'classic', name: 'Classic' }, { id: 'party', name: 'Party' }],
-    modes: [{ id: 'party', name: 'Party' }],
-    mine: { p1: { scenes: [{ id: 's0000abcd', name: 'Reading' }], modes: [{ id: 'm00000001', name: 'Study' }] } },
+    moods: [{ id: 'party', name: 'Party' }],
+    mine: { p1: { scenes: [{ id: 's0000abcd', name: 'Reading' }], moods: [{ id: 'm00000001', name: 'Study' }] } },
     scene: 's0000abcd',
   };
   const a = forProfile(state, 'p1');
   assert.deepEqual(M.allScenes(a), ['Party', 'Study', 'Classic', 'Reading']);
   assert.equal(a.scene, 2);
-  assert.deepEqual(M.sceneCmds(a, 'study'), [{ cmd: 'mode', id: 'm00000001' }]);
+  assert.deepEqual(M.sceneCmds(a, 'study'), [{ cmd: 'mood', id: 'm00000001' }]);
   assert.deepEqual(M.sceneCmds(a, 'reading'), [{ cmd: 'lightScene', id: 's0000abcd' }]);
   const b = forProfile(state, 'p2');
   assert.deepEqual(M.allScenes(b), ['Party', 'Classic']);

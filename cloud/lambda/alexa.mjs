@@ -105,7 +105,7 @@ export function discovery(s) {
     endpointId: M.sceneId(s, i),
     manufacturerName: M.maker(),
     friendlyName: M.sceneName(s, i),
-    description: M.isMode(s, n) ? `Radio mode: ${n}` : `Radio lighting scene: ${n}`,
+    description: M.isMood(s, n) ? `Radio mood: ${n}` : `Radio lighting scene: ${n}`,
     displayCategories: ['SCENE_TRIGGER'],
     capabilities: [{ type: 'AlexaInterface', interface: 'Alexa', version: '3' },
       { type: 'AlexaInterface', interface: 'Alexa.SceneController', version: '3', supportsDeactivation: false }],

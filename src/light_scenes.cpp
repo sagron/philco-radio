@@ -17,7 +17,7 @@
 
 namespace scenes {
 
-// Read by the web server's task (each screen's own scenes and modes), changed by the main loop.
+// Read by the web server's task (each screen's own scenes and moods), changed by the main loop.
 static SemaphoreHandle_t mu = nullptr;
 struct Guard {
   Guard() {
@@ -28,7 +28,7 @@ struct Guard {
 };
 
 struct Scene {
-  String id;           // never changes: commands, modes and voice devices use it (renaming is safe)
+  String id;           // never changes: commands, moods and voice devices use it (renaming is safe)
   String name;
   String owner;        // "" = the radio's (built-in or saved for everyone); else the profile that saved it
   bool shared = true;  // a profile's scene, shared with everyone on the radio (guests too)

@@ -11,7 +11,7 @@ void loop(uint32_t now);  // pushes state to all clients when it changes
 // For the HTTPS front end (secure/): queue a command with the sender's role, and the
 // credentials a proxied request uses on this radio's own (port 80) web server.
 void enqueueCommand(const char* json, uint8_t role, const char* profiles = "");  // role: shantyman::Role as a number;
-                                                                          // profiles: whose own scenes/modes ("p1,p2")
+                                                                          // profiles: whose own scenes/moods ("p1,p2")
 String password();
 String guestToken();
 // The state for guests: the full state minus what only the household should see (the guest

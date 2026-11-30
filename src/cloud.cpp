@@ -22,7 +22,7 @@
 #include "light_color.h"
 #include "light_fx.h"
 #include "light_scenes.h"
-#include "modes.h"
+#include "moods.h"
 #include "lights.h"
 #include "link_proto.h"
 #include "radio.h"
@@ -119,7 +119,7 @@ static bool isSetUp() { return cfg.radio.length() && cfg.cert.length() && cfg.ke
 static void onMessage(char* topic, byte* payload, unsigned int len) {
   JsonDocument d;
   if (deserializeJson(d, payload, len)) return;
-  String prof = d["profile"] | "";  // the link's profile: its own scenes and modes
+  String prof = d["profile"] | "";  // the link's profile: its own scenes and moods
   auto run = [&prof](JsonVariantConst c) {
     const char* name = c["cmd"] | "";
     if (!strcmp(name, "voiceLinked")) {  // someone linked Alexa or Google with a code from here
@@ -472,14 +472,14 @@ void loop(uint32_t now) {
       d[p + "Pct"] = (L.bright * 100 + 127) / 255;
       d[p + "Hex"] = shantyman::rgbwToHex(L.color).c_str();
     }
-    // Scenes and modes (modes are scenes to Alexa and Google too), as [{id, name}]: everyone's,
+    // Scenes and moods (moods are scenes to Alexa and Google too), as [{id, name}]: everyone's,
     // and under "mine" each profile's own; the voice service adds the link's profile's.
     JsonDocument ps, pm;
     scenes::forVoice(d["scenes"].to<JsonArray>(), ps.to<JsonObject>());
-    modes::forVoice(d["modes"].to<JsonArray>(), pm.to<JsonObject>());
+    moods::forVoice(d["moods"].to<JsonArray>(), pm.to<JsonObject>());
     JsonObject mine = d["mine"].to<JsonObject>();
     for (JsonPair kv : ps.as<JsonObject>()) mine[kv.key()]["scenes"] = kv.value();
-    for (JsonPair kv : pm.as<JsonObject>()) mine[kv.key()]["modes"] = kv.value();
+    for (JsonPair kv : pm.as<JsonObject>()) mine[kv.key()]["moods"] = kv.value();
     const String* cs = scenes::idOf(scenes::current());
     d["scene"] = cs ? *cs : String();
   }

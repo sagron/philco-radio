@@ -563,12 +563,12 @@
     <div class="np" id="bkMsg"></div>
   </section>
 
-  <section id="modesSec">
-    <h2>Modes</h2>
-    <p class="np" style="margin-top:0">One tap sets up the whole radio: the lights, something to play, the sound profile, volume and a sleep timer. Anyone can turn a mode on, guests too (their volume stays within the guest limit). Each one says whose it is: built-in, everyone's, yours (private until you share it) or shared by someone else. By voice: "Alexa, turn on Shantyman Party", "Hey Google, activate Shantyman Dinner".</p>
+  <section id="moodsSec">
+    <h2>Moods</h2>
+    <p class="np" style="margin-top:0">One tap sets up the whole radio: the lights, something to play, the sound profile, volume and a sleep timer. Anyone can turn a mood on, guests too (their volume stays within the guest limit). Each one says whose it is: built-in, everyone's, yours (private until you share it) or shared by someone else. By voice: "Alexa, turn on Shantyman Party", "Hey Google, activate Shantyman Dinner".</p>
     <div class="chips" id="mdList"></div>
     <p class="np" id="mdGenre" hidden style="margin-top:4px">Playing a genre: <b>Next</b> picks another station in it.</p>
-    <div class="row" style="margin-top:6px"><button id="mdNew">New mode</button><button id="mdEdit">Edit a mode…</button><button id="mdReset">Built-in modes</button></div>
+    <div class="row" style="margin-top:6px"><button id="mdNew">New mood</button><button id="mdEdit">Edit a mood…</button><button id="mdReset">Built-in moods</button></div>
     <div id="mdForm" hidden style="margin-top:8px">
       <label>Name</label><input id="mdName" maxlength="30" placeholder="e.g. Party">
       <label>Lights</label><select id="mdScene"></select>
@@ -581,7 +581,7 @@
       <label>Sleep timer</label><select id="mdSleep"><option value="0">None</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="90">90 minutes</option></select>
       <label id="mdShareL" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="mdShare" style="width:auto"> Share with everyone on this radio</label>
       <p class="np" id="mdWhose" style="margin:2px 0 0"></p>
-      <div class="row" style="margin-top:10px"><button id="mdSave">Save mode</button><button id="mdDel">Delete</button><button id="mdCancel">Cancel</button></div>
+      <div class="row" style="margin-top:10px"><button id="mdSave">Save mood</button><button id="mdDel">Delete</button><button id="mdCancel">Cancel</button></div>
     </div>
   </section>
 
@@ -785,7 +785,7 @@ function uiNote(msg) {  // a short note at the bottom, for actions with no other
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const DEMO_SCENES = () => [['classic', 'Classic'], ['warm-glow', 'Warm glow'], ['night', 'Night'], ['fireside', 'Fireside'], ['party', 'Party'], ['rainbow', 'Rainbow'], ['velvet', 'Velvet']].map(([id, name]) => ({ id, name, builtIn: true }));
-const DEMO_MODES = () => [
+const DEMO_MOODS = () => [
   { id: 'classic', name: 'Classic', scene: 'classic', music: 'radio', value: '', profile: 'Vintage', volume: -1, sleep: 0 },
   { id: 'party', name: 'Party', scene: 'rainbow', music: 'genre', value: 'dance', profile: 'Music', volume: 60, sleep: 0 },
   { id: 'dinner', name: 'Dinner', scene: 'warm-glow', music: 'genre', value: 'jazz', profile: 'Music', volume: 30, sleep: 0 },
@@ -849,9 +849,9 @@ function startDemo() {
         sked: { auto: true, season: 'b26', checked: Math.round(Date.now() / 1000) - 3 * 3600, status: 'Schedule b26: 1 broadcaster updated, 1 no longer listed', running: false },
         streams: { auto: true, running: false, progress: 0, total: 0, checked: Math.round(Date.now() / 1000) - 2 * 86400, bad: 1, rev: 1 },
         scenes: { list: [...DEMO_SCENES(), { id: 's00000002', name: 'Glow party', owner: 'p-kids', ownerName: 'Kids', shared: true }, { id: 's00000003', name: 'Movie night', owner: 'p-sam-kids', ownerName: 'Kids', ownerAccount: 'sam', shared: true }], current: 'classic' },
-        modes: { current: '', list: DEMO_MODES() },
+        moods: { current: '', list: DEMO_MOODS() },
         my: { account: 'demo', active: ['p-me'], profiles: [{ id: 'p-me', name: 'You' }, { id: 'p-kids', name: 'Kids' }],
-          scenes: [{ id: 's00000001', name: 'Reading', owner: 'p-me', shared: false }], modes: [] },
+          scenes: [{ id: 's00000001', name: 'Reading', owner: 'p-me', shared: false }], moods: [] },
         cloud: { on: true, name: 'Shantyman', setUp: true, settingUp: false, service: 'https://voice.example', connected: true, error: '' },
         ha: { on: false, host: '', port: 1883, user: '', passSet: false, tls: false, connected: false, error: '', device: 'shantyman_a1b2c3' },
         alerts: [{ id: 'update', text: 'Update to v0.2.0 failed: the download stopped part way. The radio is still on v0.1.0. (demo)' }],
@@ -982,10 +982,10 @@ function startDemo() {
         const now = Math.round(Date.now() / 1000); keys.forEach(k => health[k] = { s: k === 'demo-dead' ? 2 : 1, t: now });
         Object.assign(S.streams, { running: false, band: undefined }); renderStations(); } sync(); }, 250); }
     else if (c === 'fwAuto') S.fw.auto = m.on;
-    else if (c === 'mode') {
+    else if (c === 'mood') {
       const md = mdAll().find(x => x.id === m.id || (m.name !== undefined && nameKey(x.name) === nameKey(m.name)));
       if (md) {
-        S.modes.current = md.id; S.power = true;
+        S.moods.current = md.id; S.power = true;
         if (md.scene) S.scenes.current = md.scene;
         if (md.volume >= 0) S.volume = md.volume;
         if (md.profile) { const pi = (S.profiles || []).indexOf(md.profile); if (pi >= 0) S.profile = pi; }
@@ -995,15 +995,15 @@ function startDemo() {
       }
     }
     // The demo keeps the radio's name rule and answers with a "saved" message like the radio does.
-    else if (/^(mode(Save|Share|Delete)|lightScene(Save|Rename|Share|Delete))$/.test(c)) {
-      const what = c.startsWith('mode') ? 'mode' : 'scene', key = what === 'mode' ? 'modes' : 'scenes';
+    else if (/^(mood(Save|Share|Delete)|lightScene(Save|Rename|Share|Delete))$/.test(c)) {
+      const what = c.startsWith('mood') ? 'mood' : 'scene', key = what === 'mood' ? 'moods' : 'scenes';
       const all = () => [...S[key].list, ...S.my[key]];
       const put = x => { S[key].list = S[key].list.filter(y => y.id !== x.id); S.my[key] = S.my[key].filter(y => y.id !== x.id); (!x.owner || x.shared ? S[key].list : S.my[key]).push(x); };
-      let x = all().find(y => y.id === (m.id || (m.mode && m.mode.id))), err = '';
-      if (c === 'modeSave' || c === 'lightSceneSave') {
-        const name = c === 'modeSave' ? m.mode.name : m.name;
-        const n = x ? { ...x } : { id: (what === 'mode' ? 'm' : 's') + Date.now().toString(16).slice(-8), owner: S.my.active[0] || '', shared: false };
-        Object.assign(n, c === 'modeSave' ? m.mode : {}, { name, id: n.id, owner: n.owner, shared: n.owner ? !!(c === 'modeSave' ? m.mode.shared : m.shared) : false });
+      let x = all().find(y => y.id === (m.id || (m.mood && m.mood.id))), err = '';
+      if (c === 'moodSave' || c === 'lightSceneSave') {
+        const name = c === 'moodSave' ? m.mood.name : m.name;
+        const n = x ? { ...x } : { id: (what === 'mood' ? 'm' : 's') + Date.now().toString(16).slice(-8), owner: S.my.active[0] || '', shared: false };
+        Object.assign(n, c === 'moodSave' ? m.mood : {}, { name, id: n.id, owner: n.owner, shared: n.owner ? !!(c === 'moodSave' ? m.mood.shared : m.shared) : false });
         if (nameClash(all(), name, n.owner, n.shared, n.id)) err = `The name ${name} is taken.`; else { put(n); if (what === 'scene') S.scenes.current = n.id; }
       } else if (!x) err = 'That one is gone.';
       else if (c.endsWith('Rename')) { if (nameClash(all(), m.name, x.owner, x.shared, x.id)) err = `The name ${m.name} is taken.`; else put({ ...x, name: m.name }); }
@@ -1011,7 +1011,7 @@ function startDemo() {
       else { S[key].list = S[key].list.filter(y => y.id !== x.id); S.my[key] = S.my[key].filter(y => y.id !== x.id); if (S[key].current === x.id) S[key].current = ''; }
       setTimeout(() => onSaved({ type: 'saved', what, ok: !err, error: err }), 0);
     }
-    else if (c === 'modesReset') { S.modes.list = DEMO_MODES().concat(S.modes.list.filter(x => x.owner)); S.modes.current = ''; }
+    else if (c === 'moodsReset') { S.moods.list = DEMO_MOODS().concat(S.moods.list.filter(x => x.owner)); S.moods.current = ''; }
     else if (c === 'lightScene') { const i = DEMO_SCENES().findIndex(x => x.id === m.id); S.scenes.current = m.id;
       const pre = [[180,160],[200,170],[40,40],[170,140],[255,220],[220,180]][i]; if (pre) { S.brightness = pre[0]; S.drawerBright = pre[1]; }
       const bk = [null, [140, 0x2A0A00FF, 'steady'], [45, 0x40100030, 'steady'], [130, 0x9A2800A0, 'flicker'], [220, 0x0000FF40, 'colorCycle'], [200, 0xFFFFFF00, 'rainbow']][i];
@@ -1074,7 +1074,7 @@ async function connect() {
 
 function render() {
   if (DEMO && window.SHANTYMAN_HOST) SHANTYMAN_HOST.demoState(S);  // keep the now-playing page's demo in step
-  try { renderAlerts(); renderHa(); renderVoice(); renderScenes(); renderModes(); } catch (e) {}
+  try { renderAlerts(); renderHa(); renderVoice(); renderScenes(); renderMoods(); } catch (e) {}
   try { renderGuests(); } catch (e) {}
   // A key was stored from the panel (or another phone saved): refresh the editor if it's untouched.
   if (S.ctlRev !== undefined && S.ctlRev !== ctlRevSeen) { const first = ctlRevSeen === null; ctlRevSeen = S.ctlRev;
@@ -2194,11 +2194,11 @@ $('#vcForget').onclick = async () => {
   vcAdmin({ forget: true }, 'Forgotten. Set up voice control again whenever you like.');
 };
 
-// ---------- scenes and modes: everyone's (built-in, radio-wide or shared) plus this screen's profiles' own, by id.
+// ---------- scenes and moods: everyone's (built-in, radio-wide or shared) plus this screen's profiles' own, by id.
 // Names don't clash: something everyone sees has a name nobody else uses; a private one only has to avoid those
 // and its owner's own (the radio checks and says why in a "saved" message).
 const scAll = () => [...((S.scenes && S.scenes.list) || []), ...((S.my && S.my.scenes) || [])];
-const mdAll = () => [...((S.modes && S.modes.list) || []), ...((S.my && S.my.modes) || [])];
+const mdAll = () => [...((S.moods && S.moods.list) || []), ...((S.my && S.my.moods) || [])];
 const myIds = () => (S.my && S.my.active) || (authMe && authMe.active) || [];
 const profName = id => (((S.my && S.my.profiles) || (authMe && authMe.profiles) || []).find(p => p.id === id) || {}).name || 'another profile';
 const amAdmin = () => !authMe || authMe.legacy || authMe.role === 'admin';
@@ -2227,19 +2227,19 @@ function nameClash(list, name, owner, shared, id) {
   const k = nameKey(name), all = !owner || shared;
   return list.find(x => x.id !== id && nameKey(x.name) === k && (all || !x.owner || x.shared || x.owner === owner));
 }
-// ---------- modes
-let mdEditing = false, mdForm = null;  // mdForm: the mode being edited ({…, id}) or a new one
-function renderModes() {
-  const md = S.modes; if (!md) return;
+// ---------- moods
+let mdEditing = false, mdForm = null;  // mdForm: the mood being edited ({…, id}) or a new one
+function renderMoods() {
+  const md = S.moods; if (!md) return;
   const list = byGroup(mdAll());
   $('#mdList').innerHTML = list.map(m => chip(m, m.id === md.current, 'data-md', mdEditing, mdEditing ? '✎ ' : '')).join('');
   $$('[data-md]').forEach(b => b.onclick = () => {
     const m = list.find(x => x.id === b.dataset.md); if (!m) return;
     if (mdEditing) { mdEditing = false; mdOpen({ ...m }); }
-    else send({ cmd: 'mode', id: m.id });
+    else send({ cmd: 'mood', id: m.id });
   });
   $('#mdGenre').hidden = !S.genre;
-  $('#mdEdit').textContent = mdEditing ? 'Done' : 'Edit a mode…';
+  $('#mdEdit').textContent = mdEditing ? 'Done' : 'Edit a mood…';
   const member = !authMe || authMe.legacy || !authMe.guest;
   ['#mdNew', '#mdEdit'].forEach(q => $(q).hidden = !member);
   $('#mdReset').hidden = !amAdmin();
@@ -2259,7 +2259,7 @@ function mdOpen(m) {
   $('#mdVolOn').value = m.volume >= 0 ? 'set' : 'keep';
   $('#mdVol').value = m.volume >= 0 ? m.volume : (S.volume || 30);
   $('#mdSleep').value = String(m.sleep || 0);
-  // Built-in and radio-wide modes belong to everyone; a profile's own can be shared or kept to itself.
+  // Built-in and radio-wide moods belong to everyone; a profile's own can be shared or kept to itself.
   const radioWide = m.id !== undefined && !m.owner;
   $('#mdShareL').hidden = radioWide || !myIds().length && !m.owner;
   $('#mdShare').checked = !!m.shared;
@@ -2278,18 +2278,18 @@ function mdShow() {
 ['#mdMusic', '#mdVolOn'].forEach(q => $(q).onchange = mdShow);
 $('#mdVol').oninput = mdShow;
 $('#mdNew').onclick = () => mdOpen({ music: 'genre', volume: -1, sleep: 0 });
-$('#mdEdit').onclick = () => { mdEditing = !mdEditing; renderModes(); };
+$('#mdEdit').onclick = () => { mdEditing = !mdEditing; renderMoods(); };
 $('#mdCancel').onclick = () => { $('#mdForm').hidden = true; mdForm = null; };
-$('#mdReset').onclick = async () => { if (await uiAsk('Put back the built-in modes (Classic, Party, Dinner, Bedtime, Sexy time)? Radio-wide modes are removed; each profile\'s own stay.', 'Put back', true)) send({ cmd: 'modesReset' }); };
+$('#mdReset').onclick = async () => { if (await uiAsk('Put back the built-in moods (Classic, Party, Dinner, Bedtime, Sexy time)? Radio-wide moods are removed; each profile\'s own stay.', 'Put back', true)) send({ cmd: 'moodsReset' }); };
 $('#mdDel').onclick = async () => {
   if (!mdForm || mdForm.id === undefined) return;
-  if (!await uiAsk(`Delete the ${mdForm.name} mode?`, 'Delete', true)) return;
-  savePending = 'mode'; send({ cmd: 'modeDelete', id: mdForm.id });
+  if (!await uiAsk(`Delete the ${mdForm.name} mood?`, 'Delete', true)) return;
+  savePending = 'mood'; send({ cmd: 'moodDelete', id: mdForm.id });
   $('#mdForm').hidden = true; mdForm = null;
 };
 $('#mdSave').onclick = () => {
   const name = $('#mdName').value.trim();
-  if (!name) { $('#mdName').focus(); uiNote('Give the mode a name'); return; }
+  if (!name) { $('#mdName').focus(); uiNote('Give the mood a name'); return; }
   const music = $('#mdMusic').value;
   let value = '';
   if (music === 'genre') { value = $('#mdValue').value.trim(); if (!value) { $('#mdValue').focus(); uiNote('Type a genre, e.g. jazz'); return; } }
@@ -2297,10 +2297,10 @@ $('#mdSave').onclick = () => {
   if (music === 'station') { if (S.source !== 'RADIO') { uiNote('Tune the radio to the station first'); return; } value = `${S.band}:${S.khz}`; }
   const id = mdForm && mdForm.id, owner = id !== undefined ? mdForm.owner || '' : (myIds()[0] || ''), shared = $('#mdShare').checked;
   const clash = nameClash(mdAll(), name, owner, shared, id);
-  if (clash) { uiTell(`There's already a mode called ${clash.name}${clash.owner && !clash.shared ? ` (${profName(clash.owner)}'s)` : ''}. Pick another name.`); return; }
-  const mode = { ...(id !== undefined ? { id } : {}), name, scene: $('#mdScene').value, music, value, profile: $('#mdProfile').value,
+  if (clash) { uiTell(`There's already a mood called ${clash.name}${clash.owner && !clash.shared ? ` (${profName(clash.owner)}'s)` : ''}. Pick another name.`); return; }
+  const mood = { ...(id !== undefined ? { id } : {}), name, scene: $('#mdScene').value, music, value, profile: $('#mdProfile').value,
     volume: $('#mdVolOn').value === 'set' ? +$('#mdVol').value : -1, sleep: +$('#mdSleep').value, shared };
-  savePending = 'mode'; send({ cmd: 'modeSave', mode });
+  savePending = 'mood'; send({ cmd: 'moodSave', mood });
   $('#mdForm').hidden = true; mdForm = null;
   uiNote(`Saved ${name}`);
 };

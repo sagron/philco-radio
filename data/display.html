@@ -222,17 +222,17 @@
     align-items: center; gap: 1.2vmin; padding: 1.4vmin; background: rgba(var(--bg-rgb),.96); border: 1px solid var(--line); border-radius: 99px;
     box-shadow: 0 2vmin 5vmin #000a; }
   #volPop.open { display: flex; }
-  /* Modes button: a sheet of modes, light scenes, sound profiles and the sleep timer (guests too). */
-  #modeCtl { position: relative; }
-  #modePop { position: absolute; top: calc(100% + 1.2vmin); right: 0; z-index: 6; display: none; width: min(88vw, 64vmin); min-width: 260px; max-height: 70vh;
+  /* Moods button: a sheet of moods, light scenes, sound profiles and the sleep timer (guests too). */
+  #moodCtl { position: relative; }
+  #moodPop { position: absolute; top: calc(100% + 1.2vmin); right: 0; z-index: 6; display: none; width: min(88vw, 64vmin); min-width: 260px; max-height: 70vh;
     overflow-y: auto; padding: 1.6vmin 1.8vmin; background: rgba(var(--bg-rgb),.97); border: 1px solid var(--line); border-radius: 2vmin; box-shadow: 0 2vmin 5vmin #000a; text-align: left; }
-  #modePop.open { display: block; }
-  #modePop .mpH { color: var(--dim); font-size: max(12px, 2vmin); margin: 1.2vmin 0 .8vmin; }
-  #modePop .mpH:first-child { margin-top: 0; }
-  #modePop .mpChips { display: flex; flex-wrap: wrap; gap: 1vmin; }
-  #modePop .mpChips button { width: auto; min-width: 0; height: auto; min-height: 40px; padding: .8vmin 1.8vmin; border-radius: 99px; font-size: max(14px, 2.2vmin); }
-  #modePop .mpChips button.on { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
-  #modePop .mpNote { color: var(--dim); font-size: max(12px, 1.9vmin); margin-top: 1vmin; }
+  #moodPop.open { display: block; }
+  #moodPop .mpH { color: var(--dim); font-size: max(12px, 2vmin); margin: 1.2vmin 0 .8vmin; }
+  #moodPop .mpH:first-child { margin-top: 0; }
+  #moodPop .mpChips { display: flex; flex-wrap: wrap; gap: 1vmin; }
+  #moodPop .mpChips button { width: auto; min-width: 0; height: auto; min-height: 40px; padding: .8vmin 1.8vmin; border-radius: 99px; font-size: max(14px, 2.2vmin); }
+  #moodPop .mpChips button.on { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
+  #moodPop .mpNote { color: var(--dim); font-size: max(12px, 1.9vmin); margin-top: 1vmin; }
   #volTrack { position: relative; width: 6vmin; min-width: 30px; height: 34vmin; min-height: 150px; border-radius: 99px; background: #ffffff14; cursor: pointer;
     touch-action: none; outline: none; }
   #volFill { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 99px; background: var(--amber); }
@@ -488,9 +488,9 @@
         <div id="volTrack" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" tabindex="0"><div id="volFill"></div><div id="volKnob"></div></div>
         <div id="volNum"></div><button id="bVolDn" title="Quieter">−</button><button id="bMute" title="Mute"></button></div></span>
     <button id="bShare" title="Guest access: scan to control the radio" aria-label="Guest QR code"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 18.5v2M18.5 14h2" stroke-linecap="round"/></svg></button>
-    <span id="modeCtl"><button id="bMode" title="Modes, lights, sound and sleep timer" aria-label="Modes" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></button>
-      <div id="modePop" role="dialog" aria-label="Modes">
-        <div class="mpH">Modes</div><div class="mpChips" id="mpModes"></div><div class="mpNote" id="mpGenre" hidden>Playing a genre: ⏭ picks another station in it.</div>
+    <span id="moodCtl"><button id="bMood" title="Moods, lights, sound and sleep timer" aria-label="Moods" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></button>
+      <div id="moodPop" role="dialog" aria-label="Moods">
+        <div class="mpH">Moods</div><div class="mpChips" id="mpMoods"></div><div class="mpNote" id="mpGenre" hidden>Playing a genre: ⏭ picks another station in it.</div>
         <div class="mpH">Lights</div><div class="mpChips" id="mpScenes"></div>
         <div class="mpH">Sound</div><div class="mpChips" id="mpProfiles"></div>
         <div class="mpH">Sleep timer</div><div class="mpChips" id="mpSleep"></div>
@@ -819,7 +819,7 @@ function render() {
   document.body.classList.toggle('guestoff', !!(S.guest && S.guest.on === false));  // guest access off: no QR anywhere
   try { prefetchAll(); renderPlace(); if (!render.ticked && S.wx && S.wx.sys) { render.ticked = true; tick(); } } catch (e) {}
   try { renderAlertChip(); } catch (e) {}
-  try { drawModes(); } catch (e) {}
+  try { drawMoods(); } catch (e) {}
   document.body.classList.toggle('off', !S.power);
   if (!S.power && window.ShantymanVis) ShantymanVis.stop();
   document.body.classList.toggle('radio', S.source === 'RADIO');
@@ -937,29 +937,29 @@ function volSet(v) {  // while dragging: show at once, send at most ten times a 
   S.volume = v; drawVol(v); volPending = v; volPoke();
   if (!volSendT) volSendT = setTimeout(function flush() { volSendT = 0; if (volPending != null) { send({ cmd: 'volume', value: volPending }); volPending = null; } }, 100);
 }
-// ---------- Modes sheet (everyone, guests too): modes, light scenes, sound profiles, sleep timer
-function drawModes() {
+// ---------- Moods sheet (everyone, guests too): moods, light scenes, sound profiles, sleep timer
+function drawMoods() {
   // Everyone's (built-in, radio-wide, shared) plus this screen's profiles' own (marked ●), by id.
-  const md = S.modes || { list: [], current: '' }, sc = S.scenes || { list: [], current: '' }, pr = S.profiles || [], my = S.my || {};
-  const mds = [...(md.list || []), ...(my.modes || [])], scs = [...(sc.list || []), ...(my.scenes || [])];
+  const md = S.moods || { list: [], current: '' }, sc = S.scenes || { list: [], current: '' }, pr = S.profiles || [], my = S.my || {};
+  const mds = [...(md.list || []), ...(my.moods || [])], scs = [...(sc.list || []), ...(my.scenes || [])];
   // Under each name: nothing for built-ins, "Everyone's", "Yours" (● private) or "Kids's" for one someone shared.
   const mine = my.active || [], grp = x => !x.owner ? (x.builtIn ? 0 : 1) : mine.includes(x.owner) ? 2 : 3;
   const sub = x => [null, 'Everyone\'s', x.shared ? 'Yours · shared' : 'Yours ●', `${x.ownerName || 'Someone'}'s` + (x.ownerAccount && my.account && x.ownerAccount !== my.account ? ` (${x.ownerAccount})` : '')][grp(x)];
   const order = l => l.map((x, i) => [x, i]).sort((a, b) => grp(a[0]) - grp(b[0]) || a[1] - b[1]).map(p => p[0]);
   const chips = (el, items) => { $(el).innerHTML = items.map(([label, on, cmd, small]) => `<button class="${on ? 'on' : ''}" data-cmd='${esc(JSON.stringify(cmd))}'>${esc(label)}${small ? `<small style="display:block;font-size:.7em;opacity:.7">${esc(small)}</small>` : ''}</button>`).join(''); };
-  chips('#mpModes', order(mds).map(m => [m.name, m.id === md.current, { cmd: 'mode', id: m.id }, sub(m)]));
+  chips('#mpMoods', order(mds).map(m => [m.name, m.id === md.current, { cmd: 'mood', id: m.id }, sub(m)]));
   chips('#mpScenes', order(scs).map(x => [x.name, x.id === sc.current, { cmd: 'lightScene', id: x.id }, sub(x)]));
   chips('#mpProfiles', pr.map((n, i) => [n, i === S.profile, { cmd: 'profile', index: i }]));
   const left = S.sleepMin || 0;
   chips('#mpSleep', [[left ? `Off (${left} min left)` : 'Off', !left, { cmd: 'sleep', minutes: 0 }], ...[15, 30, 60, 90].map(n => [n < 60 ? `${n} min` : n === 60 ? '1 hour' : '90 min', false, { cmd: 'sleep', minutes: n }])]);
   $('#mpGenre').hidden = !S.genre;
-  $('#bMode').hidden = !mds.length && !scs.length;
-  $$('#modePop [data-cmd]').forEach(b => b.onclick = e => { e.stopPropagation(); send(JSON.parse(b.dataset.cmd)); });
+  $('#bMood').hidden = !mds.length && !scs.length;
+  $$('#moodPop [data-cmd]').forEach(b => b.onclick = e => { e.stopPropagation(); send(JSON.parse(b.dataset.cmd)); });
 }
-function openModes(on) { $('#modePop').classList.toggle('open', on); $('#bMode').setAttribute('aria-expanded', on); if (on) { openVol(false); drawModes(); } }
-$('#bMode').onclick = e => { e.stopPropagation(); openModes(!$('#modePop').classList.contains('open')); };
-$('#modePop').onclick = e => e.stopPropagation();
-document.addEventListener('pointerdown', e => { if (!$('#modeCtl').contains(e.target)) openModes(false); }, true);
+function openMoods(on) { $('#moodPop').classList.toggle('open', on); $('#bMood').setAttribute('aria-expanded', on); if (on) { openVol(false); drawMoods(); } }
+$('#bMood').onclick = e => { e.stopPropagation(); openMoods(!$('#moodPop').classList.contains('open')); };
+$('#moodPop').onclick = e => e.stopPropagation();
+document.addEventListener('pointerdown', e => { if (!$('#moodCtl').contains(e.target)) openMoods(false); }, true);
 $('#bVol').onclick = e => { e.stopPropagation(); openVol(!$('#volPop').classList.contains('open')); };
 $('#volPop').onclick = e => e.stopPropagation();
 $('#volPop').onpointerdown = e => e.stopPropagation();
@@ -1454,7 +1454,7 @@ const RADIO_TABS = {
   sound: { go: 'sound' },
   stations: { go: 'stations' },
   schedules: { go: 'setup', h2: ['Sleep timer', 'Wake to radio'] },
-  lights: { go: 'setup', h2: ['Modes', 'Lights'] },
+  lights: { go: 'setup', h2: ['Moods', 'Lights'] },
   smarthome: { go: 'setup', h2: ['Alexa & Google', 'Home Assistant'] },
   people: { go: 'setup', h2: ['People', 'Signed-in devices', 'Accounts', 'HTTPS certificate'] },
   hardware: { go: 'setup', h2: ['Controls', 'Dial calibration', 'Hardware test'] },
@@ -1566,19 +1566,19 @@ function startDemo() {
         netOk: true, noInternet: false, pairing: false, np: { ...tracks[0], art: '' },
         profiles: ['Vintage', 'Music', 'Voice', 'Late night'], profile: 1, sleepMin: 0,
         scenes: { list: [['classic', 'Classic'], ['warm-glow', 'Warm glow'], ['night', 'Night'], ['fireside', 'Fireside'], ['party', 'Party'], ['rainbow', 'Rainbow'], ['velvet', 'Velvet']].map(([id, name]) => ({ id, name, builtIn: true })).concat([{ id: 's00000002', name: 'Glow party', owner: 'p-kids', ownerName: 'Kids', shared: true }]), current: 'classic' },
-        modes: { current: '', list: [{ id: 'classic', name: 'Classic', scene: 'classic', music: 'radio', value: '', profile: 'Vintage' }, { id: 'party', name: 'Party', scene: 'rainbow', value: 'dance', volume: 60 }, { id: 'dinner', name: 'Dinner', scene: 'warm-glow', value: 'jazz', volume: 30 },
+        moods: { current: '', list: [{ id: 'classic', name: 'Classic', scene: 'classic', music: 'radio', value: '', profile: 'Vintage' }, { id: 'party', name: 'Party', scene: 'rainbow', value: 'dance', volume: 60 }, { id: 'dinner', name: 'Dinner', scene: 'warm-glow', value: 'jazz', volume: 30 },
           { id: 'bedtime', name: 'Bedtime', scene: 'night', value: 'ambient', volume: 18, sleep: 30 }, { id: 'sexy-time', name: 'Sexy time', scene: 'velvet', value: 'rnb', volume: 28, sleep: 60 }].map(m => ({ ...m, builtIn: true })) },
-        my: { account: 'demo', active: ['p-me'], scenes: [{ id: 's00000001', name: 'Reading', owner: 'p-me', shared: false }], modes: [] } };
+        my: { account: 'demo', active: ['p-me'], scenes: [{ id: 's00000001', name: 'Reading', owner: 'p-me', shared: false }], moods: [] } };
   window.demoCmdLocal = window.demoCmd = o => {
     if (o.cmd === 'setPlace') {
       if (o.follow) { S.place = { ...S.place, picked: false, lat: 35.47, lon: -97.52, label: S.place.sys, cc: 'US' }; S.wx.here = { ...S.wx.sys }; }
       else { S.place = { ...S.place, picked: true, lat: o.lat, lon: o.lon, label: o.label || `${(+o.lat).toFixed(2)}, ${(+o.lon).toFixed(2)}`, cc: o.cc };
         S.wx.here = { t: Math.round(10 + 20 * Math.abs(Math.sin(o.lat))), code: [0, 2, 3, 61, 71][Math.abs(Math.round(o.lon)) % 5], day: true, off: Math.round(o.lon / 15) * 3600, tz: 'GMT' + (Math.round(o.lon / 15) >= 0 ? '+' : '') + Math.round(o.lon / 15) }; }
     } else if (o.cmd === 'power') S.power = o.on;
-    else if (o.cmd === 'mode') { const m = [...S.modes.list, ...S.my.modes].find(x => x.id === o.id); if (m) { S.modes.current = m.id; S.power = true; S.scenes.current = m.scene || S.scenes.current; if (m.volume >= 0) S.volume = m.volume; if (m.sleep) S.sleepMin = m.sleep;
+    else if (o.cmd === 'mood') { const m = [...S.moods.list, ...S.my.moods].find(x => x.id === o.id); if (m) { S.moods.current = m.id; S.power = true; S.scenes.current = m.scene || S.scenes.current; if (m.volume >= 0) S.volume = m.volume; if (m.sleep) S.sleepMin = m.sleep;
       if (m.music === 'radio') { S.source = 'RADIO'; S.genre = false; S.station = 'Example Country 96.9'; S.np = { ...tracks[0], art: '' }; render(); return; }
       const g = m.value[0].toUpperCase() + m.value.slice(1); S.source = 'INTERNET'; S.genre = true; S.station = g + ' · Demo FM'; S.np = { title: g + ' radio', artist: 'Demo FM', art: '' }; } }
-    else if (o.cmd === 'lightScene') { S.scenes.current = o.id; S.modes.current = ''; }
+    else if (o.cmd === 'lightScene') { S.scenes.current = o.id; S.moods.current = ''; }
     else if (o.cmd === 'profile') S.profile = o.index;
     else if (o.cmd === 'sleep') S.sleepMin = o.minutes;
     else if (o.cmd === 'volume') S.volume = o.value;
