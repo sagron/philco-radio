@@ -72,7 +72,7 @@ Tune), B4 drawer switch, B5 home switch. All wired switch-to-ground (internal pu
    pio run -t upload        # firmware
    pio run -t uploadfs      # web app + data files
    ```
-4. Open `https://music.local`. The first visit asks you to create the admin account (see
+4. Open `https://shantyman.local`. The first visit asks you to create the admin account (see
    *Accounts, profiles and HTTPS* below); the browser warns about the self-signed certificate
    until you trust it or install your own. The name is yours to change
    in the app (Setup → Name on the network), e.g. `shantyman` for `http://shantyman.local`. On Android, use the IP from the
@@ -568,7 +568,7 @@ laptops on the **main** network, visitors on an isolated **guest** network.
   MiniDLNA :8200, Synology :50001, Emby :8096…). Allow **radio → server** (the DLNA port, e.g.
   TCP 32469 for Plex) and **WiiM → server** (Plex's DLNA streams come from that same port), since
   the WiiM fetches the music itself.
-- **Names**: `music.local` (mDNS) only works on the radio's own VLAN unless your router repeats mDNS
+- **Names**: `shantyman.local` (mDNS) only works on the radio's own VLAN unless your router repeats mDNS
   between networks (UniFi "mDNS", OPNsense/pfSense Avahi, OpenWrt umdns/avahi reflector). The
   dependable alternative is a **local DNS record** in your router (e.g. `music.home.arpa` or
   `music.lan` → the radio's IP), which works from every VLAN whose clients use the router's DNS.
@@ -625,7 +625,7 @@ a real certificate for your own domain fixes it.
   radio fetch or post elsewhere or run out of memory. The play queue link the WiiM fetches
   carries a random code that changes with every queue. Alexa/Google account linking only sends
   codes to Amazon's and Google's exact linking pages.
-- **Certificate**: out of the box the radio makes its own (self-signed, for `music.local`, the
+- **Certificate**: out of the box the radio makes its own (self-signed, for `shantyman.local`, the
   short name and its IP). Browsers warn once per device until you trust it.
 - **Automatic certificate (Let's Encrypt)** — no warnings, renewed by the radio itself about 30
   days before expiry (Setup → People → HTTPS certificate → *Automatic certificate*):
@@ -781,7 +781,7 @@ later limit guests to QR-code holders), which loads the display page in guest mo
   expires or is removed (90 days at a time; a restart doesn't sign them out). Up to 20; turning
   guest access off signs everyone out, saved links included.
 - Guests need the code in the QR (the link carries it). *Anyone on the Wi-Fi* (off by default)
-  would let anyone on your network open `music.local/guest` without it.
+  would let anyone on your network open `shantyman.local/guest` without it.
 - Optional Wi-Fi code: in the display's ⚙ Settings → Guests, enter your (guest) network and the QR
   sheet shows a second code that joins the phone to the Wi-Fi first. It's saved on that screen only.
 - **Guests on an isolated guest network**: allow just the radio. In the router (or firewall), add a
@@ -789,7 +789,7 @@ later limit guests to QR-code holders), which loads the display page in guest mo
   library, station lists and the live WebSocket (`/wsg`) all use it; allow the replies
   (established/related). Nothing else is needed: guests never talk to the WiiM or the media server,
   the radio does that for them. Nothing else is open on the radio.
-  `music.local` doesn't cross networks (mDNS stays on one subnet), so guests use the QR code or the
+  `shantyman.local` doesn't cross networks (mDNS stays on one subnet), so guests use the QR code or the
   IP. Two things guests won't see: album art served by a media server on your main network (allow
   its port too if you want it), and art from the WiiM's USB drive.
 - The QR uses the radio's IP address, which works on every phone (some Android browsers don't
@@ -827,7 +827,7 @@ shows) or the artwork tile on the now-playing display to pick an album or song.
 
 ## One page for every screen
 
-`https://music.local` opens the now-playing page on every device: phones, tablets, TVs and
+`https://shantyman.local` opens the now-playing page on every device: phones, tablets, TVs and
 computers. **Settings** (in the profile menu, or ⚙ when not signed in) is one sheet with a list of
 sections down the left side: **This screen** (screen, screensaver, visualizer, theme, effects) and,
 for members and admins, **Radio** (notifications, sound, stations, guests, schedules, lights, smart home,
@@ -843,7 +843,7 @@ same page with guest controls and no ☰.
 ## Now-playing display (optional)
 
 Any tablet, old phone or smart-TV browser on the same network can be a wireless display:
-open `http://music.local/display.html` (or the radio's IP), sign in once with the app
+open `http://shantyman.local/display.html` (or the radio's IP), sign in once with the app
 password, and add it to the home screen for full screen. Setup → Settings has an Open
 button for it.
 

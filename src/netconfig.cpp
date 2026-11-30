@@ -7,6 +7,8 @@
 #include <WiFi.h>
 
 #include <mutex>
+#include <ESPmDNS.h>
+#include <mdns.h>
 
 #if __has_include("secrets.h")
 #include "secrets.h"
@@ -23,7 +25,17 @@ static DNSServer dns;
 
 static bool isPlaceholder(const char* v) { return !v || !*v || strncmp(v, "your-", 5) == 0; }
 
+static String slugName(const String& name);
+static String s_fromName;  // the radio's name, slugged
 void load() {
+  {  // the radio's name lives with the voice settings; read it now so the first DHCP request uses it
+    Preferences c;
+    c.begin("cloud", true);
+    String n = slugName(c.getString("name", ""));
+    c.end();
+    std::lock_guard<std::mutex> l(mu);
+    if (s_fromName.isEmpty()) s_fromName = n;
+  }
   Preferences p;
   p.begin("net", true);
   s_ssid = p.getString("ssid", isPlaceholder(WIFI_SSID) ? "" : WIFI_SSID);
@@ -31,7 +43,7 @@ void load() {
   s_wiim = p.getString("wiim", isPlaceholder(WIIM_HOST) ? "" : WIIM_HOST);
   s_wiimId = p.getString("wiimId", "");
   s_subnets = p.getString("subnets", "");
-  s_host = p.getString("host", MDNS_NAME);
+  s_host = p.getString("host", "");  // set by hand in the app; "" = follow the radio's name
   s_ui = p.getString("ui", UI_PASSWORD);
   p.end();
 }
@@ -87,9 +99,40 @@ void setWiimId(const String& id) {
   std::lock_guard<std::mutex> l(mu);
   s_wiimId = id;
 }
+// The radio's name ("Den", "Kitchen radio") as a network name: den.local, kitchen-radio.local.
+static String slugName(const String& name) {
+  String out;
+  for (char c : name) {
+    c = tolower((unsigned char)c);
+    if (isalnum((unsigned char)c)) out += c;
+    else if (out.length() && !out.endsWith("-")) out += '-';
+    if (out.length() >= 32) break;
+  }
+  while (out.endsWith("-")) out.remove(out.length() - 1);
+  return out;
+}
+static volatile bool nameMoved = false;
+void setRadioName(const String& name) {
+  String n = slugName(name);
+  std::lock_guard<std::mutex> l(mu);
+  if (n == s_fromName) return;
+  bool was = !s_fromName.isEmpty();
+  s_fromName = n;
+  if (was && s_host.isEmpty()) nameMoved = true;  // following the name: answer to the new one
+}
+bool takeNameChanged() {
+  bool c = nameMoved;
+  nameMoved = false;
+  return c;
+}
 String hostName() {
   std::lock_guard<std::mutex> l(mu);
-  return s_host.isEmpty() ? String(MDNS_NAME) : s_host;
+  if (!s_host.isEmpty()) return s_host;
+  return s_fromName.isEmpty() ? String(MDNS_NAME) : s_fromName;
+}
+bool hostFollowsName() {
+  std::lock_guard<std::mutex> l(mu);
+  return s_host.isEmpty();
 }
 
 bool setHostName(const String& in) {
@@ -97,7 +140,16 @@ bool setHostName(const String& in) {
   n.trim();
   n.toLowerCase();
   if (n.endsWith(".local")) n.remove(n.length() - 6);
-  if (n.isEmpty() || n.length() > 32 || n[0] == '-' || n[n.length() - 1] == '-') return false;
+  if (n.isEmpty()) {  // back to following the radio's name
+    Preferences p;
+    p.begin("net", false);
+    p.remove("host");
+    p.end();
+    std::lock_guard<std::mutex> l(mu);
+    s_host = "";
+    return true;
+  }
+  if (n.length() > 32 || n[0] == '-' || n[n.length() - 1] == '-') return false;
   for (char c : n)
     if (!isalnum((unsigned char)c) && c != '-') return false;
   putStr("host", n);
@@ -241,6 +293,19 @@ void joinFromSetup() {
 
 void loopSetupPortal() {
   if (portal) dns.processNextRequest();
+}
+
+// mDNS settles name clashes by itself (a second "den" becomes "den-2"), so read back what it uses.
+String liveHostName() {
+  char buf[64] = {};
+  if (mdns_hostname_get(buf) == ESP_OK && buf[0]) return String(buf);
+  return hostName();
+}
+void startMdns() {
+  MDNS.end();
+  MDNS.begin(hostName().c_str());
+  MDNS.addService("https", "tcp", 443);  // the only port the radio opens
+  WiFi.setHostname(hostName().c_str());
 }
 
 }  // namespace netcfg

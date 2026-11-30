@@ -177,7 +177,7 @@ static String meJson(const accounts::Session& s) {
   JsonDocument p;
   deserializeJson(p, accounts::personalJson(s));
   for (JsonPair kv : p.as<JsonObject>()) d[kv.key()] = kv.value();
-  d["host"] = netcfg::hostName() + ".local";
+  d["host"] = netcfg::liveHostName() + ".local";
   String out;
   serializeJson(d, out);
   return out;

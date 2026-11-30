@@ -93,6 +93,7 @@ static void load() {
   p.begin("cloud", true);
   cfg.on = p.getBool("on", false);
   cfg.name = p.getString("name", "Shantyman");
+  netcfg::setRadioName(cfg.name);  // the network name follows it unless set by hand
   cfg.service = p.getString("service", VOICE_SERVICE_URL);
   cfg.endpoint = p.getString("endpoint", "");
   cfg.thing = p.getString("thing", "");
@@ -614,6 +615,7 @@ bool configure(JsonVariantConst d, String& err) {
     v.trim();
     if (!shantyman::validVoiceName(v.c_str())) return err = "Use 1–30 letters, digits or spaces for the name (e.g. Shantyman, Living room radio).", false;
     cfg.name = v;
+    netcfg::setRadioName(v);
   }
   if (d["service"].is<const char*>()) {
     String v = d["service"].as<const char*>();
