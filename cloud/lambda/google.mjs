@@ -185,7 +185,7 @@ function commandsForDevice(id, ex, s) {
 
 // deps: {verify(token), getState() → {state, online}, send(cmds), version}
 export async function handle(body, bearer, deps) {
-  if (!deps.verify(bearer)) return { status: 401, body: { error: 'invalid_token' } };
+  if (!(await deps.verify(bearer))) return { status: 401, body: { error: 'invalid_token' } };
   const requestId = body.requestId, input = (body.inputs || [])[0] || {};
   const { state: s, online } = await deps.getState();
   switch (input.intent) {

@@ -230,7 +230,7 @@ export async function handle(event, deps) {
   if (ns === 'Alexa.Authorization' && name === 'AcceptGrant')
     return { event: { header: header(d, 'Alexa.Authorization', 'AcceptGrant.Response'), payload: {} } };
   const token = d.endpoint?.scope?.token || d.payload?.scope?.token;
-  if (!deps.verify(token)) return error(d, 'INVALID_AUTHORIZATION_CREDENTIAL', 'Link the skill again.');
+  if (!(await deps.verify(token))) return error(d, 'INVALID_AUTHORIZATION_CREDENTIAL', 'Link the skill again.');
   const { state: s, online } = await deps.getState();
   if (ns === 'Alexa.Discovery' && name === 'Discover')
     return { event: { header: header(d, 'Alexa.Discovery', 'Discover.Response'), payload: { endpoints: discovery(s) } } };

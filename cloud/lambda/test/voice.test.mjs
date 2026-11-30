@@ -214,7 +214,7 @@ test('google sync, query and execute', async () => {
 });
 
 // ---- account linking
-test('oauth: link, token, refresh, and only Amazon/Google redirects', () => {
+test('oauth: link, token, refresh, and only Amazon/Google redirects', async () => {
   Object.assign(process.env, { TOKEN_SECRET: 'x'.repeat(32), LINK_PASSWORD: 'pw-123456', GOOGLE_CLIENT_ID: 'g', GOOGLE_CLIENT_SECRET: 'gs', ALEXA_CLIENT_ID: 'a', ALEXA_CLIENT_SECRET: 'as', TOKEN_GEN: '1' });
   const redirect = 'https://oauth-redirect.googleusercontent.com/r/proj';
   assert.equal(oauth.authorize('GET', { client_id: 'g', redirect_uri: 'https://evil.example/cb' }, {}).status, 400);
@@ -222,16 +222,36 @@ test('oauth: link, token, refresh, and only Amazon/Google redirects', () => {
   const ok = oauth.authorize('POST', {}, { client_id: 'g', redirect_uri: redirect, state: 'st', password: 'pw-123456' });
   assert.equal(ok.status, 302);
   const code = new URL(ok.location).searchParams.get('code');
-  assert.equal(oauth.token({ grant_type: 'authorization_code', code, client_id: 'g', client_secret: 'nope' }).status, 401);
-  assert.equal(oauth.token({ grant_type: 'authorization_code', code, client_id: 'a', client_secret: 'as' }).status, 400);  // other client's code
-  const t = oauth.token({ grant_type: 'authorization_code', code, redirect_uri: redirect }, Buffer.from('g:gs').toString('base64'));
+  const used = new Set(), once = async id => !used.has(id) && !!used.add(id);  // stands in for DynamoDB
+  assert.equal((await oauth.token({ grant_type: 'authorization_code', code, client_id: 'g', client_secret: 'nope' }, '', { useOnce: once })).status, 401);
+  assert.equal((await oauth.token({ grant_type: 'authorization_code', code, client_id: 'a', client_secret: 'as' }, '', { useOnce: once })).status, 400);  // other client's code
+  const t = await oauth.token({ grant_type: 'authorization_code', code, redirect_uri: redirect }, Buffer.from('g:gs').toString('base64'), { useOnce: once });
   assert.equal(t.status, 200);
-  assert.ok(oauth.verifyAccess(t.body.access_token));
-  assert.ok(!oauth.verifyAccess(t.body.refresh_token));
-  const r = oauth.token({ grant_type: 'refresh_token', refresh_token: t.body.refresh_token, client_id: 'g', client_secret: 'gs' });
-  assert.ok(oauth.verifyAccess(r.body.access_token));
+  // The same code a second time is refused.
+  assert.equal((await oauth.token({ grant_type: 'authorization_code', code, redirect_uri: redirect }, Buffer.from('g:gs').toString('base64'), { useOnce: once })).body.error, 'invalid_grant');
+  // A code without a one-time id (made before this change), or with no store configured, isn't accepted.
+  const old = oauth.sign({ t: 'code', c: 'g', r: redirect, g: '1', exp: Math.floor(Date.now() / 1000) + 60 });
+  assert.equal((await oauth.token({ grant_type: 'authorization_code', code: old }, Buffer.from('g:gs').toString('base64'), { useOnce: once })).status, 400);
+  delete process.env.CODES_TABLE;
+  assert.equal(await oauth.useCodeOnce('0'.repeat(32), 1), false);
+  assert.ok(await oauth.verifyAccess(t.body.access_token));
+  assert.ok(!(await oauth.verifyAccess(t.body.refresh_token)));
+  const r = await oauth.token({ grant_type: 'refresh_token', refresh_token: t.body.refresh_token, client_id: 'g', client_secret: 'gs' });
+  assert.ok(await oauth.verifyAccess(r.body.access_token));
+  // Disconnecting Google in the radio's settings (its link number goes 1 → 2) ends Google's tokens, not Alexa's.
+  const gens = { alexa: 1, google: 2 }, gen = async w => gens[w];
+  assert.ok(!(await oauth.verifyAccess(t.body.access_token, gen)));
+  assert.equal((await oauth.token({ grant_type: 'refresh_token', refresh_token: t.body.refresh_token, client_id: 'g', client_secret: 'gs' }, '', { linkGen: gen })).body.error, 'invalid_grant');
+  const alexaTok = oauth.sign({ t: 'access', c: 'a', a: 'alexa', v: 1, g: '1', exp: Math.floor(Date.now() / 1000) + 60 });
+  assert.ok(await oauth.verifyAccess(alexaTok, gen));
+  // Linking Google again gives tokens under the new number, and tells the radio.
+  const told = [];
+  const ok2 = oauth.authorize('POST', {}, { client_id: 'g', redirect_uri: redirect, password: 'pw-123456' });
+  const t2 = await oauth.token({ grant_type: 'authorization_code', code: new URL(ok2.location).searchParams.get('code') }, Buffer.from('g:gs').toString('base64'), { useOnce: once, linkGen: gen, linked: async w => told.push(w) });
+  assert.ok(await oauth.verifyAccess(t2.body.access_token, gen));
+  assert.deepEqual(told, ['google']);
   process.env.TOKEN_GEN = '2';
-  assert.ok(!oauth.verifyAccess(t.body.access_token), 'raising TOKEN_GEN signs everyone out');
+  assert.ok(!(await oauth.verifyAccess(t.body.access_token)), 'raising TOKEN_GEN signs everyone out');
   assert.ok(oauth.redirectAllowed('https://layla.amazon.com/api/skill/link/M2X'));
   assert.ok(oauth.redirectAllowed('https://pitangui.amazon.com/api/skill/link/M2X'));
   assert.ok(oauth.redirectAllowed('https://alexa.amazon.co.jp/api/skill/link/M2X'));
@@ -306,9 +326,9 @@ test('bad input is refused cleanly, and the link page cannot be framed', async (
   const r = await handler({ requestContext: { http: { method: 'POST' } }, rawPath: '/google', headers: {}, body: '{not json' });
   assert.equal(r.statusCode, 400);
   Object.assign(process.env, { ALEXA_CLIENT_ID: 'alexa-id', ALEXA_CLIENT_SECRET: 'se:cret', TOKEN_SECRET: 'x'.repeat(48), TOKEN_GEN: '1' });
-  assert.equal(oauth.token({ grant_type: 'refresh_token' }, Buffer.from('%E0%A4%A:zz').toString('base64')).status, 401);
-  const code = oauth.sign({ t: 'code', c: 'alexa-id', r: 'https://layla.amazon.com/x', g: '1', exp: Math.floor(Date.now() / 1000) + 60 });
-  const ok = oauth.token({ grant_type: 'authorization_code', code }, Buffer.from('alexa-id:se:cret').toString('base64'));
+  assert.equal((await oauth.token({ grant_type: 'refresh_token' }, Buffer.from('%E0%A4%A:zz').toString('base64'))).status, 401);
+  const code = oauth.sign({ t: 'code', c: 'alexa-id', r: 'https://layla.amazon.com/x', j: 'ab'.repeat(16), g: '1', exp: Math.floor(Date.now() / 1000) + 60 });
+  const ok = await oauth.token({ grant_type: 'authorization_code', code }, Buffer.from('alexa-id:se:cret').toString('base64'), { useOnce: async () => true });
   assert.equal(ok.status, 200);  // a secret containing ':' works
   const page = await handler({ requestContext: { http: { method: 'GET' } }, rawPath: '/auth', headers: {},
     queryStringParameters: { client_id: 'alexa-id', redirect_uri: 'https://layla.amazon.com/api/skill/link/M2X', state: 's' } });

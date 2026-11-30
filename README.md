@@ -682,7 +682,10 @@ Philco", "set the Philco volume to 30", "change the input to Phono on the Philco
 channel to 101.5", "next on the Philco", "set the Philco sleep timer to 30"; "Hey Google, play KEXP
 on the Philco"… The radio connects out to AWS IoT Core (no open ports) and one Lambda function
 answers both assistants; it costs pennies a year. The name the assistants use is set in Setup →
-Alexa & Google (default **Philco**). Setup steps, everything you can say and the deploy script:
+Alexa & Google (default **Philco**). The same page lists **Alexa** and **Google** separately —
+when each was linked and last used — with **Disconnect** for each: that assistant's sign-in stops
+working at once (the other keeps going) until you link it again in its own app. Linking codes work
+only once. Setup steps, everything you can say and the deploy script:
 [cloud/README.md](cloud/README.md).
 
 ## Home Assistant

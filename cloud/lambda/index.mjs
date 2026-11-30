@@ -20,7 +20,16 @@ async function client() {
   return iot;
 }
 
+// The shadow is read for every request (state, and each assistant's link number); a short cache
+// spares a second read within the same request.
+let cached = null;
 async function getState() {
+  if (cached && Date.now() - cached.at < 2000) return cached.v;
+  const v = await readShadow();
+  cached = { at: Date.now(), v };
+  return v;
+}
+async function readShadow() {
   try {
     const { sdk, c } = await client();
     const r = await c.send(new sdk.GetThingShadowCommand({ thingName: THING }));
@@ -39,7 +48,30 @@ async function send(cmds) {
   await c.send(new sdk.PublishCommand({ topic: `philco/${THING}/cmd`, qos: 1, payload: Buffer.from(JSON.stringify({ cmds })) }));
 }
 
-const deps = { verify: oauth.verifyAccess, getState, send, version: process.env.RADIO_VERSION || '' };
+// The radio's number for each assistant's link (1 until it's disconnected the first time).
+async function linkGen(who) {
+  const n = Number((await getState()).state?.links?.[who]);
+  return Number.isFinite(n) && n > 0 ? n : 1;
+}
+// Tells the radio an assistant linked, or (at most hourly per instance) that it was used, for the
+// "Linked … · used …" line in its settings. Not a command: the radio handles it itself.
+const lastUsed = {};
+async function tellRadio(who, linked) {
+  if (!linked && Date.now() - (lastUsed[who] || 0) < 3600e3) return;
+  lastUsed[who] = Date.now();
+  try {
+    const { sdk, c } = await client();
+    await c.send(new sdk.PublishCommand({ topic: `philco/${THING}/cmd`, qos: 1,
+      payload: Buffer.from(JSON.stringify({ cmd: 'voiceLinked', who, linked: !!linked, t: Math.floor(Date.now() / 1000) })) }));
+  } catch (e) { console.log('tell radio failed:', e.name || e.message); }
+}
+async function verify(token) {
+  if (!(await oauth.verifyAccess(token, linkGen))) return false;
+  const p = oauth.check(token, 'access');
+  tellRadio(p.a || oauth.assistantOf(p.c), false);
+  return true;
+}
+const deps = { verify, getState, send, version: process.env.RADIO_VERSION || '' };
 
 function parseForm(event) {
   if (!event.body) return {};
@@ -75,7 +107,7 @@ export async function handler(event) {
   }
   if (path === '/token' && method === 'POST') {
     const basic = (h.authorization || '').startsWith('Basic ') ? h.authorization.slice(6) : '';
-    const r = oauth.token(parseForm(event), basic);
+    const r = await oauth.token(parseForm(event), basic, { linkGen, linked: who => tellRadio(who, true) });
     return json(r.status, r.body);
   }
   return { statusCode: 200, headers: { 'content-type': 'text/plain' }, body: 'Philco voice bridge' };

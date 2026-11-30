@@ -510,6 +510,7 @@
     <h2>Alexa &amp; Google</h2>
     <p class="np">Control the radio by voice from Echo and Nest speakers. The radio connects out to your own AWS account (no open ports); <code>cloud/deploy.sh</code> sets it up and prints what goes in the boxes below — see the README for the few minutes of clicking in the Alexa and Google consoles.</p>
     <div class="np" id="vcStat"></div>
+    <div class="list" id="vcLinks" style="margin-top:6px"></div>
     <div class="row" style="margin-top:6px"><input id="vcName" placeholder="Name to say, e.g. Philco" maxlength="30" style="flex:1"><button id="vcRename" style="flex:0 0 auto">Rename</button></div>
     <p class="np" style="margin-top:4px">After renaming, say "Alexa, discover devices" and "Hey Google, sync my devices".</p>
     <details style="margin-top:6px"><summary class="np">Connection (from the deploy script)</summary>
@@ -806,7 +807,8 @@ function startDemo() {
         sked: { auto: true, season: 'b26', checked: Math.round(Date.now() / 1000) - 3 * 3600, status: 'Schedule b26: 1 broadcaster updated, 1 no longer listed', running: false },
         streams: { auto: true, running: false, progress: 0, total: 0, checked: Math.round(Date.now() / 1000) - 2 * 86400, bad: 1, rev: 1 },
         scenes: { list: ['Classic', 'Warm glow', 'Night', 'Fireside', 'Party', 'Rainbow'], current: 0 },
-        cloud: { on: false, name: 'Philco', endpoint: '', thing: 'philco-radio', certSet: false, keySet: false, connected: false, error: '' },
+        cloud: { on: true, name: 'Philco', endpoint: 'a1b2c3d4e5-ats.iot.us-east-1.amazonaws.com', thing: 'philco-radio', certSet: true, keySet: true, connected: true, error: '',
+          assistants: [{ id: 'alexa', name: 'Alexa', linkedAt: Math.floor(Date.now() / 1000) - 86400 * 12, usedAt: Math.floor(Date.now() / 1000) - 7300 }, { id: 'google', name: 'Google', linkedAt: 0, usedAt: 0 }] },
         ha: { on: false, host: '', port: 1883, user: '', passSet: false, tls: false, connected: false, error: '', device: 'philco_a1b2c3' },
         alerts: [{ id: 'update', text: 'Update to v0.2.0 failed: the download stopped part way. The radio is still on v0.1.0. (demo)' }],
         fw: { auto: true, version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
@@ -1991,6 +1993,7 @@ function renderVoice() {
   $('#vcCert').placeholder = v.certSet ? 'Certificate saved — paste a new one to replace it' : '-----BEGIN CERTIFICATE----- (radio-cert.pem)';
   $('#vcKey').placeholder = v.keySet ? 'Key saved — paste a new one to replace it' : '-----BEGIN RSA PRIVATE KEY----- (radio-key.pem)';
   $('#vcStat').textContent = !v.on ? 'Off.' : v.connected ? `✓ Connected — Alexa and Google know the radio as "${v.name}".` : v.error ? '⚠ ' + v.error : 'Connecting…';
+  drawVoiceLinks(v);
   const n = v.name || 'Philco';
   $('#vcSay').innerHTML = [
     `"Alexa, turn on the ${n}" · "turn off"`,
@@ -2011,6 +2014,27 @@ function renderVoice() {
     `"Hey Google, play KEXP on the ${n}" · "next on the ${n}" · "set the ${n} sound profile to Music"`,
     `"Hey Google, set a 30-minute timer on the ${n}" (sleep timer) · "turn off the ${n} subwoofer"`,
   ].map(t => `<li>${esc(t)}</li>`).join('');
+}
+// Each assistant's link: when it was linked and last used, and Disconnect (it has to be linked
+// again in its own app afterwards: linking always starts there).
+const VC_RELINK = { alexa: 'the Alexa app → More → Skills & Games → Your Skills → your Philco skill → Enable / Link', google: 'the Google Home app → + → Works with Google → your Philco integration' };
+function vcAgo(t) {
+  const s = Date.now() / 1000 - t;
+  return s < 120 ? 'just now' : s < 7200 ? Math.round(s / 60) + ' min ago' : s < 172800 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' days ago';
+}
+function drawVoiceLinks(v) {
+  const as = v.assistants || [];
+  $('#vcLinks').hidden = !v.on || !as.length;
+  $('#vcLinks').innerHTML = as.map(a => {
+    const when = a.linkedAt ? 'Linked ' + new Date(a.linkedAt * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) + (a.usedAt ? ' · used ' + vcAgo(a.usedAt) : '') : 'Not linked — link it in ' + VC_RELINK[a.id];
+    return `<div class="item"><div>${esc(a.name)}<small>${esc(when)}</small></div>${a.linkedAt ? `<button data-vcoff="${esc(a.id)}">Disconnect</button>` : ''}</div>`;
+  }).join('');
+  $$('[data-vcoff]').forEach(b => b.onclick = async () => {
+    const a = as.find(x => x.id === b.dataset.vcoff); if (!a) return;
+    if (!await uiAsk(`Disconnect ${a.name}? It stops controlling the radio until it's linked again in ${VC_RELINK[a.id]}.`, 'Disconnect', true)) return;
+    if (DEMO) { a.linkedAt = a.usedAt = 0; renderVoice(); $('#vcMsg').textContent = `${a.name} is disconnected.`; return; }
+    vcSave({ disconnect: a.id }, v.connected ? `${a.name} is disconnected.` : `${a.name} will be disconnected as soon as the radio reconnects to AWS.`);
+  });
 }
 async function vcSave(body, msg) {
   $('#vcMsg').textContent = '';
