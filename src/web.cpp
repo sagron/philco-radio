@@ -156,6 +156,13 @@ static String stateJson() {
     a["text"] = fwupdate::lastError();
   }
   secure::addAlerts(alerts);
+  if (netcfg::oldIp().length()) {
+    JsonObject a = alerts.add<JsonObject>();
+    a["id"] = "ip";
+    a["text"] = "The radio's address changed from " + netcfg::oldIp() + " to " + WiFi.localIP().toString() +
+                ". Bookmarks, home-screen icons and printed guest cards with the old address won't work: reprint guest cards, and "
+                "reserve the address for the radio in your router so it stays the same.";
+  }
   d["volStep"] = state.volStep;
   d["ip"] = WiFi.localIP().toString();
   d["host"] = netcfg::hostName() + ".local";
@@ -593,6 +600,7 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   else if (!strcmp(c, "haConfig")) ha::configure(d);
   else if (!strcmp(c, "alertDismiss")) {
     if (!strcmp(d["id"] | "", "rollback")) rollback::clearNotice();
+    if (!strcmp(d["id"] | "", "ip")) netcfg::clearIpNotice();
     fwupdate::clearError();
     touchState(false);
   }

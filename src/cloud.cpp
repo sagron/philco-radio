@@ -445,6 +445,10 @@ static void findMe(uint32_t now) {
   static uint32_t last = 0;
   static bool listed = false;  // reported, and not taken off yet
   if (WiFi.status() != WL_CONNECTED || (uint32_t)WiFi.localIP() == 0) return;
+  if (netcfg::takeIpChanged()) {  // a new address: findable again for an hour, from now
+    findMeUntil = now + 3600000UL;
+    last = 0;
+  }
   bool fresh = netcfg::findMeAllowed() && (accounts::needsSetup() || (findMeUntil && (int32_t)(findMeUntil - now) > 0));
   if (!fresh) {
     if (listed) {  // the first account was made (or it was turned off): off the page now, not in an hour
