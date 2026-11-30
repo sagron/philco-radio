@@ -706,8 +706,8 @@ later limit guests to QR-code holders), which loads the display page in guest mo
   volume, up to a limit you choose (*Loudest guests can set*). Settings, stations and everything
   else stay with the owner: the radio only takes those commands on the password-protected socket.
   Guests also get your saved stations and the music library to pick from.
-- **The link changes by itself** — every week by default (Settings → Guests → *New guest link*:
-  every day, week or month, or only by hand), at 4 am. The old code stops working and every guest
+- **The link changes by itself every day** at 4 am (Settings → Guests → *New guest link* can
+  make it weekly, monthly or only by hand). The old code stops working and every guest
   is signed out; the QR on the display and in the app update on their own, but a printed card
   needs reprinting (pick *Only when I tap New link* if you rely on one). *New link* does the same
   at once. Guest sign-ins also end after 12 hours, and when guest access is turned off.

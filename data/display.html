@@ -1103,7 +1103,7 @@ function drawGuests() {
   const g = (S && S.guest) || {}, sw = (id, on) => $(id).classList.toggle('on', !!on);
   sw('#gOn', g.on); sw('#gOpen', g.open); sw('#gBtn', GSET.btn);
   $('#gMax').value = String(Math.round((g.maxVol || 70) / 10) * 10);
-  if (document.activeElement !== $('#gRot')) $('#gRot').value = String(g.rotate ?? 7);
+  if (document.activeElement !== $('#gRot')) $('#gRot').value = String(g.rotate ?? 1);
   $('#gShort').textContent = `${(S && S.host) || 'music.local'}/guest`;
   if (document.activeElement !== $('#wSsid')) $('#wSsid').value = GSET.ssid;
   if (document.activeElement !== $('#wPass')) $('#wPass').value = GSET.pass;
@@ -1512,7 +1512,7 @@ function startDemo() {
   S = { power: true, source: 'RADIO', band: 'FM', khz: 96900, onStation: true, station: 'Example Country 96.9', volume: 32, muted: false, volStep: 1,
         place: { picked: false, lat: 35.47, lon: -97.52, label: 'Oklahoma City, OK', cc: 'US', sys: 'Oklahoma City, OK', sysCc: 'US', range: 120 },
         wx: { sys: { t: 18.5, code: 1, day: true, off: -21600, tz: 'CST' }, here: { t: 18.5, code: 1, day: true, off: -21600, tz: 'CST' } },
-        ip: '192.168.1.50', host: 'music.local', guest: { on: true, open: false, maxVol: 70, key: 'k7m2xq9p', count: 0 },
+        ip: '192.168.1.50', host: 'music.local', guest: { on: true, open: false, maxVol: 70, key: 'k7m2xq9pa4', count: 0, rotate: 1 },
         netOk: true, noInternet: false, pairing: false, np: { ...tracks[0], art: '' } };
   window.demoCmdLocal = window.demoCmd = o => {
     if (o.cmd === 'setPlace') {
