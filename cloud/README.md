@@ -91,6 +91,27 @@ Until the skill is published it works for your Amazon account and anyone you add
 (Distribution → Beta test); the Google integration works for people added to its Google Cloud
 project (Viewer). Publishing removes both limits.
 
+## Each radio's own name and certificate (no browser warning)
+
+With a domain on Cloudflare (e.g. `shantyman.app`), every set-up radio gets its own name,
+`<radio id>.shantyman.app`, pointing at its address on the home network, and a real Let's Encrypt
+certificate for it, so browsers and phones stop warning. The radio makes its own key and runs Let's
+Encrypt itself; the voice service only writes the two DNS records involved (the name's address and
+Let's Encrypt's check record), only under that radio's own name, and only when the radio signs the
+request with its secret. An admin's own domain set up under Settings → Certificate stays theirs.
+
+1. In Cloudflare: **My Profile → API Tokens → Create token** with *Zone → DNS → Edit* and
+   *Zone → Zone → Read*, for that one zone only.
+2. In CloudShell (prompts for it; nothing is shown or kept in the history):
+   `read -s -p "Cloudflare token: " T && aws ssm put-parameter --region us-east-1 --name /shantyman/cloudflare-token --type SecureString --value "$T" --overwrite; unset T; echo`
+3. Deploy with `RADIO_DOMAIN=shantyman.app ./cloud/deploy.sh` (the function reads the token from the
+   settings store when it needs it).
+
+Radios pick it up by themselves within the hour (or at their next restart). Routers with "DNS
+rebinding protection" refuse internet names that lead to home addresses; the radio checks its name
+works on its own network before the app uses it for guest QR codes, and keeps using the address
+otherwise. If renewal ever fails the radio keeps working, with the warning back until it succeeds.
+
 ## Your own domain (optional, e.g. find.shantyman.app)
 
 The Find my radio page and the link page work on the function URL as they are. To put them on a

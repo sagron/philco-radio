@@ -350,7 +350,7 @@
       busy = true;
       try {
         const j = await (await fetch(service.replace(/\/+$/, '') + '/find/where?id=' + encodeURIComponent(id), { cache: 'no-store' })).json();
-        if (j.ip && isIp(j.ip) && j.ip !== location.hostname) location.href = 'https://' + j.ip + location.pathname + location.search;
+        if (j.ip && isIp(j.ip) && j.ip !== location.hostname) location.href = 'https://' + (j.name || j.ip) + location.pathname + location.search;
       } catch (e) {}
       busy = false;
     }

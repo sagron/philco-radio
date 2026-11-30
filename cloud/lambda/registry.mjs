@@ -81,6 +81,7 @@ export async function radioApi(body) {
   const r = await radioFor(body);
   if (!r) return { status: 401, body: { error: 'This radio isn\'t set up with the voice service.' } };
   const id = body.radio;
+  if (/^dns-/.test(String(body.op || ''))) return (await import('./radiodns.mjs')).radioDns(id, body);  // its own internet name
   switch (body.op) {
     case 'pair': {
       const acct = clean(body.acct, 32), prof = clean(body.prof, 32), name = clean(body.name, 32);
