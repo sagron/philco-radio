@@ -457,34 +457,84 @@
     s.fc.getContext('2d').putImageData(s.img, 0, 0);
     return sum / (W * H * 255);
   }
+  // Flame particles: soft glowing puffs born on the logs, rising and twisting in turbulent air,
+  // shrinking as they cool from white-hot through yellow and orange to dull red. Drawn additively,
+  // thousands of them blend into flame tongues, the way film and game fire is made.
+  const FLAME_TINTS = [[255, 246, 214], [255, 214, 120], [255, 160, 52], [240, 96, 22], [170, 40, 12]];
+  const flameSprites = FLAME_TINTS.map(([r, g, b]) => {
+    const c = offscreen(64, 64), x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, `rgba(${r},${g},${b},1)`); gr.addColorStop(0.35, `rgba(${r},${g},${b},.55)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return c;
+  });
+  function fuelPoints(s) {  // where flames come up: along the tops of the logs, a few hot spots
+    const f = s.fire, pts = [];
+    for (let i = 0; i < 14; i++) { const u = (i + 0.5) / 14; pts.push({ x: f.x + f.w * (0.12 + u * 0.76), y: f.y + f.h * rnd(0.86, 0.94), heat: 0.4 + 0.6 * Math.sin(u * Math.PI), ph: Math.random() * TAU }); }
+    s.fuel = pts;
+  }
   V.register({ id: 'fireplace', name: 'Fireplace', author: 'Shantyman',
-    init(env) { env.state.acc = 0; env.state.seed = 0; env.state.sparks = []; paintFirebox(env); },
-    resize(env) { paintFirebox(env); },
+    init(env) { const s = env.state; s.sparks = []; s.p = []; s.smoke = []; paintFirebox(env); fuelPoints(s); },
+    resize(env) { paintFirebox(env); fuelPoints(env.state); env.state.p = []; },
     frame(env) {
-      const { ctx, w, h, music, t } = env, s = env.state;
-      s.acc += env.dt;
-      if (s.acc > 1 / 30) { s.acc = 0; s.level = stepFire(s, 0.85 + music.bass * 0.3, Math.round(Math.sin(t * 0.7) * 0.6)); }
-      const lit = 0.55 + (s.level || 0.2) * 1.6 + Math.sin(t * 9) * 0.03;
+      const { ctx, w, h, music, t, dt } = env, s = env.state, f = s.fire, b = s.box, scale = f.w / 700;
+      // emit: each hot spot breathes on its own, more with the music's bass
+      for (const q of s.fuel) {
+        const breathe = 0.55 + 0.45 * Math.sin(t * (1.3 + q.ph * 0.2) + q.ph) * Math.sin(t * 0.47 + q.ph * 3);
+        const n = (q.heat * breathe * (1 + music.bass * 0.8)) * 150 * dt;
+        for (let k = 0; k < n; k++) s.p.push({ x: q.x + rnd(-14, 14) * scale, y: q.y + rnd(-4, 4) * scale, vx: rnd(-12, 12) * scale, vy: -rnd(120, 210) * scale * (0.7 + q.heat * 0.5),
+          life: 0, max: rnd(0.55, 1.05) * (0.6 + q.heat * 0.5), r: rnd(11, 22) * scale * (0.7 + q.heat * 0.5), ph: Math.random() * TAU });
+      }
+      if (s.p.length > 1400) s.p.splice(0, s.p.length - 1400);
+      const lit = Math.min(1.4, 0.6 + s.p.length / 1400 + Math.sin(t * 9) * 0.04);
       ctx.drawImage(s.bg, 0, 0, w, h);
-      // the room lit by the fire, flickering
-      const b = s.box, gl = ctx.createRadialGradient(w / 2, b.y + b.h * 0.8, 10, w / 2, b.y + b.h * 0.8, Math.max(w, h) * 0.75);
-      gl.addColorStop(0, `rgba(255,130,40,${0.42 * lit})`); gl.addColorStop(0.5, `rgba(200,70,20,${0.12 * lit})`); gl.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gl; ctx.fillRect(0, 0, w, h); ctx.globalCompositeOperation = 'source-over';
-      // flames behind the front log, then the logs, then glow over them
-      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.9;
-      ctx.drawImage(s.fc, s.fire.x, s.fire.y, s.fire.w, s.fire.h);
+      const gl = ctx.createRadialGradient(w / 2, b.y + b.h * 0.75, 10, w / 2, b.y + b.h * 0.75, Math.max(w, h) * 0.75);
+      gl.addColorStop(0, `rgba(255,130,40,${0.4 * lit})`); gl.addColorStop(0.5, `rgba(200,70,20,${0.1 * lit})`); gl.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gl; ctx.fillRect(0, 0, w, h);
+      // flames: move, then draw oldest (red, outer) first and hottest (white, core) last
+      // the flames go onto a small layer (a third of the size) once per frame; enlarging it softens them,
+      // and only that one picture gets blurred for the glow, which keeps it cheap on a wall tablet
+      const Q = 3;
+      if (!s.fl || s.fl.width !== Math.ceil(b.w / Q) || s.fl.height !== Math.ceil(b.h / Q)) s.fl = offscreen(Math.ceil(b.w / Q), Math.ceil(b.h / Q));
+      const fx = s.fl.getContext('2d');
+      fx.globalCompositeOperation = 'source-over'; fx.globalAlpha = 1; fx.clearRect(0, 0, s.fl.width, s.fl.height);
+      fx.globalCompositeOperation = 'lighter';
+      for (const p of s.p) {
+        const a = p.life / p.max; if (a >= 1) continue;
+        const tint = Math.min(4, Math.floor(Math.pow(a, 0.7) * 5.2)), r = p.r * (1 - a * 0.6) / Q, al = (a < 0.08 ? a / 0.08 : 1 - Math.pow(a, 1.6)) * (0.2 + a * 0.12);
+        fx.globalAlpha = Math.max(0, al); fx.drawImage(flameSprites[tint], (p.x - b.x) / Q - r, (p.y - b.y) / Q - r * 1.25, r * 2, r * 2.5);
+      }
+      const drawFlames = (alpha, grow, clipH) => {
+        const hh = clipH || b.h, ww = b.w * grow, xx = b.x - (ww - b.w) / 2;
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(s.fl, 0, 0, s.fl.width, s.fl.height * (hh / b.h), xx, b.y - (hh * grow - hh), ww, hh * grow);
+      };
+      for (const p of s.p) {
+        p.life += dt;
+        const turb = Math.sin(p.y * 0.018 / scale + t * 3.1 + p.ph) * Math.cos(p.x * 0.011 / scale - t * 1.7);
+        p.vx += (turb * 260 * scale - p.vx * 1.6 + ((f.x + f.w / 2) - p.x) * 0.9) * dt;  // swirl, drag, and a pull to the middle (the draft)
+        p.vy -= 60 * scale * dt;                                                          // buoyancy
+        p.x += p.vx * dt; p.y += p.vy * dt;
+      }
+      s.p = s.p.filter(p => p.life < p.max);
+      ctx.save(); ctx.beginPath(); ctx.rect(b.x, b.y, b.w, b.h); ctx.clip();
+      try { ctx.filter = 'blur(14px)'; } catch (e) {}
+      drawFlames(0.45, 1.08);                // glow around the flames
+      try { ctx.filter = 'none'; } catch (e) {}
+      drawFlames(1, 1);                      // the flames themselves (enlarged, so soft-edged)
+      ctx.restore();
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       ctx.drawImage(s.logs, 0, 0, w, h);
       ctx.globalCompositeOperation = 'lighter';
       for (const c of s.cracks) {  // embers glowing in the bark
         const k = 0.5 + 0.5 * Math.sin(t * 1.7 + c.ph);
-        ctx.strokeStyle = `rgba(255,${80 + k * 90},20,${0.35 + k * 0.5})`; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(c.x + c.l, c.y + rnd(-1, 1)); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,${80 + k * 90},20,${0.3 + k * 0.5})`; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(c.x + c.l, c.y); ctx.stroke();
       }
-      ctx.globalAlpha = 0.45; ctx.drawImage(s.fc, s.fire.x, s.fire.y + s.fire.h * 0.25, s.fire.w, s.fire.h * 0.75); ctx.globalAlpha = 1;  // flames licking in front
-      if (Math.random() < 0.08 + music.bass * 0.3) s.sparks.push({ x: w / 2 + rnd(-b.w * 0.25, b.w * 0.25), y: s.fire.y + s.fire.h * 0.6, vx: rnd(-15, 15), vy: rnd(-120, -50), life: 1 });
-      for (const p of s.sparks) { p.vx += rnd(-30, 30) * env.dt; p.x += p.vx * env.dt; p.y += p.vy * env.dt; p.life -= env.dt * 0.8; ctx.fillStyle = `rgba(255,${170 + 60 * p.life},80,${Math.max(0, p.life)})`; ctx.fillRect(p.x, p.y, 1.6, 1.6); }
+      ctx.save(); ctx.beginPath(); ctx.rect(b.x, b.y, b.w, s.fuel[0].y - b.y + 6 * scale); ctx.clip();  // flames licking up in front of the top log
+      drawFlames(0.5, 1);
+      ctx.restore();
+      if (Math.random() < 0.06 + music.bass * 0.3) s.sparks.push({ x: f.x + f.w * rnd(0.3, 0.7), y: s.fuel[0].y - f.h * 0.2, vx: rnd(-20, 20), vy: rnd(-140, -60), life: 1 });
+      ctx.globalAlpha = 1;
+      for (const p of s.sparks) { p.vx += rnd(-40, 40) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 0.7; ctx.fillStyle = `rgba(255,${170 + 60 * p.life},90,${Math.max(0, p.life)})`; ctx.fillRect(p.x, p.y, 1.6, 1.6); }
       s.sparks = s.sparks.filter(p => p.life > 0 && p.y > b.y);
       ctx.globalCompositeOperation = 'source-over';
       const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
