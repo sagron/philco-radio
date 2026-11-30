@@ -37,6 +37,7 @@
 #include "weather.h"
 #include "stream_health.h"
 #include "wake.h"
+#include "cast.h"
 #include "web.h"
 
 
@@ -53,8 +54,51 @@ constexpr uint32_t SETUP_AFTER_DROPOUT_MS = 10UL * 60 * 1000;
 
 // ---------------------------------------------------------------- amp status
 
+// Music played straight to the WiiM (Google Cast, Alexa, AirPlay, Spotify…): follow it as the
+// streaming source, turn on for it if allowed, and off again a while after it stops if that's
+// why the radio came on. Picking a source on the radio takes over (commands.cpp).
+static void followCasts(const WiimStatus& s) {
+  using shantyman::Cast;
+  net::setIdleWatch(state.castWake && !state.power);
+  static int lastMode = -1;
+  static String lastVendor;
+  if (s.valid && (s.mode != lastMode || s.vendor != lastVendor)) {  // for the bench check of mode numbers
+    lastMode = s.mode;
+    lastVendor = s.vendor;
+    log_i("amp: mode %d vendor '%s' (%s)", s.mode, s.vendor.c_str(), shantyman::castLabel(shantyman::castKind(s.mode, s.vendor.c_str())));
+  }
+  if (!s.valid) return;
+  Cast k = shantyman::castKind(s.mode, s.vendor.c_str());
+  bool playing = s.status == "play" || s.status == "load";
+  // A DLNA push while the radio is already on its network source is the radio's own library.
+  if (k == Cast::Dlna && state.power && state.source == Source::Network && state.castFrom.isEmpty()) k = Cast::None;
+  static uint32_t quietSince = 0, offAt = 0;
+  static bool wasOn = false;
+  if (wasOn && !state.power) offAt = millis();  // just turned off: the WiiM is being told to stop
+  wasOn = state.power;
+  if (k != Cast::None && playing) {
+    quietSince = 0;
+    bool settling = offAt && millis() - offAt < 10000;  // don't wake on a status from before the stop
+    if (state.power || (state.castWake && !settling)) cmd::castStarted(shantyman::castLabel(k), state.castWake && !settling);
+    return;
+  }
+  if (k == Cast::None) cmd::castEnded();  // the WiiM moved on to something of the radio's
+  // Paused or stopped: if the radio only came on for this, turn it off after a while.
+  if (state.power && state.castWoke) {
+    if (!quietSince) quietSince = millis();
+    if (millis() - quietSince > (uint32_t)state.castOffMin * 60000UL) {
+      log_i("cast: quiet for %u min, turning off", state.castOffMin);
+      cmd::setPower(false);
+      quietSince = 0;
+    }
+  } else {
+    quietSince = 0;
+  }
+}
+
 static void followAmp() {
   WiimStatus s = net::lastStatus();
+  followCasts(s);
   static bool lastValid = false;
   if (s.valid != lastValid) {
     lastValid = s.valid;

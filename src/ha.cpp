@@ -274,7 +274,7 @@ void loop(uint32_t now) {  // main loop: copy what Home Assistant shows
   s.muted = state.muted;
   s.volume = state.volume;
   s.source = currentLabel();
-  s.station = state.stationName;
+  s.station = state.castFrom.length() ? state.castFrom : state.stationName;
   s.playing = state.nowPlaying;
   xSemaphoreTake(mu, portMAX_DELAY);
   latest = s;

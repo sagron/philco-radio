@@ -219,6 +219,18 @@
     </details>
   </section>
 
+  <section class="adminOnly" id="castSec">
+    <h2>Music from Google, Alexa and apps</h2>
+    <p class="np" style="margin-top:0">The WiiM inside plays music sent straight to it: "Hey Google, play jazz on <span class="spkName">Shantyman Speaker</span>", Alexa multi-room groups, AirPlay, Spotify and TIDAL Connect, Cast buttons in apps. Turn on Google Cast and Alexa in the WiiM Home app first. The radio shows what's playing and switches to its streaming source; picking a band or source on the radio takes over.</p>
+    <div class="np" id="castNow" hidden></div>
+    <div class="list"><div class="item"><div>Turn on for it<small id="castSum">When something starts playing to it, the radio comes on</small></div><button id="castWake">On</button></div></div>
+    <label>If it came on for music, turn off after it stops for</label>
+    <select id="castOff"><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select>
+    <label>Speaker name in Google Home and Alexa</label>
+    <div class="row"><input id="spkName" maxlength="40" placeholder="e.g. Shantyman Speaker" style="flex:1"><button id="spkSet" style="flex:0 0 auto">Rename</button></div>
+    <p class="np" style="margin-top:4px">Use a different name from the radio's voice name, so "turn on Shantyman" (the radio) and "play jazz on Shantyman Speaker" (music) don't get mixed up. Or play to the room: "play jazz in the living room".</p>
+  </section>
+
   <section>
     <h2>Room audio system</h2>
     <div class="list"><div class="item"><div>Play through a room system<small id="roomSum">Off — sound comes from the radio's speakers</small></div><button id="roomOut">Off</button></div></div>
@@ -857,7 +869,7 @@ function startDemo() {
         alerts: [{ id: 'update', text: 'Update to v0.2.0 failed: the download stopped part way. The radio is still on v0.1.0. (demo)' }],
         fw: { auto: true, version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
         alarm: { on: false, minute: 420, days: 0x3E, band: 'FM', khz: 0, volume: 20, ramp: 60, tz: 'UTC0', tzName: 'UTC' },
-        announce: { on: false, onPower: false, custom: [], voice: 'am_michael', voices: [['am_michael', 'Michael (American)'], ['am_fenrir', 'Fenrir (American, deeper)'], ['am_puck', 'Puck (American, brighter)'], ['bm_george', 'George (British)'], ['bm_fable', 'Fable (British, lighter)'], ['af_heart', 'Heart (American)'], ['af_bella', 'Bella (American)'], ['bf_emma', 'Emma (British)'], ['classic', 'Classic robot']].map(([id, name]) => ({ id, name })) }, wiimPresets: [], presetsBusy: false, drawerLight: true, drawerBright: 160, back: { on: false, always: false, bright: 120, color: 0x2A0A00FF, fx: 'steady', amt: 60, spd: 50 }, floor: { on: false, always: false, bright: 90, color: 0x2A0A00FF, fx: 'steady', amt: 60, spd: 50 }, leds: { sw: 29, am: 29, drawer: 8, backL: 0, back: 78, backR: 0, floor: 0, rev: 0, max: 300, colors: LC_DEF.map(p => p.slice()), fx: Array(7).fill('steady'), fxAmt: Array(7).fill(60), fxSpeed: Array(7).fill(50), music: true }, knobs: [{ h: true, pos: 0, ok: true }, { h: true, pos: 15, ok: true }, { h: true, pos: 2, ok: true }, { h: true, pos: 93, ok: true }], localStation: false, local: { auto: true, mode: 'auto', source: 'internet', zip: '', place: '', updated: 0, count: 0, running: false, status: 'Finding where the radio is…', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false };
+        announce: { on: false, onPower: false, custom: [], voice: 'am_michael', voices: [['am_michael', 'Michael (American)'], ['am_fenrir', 'Fenrir (American, deeper)'], ['am_puck', 'Puck (American, brighter)'], ['bm_george', 'George (British)'], ['bm_fable', 'Fable (British, lighter)'], ['af_heart', 'Heart (American)'], ['af_bella', 'Bella (American)'], ['bf_emma', 'Emma (British)'], ['classic', 'Classic robot']].map(([id, name]) => ({ id, name })) }, wiimPresets: [], presetsBusy: false, drawerLight: true, drawerBright: 160, back: { on: false, always: false, bright: 120, color: 0x2A0A00FF, fx: 'steady', amt: 60, spd: 50 }, floor: { on: false, always: false, bright: 90, color: 0x2A0A00FF, fx: 'steady', amt: 60, spd: 50 }, leds: { sw: 29, am: 29, drawer: 8, backL: 0, back: 78, backR: 0, floor: 0, rev: 0, max: 300, colors: LC_DEF.map(p => p.slice()), fx: Array(7).fill('steady'), fxAmt: Array(7).fill(60), fxSpeed: Array(7).fill(50), music: true }, knobs: [{ h: true, pos: 0, ok: true }, { h: true, pos: 15, ok: true }, { h: true, pos: 2, ok: true }, { h: true, pos: 93, ok: true }], localStation: false, local: { auto: true, mode: 'auto', source: 'internet', zip: '', place: '', updated: 0, count: 0, running: false, status: 'Finding where the radio is…', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false, cast: { from: '', wake: true, offMin: 15, speaker: '' } };
   { const t = Math.round(Date.now() / 1000) - 2 * 86400; health = { 'demo-dead': { s: 2, t }, 'demo': { s: 1, t }, 'demo-wxmp': { s: 1, t }, 'demo-wxqb': { s: 1, t }, 'demo-wxrc': { s: 2, t }, 'demo-wxal': { s: 1, t }, 'demo-wxhc': { s: 1, t } }; }
   const counts = { knobs: [0, 0, 0, 0], presses: Array(12).fill(0), drawerChanges: 0 };
   let testSim;
@@ -963,6 +975,8 @@ function startDemo() {
     else if (c === 'bassMains') S.bassMains = m.on;
     else if (c === 'roomOutput') S.roomOutput = m.on;
     else if (c === 'fixedVolume') S.fixedVolume = m.on;
+    else if (c === 'castConfig') { if (m.wake !== undefined) S.cast.wake = m.wake; if (m.offMin) S.cast.offMin = m.offMin; }
+    else if (c === 'wiimName') S.cast.speaker = m.name;
     else if (c === 'roomScan') { S.roomsBusy = true; setTimeout(() => { S.roomsBusy = false;
       S.rooms = [{ name: 'Living Room (demo)', ip: '192.168.1.41', grouped: false }, { name: 'Kitchen (demo)', ip: '192.168.1.42', grouped: false }]; sync(); }, 1500); }
     else if (c === 'roomJoin' || c === 'roomLeave') { const r = S.rooms.find(x => x.ip === m.ip); if (r) r.grouped = c === 'roomJoin'; }
@@ -1722,6 +1736,16 @@ function renderSpeakers() {
   $$('[data-phase]').forEach(x => x.classList.toggle('on', +x.dataset.phase === S.subPhase));
   if (!dragging.subDelay) $('#subDelay').value = S.subDelay; const d = +$('#subDelay').value; $('#sdV').textContent = d === 0 ? '0 ms' : (d > 0 ? `+${d} ms` : `${d} ms`);
   $('#bassMains').textContent = S.bassMains ? 'On' : 'Off'; $('#bassMains').classList.toggle('on', S.bassMains);
+  if (S.cast) {
+    const c = S.cast, def = `${(S.cloud && S.cloud.name) || 'Shantyman'} Speaker`;
+    $('#castWake').textContent = c.wake ? 'On' : 'Off'; $('#castWake').classList.toggle('on', !!c.wake);
+    $('#castSum').textContent = c.wake ? 'When something starts playing to it, the radio comes on' : 'Off: music sent to it only plays while the radio is on';
+    $('#castOff').value = String(c.offMin || 15); $('#castOff').disabled = !c.wake;
+    $('#castNow').hidden = !c.from; $('#castNow').textContent = c.from ? `Playing from ${c.from} now.` : '';
+    if (document.activeElement !== $('#spkName')) $('#spkName').value = c.speaker || '';
+    $('#spkName').placeholder = `e.g. ${def}`;
+    $$('.spkName').forEach(x => x.textContent = c.speaker || def);
+  }
   $('#roomOut').textContent = S.roomOutput ? 'On' : 'Off'; $('#roomOut').classList.toggle('on', S.roomOutput);
   $('#roomPanel').hidden = !S.roomOutput; $('#roomOff').hidden = S.roomOutput;
   $('#roomSum').textContent = S.roomOutput ? 'On — sound goes out the WiiM\'s USB audio out' + (S.fixedVolume ? ', fixed volume' : '') : 'Off — sound comes from Shantyman\'s speakers';
@@ -1745,6 +1769,15 @@ slider('#subDelay', v => send({ cmd: 'subDelay', value: v }));
 $('#bassMains').onclick = () => send({ cmd: 'bassMains', on: !S.bassMains });
 $('#roomOut').onclick = () => send({ cmd: 'roomOutput', on: !S.roomOutput });
 $('#fixedVol').onclick = () => send({ cmd: 'fixedVolume', on: !S.fixedVolume });
+$('#castWake').onclick = () => send({ cmd: 'castConfig', wake: !(S.cast && S.cast.wake) });
+$('#castOff').onchange = () => send({ cmd: 'castConfig', offMin: +$('#castOff').value });
+$('#spkSet').onclick = () => {
+  const n = $('#spkName').value.trim();
+  if (!n) { $('#spkName').focus(); uiNote('Type a speaker name'); return; }
+  const voice = ((S.cloud && S.cloud.name) || 'Shantyman').toLowerCase();
+  if (n.toLowerCase() === voice) { uiTell(`That's the radio's voice name too, so "play music on ${n}" could reach the radio's controls instead. Try "${n} Speaker".`); return; }
+  send({ cmd: 'wiimName', name: n }); uiNote(`Renamed the speaker to ${n}`);
+};
 $('#roomScan').onclick = () => send({ cmd: 'roomScan' });
 
 

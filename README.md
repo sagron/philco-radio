@@ -713,6 +713,27 @@ says why if it refuses.
 scenes, sound profile, bass, treble and sub, the sleep timer and moods, yes; favorites, saving or
 editing scenes and moods, station lists and settings, no.
 
+## Music from Google, Alexa and apps
+
+The WiiM inside is a Google Cast, Alexa Cast/multi-room, AirPlay 2, Spotify Connect and TIDAL
+Connect speaker in its own right. Turn on Google Cast and Alexa in the WiiM Home app (Google needs
+a WiiM Pro or newer; the Amp Pro is fine), then "Hey Google, play jazz on Shantyman Speaker",
+an Alexa multi-room group, or any app's Cast/AirPlay button plays straight to it.
+
+The radio follows along (Setup → Settings → **Music from Google, Alexa and apps**, admins):
+- It switches to its streaming source and the screens show "Playing from Google Cast" (or Alexa,
+  AirPlay, Spotify…) with the song. Nothing is sent to the WiiM, so the music isn't interrupted.
+- **Turn on for it** (on by default): music sent while the radio is off turns it on (no spoken
+  announcement), and if that's why it came on, it turns off again after the music has stopped for
+  5–60 minutes (15 by default). While off it checks the WiiM every 3 seconds.
+- Picking a band or source on the radio (dial, buttons, app, a mood with music) takes over;
+  turning the radio off stops the music.
+- **Speaker name**: renames the WiiM as Google Home and Alexa see it. Keep it different from the
+  radio's voice name ("Shantyman Speaker" vs "Shantyman") so music and radio commands don't collide.
+
+VERIFY on the bench: the LinkPlay mode numbers and "vendor" each app reports (the log prints
+`amp: mode N vendor '…'` whenever they change) and `setDeviceName`.
+
 ## Alexa and Google Assistant
 
 Voice control from Echo and Nest speakers through your own AWS account: "Alexa, turn on the

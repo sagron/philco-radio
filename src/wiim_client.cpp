@@ -58,6 +58,7 @@ bool WiimClient::getStatus(WiimStatus& out) {
   out.muted = num(doc["mute"]) != 0;
   out.mode = num(doc["mode"]);
   out.status = (const char*)(doc["status"] | "");
+  out.vendor = (const char*)(doc["vendor"] | "");
   out.title = shantyman::hexDecode(doc["Title"] | "").c_str();
   out.artist = shantyman::hexDecode(doc["Artist"] | "").c_str();
   out.posMs = (uint32_t)max(0, num(doc["curpos"]));

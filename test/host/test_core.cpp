@@ -1193,7 +1193,23 @@ static void testLibraryUrls() {
   CHECK(!libraryUrlsSafe("http://192.168.1.20/d.xml", "file:///etc/passwd"));
 }
 
+#include "cast.h"
+#include "link_proto.h"
+static void testCast() {
+  using shantyman::Cast;
+  using shantyman::castKind;
+  CHECK(castKind(10, "") == Cast::None && castKind(12, "") == Cast::None);  // the radio's own stream URLs
+  CHECK(castKind(40, "") == Cast::None && castKind(41, "") == Cast::None && castKind(0, "") == Cast::None);
+  CHECK(castKind(1, "") == Cast::AirPlay && castKind(31, "") == Cast::Spotify && castKind(32, "") == Cast::Tidal);
+  CHECK(castKind(99, "") == Cast::Multiroom && castKind(2, "") == Cast::Dlna && castKind(36, "") == Cast::App);
+  CHECK(castKind(10, "Chromecast") == Cast::GoogleCast && castKind(10, "Amazon Music") == Cast::Alexa);  // vendor wins
+  CHECK(!shantyman::commandAllowed(shantyman::Role::Member, "castConfig") && !shantyman::commandAllowed(shantyman::Role::Member, "wiimName") &&
+        shantyman::commandAllowed(shantyman::Role::Admin, "castConfig"));
+  CHECK(std::string(shantyman::castLabel(Cast::GoogleCast)) == "Google Cast" && std::string(shantyman::castLabel(Cast::None)).empty());
+}
+
 int main() {
+  testCast();
   testLibraryUrls();
   testAcme();
   testDevicesAndRollback();

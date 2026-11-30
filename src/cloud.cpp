@@ -455,7 +455,7 @@ void loop(uint32_t now) {
   d["muted"] = state.muted;
   d["src"] = sourceCode();
   d["khz"] = state.currentKhz();
-  d["station"] = state.stationName;
+  d["station"] = state.castFrom.length() ? state.castFrom : state.stationName;  // "Google Cast" while one plays
   d["playing"] = state.npPlaying;
   // Not the track ("now playing"): Alexa and Google have nowhere to show it, so it would only be
   // listening history kept in AWS. The station name is used (Alexa's channel callSign).

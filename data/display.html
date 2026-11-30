@@ -827,7 +827,8 @@ function render() {
   document.body.classList.toggle('lib', S.source === 'USB' || S.source === 'NET');
   $('#tileBrowse').textContent = S.source === 'RADIO' || S.source === 'INTERNET' ? '☰ Stations' : '☰ Browse';
   const radio = S.source === 'RADIO', np = S.np || {};
-  $('#srcChip').textContent = S.source === 'RADIO' ? 'Radio · ' + (S.band || 'FM') : SRC[S.source] || S.source;
+  const castFrom = S.cast && S.cast.from;  // music sent straight to the WiiM: "Google Cast", "AirPlay"…
+  $('#srcChip').textContent = S.source === 'RADIO' ? 'Radio · ' + (S.band || 'FM') : castFrom || SRC[S.source] || S.source;
   const w = S.pairing ? 'Bluetooth pairing…' : !S.netOk ? 'Amp not reachable' : S.noInternet ? 'No internet' : '';
   $('#warn').textContent = w; $('#warn').style.display = w ? '' : 'none';
 
@@ -838,7 +839,7 @@ function render() {
     if (!title) { title = S.onStation && S.station ? S.station : 'Between stations'; artist = S.onStation ? '' : 'Turn the dial'; }
     else if (S.station) album = S.station;
   } else {
-    line = SRC[S.source] || '';
+    line = castFrom ? `Playing from ${castFrom}` : SRC[S.source] || '';
     if (S.source === 'INTERNET' && S.station) album = album || S.station;
     if (!title) title = S.source === 'PHONO' ? 'Record player' : S.source === 'BT' ? (S.pairing ? 'Waiting for a phone…' : 'Bluetooth') : 'Nothing playing';
   }

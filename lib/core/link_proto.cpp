@@ -69,7 +69,7 @@ bool commandAllowed(Role r, const char* cmd) {
   static const char* const adminOnly[] = {"wifiReset", "setWiim", "ampFind", "setHostName", "setSubnets", "guest",
                                           "guestNewKey", "fwCheck", "fwInstall", "fwAuto", "controlsReset", "knobZero", "test",
                                           "setTz", "setZip", "setLocation", "locationAuto",
-                                          "haConfig", "alertDismiss", nullptr};  // Home Assistant and notifications are admin pages
+                                          "haConfig", "alertDismiss", "castConfig", "wiimName", nullptr};  // Home Assistant and notifications are admin pages
   switch (r) {
     case Role::Admin: return true;
     case Role::Member: return !inList(cmd, adminOnly);

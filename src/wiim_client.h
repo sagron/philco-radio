@@ -13,6 +13,7 @@ struct WiimStatus {
   bool muted = false;
   int mode = 0;         // LinkPlay "mode" (e.g. 10 network, 40 line-in, 41 Bluetooth) VERIFY
   String status;        // "play", "stop", "pause", "load"
+  String vendor;        // the app playing, when the firmware says (e.g. Chromecast)   VERIFY
   String title, artist;
   String album, art;    // from getMetaInfo, fetched when the title changes
   uint32_t posMs = 0;   // curpos: position in the track, ms   VERIFY per source (Bluetooth may report 0)

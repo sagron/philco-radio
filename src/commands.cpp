@@ -20,18 +20,25 @@ static void applySourceToAmp() {
   }
 }
 
+static void powerOnSteps(bool forCast) {
+  power::on();
+  net::setPolling(true);
+  fx::applyNow();
+  dial::home();
+  applySpeakerSetup();
+  if (forCast) return;  // the WiiM is already playing it: no announcement, don't switch it away
+  announce::powerOn();
+  applySourceToAmp();
+}
+
 void setPower(bool on) {
   if (state.power == on) return;
   state.power = on;
+  state.castWoke = false;
   if (on) {
-    power::on();
-    net::setPolling(true);
-    fx::applyNow();
-    dial::home();
-    applySpeakerSetup();
-    announce::powerOn();
-    applySourceToAmp();
+    powerOnSteps(false);
   } else {
+    state.castFrom = "";
     net::post(net::JobType::Stop);
     net::setPolling(false);
     power::off();  // mutes + opens sub relay now; outlet waits for the turntable
@@ -57,8 +64,37 @@ void setMute(bool m) {
   touchState(false);
 }
 
+// Something started playing straight to the WiiM: show it as the streaming source, and turn on
+// for it if the radio was off (and allowed to). Nothing is sent to the WiiM, so it keeps playing.
+void castStarted(const char* from, bool wake) {
+  bool changed = state.castFrom != from || state.source != Source::Network;
+  state.castFrom = from;
+  state.source = Source::Network;
+  state.onStation = false;
+  if (wake && !state.power) {
+    state.power = true;
+    state.castWoke = true;
+    powerOnSteps(true);
+    changed = true;
+  }
+  if (changed) touchState();
+}
+void castEnded() {
+  if (state.castFrom.isEmpty()) return;
+  state.castFrom = "";
+  touchState();
+}
+void setCastWake(bool on, int offMin) {
+  state.castWake = on;
+  if (offMin > 0) state.castOffMin = constrain(offMin, 1, 240);
+  net::setIdleWatch(on && !state.power);
+  touchState();
+}
+
 void selectSource(Source s) {
   if (!state.power) setPower(true);
+  state.castFrom = "";  // picking a source takes over from whatever was cast
+  state.castWoke = false;
   if (s != state.source) announce::mode(announce::idForSource(static_cast<int>(s)));
   state.source = s;
   state.onStation = false;

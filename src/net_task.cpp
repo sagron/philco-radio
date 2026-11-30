@@ -38,6 +38,7 @@ static PlayRequest pendingPlay;           // latest request wins
 static std::atomic<bool> playPending{false};
 static volatile int pendingVolume = -1;
 static volatile bool polling = false;
+static volatile bool idleWatch = false;  // radio off: still look every few seconds, to wake for a cast
 static std::atomic<bool> inetOk{true};    // assume up until a check says otherwise
 static std::atomic<bool> inetCheckSoon{true};
 static std::vector<Room> roomList;
@@ -542,7 +543,7 @@ static void task(void*) {
       checkInternet();
     }
 
-    if (polling && millis() - lastPoll >= WIIM_POLL_MS) {
+    if ((polling || idleWatch) && millis() - lastPoll >= (polling ? WIIM_POLL_MS : 3000)) {
       lastPoll = millis();
       WiimStatus s;
       wiim.getStatus(s);
@@ -604,6 +605,7 @@ bool play(const PlayRequest& r) {
 void setHost(const char* host) { post(JobType::SetHost, host); }
 void setVolume(int v) { pendingVolume = constrain(v, 0, 100); }
 void setPolling(bool on) { polling = on; }
+void setIdleWatch(bool on) { idleWatch = on; }
 bool internetOk() { return inetOk; }
 uint32_t roomsSeq() { return roomSeq; }
 bool roomsBusy() { return roomBusy; }
