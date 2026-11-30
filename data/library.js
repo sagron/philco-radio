@@ -229,7 +229,10 @@
   // ---------------------------------------------------------------- drawing
   const row = (thumb, title, sub, right, data) =>
     `<div class="pl-row" ${data}>${thumb}<div class="pl-txt"><div class="pl-t">${esc(title)}</div>${sub ? `<div class="pl-s">${esc(sub)}</div>` : ''}</div>${right ? `<div class="pl-r">${right}</div>` : ''}</div>`;
-  const art = (url, icon) => url ? `<div class="pl-thumb" style="background-image:url('${esc(url)}')"></div>` : `<div class="pl-thumb">${icon}</div>`;
+  // Artwork URLs come from media servers and the internet station directory: only http(s) and
+  // image data, with anything that could end the CSS url() percent-encoded.
+  const cssUrl = u => /^(https?:\/\/|data:image\/)/i.test(u) ? u.replace(/["'()\\\s<>]/g, c => '%' + c.charCodeAt(0).toString(16).padStart(2, '0')) : '';
+  const art = (url, icon) => cssUrl(url || '') ? `<div class="pl-thumb" style="background-image:url('${esc(cssUrl(url))}')"></div>` : `<div class="pl-thumb">${icon}</div>`;
 
   // Each list is turned into items, then searched, filtered and sorted the same way.
   // item: { c (folder?), title, artist, album, dur, count, ord, html, act }

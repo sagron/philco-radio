@@ -550,7 +550,8 @@
       <div class="it"><span>Guest access<small>Guests scan the QR code (top right) to get a remote in their phone's browser — no app, no password</small></span><button class="sw" id="gOn"></button></div>
       <div class="it"><span>Loudest guests can set</span><select id="gMax"><option>30</option><option>40</option><option>50</option><option>60</option><option>70</option><option>80</option><option>90</option><option>100</option></select></div>
       <div class="it"><span>Anyone on the Wi-Fi<small>On: anyone on your Wi-Fi can open <b id="gShort">music.local/guest</b>. Off: only people with the QR code</small></span><button class="sw" id="gOpen"></button></div>
-      <div class="it"><span>New guest link<small>The old QR code (and any guests using it) stop working</small></span><button id="gNew">Make a new link</button></div>
+      <div class="it"><span>New guest link automatically<small>At 4 am: the old QR code and printed cards stop working and guests are signed out; the code here updates by itself</small></span><select id="gRot"><option value="1">Every day</option><option value="7">Every week</option><option value="30">Every month</option><option value="0">Never</option></select></div>
+      <div class="it"><span>New guest link now<small>The old QR code stops working and guests are signed out</small></span><button id="gNew">Make a new link</button></div>
       <div class="it"><span>Guests can</span><small style="flex:1;text-align:right;color:var(--dim)">turn it on and off, change the source and station, play/pause and skip, and set the volume — not settings</small></div>
     </div>
     <h4>On this screen: Wi-Fi in the QR code</h4>
@@ -1102,6 +1103,7 @@ function drawGuests() {
   const g = (S && S.guest) || {}, sw = (id, on) => $(id).classList.toggle('on', !!on);
   sw('#gOn', g.on); sw('#gOpen', g.open); sw('#gBtn', GSET.btn);
   $('#gMax').value = String(Math.round((g.maxVol || 70) / 10) * 10);
+  if (document.activeElement !== $('#gRot')) $('#gRot').value = String(g.rotate ?? 7);
   $('#gShort').textContent = `${(S && S.host) || 'music.local'}/guest`;
   if (document.activeElement !== $('#wSsid')) $('#wSsid').value = GSET.ssid;
   if (document.activeElement !== $('#wPass')) $('#wPass').value = GSET.pass;
@@ -1110,7 +1112,8 @@ function drawGuests() {
 $('#gOn').onclick = () => { send({ cmd: 'guest', on: !(S.guest || {}).on }); if (DEMO) { S.guest.on = !S.guest.on; drawGuests(); } };
 $('#gOpen').onclick = () => { send({ cmd: 'guest', open: !(S.guest || {}).open }); if (DEMO) { S.guest.open = !S.guest.open; drawGuests(); } };
 $('#gMax').onchange = e => { send({ cmd: 'guest', maxVol: +e.target.value }); if (DEMO) S.guest.maxVol = +e.target.value; };
-$('#gNew').onclick = () => { send({ cmd: 'guestNewKey' }); if (DEMO) { S.guest.key = Math.random().toString(36).slice(2, 10); } $('#gNew').textContent = 'New link made'; setTimeout(() => { $('#gNew').textContent = 'Make a new link'; }, 2500); };
+$('#gRot').onchange = e => { send({ cmd: 'guest', rotate: +e.target.value }); if (DEMO) S.guest.rotate = +e.target.value; };
+$('#gNew').onclick = () => { send({ cmd: 'guestNewKey' }); if (DEMO) { S.guest.key = Math.random().toString(36).slice(2, 12); } $('#gNew').textContent = 'New link made'; setTimeout(() => { $('#gNew').textContent = 'Make a new link'; }, 2500); };
 $('#gBtn').onclick = () => { GSET.btn = !GSET.btn; saveG(); applyGuestBtn(); drawGuests(); };
 $('#wSsid').oninput = e => { GSET.ssid = e.target.value.trim(); saveG(); };
 $('#wPass').oninput = e => { GSET.pass = e.target.value; saveG(); };

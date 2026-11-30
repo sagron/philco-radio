@@ -36,6 +36,12 @@ bool parseMediaServer(const std::string& xml, const std::string& location, Media
 // "http://host:port" part of a URL, and a relative path resolved against it.
 std::string urlOrigin(const std::string& url);
 std::string resolveUrl(const std::string& base, const std::string& rel);
+// Lower-case host of an http(s) URL, without port or user info ("" if it isn't one).
+std::string urlHost(const std::string& url);
+// A media server may only point the radio back at itself: the browse URL must be on the same host
+// as its description, over http(s), and never the radio's own loopback address (another device
+// answering discovery could otherwise make the radio send requests anywhere).
+bool libraryUrlsSafe(const std::string& location, const std::string& controlUrl);
 
 // SOAP body and SOAPACTION header value for Browse(BrowseDirectChildren).
 std::string browseRequest(const std::string& objectId, uint32_t start, uint32_t count);

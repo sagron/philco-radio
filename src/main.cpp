@@ -242,6 +242,7 @@ void loop() {
   recoveryButton(now);
   ha::loop(now);
   cloud::loop(now);
+  library::loop();
   wake::loop(now);
   announce::loop();
   fx::loop(now);

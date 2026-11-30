@@ -28,7 +28,8 @@ static Cfg cfg;
 static SemaphoreHandle_t mu;
 static WiFiClientSecure tls;
 static PubSubClient mqtt;
-static String lastError, cmdTopic, shadowTopic;
+static String lastError, cmdTopic, shadowTopic;  // lastError: under mu (the app reads it from another task)
+static volatile bool online = false;            // set by the cloud task; the app never touches the MQTT client
 static volatile bool reconnect = false;
 static uint32_t lastTry = 0;
 static String latest, sent;  // shadow "reported" JSON: built by the main loop, sent by the task
@@ -85,6 +86,12 @@ static void onMessage(char* topic, byte* payload, unsigned int len) {
   else run(d.as<JsonVariantConst>());
 }
 
+static void setError(const String& e) {
+  xSemaphoreTake(mu, portMAX_DELAY);
+  lastError = e;
+  xSemaphoreGive(mu);
+}
+
 static void work(uint32_t now) {
   Cfg c;
   xSemaphoreTake(mu, portMAX_DELAY);
@@ -98,6 +105,7 @@ static void work(uint32_t now) {
   }
   if (!c.on || !c.endpoint.length() || !c.cert.length() || !c.key.length() || WiFi.status() != WL_CONNECTED) {
     if (mqtt.connected()) mqtt.disconnect();
+    online = false;
     return;
   }
   if (!mqtt.connected()) {
@@ -116,18 +124,20 @@ static void work(uint32_t now) {
     cmdTopic = "philco/" + c.thing + "/cmd";
     shadowTopic = "$aws/things/" + c.thing + "/shadow/update";
     if (!mqtt.connect(clientId.c_str())) {
-      lastError = "Can't connect to AWS IoT (" + c.endpoint + ", MQTT state " + String(mqtt.state()) +
-                  "). Check the endpoint, the certificate and that the policy is attached.";
+      setError("Can't connect to AWS IoT (" + c.endpoint + ", MQTT state " + String(mqtt.state()) +
+               "). Check the endpoint, the certificate and that the policy is attached.");
+      online = false;
       touchState(false);
       return;
     }
     mqtt.subscribe(cmdTopic.c_str(), 1);
-    lastError = "";
+    setError("");
     sent = "";
     touchState(false);
     log_i("cloud: connected to %s as %s", c.endpoint.c_str(), c.thing.c_str());
   }
   mqtt.loop();
+  if (online != mqtt.connected()) { online = mqtt.connected(); touchState(false); }
   // Report the state when it changes (at most every 2 s), and at least every 5 minutes so
   // the assistants can tell the radio is online.
   String now_;
@@ -271,9 +281,9 @@ bool configure(JsonVariantConst d, String& err) {
   xSemaphoreTake(mu, portMAX_DELAY);
   cfg = n;
   save();
+  lastError = "";
   xSemaphoreGive(mu);
   reconnect = true;
-  lastError = "";
   touchState(false);
   return true;
 }
@@ -286,9 +296,9 @@ void addStatus(JsonObject o) {
   o["thing"] = cfg.thing;
   o["certSet"] = cfg.cert.length() > 0;
   o["keySet"] = cfg.key.length() > 0;
-  xSemaphoreGive(mu);
-  o["connected"] = mqtt.connected();
   o["error"] = lastError;
+  xSemaphoreGive(mu);
+  o["connected"] = (bool)online;
 }
 
 void exportJson(JsonObject o) {

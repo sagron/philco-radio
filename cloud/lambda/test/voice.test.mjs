@@ -234,6 +234,12 @@ test('oauth: link, token, refresh, and only Amazon/Google redirects', () => {
   assert.ok(!oauth.verifyAccess(t.body.access_token), 'raising TOKEN_GEN signs everyone out');
   assert.ok(oauth.redirectAllowed('https://layla.amazon.com/api/skill/link/M2X'));
   assert.ok(oauth.redirectAllowed('https://pitangui.amazon.com/api/skill/link/M2X'));
+  assert.ok(oauth.redirectAllowed('https://alexa.amazon.co.jp/api/skill/link/M2X'));
+  assert.ok(oauth.redirectAllowed('https://oauth-redirect.googleusercontent.com/r/philco-123'));
+  assert.ok(!oauth.redirectAllowed('https://www.amazon.com/gp/redirect?to=https://evil.example'));
+  assert.ok(!oauth.redirectAllowed('https://layla.amazon.com/somewhere/else'));
+  assert.ok(!oauth.redirectAllowed('https://evil@layla.amazon.com/api/skill/link/M2X'));
+  assert.ok(!oauth.redirectAllowed('http://layla.amazon.com/api/skill/link/M2X'));
 });
 
 test('back-wall glow: offered only once fitted, then on/off, brightness, color by voice', async () => {
@@ -305,7 +311,7 @@ test('bad input is refused cleanly, and the link page cannot be framed', async (
   const ok = oauth.token({ grant_type: 'authorization_code', code }, Buffer.from('alexa-id:se:cret').toString('base64'));
   assert.equal(ok.status, 200);  // a secret containing ':' works
   const page = await handler({ requestContext: { http: { method: 'GET' } }, rawPath: '/auth', headers: {},
-    queryStringParameters: { client_id: 'alexa-id', redirect_uri: 'https://layla.amazon.com/x', state: 's' } });
+    queryStringParameters: { client_id: 'alexa-id', redirect_uri: 'https://layla.amazon.com/api/skill/link/M2X', state: 's' } });
   assert.equal(page.statusCode, 200);
   assert.equal(page.headers['x-frame-options'], 'DENY');
   assert.match(page.headers['content-security-policy'], /frame-ancestors 'none'/);

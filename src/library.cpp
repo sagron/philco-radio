@@ -55,6 +55,37 @@ static uint32_t viewStart = 0, viewTotal = 0;
 static std::vector<LibEntry> entries;
 static std::vector<UsbTrack> usb;
 static String m3u;
+static String m3uToken;  // the WiiM fetches the queue with it; a new one per queue
+static volatile int8_t pendingSource = -1;  // set here, applied by the main loop (it owns `state`)
+
+// Reads at most `cap` bytes of a response body (a misbehaving device on the network can't make the
+// radio run out of memory). False if the body was bigger or the read failed.
+class Capped : public Stream {
+ public:
+  explicit Capped(size_t cap) : cap_(cap) { s.reserve(cap < 16384 ? cap : 16384); }
+  size_t write(uint8_t c) override { return write(&c, 1); }
+  size_t write(const uint8_t* b, size_t n) override {
+    if (s.length() + n > cap_) { over = true; return 0; }
+    s.concat((const char*)b, n);
+    return n;
+  }
+  int available() override { return 0; }
+  int read() override { return -1; }
+  int peek() override { return -1; }
+  String s;
+  bool over = false;
+ private:
+  size_t cap_;
+};
+static bool bodyCapped(HTTPClient& http, size_t cap, String& out) {
+  int size = http.getSize();
+  if (size > (int)cap) return false;
+  Capped c(cap);
+  int n = http.writeToStream(&c);
+  if (n < 0 || c.over) return false;
+  out = c.s;
+  return true;
+}
 
 // ------------------------------------------------------------------ DLNA
 
@@ -149,7 +180,8 @@ static void doDiscover() {
       HTTPClient http;
       http.setTimeout(1500);
       if (!http.begin(url)) continue;
-      bool ok = http.GET() == 200 && http.getString().indexOf("ContentDirectory") >= 0;
+      String body;
+      bool ok = http.GET() == 200 && bodyCapped(http, 64 * 1024, body) && body.indexOf("ContentDirectory") >= 0;
       http.end();
       if (ok) { locations.push_back(url); break; }
     }
@@ -159,9 +191,10 @@ static void doDiscover() {
     HTTPClient http;
     http.setTimeout(3000);
     if (!http.begin(loc)) continue;
-    if (http.GET() == 200) {
+    String body;
+    if (http.GET() == 200 && bodyCapped(http, 64 * 1024, body)) {
       philco::MediaServer ms;
-      if (philco::parseMediaServer(http.getString().c_str(), loc.c_str(), ms)) {
+      if (philco::parseMediaServer(body.c_str(), loc.c_str(), ms) && philco::libraryUrlsSafe(loc.c_str(), ms.controlUrl)) {
         bool dup = false;
         for (auto& s : found) dup |= s.controlUrl == ms.controlUrl.c_str();
         if (!dup) found.push_back({ms.name.c_str(), "dlna", ms.controlUrl.c_str()});
@@ -184,7 +217,9 @@ static bool browseOnce(const String& controlUrl, const String& id, uint32_t star
   http.addHeader("Content-Type", "text/xml; charset=\"utf-8\"");
   http.addHeader("SOAPACTION", philco::BROWSE_ACTION);
   int code = http.POST(String(philco::browseRequest(id.c_str(), start, count).c_str()));
-  if (code == 200) out = philco::parseBrowse(http.getString().c_str());
+  String body;
+  if (code == 200 && bodyCapped(http, 768 * 1024, body)) out = philco::parseBrowse(body.c_str());
+  else if (code == 200) log_w("library: browse %s answer too big", id.c_str());
   else log_w("library: browse %s -> HTTP %d", id.c_str(), code);
   http.end();
   return out.ok;
@@ -230,14 +265,16 @@ static void doPlayDlna(const Req& r) {
     // From the chosen track to the end (setPlayerCmd:playindex would allow going back to earlier
     // tracks, but needs newer LinkPlay firmware; VERIFY on the bench and switch if it works).
     String list = philco::makeM3u(tracks, r.start).c_str();
+    char tok[17];
+    snprintf(tok, sizeof tok, "%08lx%08lx", (unsigned long)esp_random(), (unsigned long)esp_random());
     {
       Guard g;
       m3u = list;
+      m3uToken = tok;
     }
-    String url = web::selfUrl("/api/lib/queue.m3u?q=" + String(r.seq));
+    String url = web::selfUrl("/api/lib/queue.m3u?q=" + String(tok));
     net::post(net::JobType::Raw, (String("setPlayerCmd:m3u:play:") + philco::urlEncode(url.c_str()).c_str()).c_str());
-    state.source = Source::Network;
-    touchState(false);
+    pendingSource = (int8_t)Source::Network;
   }
   Guard g;
   error = ok ? "" : "Couldn't load that album from the server.";
@@ -315,8 +352,7 @@ static void doUsbList() {
 
 static void doPlayUsb(const Req& r) {
   net::post(net::JobType::Raw, ("setPlayerCmd:playLocalList:" + String(r.start)).c_str());
-  state.source = Source::Usb;
-  touchState(false);
+  pendingSource = (int8_t)Source::Usb;
 }
 
 // ------------------------------------------------------------------ task / requests
@@ -345,6 +381,7 @@ static void task(void*) {
 }
 
 static uint32_t post(Op op, int server, const String& id, uint32_t start) {
+  if (id.length() >= sizeof(Req::id)) return 0;  // longer than we can carry: refuse rather than truncate
   Req r{};
   r.op = op;
   r.server = server;
@@ -393,9 +430,18 @@ uint32_t usbList() { return post(Op::UsbList, -1, "", 0); }
 uint32_t playDlna(int server, const String& id, uint32_t index) { return post(Op::PlayDlna, server, id, index); }
 uint32_t playUsb(uint32_t index) { return post(Op::PlayUsb, -1, "", index); }
 
-String queueM3u() {
+String queueM3u(const String& token) {
   Guard g;
+  if (m3uToken.isEmpty() || token != m3uToken) return "";  // only the WiiM, with this queue's link
   return m3u;
+}
+
+void loop() {
+  int8_t s = pendingSource;
+  if (s < 0) return;
+  pendingSource = -1;
+  state.source = (Source)s;
+  touchState(false);
 }
 
 void toJson(JsonObject o) {

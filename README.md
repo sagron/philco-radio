@@ -616,6 +616,12 @@ a real certificate for your own domain fixes it.
   from another site or as a page navigation, so a link elsewhere to, say,
   `/api/lib/addserver?addr=…` does nothing even while you're signed in. Home Assistant settings
   and dismissing notifications are admin-only, like the pages they're on.
+- **Music library and voice control.** A media server can only send the radio back to itself:
+  its browse address must be on the same host as its description, never the radio's own
+  address, and answers are size-capped, so another device answering discovery can't make the
+  radio fetch or post elsewhere or run out of memory. The play queue link the WiiM fetches
+  carries a random code that changes with every queue. Alexa/Google account linking only sends
+  codes to Amazon's and Google's exact linking pages.
 - **Certificate**: out of the box the radio makes its own (self-signed, for `music.local`, the
   short name and its IP). Browsers warn once per device until you trust it.
 - **Automatic certificate (Let's Encrypt)** — no warnings, renewed by the radio itself about 30
@@ -700,8 +706,11 @@ later limit guests to QR-code holders), which loads the display page in guest mo
   volume, up to a limit you choose (*Loudest guests can set*). Settings, stations and everything
   else stay with the owner: the radio only takes those commands on the password-protected socket.
   Guests also get your saved stations and the music library to pick from.
-- The code is made on first boot and kept (and backed up), so a printed card keeps working.
-  *New link* changes it; the old code and anyone using it stop working.
+- **The link changes by itself** — every week by default (Settings → Guests → *New guest link*:
+  every day, week or month, or only by hand), at 4 am. The old code stops working and every guest
+  is signed out; the QR on the display and in the app update on their own, but a printed card
+  needs reprinting (pick *Only when I tap New link* if you rely on one). *New link* does the same
+  at once. Guest sign-ins also end after 12 hours, and when guest access is turned off.
 - Guests need the code in the QR (the link carries it). *Anyone on the Wi-Fi* (off by default)
   would let anyone on your network open `music.local/guest` without it.
 - Optional Wi-Fi code: in the display's ⚙ Settings → Guests, enter your (guest) network and the QR

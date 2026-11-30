@@ -37,14 +37,16 @@ function clients() {
   return [[env('ALEXA_CLIENT_ID'), env('ALEXA_CLIENT_SECRET')], [env('GOOGLE_CLIENT_ID'), env('GOOGLE_CLIENT_SECRET')]].filter(c => c[0]);
 }
 
-// Only Amazon's and Google's own linking pages may receive a code.
+// Only Amazon's and Google's own account-linking pages may receive a code: the exact hosts and
+// paths they use, not any page on their domains (one with an open redirect could pass it on).
 export function redirectAllowed(uri) {
   try {
     const u = new URL(uri);
-    if (u.protocol !== 'https:') return false;
+    if (u.protocol !== 'https:' || u.username || u.password || u.port) return false;
     const h = u.hostname;
-    return ['amazon.com', 'amazon.co.uk', 'amazon.co.jp', 'amazon.de', 'amazonalexa.com'].some(d => h === d || h.endsWith('.' + d)) ||
-      ['oauth-redirect.googleusercontent.com', 'oauth-redirect-sandbox.googleusercontent.com'].includes(h);
+    if (['pitangui.amazon.com', 'layla.amazon.com', 'alexa.amazon.co.jp'].includes(h)) return u.pathname.startsWith('/api/skill/link/');
+    if (['oauth-redirect.googleusercontent.com', 'oauth-redirect-sandbox.googleusercontent.com'].includes(h)) return u.pathname.startsWith('/r/');
+    return false;
   } catch { return false; }
 }
 
