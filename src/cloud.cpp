@@ -457,7 +457,8 @@ void loop(uint32_t now) {
   d["khz"] = state.currentKhz();
   d["station"] = state.stationName;
   d["playing"] = state.npPlaying;
-  d["nowPlaying"] = state.nowPlaying.substring(0, 120);
+  // Not the track ("now playing"): Alexa and Google have nowhere to show it, so it would only be
+  // listening history kept in AWS. The station name is used (Alexa's channel callSign).
   d["profile"] = state.profile;
   JsonArray pr = d["profiles"].to<JsonArray>();
   for (auto& p : profiles) pr.add(p.name);
