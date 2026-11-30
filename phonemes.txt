@@ -1,0 +1,40 @@
+am_michael_0	am	A.M. Radio	ˈA ˈɛm ɹˈAdiˈOːː.
+am_michael_0	fm	F.M. Radio	ˌɛfˈɛm ɹˈAdiˈOːː.
+am_michael_1	am	A.M. Radio	ˈA ˈɛm ɹˈAdiˈoː.
+am_michael_1	fm	F.M. Radio	ˌɛfˈɛm ɹˈAdiˈoː.
+am_michael_2	am	A.M. Radio	ˈA ˈɛm ɹˈAdiˈoːː.
+am_michael_2	fm	F.M. Radio	ˌɛfˈɛm ɹˈAdiˈoːː.
+am_michael_3	am	A.M. Radio	ˈA ˈɛm ɹˈAdiˈO.
+am_michael_3	fm	F.M. Radio	ˌɛfˈɛm ɹˈAdiˈO.
+am_michael_4	am	A.M. Radio	ˈA ˈɛm ɹˈAdiˈoʊː.
+am_michael_4	fm	F.M. Radio	ˌɛfˈɛm ɹˈAdiˈoʊː.
+am_fenrir_0	am	A.M. Radio	ˈA ˈɛm ɹˈAdiˈOːː.
+am_fenrir_0	fm	F.M. Radio	ˌɛfˈɛm ɹˈAdiˈOːː.
+am_fenrir_1	am	A.M. Radio	ˈA ˈɛm ɹˈAdiˈoː.
+am_fenrir_1	fm	F.M. Radio	ˌɛfˈɛm ɹˈAdiˈoː.
+am_fenrir_2	am	A.M. Radio	ˈA ˈɛm ɹˈAdiˈoːː.
+am_fenrir_2	fm	F.M. Radio	ˌɛfˈɛm ɹˈAdiˈoːː.
+am_fenrir_3	am	A.M. Radio	ˈA ˈɛm ɹˈAdiˈO.
+am_fenrir_3	fm	F.M. Radio	ˌɛfˈɛm ɹˈAdiˈO.
+am_fenrir_4	am	A.M. Radio	ˈA ˈɛm ɹˈAdiˈoʊː.
+am_fenrir_4	fm	F.M. Radio	ˌɛfˈɛm ɹˈAdiˈoʊː.
+af_heart_0	am	A.M. Radio	ˈA ˈɛm ɹˈAdiˈOːː.
+af_heart_0	fm	F.M. Radio	ˌɛfˈɛm ɹˈAdiˈOːː.
+af_heart_1	am	A.M. Radio	ˈA ˈɛm ɹˈAdiˈoː.
+af_heart_1	fm	F.M. Radio	ˌɛfˈɛm ɹˈAdiˈoː.
+af_heart_2	am	A.M. Radio	ˈA ˈɛm ɹˈAdiˈoːː.
+af_heart_2	fm	F.M. Radio	ˌɛfˈɛm ɹˈAdiˈoːː.
+af_heart_3	am	A.M. Radio	ˈA ˈɛm ɹˈAdiˈO.
+af_heart_3	fm	F.M. Radio	ˌɛfˈɛm ɹˈAdiˈO.
+af_heart_4	am	A.M. Radio	ˈA ˈɛm ɹˈAdiˈoʊː.
+af_heart_4	fm	F.M. Radio	ˌɛfˈɛm ɹˈAdiˈoʊː.
+bm_george_0	am	A.M. Radio	ˈA ˈɛm ɹˈAdiˈQːː.
+bm_george_0	fm	F.M. Radio	ˌɛfˈɛm ɹˈAdiˈQːː.
+bm_george_1	am	A.M. Radio	ˈA ˈɛm ɹˈAdiˈoː.
+bm_george_1	fm	F.M. Radio	ˌɛfˈɛm ɹˈAdiˈoː.
+bm_george_2	am	A.M. Radio	ˈA ˈɛm ɹˈAdiˈoːː.
+bm_george_2	fm	F.M. Radio	ˌɛfˈɛm ɹˈAdiˈoːː.
+bm_george_3	am	A.M. Radio	ˈA ˈɛm ɹˈAdiˈQ.
+bm_george_3	fm	F.M. Radio	ˌɛfˈɛm ɹˈAdiˈQ.
+bm_george_4	am	A.M. Radio	ˈA ˈɛm ɹˈAdiˈoʊː.
+bm_george_4	fm	F.M. Radio	ˌɛfˈɛm ɹˈAdiˈoʊː.
