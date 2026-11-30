@@ -119,7 +119,8 @@ static bool isSetUp() { return cfg.radio.length() && cfg.cert.length() && cfg.ke
 static void onMessage(char* topic, byte* payload, unsigned int len) {
   JsonDocument d;
   if (deserializeJson(d, payload, len)) return;
-  auto run = [](JsonVariantConst c) {
+  String prof = d["profile"] | "";  // the link's profile: its own scenes and modes
+  auto run = [&prof](JsonVariantConst c) {
     const char* name = c["cmd"] | "";
     if (!strcmp(name, "voiceLinked")) {  // someone linked Alexa or Google with a code from here
       VLink v;
@@ -152,7 +153,7 @@ static void onMessage(char* topic, byte* payload, unsigned int len) {
     }
     String js;
     serializeJson(c, js);
-    web::enqueueCommand(js.c_str(), (uint8_t)shantyman::Role::Member);
+    web::enqueueCommand(js.c_str(), (uint8_t)shantyman::Role::Member, prof.c_str());
   };
   if (d["cmds"].is<JsonArrayConst>())
     for (JsonVariantConst c : d["cmds"].as<JsonArrayConst>()) run(c);
@@ -471,11 +472,16 @@ void loop(uint32_t now) {
       d[p + "Pct"] = (L.bright * 100 + 127) / 255;
       d[p + "Hex"] = shantyman::rgbwToHex(L.color).c_str();
     }
-    JsonArray sc = d["scenes"].to<JsonArray>();
-    for (int i = 0; i < scenes::count(); i++) sc.add(scenes::name(i));
-    d["scene"] = scenes::current();
-    JsonArray md = d["modes"].to<JsonArray>();  // modes are scenes to Alexa and Google too
-    for (int i = 0; i < modes::count(); i++) md.add(modes::name(i));
+    // Scenes and modes (modes are scenes to Alexa and Google too), as [{id, name}]: everyone's,
+    // and under "mine" each profile's own; the voice service adds the link's profile's.
+    JsonDocument ps, pm;
+    scenes::forVoice(d["scenes"].to<JsonArray>(), ps.to<JsonObject>());
+    modes::forVoice(d["modes"].to<JsonArray>(), pm.to<JsonObject>());
+    JsonObject mine = d["mine"].to<JsonObject>();
+    for (JsonPair kv : ps.as<JsonObject>()) mine[kv.key()]["scenes"] = kv.value();
+    for (JsonPair kv : pm.as<JsonObject>()) mine[kv.key()]["modes"] = kv.value();
+    const String* cs = scenes::idOf(scenes::current());
+    d["scene"] = cs ? *cs : String();
   }
   // Stations Alexa and Google can tune by name or number: favorites first, then the rest of
   // the named stations, then internet radio (kept short: the shadow is limited to 8 KB).

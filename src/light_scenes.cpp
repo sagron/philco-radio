@@ -1,5 +1,7 @@
 #include "light_scenes.h"
 
+#include <esp_random.h>
+
 #include <LittleFS.h>
 #include <Preferences.h>
 
@@ -8,11 +10,28 @@
 #include "ambient.h"
 #include "app_state.h"
 #include "light_fx.h"
+#include "hub_logic.h"
+
+#include <string>
+#include <vector>
 
 namespace scenes {
 
+// Read by the web server's task (each screen's own scenes and modes), changed by the main loop.
+static SemaphoreHandle_t mu = nullptr;
+struct Guard {
+  Guard() {
+    if (!mu) mu = xSemaphoreCreateRecursiveMutex();
+    xSemaphoreTakeRecursive(mu, portMAX_DELAY);
+  }
+  ~Guard() { xSemaphoreGiveRecursive(mu); }
+};
+
 struct Scene {
+  String id;           // never changes: commands, modes and voice devices use it (renaming is safe)
   String name;
+  String owner;        // "" = the radio's (built-in or saved for everyone); else the profile that saved it
+  bool shared = true;  // a profile's scene, shared with everyone on the radio (guests too)
   uint8_t brightness = 180, drawerBright = 160;
   bool drawerLight = true;
   uint32_t color[7][2];
@@ -20,6 +39,38 @@ struct Scene {
   AmbientLight amb[AMB_COUNT];  // back-wall and floor glows (their `always` isn't part of a scene)
 };
 static std::vector<Scene> list;
+static const size_t MAX_SCENES = 32;
+using Mine = std::vector<std::string>;
+static bool isMine(const String& owner, const Mine& mine) {
+  for (auto& p : mine)
+    if (owner == p.c_str()) return true;
+  return false;
+}
+static bool visible(const Scene& s, const Mine& mine) { return s.owner.isEmpty() || s.shared || isMine(s.owner, mine); }
+static int findId(const char* id) {
+  for (int i = 0; i < (int)list.size(); i++)
+    if (list[i].id == id) return i;
+  return -1;
+}
+// Names are unique within what anyone can see (voice picks by name), ignoring case and spaces.
+static String key(const String& n) {
+  String k;
+  for (char c : n)
+    if (c != ' ') k += (char)tolower(c);
+  return k;
+}
+// Is `name` free for an item owned by `owner` (shared or not), other than `except`? Something
+// everyone sees must not match any name; a profile's own only names everyone sees and its own.
+static bool nameFree(const String& name, const String& owner, bool shared, const String& except) {
+  bool everyone = owner.isEmpty() || shared;
+  String k = key(name);
+  for (auto& x : list) {
+    if (x.id == except || key(x.name) != k) continue;
+    bool theirsEveryone = x.owner.isEmpty() || x.shared;
+    if (everyone || theirsEveryone || x.owner == owner) return false;
+  }
+  return true;
+}
 static int cur = -1;
 static const char* FILE_PATH = "/lightscenes.json";
 
@@ -84,7 +135,20 @@ static std::vector<Scene> builtIns() {
   list.push_back(withBack(builtIn("Velvet", 70, 35, 0xB0001800, 0x70002C00, F::Breathe, 55, 18), 70, 0x90002400, F::Breathe, 55, 18));
   return list;
 }
-static void defaults() { list = builtIns(); }
+static String slug(const String& n) {  // "Warm glow" → "warm-glow"
+  String o;
+  for (char c : n) o += isalnum((unsigned char)c) ? (char)tolower(c) : '-';
+  return o;
+}
+static String newId() {
+  char b[10];
+  snprintf(b, sizeof b, "s%08lx", (unsigned long)esp_random());
+  return b;
+}
+static void defaults() {
+  list = builtIns();
+  for (auto& x : list) x.id = slug(x.name);
+}
 
 static void persist() {
   JsonDocument d;
@@ -101,6 +165,7 @@ static void persist() {
 }
 
 void begin() {
+  Guard g;
   File f = LittleFS.open(FILE_PATH, "r");
   JsonDocument d;
   if (f && !deserializeJson(d, f) && d.is<JsonArray>() && d.size()) importJson(d.as<JsonArrayConst>());
@@ -113,11 +178,24 @@ void begin() {
   if (cur >= (int)list.size()) cur = -1;
 }
 
-int count() { return list.size(); }
-String name(int i) { return i >= 0 && i < (int)list.size() ? list[i].name : String(); }
-int current() { return cur; }
+int count() {
+  Guard g;
+  Guard g;
+  return list.size();
+}
+String name(int i) {
+  Guard g;
+  Guard g;
+  return i >= 0 && i < (int)list.size() ? list[i].name : String();
+}
+int current() {
+  Guard g;
+  Guard g;
+  return cur;
+}
 
 bool apply(int i) {
+  Guard g;
   if (i < 0 || i >= (int)list.size()) return false;
   const Scene& s = list[i];
   state.brightness = s.brightness;
@@ -139,12 +217,14 @@ bool apply(int i) {
 }
 
 // A built-in look that isn't in the list (deleted, or saved before it existed) comes back.
-bool ensureBuiltIn(const char* n) {
-  for (auto& x : list)
-    if (x.name.equalsIgnoreCase(n)) return true;
-  if (list.size() >= 16) return false;
+bool ensureBuiltIn(const char* id) {
+  Guard g;
+  if (findId(id) >= 0) return true;
+  if (list.size() >= MAX_SCENES) return false;
   for (auto& b : builtIns())
-    if (b.name.equalsIgnoreCase(n)) {
+    if (slug(b.name) == id) {
+      b.id = id;
+      if (!nameFree(b.name, "", true, "")) return false;  // its name is taken now
       list.push_back(b);
       persist();
       return true;
@@ -152,35 +232,67 @@ bool ensureBuiltIn(const char* n) {
   return false;
 }
 
-bool applyByName(const char* n) {
-  for (int i = 0; i < (int)list.size(); i++)
-    if (list[i].name.equalsIgnoreCase(n)) return apply(i);
-  return false;
+bool applyId(const char* id, const Mine& mine) {
+  Guard g;
+  int i = findId(id);
+  return i >= 0 && visible(list[i], mine) && apply(i);
 }
 
-bool save(const char* n) {
+// A profile's scene: its owner (active on the screen) or an admin. The radio's: members and admins.
+static bool mayEdit(const Scene& s, const Mine& mine, bool admin) { return admin || s.owner.isEmpty() || isMine(s.owner, mine); }
+
+// The current look saved as a new scene (owned by mine[0], or the radio's if there's no profile),
+// or over scene `id`. Returns the id, or "" with a reason.
+String save(const char* n, const char* id, const Mine& mine, bool shared, bool admin, String& err) {
+  Guard g;
   String nm = n;
   nm.trim();
-  if (!nm.length() || nm.length() > 30) return false;
+  if (!nm.length() || nm.length() > 30 || nm.indexOf('"') >= 0) return err = "Names are 1–30 characters, no quotes.", "";
+  int i = id && *id ? findId(id) : -1;
+  if (id && *id && i < 0) return err = "That scene is gone.", "";
+  if (i >= 0 && !mayEdit(list[i], mine, admin)) return err = "Only its owner (or an admin) can change that scene.", "";
+  String owner = i >= 0 ? list[i].owner : String(mine.empty() ? "" : mine[0].c_str());
+  bool sh = owner.isEmpty() || (i >= 0 ? list[i].shared : shared);
+  if (!nameFree(nm, owner, sh, i >= 0 ? list[i].id : String())) return err = "There's already a scene called " + nm + ".", "";
   Scene s = capture(nm.c_str());
-  for (int i = 0; i < (int)list.size(); i++)
-    if (list[i].name.equalsIgnoreCase(nm)) {
-      list[i] = s;
-      cur = i;
-      persist();
-      touchState(false);
-      return true;
-    }
-  if (list.size() >= 16) return false;
-  list.push_back(s);
-  cur = list.size() - 1;
+  s.owner = owner;
+  s.shared = sh;
+  if (i >= 0) {
+    s.id = list[i].id;
+    list[i] = s;
+  } else {
+    if (list.size() >= MAX_SCENES) return err = "That's the most scenes the radio keeps (32).", "";
+    s.id = newId();
+    list.push_back(s);
+    i = list.size() - 1;
+  }
+  cur = i;
+  persist();
+  touchState(false);
+  return list[i].id;
+}
+
+bool rename(const char* id, const char* n, const Mine& mine, bool admin, String& err) {
+  Guard g;
+  int i = findId(id);
+  String nm = n;
+  nm.trim();
+  if (i < 0) return err = "That scene is gone.", false;
+  if (!mayEdit(list[i], mine, admin)) return err = "Only its owner (or an admin) can rename that scene.", false;
+  if (!nm.length() || nm.length() > 30 || nm.indexOf('"') >= 0) return err = "Names are 1–30 characters, no quotes.", false;
+  if (!nameFree(nm, list[i].owner, list[i].shared, list[i].id)) return err = "There's already a scene called " + nm + ".", false;
+  list[i].name = nm;
   persist();
   touchState(false);
   return true;
 }
 
-bool remove(int i) {
-  if (i < 0 || i >= (int)list.size() || list.size() <= 1) return false;
+bool removeId(const char* id, const Mine& mine, bool admin, String& err) {
+  Guard g;
+  int i = findId(id);
+  if (i < 0) return err = "That scene is gone.", false;
+  if (!mayEdit(list[i], mine, admin)) return err = "Only its owner (or an admin) can remove that scene.", false;
+  if (list.size() <= 1) return err = "The radio keeps at least one scene.", false;
   list.erase(list.begin() + i);
   if (cur == i) cur = -1;
   else if (cur > i) cur--;
@@ -189,14 +301,52 @@ bool remove(int i) {
   return true;
 }
 
-void reset() {
+bool setShared(const char* id, bool shared, const Mine& mine, bool admin, String& err) {
+  Guard g;
+  int i = findId(id);
+  if (i < 0) return err = "That scene is gone.", false;
+  if (list[i].owner.isEmpty()) return err = "The radio's scenes are for everyone already.", false;
+  if (!mayEdit(list[i], mine, admin)) return err = "Only its owner (or an admin) can share that scene.", false;
+  if (shared && !nameFree(list[i].name, list[i].owner, true, list[i].id))
+    return err = "Everyone already has a scene called " + list[i].name + ". Rename yours first.", false;
+  list[i].shared = shared;
+  persist();
+  touchState(false);
+  return true;
+}
+
+void dropOwner(const char* owner) {  // a profile was removed: its scenes go with it
+  Guard g;
+  String o = owner;
+  size_t before = list.size();
+  for (int i = (int)list.size() - 1; i >= 0; i--)
+    if (list[i].owner == o) {
+      list.erase(list.begin() + i);
+      if (cur == i) cur = -1;
+      else if (cur > i) cur--;
+    }
+  if (list.empty()) defaults();
+  if (list.size() != before) persist();
+}
+
+void reset() {  // the radio's scenes back to the built-ins; profiles keep theirs
+  Guard g;
+  std::vector<Scene> theirs;
+  for (auto& x : list)
+    if (!x.owner.isEmpty()) theirs.push_back(x);
   defaults();
+  for (auto& x : theirs)  // a profile's scene whose name a built-in now uses stays, private
+    if (list.size() < MAX_SCENES) {
+      if (x.shared && !nameFree(x.name, x.owner, true, x.id)) x.shared = false;
+      list.push_back(x);
+    }
   cur = -1;
   persist();
   touchState(false);
 }
 
 void changed() {
+  Guard g;
   if (cur < 0) return;
   cur = -1;
   Preferences p;
@@ -205,16 +355,53 @@ void changed() {
   p.end();
 }
 
-void addStatus(JsonObject o) {
+static void item(const Scene& s, JsonArray a) {
+  JsonObject x = a.add<JsonObject>();
+  x["id"] = s.id;
+  x["name"] = s.name;
+  if (!s.owner.isEmpty()) {
+    x["owner"] = s.owner;
+    x["shared"] = s.shared;
+  }
+}
+void addStatus(JsonObject o) {  // what everyone sees: the radio's scenes and shared ones
+  Guard g;
   JsonArray a = o["list"].to<JsonArray>();
-  for (auto& s : list) a.add(s.name);
-  o["current"] = cur;
+  for (auto& s : list)
+    if (s.owner.isEmpty() || s.shared) item(s, a);
+  o["current"] = cur >= 0 && cur < (int)list.size() ? list[cur].id : String();
+}
+void mineJson(const Mine& mine, JsonArray out) {  // these profiles' own, not shared
+  Guard g;
+  for (auto& s : list)
+    if (!s.owner.isEmpty() && !s.shared && isMine(s.owner, mine)) item(s, out);
+}
+// For Alexa and Google: [{id, name}] everyone's, and each profile's own under its id.
+void forVoice(JsonArray everyone, JsonObject byProfile) {
+  Guard g;
+  for (auto& s : list) {
+    bool all = s.owner.isEmpty() || s.shared;
+    JsonArray a = all ? everyone : (byProfile[s.owner].is<JsonArray>() ? byProfile[s.owner].as<JsonArray>() : byProfile[s.owner].to<JsonArray>());
+    JsonObject x = a.add<JsonObject>();
+    x["id"] = s.id;
+    x["name"] = s.name;
+  }
+}
+const String* idOf(int i) {
+  Guard g;
+  return i >= 0 && i < (int)list.size() ? &list[i].id : nullptr;
 }
 
 void exportJson(JsonArray out) {
+  Guard g;
   for (auto& s : list) {
     JsonObject o = out.add<JsonObject>();
+    o["id"] = s.id;
     o["name"] = s.name;
+    if (!s.owner.isEmpty()) {
+      o["owner"] = s.owner;
+      o["shared"] = s.shared;
+    }
     o["bright"] = s.brightness;
     o["drawer"] = s.drawerLight;
     o["drawerBright"] = s.drawerBright;
@@ -232,6 +419,7 @@ void exportJson(JsonArray out) {
 }
 
 void restore(JsonArrayConst in) {
+  Guard g;
   importJson(in);
   cur = -1;
   persist();
@@ -239,10 +427,26 @@ void restore(JsonArrayConst in) {
 }
 
 void importJson(JsonArrayConst in) {
+  Guard g;
   std::vector<Scene> next;
   for (JsonObjectConst o : in) {
-    if (next.size() >= 16) break;
+    if (next.size() >= MAX_SCENES) break;
     Scene s = capture(o["name"] | "Scene");
+    std::string owner = (const char*)(o["owner"] | "");
+    if (!owner.empty() && !shantyman::validProfileId(owner)) continue;  // a restored backup is data
+    s.owner = owner.c_str();
+    s.shared = s.owner.isEmpty() || (o["shared"] | false);
+    // Ids: kept if valid and unused; built-ins saved before ids get theirs; others a new one.
+    String id = o["id"] | "";
+    bool ok = id.length() > 0 && id.length() <= 20;
+    for (char c : id) ok &= isalnum((unsigned char)c) || c == '-';
+    for (auto& x : next) ok &= x.id != id;
+    if (!ok && s.owner.isEmpty()) {
+      for (auto& b : builtIns())
+        if (b.name.equalsIgnoreCase(s.name)) id = slug(b.name), ok = true;
+      for (auto& x : next) ok &= x.id != id;
+    }
+    s.id = ok ? id : newId();
     s.brightness = o["bright"] | s.brightness;
     s.drawerLight = o["drawer"] | s.drawerLight;
     s.drawerBright = o["drawerBright"] | s.drawerBright;

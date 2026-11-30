@@ -1,5 +1,8 @@
 #include "accounts.h"
 
+#include "light_scenes.h"
+#include "modes.h"
+
 #include <algorithm>
 
 #include "guest_links.h"
@@ -283,6 +286,8 @@ bool remove(const std::string& name, std::string& err) {
   if (a->role == shantyman::Role::Admin && adminCount() == 1) return err = "Keep at least one admin.", false;
   for (auto& id : a->profiles) {
     profs.erase(id);
+    scenes::dropOwner(id.c_str());  // its own scenes and modes go with it
+    modes::dropOwner(id.c_str());
     LittleFS.remove(("/profiles/" + id + ".json").c_str());
   }
   accts.erase(accts.begin() + (a - accts.data()));
@@ -644,6 +649,9 @@ String personalJson(const Session& s) {
       JsonArray a = d["fav"][band].to<JsonArray>();
       for (uint32_t k : shantyman::mergeFavorites(lists)) a.add(k);
     }
+    // This screen's profiles' own scenes and modes (shared ones are in everyone's state).
+    scenes::mineJson(s.profiles, d["scenes"].to<JsonArray>());
+    modes::mineJson(s.profiles, d["modes"].to<JsonArray>());
   }
   String out;
   serializeJson(d, out);

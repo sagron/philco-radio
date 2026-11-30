@@ -691,6 +691,22 @@ last band, or whatever's playing. Members and admins make and edit modes (Setup 
 on**, guests too, from the display's ✦ button or by voice ("Alexa, turn on Shantyman Party").
 A guest's mode volume stays within the guest limit.
 
+**Whose scenes and modes.** The built-in ones, and any an admin saves with no profile picked, are
+everyone's. One a member saves belongs to their profile and only shows on screens using that
+profile (marked ●), and by voice for the Alexa/Google link that uses it, until they **share** it
+with everyone on the radio. Its owner (or an admin) can rename, share, unshare or delete it;
+removing a profile removes its own. *Built-in modes/scenes* (admins) put back the radio's own and
+leave each profile's alone.
+
+Everything is kept and referred to by a **unique id** (built-ins have fixed ones like `party`,
+`warm-glow`; new ones get a random one), so renaming keeps modes pointing at their scene and voice
+devices stay the same device. **Names don't clash** (ignoring case and spaces): something everyone
+sees can't share a name with anything else; a private one only has to avoid everyone's and its
+owner's other ones, so two people can each have their own "Reading". Sharing one whose name
+someone else uses is refused until it's renamed. A mode and a scene with the same name are fine
+in the app; by voice the mode wins. The app checks before sending and the radio checks again and
+says why if it refuses.
+
 **Guests** use the radio's features but change nothing that's kept: stations, volume, lights and
 scenes, sound profile, bass, treble and sub, the sleep timer and modes, yes; favorites, saving or
 editing scenes and modes, station lists and settings, no.

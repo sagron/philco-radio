@@ -309,3 +309,23 @@ test('modes are scenes too: a mode wins over a lighting scene with its name', as
   assert.ok(names.some(n => n.endsWith('Sexy time')));
   assert.equal(names.filter(n => n.endsWith(' Party')).length, 1, 'one Party device, the mode');
 });
+
+test('scenes and modes by id, with the link profile’s own', async () => {
+  const { forProfile } = await import('../index.mjs');
+  const M = await import('../model.mjs');
+  const state = {
+    scenes: [{ id: 'classic', name: 'Classic' }, { id: 'party', name: 'Party' }],
+    modes: [{ id: 'party', name: 'Party' }],
+    mine: { p1: { scenes: [{ id: 's0000abcd', name: 'Reading' }], modes: [{ id: 'm00000001', name: 'Study' }] } },
+    scene: 's0000abcd',
+  };
+  const a = forProfile(state, 'p1');
+  assert.deepEqual(M.allScenes(a), ['Party', 'Study', 'Classic', 'Reading']);
+  assert.equal(a.scene, 2);
+  assert.deepEqual(M.sceneCmds(a, 'study'), [{ cmd: 'mode', id: 'm00000001' }]);
+  assert.deepEqual(M.sceneCmds(a, 'reading'), [{ cmd: 'lightScene', id: 's0000abcd' }]);
+  const b = forProfile(state, 'p2');
+  assert.deepEqual(M.allScenes(b), ['Party', 'Classic']);
+  assert.equal(b.scene, -1);
+  assert.notEqual(M.sceneId(a, 1), M.sceneId(b, 1)); // ids, not positions
+});

@@ -5,20 +5,36 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
 
+#include <string>
+#include <vector>
+
 namespace scenes {
+
+// Scenes belong to the radio (the built-ins, and ones saved for everyone) or to the profile that
+// saved them; a profile's scene can be shared with everyone on the radio, guests too. Commands
+// say which profiles they speak for ("mine": a screen's active profiles, or a voice link's).
+using Mine = std::vector<std::string>;
 
 void begin();
 int count();
 String name(int i);
 int current();                          // the scene in use, or -1 once a light setting changes
+const String* idOf(int i);              // its id (nullptr if none)
 bool apply(int i);
-bool applyByName(const char* n);
-bool ensureBuiltIn(const char* n);     // a built-in look missing from the list comes back (true if there)
-bool save(const char* name);            // the current look; same name replaces it (max 16)
-bool remove(int i);
-void reset();                           // back to the built-in scenes
+bool applyId(const char* id, const Mine& mine);  // only one these profiles can see
+bool ensureBuiltIn(const char* id);    // a built-in look missing from the list comes back (true if there)
+// The current look as a new scene (owned by mine[0]; the radio's if none) or over scene `id`.
+// Names are unique within what anyone sees. Returns the id, or "" with a reason.
+String save(const char* name, const char* id, const Mine& mine, bool shared, bool admin, String& err);
+bool rename(const char* id, const char* name, const Mine& mine, bool admin, String& err);
+bool removeId(const char* id, const Mine& mine, bool admin, String& err);
+bool setShared(const char* id, bool shared, const Mine& mine, bool admin, String& err);
+void dropOwner(const char* owner);     // a profile was removed
+void reset();                           // the radio's scenes back to the built-ins (profiles keep theirs)
 void changed();                         // a light setting changed by hand: no scene is current
-void addStatus(JsonObject o);           // {list:[names], current}
+void addStatus(JsonObject o);           // everyone's: {list:[{id, name, owner?, shared?}], current: id}
+void mineJson(const Mine& mine, JsonArray out);  // these profiles' own (not shared)
+void forVoice(JsonArray everyone, JsonObject byProfile);  // [{id, name}] for Alexa and Google
 void exportJson(JsonArray out);         // for backups
 void importJson(JsonArrayConst in);
 void restore(JsonArrayConst in);       // from a backup: import and save

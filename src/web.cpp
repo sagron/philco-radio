@@ -9,6 +9,9 @@
 #include <esp_random.h>
 #include <time.h>
 
+#include <string>
+#include <vector>
+
 #include "app_state.h"
 #include "commands.h"
 #include "config.h"
@@ -104,8 +107,9 @@ static String uiPassword;
 // Web handlers run in the network task. They never touch state directly: commands are
 // queued here and executed by web::loop() on the main loop.
 struct WebCmd {
-  char json[256];
-  uint8_t role;  // shantyman::Role: guests (/wsg) get the everyday controls, members all but admin settings
+  char json[384];
+  uint8_t role;        // shantyman::Role: guests (/wsg) get the everyday controls, members all but admin settings
+  char profiles[100];  // the screen's active profiles (or a voice link's), comma-separated: whose own scenes and modes
 };
 static QueueHandle_t cmdQueue;
 static SemaphoreHandle_t pendingLock;
@@ -342,7 +346,37 @@ static void guestRotateCheck(uint32_t now) {
   newGuestLink();
 }
 
-static void handleCommand(const char* text, shantyman::Role role = shantyman::Role::Admin) {
+// Profiles a command speaks for ("p1,p2"): their own scenes and modes are usable and editable.
+static std::vector<std::string> profileList(const char* csv) {
+  std::vector<std::string> out;
+  std::string cur;
+  for (const char* p = csv ? csv : ""; ; p++) {
+    if (*p == ',' || !*p) {
+      if (shantyman::validProfileId(cur)) out.push_back(cur);
+      cur.clear();
+      if (!*p) break;
+    } else cur += *p;
+  }
+  return out;
+}
+
+static void handleCommand(const char* text, shantyman::Role role = shantyman::Role::Admin, const char* profilesCsv = "") {
+  const std::vector<std::string> mine = profileList(profilesCsv);
+  const bool admin = role == shantyman::Role::Admin;
+  // Saving, sharing, renaming or removing a scene or mode: every screen hears whether it worked
+  // (and why not: a name already in use, someone else's…), so the one that asked can say.
+  auto report = [](const char* what, bool ok, const String& err, const String& id) {
+    JsonDocument r;
+    r["type"] = "saved";
+    r["what"] = what;
+    r["ok"] = ok;
+    if (!ok) r["error"] = err;
+    if (id.length()) r["id"] = id;
+    String js;
+    serializeJson(r, js);
+    ws.textAll(js);
+    secure::broadcastMusic(js.c_str());
+  };
   JsonDocument d;
   if (deserializeJson(d, text)) return;
   const char* c = d["cmd"] | "";
@@ -582,21 +616,33 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
       lights::setLayout(sw, am, dr, bl, bk, br, fl, state.ledRev);
       touchState();
     }
-  } else if (!strcmp(c, "lightScene")) {
-    // {index} or {name}: a lighting scene (all the lights at once)
-    if (d["name"].is<const char*>()) scenes::applyByName(d["name"]);
-    else scenes::apply(d["index"] | -1);
-  } else if (!strcmp(c, "lightSceneSave")) scenes::save(d["name"] | "");
-  else if (!strcmp(c, "lightSceneDelete")) scenes::remove(d["index"] | -1);
-  else if (!strcmp(c, "lightScenesReset")) scenes::reset();
-  else if (!strcmp(c, "mode")) {  // {name} or {index}: anyone, guests too (their volume stays within the guest limit)
-    if (d["name"].is<const char*>()) modes::applyByName(d["name"], guest);
-    else modes::apply(d["index"] | -1, guest);
-  } else if (!strcmp(c, "modeSave")) {  // members: {mode: {name, scene, music, value, profile, volume, sleep}}
+  } else if (!strcmp(c, "lightScene")) {  // {id}: a lighting scene these profiles can see
+    scenes::applyId(d["id"] | "", mine);
+  } else if (!strcmp(c, "lightSceneSave")) {  // {name, id?, shared}: the current look (a new scene, or over one)
+    String err, id = scenes::save(d["name"] | "", d["id"] | "", mine, d["shared"] | false, admin, err);
+    report("scene", id.length() > 0, err, id);
+  } else if (!strcmp(c, "lightSceneRename")) {
     String err;
-    if (!modes::save(d["mode"], err)) log_w("mode not saved: %s", err.c_str());
-  } else if (!strcmp(c, "modeDelete")) modes::remove(d["index"] | -1);
-  else if (!strcmp(c, "modesReset")) modes::reset();
+    report("scene", scenes::rename(d["id"] | "", d["name"] | "", mine, admin, err), err, d["id"] | "");
+  } else if (!strcmp(c, "lightSceneShare")) {
+    String err;
+    report("scene", scenes::setShared(d["id"] | "", d["shared"] | false, mine, admin, err), err, d["id"] | "");
+  } else if (!strcmp(c, "lightSceneDelete")) {
+    String err;
+    report("scene", scenes::removeId(d["id"] | "", mine, admin, err), err, "");
+  } else if (!strcmp(c, "lightScenesReset")) scenes::reset();
+  else if (!strcmp(c, "mode")) {  // {id}: anyone who can see it, guests too (their volume stays within the guest limit)
+    modes::applyId(d["id"] | "", mine, guest);
+  } else if (!strcmp(c, "modeSave")) {  // members: {mode: {id?, name, scene, music, value, profile, volume, sleep, shared}}
+    String err, id = modes::save(d["mode"], mine, admin, err);
+    report("mode", id.length() > 0, err, id);
+  } else if (!strcmp(c, "modeShare")) {
+    String err;
+    report("mode", modes::setShared(d["id"] | "", d["shared"] | false, mine, admin, err), err, d["id"] | "");
+  } else if (!strcmp(c, "modeDelete")) {
+    String err;
+    report("mode", modes::removeId(d["id"] | "", mine, admin, err), err, "");
+  } else if (!strcmp(c, "modesReset")) modes::reset();
   else if (!strcmp(c, "lightColor")) {
     // Voice: {zone: "dial"|"drawer"|"back"|"floor", hex: "#rrggbb"} or {zone, kelvin: 2700}. The
     // dial color is set for every mode with the radio on (so it stays when the source changes);
@@ -971,12 +1017,13 @@ static void registerSetupRoutes() {
       .setFilter(ON_AP_FILTER);
 }
 
-void enqueueCommand(const char* json, uint8_t role) {
+void enqueueCommand(const char* json, uint8_t role, const char* profiles) {
   size_t n = strlen(json);
   if (n >= sizeof(WebCmd::json)) return;
   WebCmd c;
   memcpy(c.json, json, n + 1);
   c.role = role;
+  strlcpy(c.profiles, profiles ? profiles : "", sizeof c.profiles);
   xQueueSend(cmdQueue, &c, 0);
 }
 String password() { return uiPassword; }
@@ -1320,7 +1367,7 @@ void loop(uint32_t now) {
   if (netcfg::inSetupPortal() && !setupListener) setupListener = server.listenOn(WiFi.softAPIP());
   else if (!netcfg::inSetupPortal() && setupListener) { setupListener->end(); delete setupListener; setupListener = nullptr; }
   WebCmd c;
-  while (xQueueReceive(cmdQueue, &c, 0) == pdTRUE) handleCommand(c.json, (shantyman::Role)c.role);
+  while (xQueueReceive(cmdQueue, &c, 0) == pdTRUE) handleCommand(c.json, (shantyman::Role)c.role, c.profiles);
 
   String stationsBody;
   xSemaphoreTake(pendingLock, portMAX_DELAY);
