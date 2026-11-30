@@ -38,7 +38,7 @@ static Scene capture(const char* name) {
 }
 
 // The built-in looks. Modes: FM, AM, SW, Phono, Bluetooth, other, radio off.
-static Scene builtIn(const char* name, uint8_t bright, uint8_t drawer, uint32_t dial, uint32_t cab, philco::LightFx fx,
+static Scene builtIn(const char* name, uint8_t bright, uint8_t drawer, uint32_t dial, uint32_t cab, shantyman::LightFx fx,
                      uint8_t amt = 60, uint8_t spd = 50, bool useDefaults = false) {
   Scene s;
   s.name = name;
@@ -56,7 +56,7 @@ static Scene builtIn(const char* name, uint8_t bright, uint8_t drawer, uint32_t 
 
 // The back-wall and floor glows for a built-in scene; left out (as in Classic) they stay off.
 // The floor glow follows the back wall's look, a little dimmer.
-static Scene withBack(Scene s, uint8_t bright, uint32_t color, philco::LightFx fx, uint8_t amt = 60, uint8_t spd = 50) {
+static Scene withBack(Scene s, uint8_t bright, uint32_t color, shantyman::LightFx fx, uint8_t amt = 60, uint8_t spd = 50) {
   for (int a = 0; a < AMB_COUNT; a++) {
     AmbientLight& L = s.amb[a];
     L.on = true;
@@ -70,7 +70,7 @@ static Scene withBack(Scene s, uint8_t bright, uint32_t color, philco::LightFx f
 }
 
 static void defaults() {
-  using F = philco::LightFx;
+  using F = shantyman::LightFx;
   list.clear();
   list.push_back(builtIn("Classic", 180, 160, 0, 0, F::Steady, 60, 50, true));
   // Classic: the radio as it was, no back-wall or floor glow. The others light the wall behind it
@@ -205,7 +205,7 @@ void exportJson(JsonArray out) {
       JsonArray p = c.add<JsonArray>();
       p.add(s.color[m][0]);
       p.add(s.color[m][1]);
-      fx.add(philco::lightFxName((philco::LightFx)s.fx[m]));
+      fx.add(shantyman::lightFxName((shantyman::LightFx)s.fx[m]));
       amt.add(s.amt[m]);
       spd.add(s.spd[m]);
     }
@@ -233,8 +233,8 @@ void importJson(JsonArrayConst in) {
         s.color[m][0] = o["colors"][m][0] | s.color[m][0];
         s.color[m][1] = o["colors"][m][1] | s.color[m][1];
       }
-      philco::LightFx f;
-      if (philco::lightFxFromName(o["fx"][m] | "", f)) s.fx[m] = (uint8_t)f;
+      shantyman::LightFx f;
+      if (shantyman::lightFxFromName(o["fx"][m] | "", f)) s.fx[m] = (uint8_t)f;
       s.amt[m] = o["amt"][m] | s.amt[m];
       s.spd[m] = o["spd"][m] | s.spd[m];
     }

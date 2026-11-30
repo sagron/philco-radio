@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace philco {
+namespace shantyman {
 
 constexpr int TILE_DEG = 2;
 constexpr int TILE_BLOCK_DEG = 10;
@@ -22,4 +22,4 @@ std::string blockKey(const TileRef& t);  // the 10° block it's indexed in: "30_
 // The local-stations range setting, kept to what makes sense (30–300 km; 0 or junk → 120).
 int clampRangeKm(int km);
 
-}  // namespace philco
+}  // namespace shantyman

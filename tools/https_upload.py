@@ -1,12 +1,12 @@
-# PlatformIO upload over HTTPS for the ESP32-P4 (env philco-ota): the radio opens no port but 443,
+# PlatformIO upload over HTTPS for the ESP32-P4 (env shantyman-ota): the radio opens no port but 443,
 # so laptop uploads go to https://<upload_port>/api/update instead of ArduinoOTA.
 #
-#   export PHILCO_UPDATE_TOKEN=...      # app: Setup → Firmware → Laptop upload token
-#   pio run -e philco-ota -t upload     # firmware
-#   pio run -e philco-ota -t uploadfs   # web files (your stations, accounts and certificates stay)
+#   export SHANTYMAN_UPDATE_TOKEN=...      # app: Setup → Firmware → Laptop upload token
+#   pio run -e shantyman-ota -t upload     # firmware
+#   pio run -e shantyman-ota -t uploadfs   # web files (your stations, accounts and certificates stay)
 #
 # With the radio's own (self-signed) certificate, tell curl to trust it, e.g.
-#   export PHILCO_CURL_OPTS="--cacert radio.pem"   (the certificate saved from the browser)
+#   export SHANTYMAN_CURL_OPTS="--cacert radio.pem"   (the certificate saved from the browser)
 # A Let's Encrypt certificate (Setup → People → HTTPS certificate) needs nothing extra.
 import hashlib
 import os
@@ -20,14 +20,14 @@ def upload(source, target, env):
     image = str(source[0])
     part = "fs" if any(k in os.path.basename(image).lower() for k in ("littlefs", "spiffs", "fs")) else "fw"
     host = env.subst("$UPLOAD_PORT") or "music.local"
-    token = os.environ.get("PHILCO_UPDATE_TOKEN", "")
+    token = os.environ.get("SHANTYMAN_UPDATE_TOKEN", "")
     if not token:
-        print("Set PHILCO_UPDATE_TOKEN first (in the app: Setup → Firmware → Laptop upload token).")
+        print("Set SHANTYMAN_UPDATE_TOKEN first (in the app: Setup → Firmware → Laptop upload token).")
         return 1
     with open(image, "rb") as f:
         digest = hashlib.sha256(f.read()).hexdigest()
     cmd = ["curl", "--fail-with-body", "-sS", "--max-time", "300"]
-    cmd += shlex.split(os.environ.get("PHILCO_CURL_OPTS", ""))
+    cmd += shlex.split(os.environ.get("SHANTYMAN_CURL_OPTS", ""))
     cmd += ["-X", "POST", "-H", "Authorization: Bearer " + token, "-H", "Content-Type: application/octet-stream",
             "-H", "X-Image-SHA256: " + digest,
             "--data-binary", "@" + image, "https://%s/api/update?part=%s" % (host, part)]

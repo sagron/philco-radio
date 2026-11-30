@@ -74,9 +74,9 @@ void loop(uint32_t now, const InputEvents& ev) {
       any = true;
     }
   for (int b = 0; b < BTN_COUNT; b++)
-    if (ev.btn[b] == philco::ButtonEvent::Tap || ev.btn[b] == philco::ButtonEvent::Hold) {
+    if (ev.btn[b] == shantyman::ButtonEvent::Tap || ev.btn[b] == shantyman::ButtonEvent::Hold) {
       presses[b]++;
-      lastEvent = btnName(b) + (ev.btn[b] == philco::ButtonEvent::Hold ? " held" : " pressed");
+      lastEvent = btnName(b) + (ev.btn[b] == shantyman::ButtonEvent::Hold ? " held" : " pressed");
       any = true;
     }
   if (ev.drawerOpened || ev.drawerClosed) {

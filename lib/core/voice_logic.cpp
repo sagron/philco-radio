@@ -3,7 +3,7 @@
 #include <cctype>
 #include <cstring>
 
-namespace philco {
+namespace shantyman {
 
 bool voiceCommandAllowed(const char* cmd) {
   if (!cmd) return false;
@@ -27,4 +27,4 @@ bool validVoiceName(const std::string& n) {
   return letter;
 }
 
-}  // namespace philco
+}  // namespace shantyman

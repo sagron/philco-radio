@@ -11,10 +11,10 @@ namespace panel {
 
 void begin();                          // load the map (or the original layout)
 void handle(const InputEvents& ev);    // main loop, when not in the hardware test
-void run(const philco::Binding& b);    // perform one action
-void run(const philco::Binding& b, int key);  // from key `key` (for hold-to-store)
+void run(const shantyman::Binding& b);    // perform one action
+void run(const shantyman::Binding& b, int key);  // from key `key` (for hold-to-store)
 uint32_t revision();                   // bumps when the map changes (save, reset, store)
-const philco::ControlMap& map();
+const shantyman::ControlMap& map();
 void toJson(JsonObject o);
 bool fromJson(JsonVariantConst v);     // validate, apply and save; false if malformed
 void reset();                          // back to the default layout

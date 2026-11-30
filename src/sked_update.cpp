@@ -15,8 +15,8 @@
 #include "radio.h"
 #include "station_table.h"
 
-using philco::EibiCollector;
-using philco::EibiKey;
+using shantyman::EibiCollector;
+using shantyman::EibiKey;
 
 namespace sked {
 
@@ -100,7 +100,7 @@ static void task(void*) {
   HTTPClient http;
   http.useHTTP10(true);  // no chunked encoding, so the body is plain lines
   http.setTimeout(20000);
-  http.setUserAgent("PhilcoRadio/1.0 (ESP32)");
+  http.setUserAgent("ShantymanRadio/1.0 (ESP32)");
   const char* hdrs[] = {"Last-Modified"};
   http.collectHeaders(hdrs, 1);
   if (http.begin(j.url)) {
@@ -160,11 +160,11 @@ static void start(uint32_t nowEpoch) {
   struct tm g;
   gmtime_r(&t, &g);
   job = new Job();
-  job->season = philco::eibiSeason(g.tm_year + 1900, g.tm_mon + 1, g.tm_mday).c_str();
-  job->url = String(EIBI_BASE_URL) + philco::eibiFileName(job->season.c_str()).c_str();
+  job->season = shantyman::eibiSeason(g.tm_year + 1900, g.tm_mon + 1, g.tm_mday).c_str();
+  job->url = String(EIBI_BASE_URL) + shantyman::eibiFileName(job->season.c_str()).c_str();
   // Only ask "changed since?" for the same season's file; a new season always downloads.
   if (job->season == season) job->ifModifiedSince = lastMod;
-  const auto& sw = philco::bandInfo(philco::Band::SW);
+  const auto& sw = shantyman::bandInfo(shantyman::Band::SW);
   job->col.reset(new EibiCollector(std::move(keys), sw.minKhz, sw.maxKhz, job->season.c_str()));
   finished = false;
   running = true;
@@ -224,11 +224,11 @@ static int apply(const EibiCollector& col, int& stale) {
       n["eibi"] = col.keys()[k].station;
       n["lang"] = col.keys()[k].lang;
       JsonObject w = n["windows"].to<JsonArray>().add<JsonObject>();
-      w["from"] = philco::formatHHMM(r.startMin);
-      w["to"] = philco::formatHHMM(r.endMin);
+      w["from"] = shantyman::formatHHMM(r.startMin);
+      w["to"] = shantyman::formatHHMM(r.endMin);
       if (!r.days.empty()) w["days"] = r.days;
-      if (r.dateFrom != philco::NO_DAY) w["dateFrom"] = philco::formatIsoDate(r.dateFrom);
-      if (r.dateTo != philco::NO_DAY) w["dateTo"] = philco::formatIsoDate(r.dateTo);
+      if (r.dateFrom != shantyman::NO_DAY) w["dateFrom"] = shantyman::formatIsoDate(r.dateFrom);
+      if (r.dateTo != shantyman::NO_DAY) w["dateTo"] = shantyman::formatIsoDate(r.dateTo);
     }
   }
   stale = 0;

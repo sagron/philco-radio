@@ -4,7 +4,7 @@
 #define WIFI_SSID "your-wifi"
 #define WIFI_PASSWORD "your-wifi-password"
 
-// Web UI / API password (user "philco"). Also used for OTA updates.
+// Web UI / API password (user "shantyman"). Also used for OTA updates.
 #define UI_PASSWORD "change-me"
 
 // WiiM Amp Pro IP address. Give it a DHCP reservation in your router.

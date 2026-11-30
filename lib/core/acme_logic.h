@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace philco {
+namespace shantyman {
 
 std::string b64url(const uint8_t* data, size_t len);
 inline std::string b64url(const std::string& s) { return b64url((const uint8_t*)s.data(), s.size()); }
@@ -40,4 +40,4 @@ bool renewDue(bool haveCertForDomain, int daysLeft);
 // After a failed attempt: 1 h, then 4 h, then daily.
 uint32_t retryHours(int failures);
 
-}  // namespace philco
+}  // namespace shantyman

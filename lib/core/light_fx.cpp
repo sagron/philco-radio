@@ -3,7 +3,7 @@
 #include <cmath>
 #include <cstring>
 
-namespace philco {
+namespace shantyman {
 
 static const char* const NAMES[] = {"steady",     "breathe",    "flicker",   "drift",         "rainbow",
                                     "colorCycle", "wave",       "scanner",   "chase",         "twinkle",
@@ -181,4 +181,4 @@ void hueRotate(uint8_t& r, uint8_t& g, uint8_t& b, float deg) {
   b = uint8_t((bb + o) * 255 + 0.5f);
 }
 
-}  // namespace philco
+}  // namespace shantyman

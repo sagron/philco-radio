@@ -44,11 +44,11 @@ static bool makeSelfSigned(const String& host, const String& ip) {
   bool ok = false;
   static unsigned char buf[4096];
   do {
-    const char* pers = "philco-hub";
+    const char* pers = "shantyman-hub";
     if (mbedtls_ctr_drbg_seed(&drbg, mbedtls_entropy_func, &ent, (const unsigned char*)pers, strlen(pers))) break;
     if (mbedtls_pk_setup(&pk, mbedtls_pk_info_from_type(MBEDTLS_PK_ECKEY))) break;
     if (mbedtls_ecp_gen_key(MBEDTLS_ECP_DP_SECP256R1, mbedtls_pk_ec(pk), mbedtls_ctr_drbg_random, &drbg)) break;
-    String subject = "CN=" + host + ".local,O=Philco radio";
+    String subject = "CN=" + host + ".local,O=Shantyman radio";
     mbedtls_x509write_crt_set_version(&crt, MBEDTLS_X509_CRT_VERSION_3);
     mbedtls_x509write_crt_set_md_alg(&crt, MBEDTLS_MD_SHA256);
     mbedtls_x509write_crt_set_subject_key(&crt, &pk);

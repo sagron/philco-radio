@@ -8,7 +8,7 @@
 #include "bands.h"
 #include "calendar.h"
 
-namespace philco {
+namespace shantyman {
 
 // UTC time window in minutes since midnight. Wraps past midnight when end < start.
 // days and dates apply to the UTC day the slot *starts* on, as in EiBi: a "Sa 2300-0100"
@@ -56,4 +56,4 @@ class StationTable {
   size_t countOnBand(Band band) const;
 };
 
-}  // namespace philco
+}  // namespace shantyman

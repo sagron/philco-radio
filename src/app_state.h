@@ -32,9 +32,9 @@ static constexpr uint32_t LED_COLOR_DEFAULTS[7][2] = {
 struct AppState {
   bool power = false;
   Source source = Source::Radio;
-  philco::Band band = philco::Band::FM;
-  uint32_t khz[philco::BAND_COUNT] = {1000, 9500, 98000};  // last frequency per band
-  std::vector<uint32_t> favorites[philco::BAND_COUNT];
+  shantyman::Band band = shantyman::Band::FM;
+  uint32_t khz[shantyman::BAND_COUNT] = {1000, 9500, 98000};  // last frequency per band
+  std::vector<uint32_t> favorites[shantyman::BAND_COUNT];
 
   int volume = 25;  // 0..100
   bool muted = false;
@@ -56,10 +56,10 @@ struct AppState {
   // Light colors per mode, 0xRRGGBBWW: [mode][0] dial, [mode][1] cabinet (drawer) light.
   // Modes: FM, AM, SW, Phono, Bluetooth, Other (internet, USB, network), Radio off.
   uint32_t ledColor[7][2];  // set from LED_COLOR_DEFAULTS at start-up
-  uint8_t ledFx[7] = {};      // dial effect per mode (philco::LightFx), same modes as ledColor
+  uint8_t ledFx[7] = {};      // dial effect per mode (shantyman::LightFx), same modes as ledColor
   uint8_t ledFxAmt[7] = {60, 60, 60, 60, 60, 60, 60};  // effect strength, 0..100
   uint8_t ledFxSpeed[7] = {50, 50, 50, 50, 50, 50, 50};  // effect speed, 0..100 (50 normal)
-  uint8_t ledRev = 0;  // philco::LedLayout::rev: bit per zone reversed (0 SW, 1 AM, 2 drawer, 3 back left, 4 back top, 5 back right, 6 floor) + 0x80 back wired from the right
+  uint8_t ledRev = 0;  // shantyman::LedLayout::rev: bit per zone reversed (0 SW, 1 AM, 2 drawer, 3 back left, 4 back top, 5 back right, 6 floor) + 0x80 back wired from the right
 
   // Speaker setup (sent to the WiiM)
   int8_t balance = 0;        // -100 (left) .. +100 (right)

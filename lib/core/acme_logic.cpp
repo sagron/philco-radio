@@ -3,7 +3,7 @@
 #include <cctype>
 #include <cstring>
 
-namespace philco {
+namespace shantyman {
 
 std::string b64url(const uint8_t* d, size_t n) {
   static const char* A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
@@ -151,4 +151,4 @@ bool renewDue(bool haveCertForDomain, int daysLeft) { return !haveCertForDomain 
 
 uint32_t retryHours(int failures) { return failures <= 1 ? 1 : failures == 2 ? 4 : 24; }
 
-}  // namespace philco
+}  // namespace shantyman

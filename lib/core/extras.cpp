@@ -3,7 +3,7 @@
 #include <ctype.h>
 #include <stdlib.h>
 
-namespace philco {
+namespace shantyman {
 
 // "v1.2.3" / "1.2" -> parts; false if it isn't a release version.
 static bool parseVersion(const std::string& s, long out[3]) {
@@ -79,4 +79,4 @@ int minutesUntilAlarm(const Alarm& a, int localMinute, int localWday) {
   return -1;
 }
 
-}  // namespace philco
+}  // namespace shantyman

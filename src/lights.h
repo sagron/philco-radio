@@ -6,7 +6,7 @@
 namespace lights {
 
 void begin();
-// LEDs per zone (app setting); reversed is philco::LedLayout::rev.
+// LEDs per zone (app setting); reversed is shantyman::LedLayout::rev.
 void setLayout(uint16_t sw, uint16_t am, uint16_t drawer, uint16_t backL, uint16_t backTop, uint16_t backR,
                uint16_t floor, uint8_t reversed);
 void render(uint32_t now);  // call every loop; redraws at ~50 fps

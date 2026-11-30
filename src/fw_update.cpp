@@ -64,7 +64,7 @@ static void checkTask(void*) {
   WiFiClientSecure tls;
   secure(tls);
   HTTPClient http;
-  http.setUserAgent("PhilcoRadio/" FW_VERSION);
+  http.setUserAgent("ShantymanRadio/" FW_VERSION);
   http.setTimeout(15000);
   String msg, tag, body, fw, fs, fwSig, fsSig, fwDig, fsDig, fwSha, fsSha;
   if (http.begin(tls, FW_RELEASES_API)) {
@@ -123,7 +123,7 @@ static void checkTask(void*) {
       fsDigest = fsDig;
       fwShaUrl = fwSha;
       fsShaUrl = fsSha;
-      available = philco::versionNewer(tag.c_str(), FW_VERSION);
+      available = shantyman::versionNewer(tag.c_str(), FW_VERSION);
       message = available ? "Version " + tag + " is available" : "Up to date";
     } else {
       message = msg;
@@ -186,7 +186,7 @@ static bool fetch(const String& url, Blob& b, size_t maxLen, int p0, int span, S
   WiFiClientSecure tls;
   secure(tls);
   HTTPClient http;
-  http.setUserAgent("PhilcoRadio/" FW_VERSION);
+  http.setUserAgent("ShantymanRadio/" FW_VERSION);
   http.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);  // GitHub redirects to its file host
   http.setTimeout(20000);
   if (!http.begin(tls, url)) return err = "Couldn't reach GitHub", false;
@@ -228,7 +228,7 @@ static bool signatureOk(const Blob& img, const String& sigUrl, const char* what,
   Blob sig;
   if (!fetch(sigUrl, sig, 512, 0, 0, err)) return false;
   uint8_t hash[32];
-  philco::sha256(img.data, img.len, hash);
+  shantyman::sha256(img.data, img.len, hash);
   mbedtls_pk_context pk;
   mbedtls_pk_init(&pk);
   bool ok = !mbedtls_pk_parse_public_key(&pk, (const unsigned char*)RELEASE_PUBKEY_PEM, sizeof RELEASE_PUBKEY_PEM) &&
@@ -243,24 +243,24 @@ static bool signatureOk(const Blob& img, const String& sigUrl, const char* what,
 // holds whether or not the release is signed.
 static bool checksumOk(const Blob& img, const String& digest, const String& shaUrl, const char* what,
                        uint8_t hash[32], String& err) {
-  philco::sha256(img.data, img.len, hash);
+  shantyman::sha256(img.data, img.len, hash);
   int sources = 0;
   uint8_t want[32];
   if (digest.startsWith("sha256:")) {
-    if (!philco::parseSha256(digest.c_str(), want)) return err = String("The ") + what + " checksum is unreadable", false;
+    if (!shantyman::parseSha256(digest.c_str(), want)) return err = String("The ") + what + " checksum is unreadable", false;
     if (memcmp(want, hash, 32)) return err = String("The ") + what + " download is corrupt (checksum mismatch)", false;
     sources++;
   }
   if (!shaUrl.isEmpty()) {
     Blob sum;
     if (!fetch(shaUrl, sum, 512, 0, 0, err)) return false;
-    if (!philco::parseSha256(std::string((const char*)sum.data, sum.len), want))
+    if (!shantyman::parseSha256(std::string((const char*)sum.data, sum.len), want))
       return err = String("The ") + what + " checksum file is unreadable", false;
     if (memcmp(want, hash, 32)) return err = String("The ") + what + " download is corrupt (checksum mismatch)", false;
     sources++;
   }
   if (!sources) return err = String("The release has no checksum for the ") + what + " — not installed", false;
-  log_i("%s SHA-256 %s verified (%d source%s)", what, philco::hex32(hash).c_str(), sources, sources > 1 ? "s" : "");
+  log_i("%s SHA-256 %s verified (%d source%s)", what, shantyman::hex32(hash).c_str(), sources, sources > 1 ? "s" : "");
   return true;
 }
 

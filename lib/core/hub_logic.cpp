@@ -3,7 +3,7 @@
 #include <ctype.h>
 #include <string.h>
 
-namespace philco {
+namespace shantyman {
 
 std::string cookieValue(const std::string& h, const char* name) {
   size_t n = strlen(name), i = 0;
@@ -93,9 +93,9 @@ std::string queryParam(const std::string& uri, const char* key) {
   return "";
 }
 
-}  // namespace philco
+}  // namespace shantyman
 
-namespace philco {
+namespace shantyman {
 
 std::string deviceName(const std::string& ua) {
   auto has = [&](const char* s) { return ua.find(s) != std::string::npos; };
@@ -109,9 +109,9 @@ std::string deviceName(const std::string& ua) {
   return *os ? std::string(browser) + " on " + os : browser;
 }
 
-}  // namespace philco
+}  // namespace shantyman
 
-namespace philco {
+namespace shantyman {
 
 bool plainPath(const std::string& p) {
   if (p.empty() || p[0] != '/') return false;
@@ -181,4 +181,4 @@ bool sameOrigin(const std::string& origin, const std::string& host) {
   return true;
 }
 
-}  // namespace philco
+}  // namespace shantyman

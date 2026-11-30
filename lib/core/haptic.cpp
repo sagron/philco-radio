@@ -2,7 +2,7 @@
 
 #include <math.h>
 
-namespace philco {
+namespace shantyman {
 
 static float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
 
@@ -75,4 +75,4 @@ float Haptic::update(float angle, float velocity) {
   return clampf(torque - velocity * 0.01f, -1, 1);
 }
 
-}  // namespace philco
+}  // namespace shantyman

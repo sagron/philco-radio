@@ -7,15 +7,15 @@
 #include "controls.h"
 #include "tap_hold.h"
 
-constexpr int KNOB_COUNT = philco::KNOBS;
-constexpr int KEY_COUNT = philco::MAX_KEYS;
+constexpr int KNOB_COUNT = shantyman::KNOBS;
+constexpr int KEY_COUNT = shantyman::MAX_KEYS;
 constexpr int BTN_COUNT = KEY_COUNT + KNOB_COUNT;  // keys 0-7, then knob pushes 8-11
 inline int keyBtn(int k) { return k; }
 inline int pushBtn(int knob) { return KEY_COUNT + knob; }
 
 struct InputEvents {
   int knob[KNOB_COUNT] = {0};  // detents turned since last poll (+ = clockwise)
-  philco::ButtonEvent btn[BTN_COUNT] = {};
+  shantyman::ButtonEvent btn[BTN_COUNT] = {};
   bool drawerOpened = false;
   bool drawerClosed = false;
 };

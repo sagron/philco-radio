@@ -13,7 +13,7 @@
 //    and the motor turns it there; grabbing the knob stops the move.
 #include <stdint.h>
 
-namespace philco {
+namespace shantyman {
 
 struct HapticConfig {
   int16_t minPos = 0, maxPos = 0;  // minPos == maxPos and !bounded: free spinning, clicks only
@@ -52,4 +52,4 @@ class Haptic {
   int16_t target_ = 0;
 };
 
-}  // namespace philco
+}  // namespace shantyman

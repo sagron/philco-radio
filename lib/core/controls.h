@@ -9,7 +9,7 @@
 
 #include "bands.h"
 
-namespace philco {
+namespace shantyman {
 
 enum class Action : uint8_t {
   None,
@@ -37,7 +37,7 @@ enum class Action : uint8_t {
   Sleep,         // sleep timer: off -> 15 -> 30 -> 60 -> off
   ResetTreble,   // back to the sound profile's level
   ResetBass,
-  Station,       // a fixed station, like the original Philco preset keys (band + kHz)
+  Station,       // a fixed station, like the original Shantyman preset keys (band + kHz)
   COUNT
 };
 
@@ -95,4 +95,4 @@ uint32_t holdMsFor(Action a);
 // Does this action do something while the radio is off (and switch it on)?
 bool actionWakes(Action a);
 
-}  // namespace philco
+}  // namespace shantyman

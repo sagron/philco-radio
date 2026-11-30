@@ -6,8 +6,8 @@
 #include "knobs.h"
 #include "quad_encoder.h"
 
-using philco::ButtonEvent;
-using philco::TapHold;
+using shantyman::ButtonEvent;
+using shantyman::TapHold;
 
 namespace inputs {
 

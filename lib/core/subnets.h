@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace philco {
+namespace shantyman {
 
 struct Subnet {
   uint32_t net = 0;  // host byte order, already masked
@@ -26,4 +26,4 @@ bool parseSubnets(const std::string& text, std::vector<Subnet>& out);
 // Our own subnet from address + mask, narrowed to the /24 around us if it's wider than /22.
 Subnet ownSubnet(uint32_t ip, uint32_t mask);
 
-}  // namespace philco
+}  // namespace shantyman

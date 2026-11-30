@@ -1,3 +1,6 @@
+#include <nvs.h>
+#include <nvs_flash.h>
+#include <vector>
 #include <cstring>
 #include "app_state.h"
 
@@ -10,8 +13,8 @@
 
 #include <algorithm>
 
-using philco::Band;
-using philco::BAND_COUNT;
+using shantyman::Band;
+using shantyman::BAND_COUNT;
 
 AppState state;
 std::vector<SoundProfile> profiles;
@@ -48,15 +51,65 @@ bool stateDirtyForBroadcast() {
   return d;
 }
 
+// Settings saved before the rename to Shantyman live under "philco": copied once to "shantyman"
+// (every key and type as it is), then the old namespace is erased.
+static void migrateOldSettings() {
+  nvs_iterator_t it = nullptr;
+  if (nvs_entry_find(NVS_DEFAULT_PART_NAME, "philco", NVS_TYPE_ANY, &it) != ESP_OK) return;  // nothing old
+  nvs_handle_t from, to;
+  if (nvs_open("philco", NVS_READWRITE, &from) != ESP_OK) { nvs_release_iterator(it); return; }
+  if (nvs_open("shantyman", NVS_READWRITE, &to) != ESP_OK) { nvs_close(from); nvs_release_iterator(it); return; }
+  int n = 0;
+  do {
+    nvs_entry_info_t e;
+    nvs_entry_info(it, &e);
+    switch (e.type) {
+      case NVS_TYPE_U8: { uint8_t v; if (nvs_get_u8(from, e.key, &v) == ESP_OK) nvs_set_u8(to, e.key, v); } break;
+      case NVS_TYPE_I8: { int8_t v; if (nvs_get_i8(from, e.key, &v) == ESP_OK) nvs_set_i8(to, e.key, v); } break;
+      case NVS_TYPE_U16: { uint16_t v; if (nvs_get_u16(from, e.key, &v) == ESP_OK) nvs_set_u16(to, e.key, v); } break;
+      case NVS_TYPE_I16: { int16_t v; if (nvs_get_i16(from, e.key, &v) == ESP_OK) nvs_set_i16(to, e.key, v); } break;
+      case NVS_TYPE_U32: { uint32_t v; if (nvs_get_u32(from, e.key, &v) == ESP_OK) nvs_set_u32(to, e.key, v); } break;
+      case NVS_TYPE_I32: { int32_t v; if (nvs_get_i32(from, e.key, &v) == ESP_OK) nvs_set_i32(to, e.key, v); } break;
+      case NVS_TYPE_U64: { uint64_t v; if (nvs_get_u64(from, e.key, &v) == ESP_OK) nvs_set_u64(to, e.key, v); } break;
+      case NVS_TYPE_I64: { int64_t v; if (nvs_get_i64(from, e.key, &v) == ESP_OK) nvs_set_i64(to, e.key, v); } break;
+      case NVS_TYPE_STR: {
+        size_t len = 0;
+        if (nvs_get_str(from, e.key, nullptr, &len) == ESP_OK) {
+          std::vector<char> b(len);
+          if (nvs_get_str(from, e.key, b.data(), &len) == ESP_OK) nvs_set_str(to, e.key, b.data());
+        }
+      } break;
+      case NVS_TYPE_BLOB: {
+        size_t len = 0;
+        if (nvs_get_blob(from, e.key, nullptr, &len) == ESP_OK) {
+          std::vector<uint8_t> b(len);
+          if (nvs_get_blob(from, e.key, b.data(), &len) == ESP_OK) nvs_set_blob(to, e.key, b.data(), len);
+        }
+      } break;
+      default: break;
+    }
+    n++;
+  } while (nvs_entry_next(&it) == ESP_OK);
+  nvs_release_iterator(it);
+  if (nvs_commit(to) == ESP_OK) {
+    nvs_erase_all(from);
+    nvs_commit(from);
+  }
+  nvs_close(to);
+  nvs_close(from);
+  log_i("Moved %d saved settings to the new name", n);
+}
+
 void stateLoad() {
-  prefs.begin("philco", true);
+  migrateOldSettings();
+  prefs.begin("shantyman", true);
   state.power = prefs.getBool("power", false);
   state.source = static_cast<Source>(prefs.getUChar("source", 0));
   state.band = static_cast<Band>(prefs.getUChar("band", 2) % BAND_COUNT);
   for (int b = 0; b < BAND_COUNT; b++) {
     char key[8];
     snprintf(key, sizeof key, "khz%d", b);
-    state.khz[b] = philco::clampToBand(static_cast<Band>(b), prefs.getUInt(key, state.khz[b]));
+    state.khz[b] = shantyman::clampToBand(static_cast<Band>(b), prefs.getUInt(key, state.khz[b]));
     snprintf(key, sizeof key, "fav%d", b);
     uint32_t buf[8];
     size_t n = prefs.getBytes(key, buf, sizeof buf) / sizeof(uint32_t);
@@ -87,7 +140,7 @@ void stateLoad() {
     snprintf(k, sizeof k, "%sBr", p); L.bright = prefs.getUChar(k, 120);
     snprintf(k, sizeof k, "%sCol", p); L.color = prefs.getUInt(k, 0x2A0A00FF);
     snprintf(k, sizeof k, "%sFx", p); L.fx = prefs.getUChar(k, 0);
-    if (L.fx >= (uint8_t)philco::LightFx::Count) L.fx = 0;
+    if (L.fx >= (uint8_t)shantyman::LightFx::Count) L.fx = 0;
     snprintf(k, sizeof k, "%sAmt", p); L.amt = prefs.getUChar(k, 60);
     snprintf(k, sizeof k, "%sSpd", p); L.spd = prefs.getUChar(k, 50);
   }
@@ -97,7 +150,7 @@ void stateLoad() {
     prefs.getBytes("ledFxAmt", state.ledFxAmt, sizeof(state.ledFxAmt));
   if (prefs.getBytesLength("ledFxSpd") == sizeof(state.ledFxSpeed))
     prefs.getBytes("ledFxSpd", state.ledFxSpeed, sizeof(state.ledFxSpeed));
-  for (auto& f : state.ledFx) if (f >= (uint8_t)philco::LightFx::Count) f = 0;
+  for (auto& f : state.ledFx) if (f >= (uint8_t)shantyman::LightFx::Count) f = 0;
   if (prefs.getBytesLength("ledColor") == sizeof(state.ledColor))
     prefs.getBytes("ledColor", state.ledColor, sizeof(state.ledColor));
   if (state.ledSw + state.ledAm + state.ledDrawer + state.ledBackTotal() + state.ledFloor > LED_MAX) {
@@ -147,7 +200,7 @@ void stateLoad() {
 }
 
 static void stateSave() {
-  prefs.begin("philco", false);
+  prefs.begin("shantyman", false);
   prefs.putBool("power", state.power);
   prefs.putUChar("source", static_cast<uint8_t>(state.source));
   prefs.putUChar("band", static_cast<uint8_t>(state.band));

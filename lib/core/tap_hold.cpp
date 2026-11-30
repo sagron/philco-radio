@@ -1,6 +1,6 @@
 #include "tap_hold.h"
 
-namespace philco {
+namespace shantyman {
 
 ButtonEvent TapHold::update(bool rawPressed, uint32_t now) {
   if (rawPressed != raw_) {
@@ -30,4 +30,4 @@ ButtonEvent TapHold::update(bool rawPressed, uint32_t now) {
   return ButtonEvent::None;
 }
 
-}  // namespace philco
+}  // namespace shantyman

@@ -4,7 +4,7 @@
 #include "calendar.h"
 #include "station_table.h"
 #include "eibi.h"
-using namespace philco;
+using namespace shantyman;
 int main(){
   std::ifstream f("specs.txt"); std::string spec;
   int32_t a=daysFromCivil(2025,12,20), b=daysFromCivil(2028,4,10);

@@ -1,10 +1,10 @@
 // Music library browser, shared by the phone app (index.html) and the now-playing display.
-// Open it with PhilcoLibrary.open('NET' | 'USB' | 'RADIO' | 'INTERNET').
+// Open it with ShantymanLibrary.open('NET' | 'USB' | 'RADIO' | 'INTERNET').
 //   RADIO: your saved AM / FM / SW stations (favorites first); INTERNET: your saved internet stations.
 //   NET: media servers on the network (Plex with DLNA on, Jellyfin, Emby, MiniDLNA, NAS).
 //   USB: the drive plugged into the WiiM, grouped by album.
 // It talks to /api/lib on the radio: each request returns a number, then /api/lib is polled
-// until it answers that number. With PhilcoLibrary.init({ demo: true, onPlay }) it uses made-up data.
+// until it answers that number. With ShantymanLibrary.init({ demo: true, onPlay }) it uses made-up data.
 (function () {
   'use strict';
   let opts = { demo: false, onPlay: null, send: null, state: () => ({}) };
@@ -116,8 +116,8 @@
   function back() { if (stack.length) { cur = stack.pop(); error = ''; draw(); } else close(); }
   function go(view) { if (cur) stack.push(cur); cur = view; error = ''; draw(); }
   // The chosen sort is remembered per kind of list (folders vs. a track list).
-  let sortPref = {}; try { sortPref = JSON.parse(localStorage.getItem('philcoLibSort') || '{}'); } catch (e) {}
-  function remember() { if (!cur) return; sortPref[sortKey(cur)] = cur.sort; try { localStorage.setItem('philcoLibSort', JSON.stringify(sortPref)); } catch (e) {} }
+  let sortPref = {}; try { sortPref = JSON.parse(localStorage.getItem('shantymanLibSort') || '{}'); } catch (e) {}
+  function remember() { if (!cur) return; sortPref[sortKey(cur)] = cur.sort; try { localStorage.setItem('shantymanLibSort', JSON.stringify(sortPref)); } catch (e) {} }
   const sortKey = v => v.kind === 'stations' || v.kind === 'inet' ? v.kind : v.kind === 'usbTracks' || (v.kind === 'browse' && v.entries.length && v.entries.every(e => !e.c)) ? 'tracks' : 'folders';
   // Searching or filtering a long list fetches the rest of it first (up to 500), so nothing is missed.
   function wantAll() {
@@ -141,13 +141,13 @@
       servers = s.servers || []; manualServers = s.manual || [];
       if (!servers.length) { error = s.error || 'No media servers found.'; cur = { kind: 'servers', title: 'Media servers' }; return; }  // the add-by-address box still shows
       cur = { kind: 'servers', title: 'Media servers' };
-      let last = null; try { last = localStorage.getItem('philcoLibServer'); } catch (e) {}
+      let last = null; try { last = localStorage.getItem('shantymanLibServer'); } catch (e) {}
       const pick = servers.length === 1 ? 0 : servers.findIndex(x => x.name === last);
       if (pick >= 0) openServer(pick, true);
     });
   }
   function openServer(i, replace) {
-    try { localStorage.setItem('philcoLibServer', servers[i].name); } catch (e) {}
+    try { localStorage.setItem('shantymanLibServer', servers[i].name); } catch (e) {}
     const v = { kind: 'browse', title: servers[i].name.replace(/^Plex Media Server:\s*/, 'Plex: '), server: i, id: '0', entries: [], total: 0 };
     if (replace) { stack.push(cur); cur = v; } else go(v);
     loadBrowse(v, 0);
@@ -416,5 +416,5 @@
     return {};
   }
 
-  window.PhilcoLibrary = { init(o) { opts = { ...opts, ...o }; }, open, close };
+  window.ShantymanLibrary = { init(o) { opts = { ...opts, ...o }; }, open, close };
 })();

@@ -1,6 +1,6 @@
 // Google Home cloud-to-cloud fulfillment: SYNC, QUERY, EXECUTE, DISCONNECT. Devices: the dial
 // lights, drawer light, back-wall and floor glows (on/off, brightness, color; the dial also effect and scene), one scene
-// per lighting scene ("Hey Google, activate Philco Night"), and the radio, as a speaker with power, volume/mute, inputs (sources), transport (next/previous/
+// per lighting scene ("Hey Google, activate Shantyman Night"), and the radio, as a speaker with power, volume/mute, inputs (sources), transport (next/previous/
 // pause/resume/stop), channels (stations), modes (sound profile), toggles (subwoofer) and a
 // timer (sleep timer).
 import * as M from './model.mjs';
@@ -22,7 +22,7 @@ export function syncDevice(s, swVersion = '') {
     id: M.DEVICE_ID,
     type: 'action.devices.types.SPEAKER',
     traits: [T('OnOff'), T('Volume'), T('InputSelector'), T('TransportControl'), T('Channel'), T('Modes'), T('Toggles'), T('Timer')],
-    name: { name, defaultNames: ['Philco radio'], nicknames: [name, 'radio'] },
+    name: { name, defaultNames: ['Shantyman radio'], nicknames: [name, 'radio'] },
     willReportState: false,
     deviceInfo: { manufacturer: M.maker(), model: '46-1209', swVersion: String(swVersion || '') },
     attributes: {
@@ -45,10 +45,10 @@ export function syncDevice(s, swVersion = '') {
 // The lights: dial (on/off, brightness, color, effect, scene), drawer and back wall (on/off,
 // brightness, color).
 const LIGHT_INFO = {
-  [M.LIGHTS_ID]: { name: M.lightsName, def: 'Philco dial lights', nick: 'dial lights', model: '46-1209 dial' },
-  [M.DRAWER_ID]: { name: M.drawerName, def: 'Philco drawer light', nick: 'drawer light', model: '46-1209 drawer' },
-  [M.BACK_ID]: { name: M.backName, def: 'Philco back light', nick: 'back light', model: '46-1209 back wall' },
-  [M.FLOOR_ID]: { name: M.floorName, def: 'Philco floor light', nick: 'floor light', model: '46-1209 floor' },
+  [M.LIGHTS_ID]: { name: M.lightsName, def: 'Shantyman dial lights', nick: 'dial lights', model: '46-1209 dial' },
+  [M.DRAWER_ID]: { name: M.drawerName, def: 'Shantyman drawer light', nick: 'drawer light', model: '46-1209 drawer' },
+  [M.BACK_ID]: { name: M.backName, def: 'Shantyman back light', nick: 'back light', model: '46-1209 back wall' },
+  [M.FLOOR_ID]: { name: M.floorName, def: 'Shantyman floor light', nick: 'floor light', model: '46-1209 floor' },
 };
 function lightDevice(s, id) {
   const dial = id === M.LIGHTS_ID, info = LIGHT_INFO[id], name = info.name(s);
@@ -78,7 +78,7 @@ export const backDevices = s => [...(M.hasBack(s) ? [lightDevice(s, M.BACK_ID)] 
   ...(M.hasFloor(s) ? [lightDevice(s, M.FLOOR_ID)] : [])];
 export const sceneDevices = s => (s.scenes || []).map((n, i) => ({
   id: M.sceneId(s, i), type: 'action.devices.types.SCENE', traits: [T('Scene')],
-  name: { name: M.sceneName(s, i), defaultNames: [`Philco ${n}`] }, willReportState: false,
+  name: { name: M.sceneName(s, i), defaultNames: [`Shantyman ${n}`] }, willReportState: false,
   attributes: { sceneReversible: false },
 }));
 
@@ -190,7 +190,7 @@ export async function handle(body, bearer, deps) {
   const { state: s, online } = await deps.getState();
   switch (input.intent) {
     case 'action.devices.SYNC':
-      return { status: 200, body: { requestId, payload: { agentUserId: 'philco-owner', devices: [syncDevice(s, deps.version), lightsDevice(s), drawerDevice(s), ...backDevices(s), ...sceneDevices(s)] } } };
+      return { status: 200, body: { requestId, payload: { agentUserId: 'shantyman-owner', devices: [syncDevice(s, deps.version), lightsDevice(s), drawerDevice(s), ...backDevices(s), ...sceneDevices(s)] } } };
     case 'action.devices.QUERY':
       return { status: 200, body: { requestId, payload: { devices: Object.fromEntries((input.payload?.devices || [{ id: M.DEVICE_ID }]).map(x => [x.id, stateFor(x.id, s, online)])) } } };
     case 'action.devices.DISCONNECT':

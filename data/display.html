@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>/* Saved settings from before the rename to Shantyman: copied once. */try{for(const k of Object.keys(localStorage))if(k.startsWith('philco')){const n='shantyman'+k.slice(6);if(localStorage.getItem(n)===null)localStorage.setItem(n,localStorage.getItem(k));localStorage.removeItem(k)}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <link rel="manifest" href="manifest.json" crossorigin="use-credentials">
 <meta name="theme-color" content="#140c07">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Philco — Now Playing</title>
+<title>Shantyman — Now Playing</title>
 <!--
   Now-playing display for a tablet, an old phone or a TV browser on the same network.
   Open http://music.local/display.html (add to the home screen for full screen).
@@ -173,14 +174,14 @@
   header #bAlert { order: 19; }  /* first of the right-hand group, so it appearing moves nothing */
   header #bGear { order: 30; } header #bWho { order: 31; }
   #clockBox { align-items: center !important; flex-direction: column; line-height: 1.05; }
-  #clockBox .brand { font-size: 2.6vmin; margin-bottom: .2vmin; order: -1; }  /* Philco above the time */
+  #clockBox .brand { font-size: 2.6vmin; margin-bottom: .2vmin; order: -1; }  /* Shantyman above the time */
   @media (orientation: landscape) and (min-width: 1000px) {  /* exactly centred when there's room */
     header { position: relative; }
     header #clockBox { position: absolute; left: 50%; transform: translateX(-50%); }
     body.clockFlow header #clockBox { position: static; transform: none; }  /* no room: between the groups */
   }
   @media (orientation: portrait) {
-    /* Narrow screens: still one row (power, source, Philco over the clock, volume, guest QR, and
+    /* Narrow screens: still one row (power, source, Shantyman over the clock, volume, guest QR, and
        the profile as a round initial); a tighter fit. */
     header { gap: 1.6vmin; }
     #srcChip { width: auto !important; min-width: 0 !important; padding: 0 .9em; font-size: .92em; }
@@ -479,7 +480,7 @@
     <button id="bAlert" hidden title="Something needs attention"></button>
     <button id="bWho" hidden title="Profiles"></button>
     <button id="bGear" title="Display settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-    <span class="grow g2"></span><span id="clockBox"><span class="brand">Philco</span><span id="clock"></span><small id="sysWx" title="Weather where the radio is"></small></span>
+    <span class="grow g2"></span><span id="clockBox"><span class="brand">Shantyman</span><span id="clock"></span><small id="sysWx" title="Weather where the radio is"></small></span>
     <span class="brk"></span>
   </header>
   <main>
@@ -604,7 +605,7 @@ const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s)
 const THEME_KEYS = [['bg', 'Background'], ['walnut', 'Panels'], ['walnut2', 'Raised panels'], ['line', 'Lines and borders'],
                     ['cream', 'Text'], ['dim', 'Quiet text'], ['amber', 'Accent'], ['glow', 'Glow']];
 const THEMES = {
-  walnut:   { name: 'Philco walnut', bg: '#140c07', walnut: '#2a1a10', walnut2: '#3b2617', line: '#4a3322', cream: '#f2e6c9', dim: '#a8987a', amber: '#e8a33c', glow: '#ffcf7a' },
+  walnut:   { name: 'Shantyman walnut', bg: '#140c07', walnut: '#2a1a10', walnut2: '#3b2617', line: '#4a3322', cream: '#f2e6c9', dim: '#a8987a', amber: '#e8a33c', glow: '#ffcf7a' },
   bakelite: { name: 'Black Bakelite', bg: '#0b0b0c', walnut: '#1a1a1c', walnut2: '#26262a', line: '#36363c', cream: '#ece7dc', dim: '#9a958c', amber: '#c9a227', glow: '#ffe08a' },
   deco:     { name: 'Art Deco teal', bg: '#061413', walnut: '#0f2624', walnut2: '#173734', line: '#24433f', cream: '#e9f1ea', dim: '#8fb0a8', amber: '#d4af37', glow: '#ffe9a3' },
   catalin:  { name: 'Catalin red', bg: '#160707', walnut: '#2b0d0d', walnut2: '#3d1414', line: '#4d1d1a', cream: '#f6e4d8', dim: '#b89282', amber: '#e0533d', glow: '#ffb08a' },
@@ -614,7 +615,7 @@ const THEMES = {
   ivory:    { name: 'Ivory (light)', bg: '#efe6d2', walnut: '#fbf6ea', walnut2: '#e7dcc4', line: '#cdbd9d', cream: '#2b1d12', dim: '#7a6650', amber: '#b5651d', glow: '#8a3f0a' },
 };
 let THEME = { preset: 'walnut', custom: {} };
-try { THEME = { ...THEME, ...JSON.parse(localStorage.getItem('philcoTheme') || '{}') }; } catch (e) {}
+try { THEME = { ...THEME, ...JSON.parse(localStorage.getItem('shantymanTheme') || '{}') }; } catch (e) {}
 if (!THEMES[THEME.preset]) THEME.preset = 'walnut';
 const hexRgb = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 const rgbStr = h => hexRgb(h).join(',');
@@ -639,7 +640,7 @@ function applyTheme() {
     mix: k => a.map((v, i) => Math.round(v + (g[i] - v) * k)).join(',') });
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = c.bg;
 }
-function saveTheme() { try { localStorage.setItem('philcoTheme', JSON.stringify(THEME)); } catch (e) {} applyTheme(); }
+function saveTheme() { try { localStorage.setItem('shantymanTheme', JSON.stringify(THEME)); } catch (e) {} applyTheme(); }
 applyTheme();
 
 const svg = d => `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true">${d}</svg>`;
@@ -653,7 +654,7 @@ const ICONS = {
   muted: svg('<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
 };
 const Q = new URLSearchParams(location.search);
-const DEMO = !!window.PHILCO_DEMO || Q.has('demo');
+const DEMO = !!window.SHANTYMAN_DEMO || Q.has('demo');
 // Controls are always shown; ?controls=0 hides them all (a display that's only for looking at).
 const touch = DEMO || navigator.maxTouchPoints > 0 || matchMedia('(hover: none), (pointer: coarse)').matches;
 const ctlMode = Q.get('controls');
@@ -664,11 +665,11 @@ showCtl(ctlMode !== '0');
 let S = null, ws = null, M = { p: false, a: false, l: 0, b: 0, bt: 0, f: [0, 0, 0, 0, 0, 0, 0, 0] };
 // Full-screen visualizer plug-ins (vis.js): on demand from the full-screen button, or as a screensaver (?saver=minutes,
 // or its menu) after that long without a touch while something plays. ?fx=<id> picks the effect.
-if (window.PhilcoVis) {
-  PhilcoVis.attach({ music: () => M, np: () => (S && S.np ? { ...S.np, source: S.source } : {}),
+if (window.ShantymanVis) {
+  ShantymanVis.attach({ music: () => M, np: () => (S && S.np ? { ...S.np, source: S.source } : {}),
                      playing: () => !document.querySelector('#all.on, #set.open, #plib.open') && !!(S && S.power && (M.a || (S.np && S.np.playing) || S.source === 'RADIO' || S.source === 'INTERNET')) });
-  if (Q.has('saver')) PhilcoVis.setSaver(Q.get('saver'));
-  if (Q.has('fx')) setTimeout(() => PhilcoVis.start('demand'), 300);
+  if (Q.has('saver')) ShantymanVis.setSaver(Q.get('saver'));
+  if (Q.has('fx')) setTimeout(() => ShantymanVis.start('demand'), 300);
 }
 const SRC = { RADIO: 'Radio', PHONO: 'Phono', BT: 'Bluetooth', USB: 'USB', NET: 'Network', INTERNET: 'Internet radio' };
 const ICON = { PHONO: '◉', BT: 'ᛒ', USB: '⌁', NET: '♫', INTERNET: '◎' };
@@ -696,7 +697,7 @@ function timeAt(off) {
 }
 let PLACES = [], HOME = -1;   // [{n, lat, lon, cc}], index of the profile's default
 function loadLocalPlaces() {
-  try { const p = JSON.parse(localStorage.getItem('philcoPlaces') || '{}'); PLACES = Array.isArray(p.places) ? p.places : []; HOME = p.home ?? -1; } catch (e) {}
+  try { const p = JSON.parse(localStorage.getItem('shantymanPlaces') || '{}'); PLACES = Array.isArray(p.places) ? p.places : []; HOME = p.home ?? -1; } catch (e) {}
 }
 // Favourites are looked up on the radio ahead of time, so picking one is instant.
 const prefetchPlace = p => p && send({ cmd: 'prefetchPlace', lat: +p.lat, lon: +p.lon, label: String(p.n || '').slice(0, 60), cc: p.cc || '' });
@@ -709,7 +710,7 @@ function prefetchAll() {
 }
 function savePlaces() {
   prefetchAll();
-  if (!signedIn()) try { localStorage.setItem('philcoPlaces', JSON.stringify({ places: PLACES, home: HOME })); } catch (e) {}
+  if (!signedIn()) try { localStorage.setItem('shantymanPlaces', JSON.stringify({ places: PLACES, home: HOME })); } catch (e) {}
   // signed in: saved with the profile's settings by the prefs sync below
 }
 loadLocalPlaces();
@@ -721,10 +722,10 @@ function pickPlace(p) {
 // The full-screen visualizer and screensaver always show the radio's own local time (with its
 // time zone), weather and place, in a corner.
 function visClock(t) {
-  if (!window.PhilcoVis || !PhilcoVis.setClock) return;
+  if (!window.ShantymanVis || !ShantymanVis.setClock) return;
   const sy = S && S.wx && S.wx.sys, P = S && S.place;
   const time = t || (sy ? timeAt(sy.off) : new Date().toLocaleTimeString([], DSET.clock24 ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : { hour: 'numeric', minute: '2-digit' }));
-  PhilcoVis.setClock({ time, tz: sy && sy.tz || '', weather: sy ? `${wxIcon(sy)} ${tempText(sy, P && P.sysCc)}` : '', place: P && P.sys || '' });
+  ShantymanVis.setClock({ time, tz: sy && sy.tz || '', weather: sy ? `${wxIcon(sy)} ${tempText(sy, P && P.sysCc)}` : '', place: P && P.sys || '' });
 }
 function renderPlaceTime() {
   const el = $('#placeBar .tm'); if (!el || !S || !S.wx || !S.wx.here) return;
@@ -784,7 +785,7 @@ $('#plcMine').onclick = () => {
 function applyHome() {
   if (!signedIn() || HOME < 0 || !PLACES[HOME]) return;
   const id = (authMe.active || [])[0] || authMe.account;
-  try { if (sessionStorage.getItem('philcoHomeFor') === id) return; sessionStorage.setItem('philcoHomeFor', id); } catch (e) {}
+  try { if (sessionStorage.getItem('shantymanHomeFor') === id) return; sessionStorage.setItem('shantymanHomeFor', id); } catch (e) {}
   pickPlace(PLACES[HOME]);
 }
 
@@ -801,7 +802,7 @@ function render() {
   try { prefetchAll(); renderPlace(); if (!render.ticked && S.wx && S.wx.sys) { render.ticked = true; tick(); } } catch (e) {}
   try { renderAlertChip(); } catch (e) {}
   document.body.classList.toggle('off', !S.power);
-  if (!S.power && window.PhilcoVis) PhilcoVis.stop();
+  if (!S.power && window.ShantymanVis) ShantymanVis.stop();
   document.body.classList.toggle('radio', S.source === 'RADIO');
   document.body.classList.toggle('inet', S.source === 'INTERNET');
   document.body.classList.toggle('lib', S.source === 'USB' || S.source === 'NET');
@@ -958,13 +959,13 @@ document.addEventListener('click', e => { if (!menu.contains(e.target)) openMenu
 $$('[data-src]').forEach(b => b.onclick = e => { e.stopPropagation(); send({ cmd: 'source', name: b.dataset.src }); openMenu(false); });
 $$('[data-band]').forEach(b => b.onclick = e => { e.stopPropagation(); send({ cmd: 'source', name: b.dataset.band }); openMenu(false); });
 $('#tileCtl').onclick = e => e.stopPropagation();
-$('#bFull').onclick = e => { e.stopPropagation(); if (window.PhilcoVis) PhilcoVis.start('demand'); };
+$('#bFull').onclick = e => { e.stopPropagation(); if (window.ShantymanVis) ShantymanVis.start('demand'); };
 // The artwork tile opens a picker: saved stations on Radio and Internet radio, the library on USB / Library.
 $('#art').onclick = e => {
-  if (!S || ctlMode === '0' || !['USB', 'NET', 'RADIO', 'INTERNET'].includes(S.source) || !window.PhilcoLibrary) return;
-  e.stopPropagation(); PhilcoLibrary.open(S.source);
+  if (!S || ctlMode === '0' || !['USB', 'NET', 'RADIO', 'INTERNET'].includes(S.source) || !window.ShantymanLibrary) return;
+  e.stopPropagation(); ShantymanLibrary.open(S.source);
 };
-if (window.PhilcoLibrary) PhilcoLibrary.init({ demo: DEMO, send: o => send(o),
+if (window.ShantymanLibrary) ShantymanLibrary.init({ demo: DEMO, send: o => send(o),
   stationsUrl: () => (GUEST ? '/api/guest/stations?t=' + guestToken : '/api/stations'),
   auth: () => (GUEST ? 't=' + guestToken : ''),
   owner: () => !GUEST,
@@ -989,8 +990,8 @@ for (const [id, dir] of [['#tDn', -1], ['#tUp', 1]]) {
 // ---------- this screen's settings (local storage)
 const DSET_DEF = { clock24: false, drift: true, standby: 'clock', units: 'auto' };
 let DSET = { ...DSET_DEF };
-try { DSET = { ...DSET_DEF, ...JSON.parse(localStorage.getItem('philcoDisplay') || '{}') }; } catch (e) {}
-function saveDset() { try { localStorage.setItem('philcoDisplay', JSON.stringify(DSET)); } catch (e) {} }
+try { DSET = { ...DSET_DEF, ...JSON.parse(localStorage.getItem('shantymanDisplay') || '{}') }; } catch (e) {}
+function saveDset() { try { localStorage.setItem('shantymanDisplay', JSON.stringify(DSET)); } catch (e) {} }
 
 // ---------- clock, and a slow drift so nothing sits in one place on the screen for hours
 function tick() {
@@ -1010,12 +1011,12 @@ setInterval(tick, 10000); tick();
 
 // ---------- visualizer
 const VIZ = ['bars', 'vu', 'dial'];
-let viz = VIZ.includes(Q.get('viz')) ? Q.get('viz') : (localStorage.getItem('philcoViz') || 'bars');
-$('#vizwrap').onclick = () => { viz = VIZ[(VIZ.indexOf(viz) + 1) % VIZ.length]; try { localStorage.setItem('philcoViz', viz); } catch (e) {} };
+let viz = VIZ.includes(Q.get('viz')) ? Q.get('viz') : (localStorage.getItem('shantymanViz') || 'bars');
+$('#vizwrap').onclick = () => { viz = VIZ[(VIZ.indexOf(viz) + 1) % VIZ.length]; try { localStorage.setItem('shantymanViz', viz); } catch (e) {} };
 
 // ---------- settings sheet (⚙ in the header)
 function drawSettings() {
-  const V = window.PhilcoVis, vs = V ? V.getSettings() : { saver: 0, saverFx: 'random', cycle: true, cycleSecs: 30, off: [] };
+  const V = window.ShantymanVis, vs = V ? V.getSettings() : { saver: 0, saverFx: 'random', cycle: true, cycleSecs: 30, off: [] };
   const sw = (id, on) => $(id).classList.toggle('on', !!on);
   $('#sViz').value = viz;
   sw('#sCycle', vs.cycle); $('#sCycleSecs').value = String(vs.cycleSecs);
@@ -1033,7 +1034,7 @@ function drawSettings() {
     if (off.length === list.length) { c.checked = true; return; }  // keep at least one
     V.setSettings({ off }); drawSettings();
   });
-  $$('#sFx [data-try]').forEach(b => b.onclick = e => { e.preventDefault(); openSettings(false); try { localStorage.setItem('philcoVis.last', b.dataset.try); } catch (x) {} V.start('demand'); });
+  $$('#sFx [data-try]').forEach(b => b.onclick = e => { e.preventDefault(); openSettings(false); try { localStorage.setItem('shantymanVis.last', b.dataset.try); } catch (x) {} V.start('demand'); });
 }
 let setPage = 'screen';
 const narrowSet = () => matchMedia('(max-width: 699px)').matches;
@@ -1069,8 +1070,8 @@ $('#sThemeReset').onclick = () => { THEME.custom = {}; saveTheme(); drawTheme();
 // ---------- guests: settings and the QR overlay
 const GSET_DEF = { ssid: '', pass: '', sec: 'WPA', btn: true };
 let GSET = { ...GSET_DEF };
-try { GSET = { ...GSET_DEF, ...JSON.parse(localStorage.getItem('philcoGuestWifi') || '{}') }; } catch (e) {}
-const saveG = () => { try { localStorage.setItem('philcoGuestWifi', JSON.stringify(GSET)); } catch (e) {} };
+try { GSET = { ...GSET_DEF, ...JSON.parse(localStorage.getItem('shantymanGuestWifi') || '{}') }; } catch (e) {}
+const saveG = () => { try { localStorage.setItem('shantymanGuestWifi', JSON.stringify(GSET)); } catch (e) {} };
 function guestUrl() {
   const g = (S && S.guest) || {}, host = (S && S.ip && S.ip !== '0.0.0.0') ? S.ip : location.host;
   return `${location.protocol === 'http:' ? 'http' : 'https'}://${host}/guest?k=${g.key || guestKey || ''}`;  // code always included: works in either mode
@@ -1109,7 +1110,7 @@ function drawGuests() {
   $('#gMax').value = String(Math.round((g.maxVol || 70) / 10) * 10);
   const admin = DEMO || (authMe && authMe.role === 'admin');
   $('#gLinks').hidden = !admin;
-  if (admin && window.PhilcoGuestLinks) PhilcoGuestLinks.mount($('#gLinks'), { demo: DEMO, base: () => guestUrl().replace(/\/guest\?.*$/, '') });
+  if (admin && window.ShantymanGuestLinks) ShantymanGuestLinks.mount($('#gLinks'), { demo: DEMO, base: () => guestUrl().replace(/\/guest\?.*$/, '') });
   if (document.activeElement !== $('#gRot')) $('#gRot').value = String(g.rotate ?? 1);
   $('#gShort').textContent = `${(S && S.host) || 'music.local'}/guest`;
   if (document.activeElement !== $('#wSsid')) $('#wSsid').value = GSET.ssid;
@@ -1131,18 +1132,18 @@ $('#bGear').onclick = e => { e.stopPropagation(); openSettings(true); };
 $('#setClose').onclick = () => openSettings(false);
 $('#set').onclick = e => { e.stopPropagation(); if (e.target.id === 'set') openSettings(false); };
 $('#set').onpointerdown = e => e.stopPropagation();
-$('#sViz').onchange = e => { viz = e.target.value; try { localStorage.setItem('philcoViz', viz); } catch (x) {} };
-$('#sCycle').onclick = () => { PhilcoVis.setSettings({ cycle: !PhilcoVis.getSettings().cycle }); drawSettings(); };
-$('#sCycleSecs').onchange = e => PhilcoVis.setSettings({ cycleSecs: +e.target.value });
-$('#sSaver').onchange = e => { PhilcoVis.setSettings({ saver: +e.target.value }); drawSettings(); };
-$('#sSaverFx').onchange = e => PhilcoVis.setSettings({ saverFx: e.target.value });
+$('#sViz').onchange = e => { viz = e.target.value; try { localStorage.setItem('shantymanViz', viz); } catch (x) {} };
+$('#sCycle').onclick = () => { ShantymanVis.setSettings({ cycle: !ShantymanVis.getSettings().cycle }); drawSettings(); };
+$('#sCycleSecs').onchange = e => ShantymanVis.setSettings({ cycleSecs: +e.target.value });
+$('#sSaver').onchange = e => { ShantymanVis.setSettings({ saver: +e.target.value }); drawSettings(); };
+$('#sSaverFx').onchange = e => ShantymanVis.setSettings({ saverFx: e.target.value });
 $('#s24').onclick = () => { DSET.clock24 = !DSET.clock24; saveDset(); tick(); drawSettings(); };
 $('#sUnits').onchange = e => { DSET.units = e.target.value; saveDset(); renderPlace(); };
 $('#sDrift').onclick = () => { DSET.drift = !DSET.drift; saveDset(); tick(); drawSettings(); };
 $('#sStandby').onchange = e => { DSET.standby = e.target.value; saveDset(); tick(); };
 $('#sReset').onclick = () => {
-  DSET = { ...DSET_DEF }; saveDset(); THEME = { preset: 'walnut', custom: {} }; saveTheme(); viz = 'bars'; try { localStorage.removeItem('philcoViz'); } catch (x) {}
-  if (window.PhilcoVis) PhilcoVis.setSettings({ saver: 0, saverFx: 'random', cycle: true, cycleSecs: 30, off: [] });
+  DSET = { ...DSET_DEF }; saveDset(); THEME = { preset: 'walnut', custom: {} }; saveTheme(); viz = 'bars'; try { localStorage.removeItem('shantymanViz'); } catch (x) {}
+  if (window.ShantymanVis) ShantymanVis.setSettings({ saver: 0, saverFx: 'random', cycle: true, cycleSecs: 30, off: [] });
   tick(); drawSettings();
 };
 addEventListener('keydown', e => { if (e.key === 'Escape') { openSettings(false); openShare(false); closeAll(); openWho(false); } });
@@ -1268,7 +1269,7 @@ requestAnimationFrame(frame);
 const GUEST = Q.has('guest') || Q.has('k');
 let guestToken = '';
 let guestKey = Q.get('k') || '';
-try { if (GUEST) { if (guestKey) localStorage.setItem('philcoGuestKey', guestKey); else guestKey = localStorage.getItem('philcoGuestKey') || ''; } } catch (e) {}
+try { if (GUEST) { if (guestKey) localStorage.setItem('shantymanGuestKey', guestKey); else guestKey = localStorage.getItem('shantymanGuestKey') || ''; } } catch (e) {}
 if (GUEST) document.body.classList.add('guest');
 // ---------- sign-in and profiles (only when served over the radio's HTTPS front end)
 // The first selected profile's display settings (theme, clock, visualizers) follow the person
@@ -1278,22 +1279,22 @@ const signedIn = () => authMe && !authMe.legacy && !authMe.guest;
 function renderWho() {
   const b = $('#bWho'); b.hidden = !signedIn();
   document.body.classList.toggle('signedin', signedIn());
-  if (!b.hidden) { b.textContent = PhilcoAuth.label() || authMe.account; b.dataset.initial = (b.textContent.trim()[0] || '?').toUpperCase(); }
+  if (!b.hidden) { b.textContent = ShantymanAuth.label() || authMe.account; b.dataset.initial = (b.textContent.trim()[0] || '?').toUpperCase(); }
   setTimeout(clockFit, 0);
   try { renderAlertChip(); } catch (e) {}
 }
 function prefsNow() {
-  return JSON.stringify({ theme: THEME, dset: DSET, viz, vis: window.PhilcoVis ? PhilcoVis.getSettings() : null, places: PLACES, home: HOME });
+  return JSON.stringify({ theme: THEME, dset: DSET, viz, vis: window.ShantymanVis ? ShantymanVis.getSettings() : null, places: PLACES, home: HOME });
 }
 async function pullPrefs() {
   if (!signedIn()) return;
   try {
-    const p = await PhilcoAuth.api('/api/me/prefs');
+    const p = await ShantymanAuth.api('/api/me/prefs');
     if (!p || !Object.keys(p).length) { prefsSent = ''; return; }   // new profile: keep this screen's settings, saved below
     if (p.theme && typeof p.theme === 'object') { THEME = { preset: String(p.theme.preset || 'walnut'), custom: p.theme.custom && typeof p.theme.custom === 'object' ? p.theme.custom : {} }; saveTheme(); }
     if (p.dset) { DSET = { ...DSET_DEF, ...p.dset }; saveDset(); }
-    if (p.viz && VIZ.includes(p.viz)) { viz = p.viz; try { localStorage.setItem('philcoViz', viz); } catch (e) {} }
-    if (p.vis && window.PhilcoVis) PhilcoVis.setSettings(p.vis);
+    if (p.viz && VIZ.includes(p.viz)) { viz = p.viz; try { localStorage.setItem('shantymanViz', viz); } catch (e) {} }
+    if (p.vis && window.ShantymanVis) ShantymanVis.setSettings(p.vis);
     if (Array.isArray(p.places)) { PLACES = p.places.filter(x => x && Number.isFinite(+x.lat) && Number.isFinite(+x.lon)).slice(0, 20); HOME = Number.isInteger(p.home) && p.home < PLACES.length ? p.home : -1; }
     prefsSent = prefsNow();
     applyHome();
@@ -1302,17 +1303,17 @@ async function pullPrefs() {
 setInterval(() => {
   if (!signedIn() || DEMO) return;
   const now = prefsNow();
-  if (now !== prefsSent) { prefsSent = now; PhilcoAuth.api('/api/me/prefs', JSON.parse(now), 'PUT').catch(() => { prefsSent = ''; }); }
+  if (now !== prefsSent) { prefsSent = now; ShantymanAuth.api('/api/me/prefs', JSON.parse(now), 'PUT').catch(() => { prefsSent = ''; }); }
 }, 5000);
-if (window.PhilcoAuth) {
-  PhilcoAuth.init({ demo: DEMO });
-  PhilcoAuth.onChange(me => { const first = !authMe || !me || (authMe.active || [])[0] !== (me.active || [])[0]; authMe = me; renderWho(); if (first) { if (!signedIn()) loadLocalPlaces(); pullPrefs(); } });
+if (window.ShantymanAuth) {
+  ShantymanAuth.init({ demo: DEMO });
+  ShantymanAuth.onChange(me => { const first = !authMe || !me || (authMe.active || [])[0] !== (me.active || [])[0]; authMe = me; renderWho(); if (first) { if (!signedIn()) loadLocalPlaces(); pullPrefs(); } });
 }
 function openWho(on) {
   const m = $('#whoMenu');
   m.classList.toggle('open', on);
   if (!on) return;
-  $('#wmName').textContent = (PhilcoAuth.label && PhilcoAuth.label()) || (authMe && authMe.account) || '';
+  $('#wmName').textContent = (ShantymanAuth.label && ShantymanAuth.label()) || (authMe && authMe.account) || '';
   // The guest QR is offered here only when its header button isn't showing (the smallest phones,
   // or the button turned off in Settings → Guests).
   const sh = $('#bShare'), off = !!(S && S.guest && S.guest.on === false);
@@ -1326,7 +1327,7 @@ $('#whoMenu').onclick = e => e.stopPropagation();
 document.addEventListener('pointerdown', e => { if (!$('#whoMenu').contains(e.target) && e.target !== $('#bWho')) openWho(false); }, true);
 $('#wmSettings').onclick = () => { openWho(false); openSettings(true); };
 $('#wmAlerts').onclick = () => { openWho(false); openAlerts(); };
-$('#wmWho').onclick = () => { openWho(false); PhilcoAuth.openMenu(); };
+$('#wmWho').onclick = () => { openWho(false); ShantymanAuth.openMenu(); };
 $('#wmShare').onclick = () => { openWho(false); openShare(true); };
 // Admins see a ⚠ chip when something needs attention (failed update, certificate trouble…);
 // it opens All controls, where the details sit at the top.
@@ -1344,7 +1345,7 @@ $('#bAlert').onclick = () => openAlerts();
 // ---------- All controls: the full remote (sound, stations, schedules, setup, people, guests)
 // lives in this page. It is the phone app's own page (index.html), loaded once and run here with
 // its lookups kept inside the panel and sharing this page's connection, so the two never differ.
-const APP_URL = window.PHILCO_APP_URL || 'index.html';
+const APP_URL = window.SHANTYMAN_APP_URL || 'index.html';
 let remoteMsg = null, remoteOpen = null, lastState = null, demoRemote = null, authReady;
 const authWait = new Promise(res => { authReady = res; });
 const remoteSock = {
@@ -1380,7 +1381,7 @@ function mountRemote() {
       const code = [...doc.querySelectorAll('script:not([src])')].map(x => x.textContent).sort((a, b) => b.length - a.length)[0];
       doc.querySelectorAll('script').forEach(x => x.remove());
       box.innerHTML = doc.body.innerHTML;
-      window.PHILCO_HOST = {
+      window.SHANTYMAN_HOST = {
         root: box,
         auth: () => authWait,
         socket: () => { setTimeout(() => { if (ws && ws.readyState === 1 && remoteOpen) remoteOpen(); if (lastState && remoteMsg) remoteMsg({ data: lastState }); }, 0); return remoteSock; },
@@ -1472,7 +1473,7 @@ $('#allClose').onclick = closeAll;
 $('#all').onclick = e => { if (e.target.id === 'all') closeAll(); };
 
 async function connect() {
-  if (DEMO) { if (window.PhilcoAuth) PhilcoAuth.check().then(m => { authMe = m; renderWho(); authReady(m); }); startDemo(); mountRemote(); return; }
+  if (DEMO) { if (window.ShantymanAuth) ShantymanAuth.check().then(m => { authMe = m; renderWho(); authReady(m); }); startDemo(); mountRemote(); return; }
   try {
     let t, path = '/ws';
     if (GUEST) {
@@ -1484,7 +1485,7 @@ async function connect() {
       }
       t = (await r.json()).token; path = '/wsg'; guestToken = t;
     } else {
-      if (!authMe && window.PhilcoAuth) { authMe = await PhilcoAuth.check(); renderWho(); await pullPrefs(); }
+      if (!authMe && window.ShantymanAuth) { authMe = await ShantymanAuth.check(); renderWho(); await pullPrefs(); }
       authReady(authMe || { legacy: true });
       if (!mounting) mountRemote();
       t = (await (await fetch('/api/token')).json()).token;

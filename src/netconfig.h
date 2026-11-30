@@ -4,7 +4,7 @@
 // first-boot defaults.
 //
 // If no WiFi is configured, or it can't connect for 45 s, the radio opens its own WiFi
-// network "Philco-Setup" with a setup page (captive portal).
+// network "Shantyman-Setup" with a setup page (captive portal).
 #include <Arduino.h>
 
 namespace netcfg {
@@ -28,7 +28,7 @@ void clearWifi();  // next boot opens the setup network
 bool hasWifi();
 
 // Setup (access point) mode
-void startSetupPortal();  // opens "Philco-Setup" alongside the home-network retries
+void startSetupPortal();  // opens "Shantyman-Setup" alongside the home-network retries
 void stopSetupPortal();   // home network is back: close it
 bool inSetupPortal();
 void loopSetupPortal();  // DNS for the captive portal

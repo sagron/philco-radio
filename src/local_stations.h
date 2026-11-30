@@ -38,7 +38,7 @@ void updateNow();
 void setAuto(bool on);               // off: tuning only finds stations in your own list
 bool enabled();
 
-const philco::StationTable& table(); // top pick per frequency (band, khz, name, rbName = call)
+const shantyman::StationTable& table(); // top pick per frequency (band, khz, name, rbName = call)
 uint32_t revision();                 // bumps when the list changes (the app re-fetches)
 String json();                       // /api/local
 void addStatus(JsonObject o);

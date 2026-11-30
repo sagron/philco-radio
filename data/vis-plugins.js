@@ -1,8 +1,8 @@
-// Built-in full-screen visualizations. Each is a plug-in registered with PhilcoVis (see vis.js for
+// Built-in full-screen visualizations. Each is a plug-in registered with ShantymanVis (see vis.js for
 // the API); copy one into vis-custom.js as a starting point for your own.
 (function () {
   'use strict';
-  const V = window.PhilcoVis;
+  const V = window.ShantymanVis;
   if (!V) return;
   const TAU = Math.PI * 2;
   const lerp = (a, b, k) => a + (b - a) * k;
@@ -28,7 +28,7 @@
   }
 
   // ---------------------------------------------------------------- Spectrum
-  V.register({ id: 'spectrum', name: 'Spectrum', author: 'Philco',
+  V.register({ id: 'spectrum', name: 'Spectrum', author: 'Shantyman',
     init(env) { env.state.peaks = new Array(64).fill(0); },
     frame(env) {
       const { ctx, w, h, music } = env, n = 64, v = spread(music.bands, n / 2), s = env.state;
@@ -48,7 +48,7 @@
     } });
 
   // ---------------------------------------------------------------- Milkdrop-style feedback
-  V.register({ id: 'drop', name: 'Liquid Drop', author: 'Philco',
+  V.register({ id: 'drop', name: 'Liquid Drop', author: 'Shantyman',
     frame(env) {
       const { ctx, w, h, music, t, hue } = env, s = env.state;
       const snap = snapshot(env);
@@ -82,7 +82,7 @@
     } });
 
   // ---------------------------------------------------------------- Starfield
-  V.register({ id: 'stars', name: 'Warp Drive', author: 'Philco',
+  V.register({ id: 'stars', name: 'Warp Drive', author: 'Shantyman',
     init(env) { env.state.stars = Array.from({ length: 500 }, () => ({ x: (Math.random() - 0.5) * 2, y: (Math.random() - 0.5) * 2, z: Math.random() })); },
     frame(env) {
       const { ctx, w, h, music, hue } = env, s = env.state;
@@ -101,7 +101,7 @@
     } });
 
   // ---------------------------------------------------------------- Fireworks
-  V.register({ id: 'fireworks', name: 'Fireworks', author: 'Philco',
+  V.register({ id: 'fireworks', name: 'Fireworks', author: 'Shantyman',
     init(env) { env.state.p = []; env.state.next = 0; },
     frame(env) {
       const { ctx, w, h, music, t } = env, s = env.state;
@@ -126,7 +126,7 @@
     } });
 
   // ---------------------------------------------------------------- Sunburst (radial spectrum)
-  V.register({ id: 'sunburst', name: 'Sunburst', author: 'Philco',
+  V.register({ id: 'sunburst', name: 'Sunburst', author: 'Shantyman',
     frame(env) {
       const { ctx, w, h, music, t, hue } = env, n = 96, v = spread(music.bands, n / 2);
       fade(env, 0.25);
@@ -145,7 +145,7 @@
     } });
 
   // ---------------------------------------------------------------- Plasma
-  V.register({ id: 'plasma', name: 'Plasma', author: 'Philco',
+  V.register({ id: 'plasma', name: 'Plasma', author: 'Shantyman',
     init(env) { const c = document.createElement('canvas'); c.width = 96; c.height = 54; env.state.c = c; env.state.cx = c.getContext('2d'); env.state.img = env.state.cx.createImageData(96, 54); env.state.p = 0; },
     frame(env) {
       const { ctx, w, h, music } = env, s = env.state, W = 96, H = 54, d = s.img.data;
@@ -162,7 +162,7 @@
     } });
 
   // ---------------------------------------------------------------- Twin VU meters
-  V.register({ id: 'vu', name: 'Studio VU', author: 'Philco',
+  V.register({ id: 'vu', name: 'Studio VU', author: 'Shantyman',
     init(env) { env.state.l = 0; env.state.r = 0; },
     frame(env) {
       const { ctx, w, h, music, t } = env, s = env.state;
@@ -192,7 +192,7 @@
     } });
 
   // ---------------------------------------------------------------- Magic eye tuning tube
-  V.register({ id: 'eye', name: 'Magic Eye', author: 'Philco',
+  V.register({ id: 'eye', name: 'Magic Eye', author: 'Shantyman',
     init(env) { env.state.v = 0; },
     frame(env) {
       const { ctx, w, h, music, t } = env, s = env.state;
@@ -214,7 +214,7 @@
     } });
 
   // ---------------------------------------------------------------- Ripples
-  V.register({ id: 'ripples', name: 'Ripples', author: 'Philco',
+  V.register({ id: 'ripples', name: 'Ripples', author: 'Shantyman',
     init(env) { env.state.r = []; env.state.next = 0; },
     frame(env) {
       const { ctx, w, h, music, t, hue } = env, s = env.state;
@@ -234,7 +234,7 @@
     } });
 
   // ---------------------------------------------------------------- Album art pulse
-  V.register({ id: 'artpulse', name: 'Cover Glow', author: 'Philco',
+  V.register({ id: 'artpulse', name: 'Cover Glow', author: 'Shantyman',
     init(env) { env.state.img = new Image(); env.state.src = ''; env.state.ok = false; },
     frame(env) {
       const { ctx, w, h, music, np, hue, t } = env, s = env.state;
@@ -258,7 +258,7 @@
     } });
 
   // ---------------------------------------------------------------- Lava lamp (metaballs)
-  V.register({ id: 'lava', name: 'Lava Lamp', author: 'Philco',
+  V.register({ id: 'lava', name: 'Lava Lamp', author: 'Shantyman',
     init(env) {
       const c = document.createElement('canvas'); c.width = 80; c.height = 60;
       env.state.c = c; env.state.cx = c.getContext('2d'); env.state.img = env.state.cx.createImageData(80, 60);
@@ -286,7 +286,7 @@
   }
 
   // ---------------------------------------------------------------- Lissajous scope
-  V.register({ id: 'scope', name: 'Oscilloscope', author: 'Philco',
+  V.register({ id: 'scope', name: 'Oscilloscope', author: 'Shantyman',
     frame(env) {
       const { ctx, w, h, music, t } = env, b = music.bands;
       fade(env, 0.12, '0,8,4');
@@ -306,7 +306,7 @@
     } });
 
   // ---------------------------------------------------------------- Neon tunnel
-  V.register({ id: 'tunnel', name: 'Neon Tunnel', author: 'Philco',
+  V.register({ id: 'tunnel', name: 'Neon Tunnel', author: 'Shantyman',
     init(env) { env.state.z = 0; },
     frame(env) {
       const { ctx, w, h, music, t, hue } = env, s = env.state;

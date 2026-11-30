@@ -7,7 +7,7 @@
 
 #include "bands.h"
 
-namespace philco {
+namespace shantyman {
 
 struct CalPoint {
   uint32_t khz;
@@ -29,4 +29,4 @@ class DialMap {
   std::vector<CalPoint> cal_[BAND_COUNT];
 };
 
-}  // namespace philco
+}  // namespace shantyman

@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace philco {
+namespace shantyman {
 
 // Value of cookie `name` in a Cookie header ("a=1; psess=abc; b=2"), "" if absent.
 std::string cookieValue(const std::string& header, const char* name);
@@ -51,9 +51,9 @@ bool sameOrigin(const std::string& origin, const std::string& host);
 // fetches its API from its own pages. Empty headers (older browsers, scripts) pass.
 bool crossSiteApiRequest(const std::string& fetchSite, const std::string& fetchMode);
 
-}  // namespace philco
+}  // namespace shantyman
 
-namespace philco {
+namespace shantyman {
 
 // After a firmware update the new version is "on trial" until it has run well for a minute.
 // Each start while on trial counts; after this many it goes back to the previous version.
@@ -63,4 +63,4 @@ inline bool shouldRollBack(bool onTrial, int starts) { return onTrial && starts 
 // "Chrome on Android", "Safari on iPhone", "Firefox on Windows"… for the signed-in devices list.
 std::string deviceName(const std::string& userAgent);
 
-}  // namespace philco
+}  // namespace shantyman

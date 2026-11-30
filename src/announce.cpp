@@ -33,7 +33,7 @@ bool validId(const char* id) {
 }
 
 const char* idForBand(int band) {
-  static const char* const B[] = {"am", "sw", "fm"};  // philco::Band order
+  static const char* const B[] = {"am", "sw", "fm"};  // shantyman::Band order
   return band >= 0 && band < 3 ? B[band] : "";
 }
 

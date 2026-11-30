@@ -5,5 +5,5 @@
 
 namespace music {
 void begin();
-philco::MusicFeatures features();  // latest, safe to call from any task
+shantyman::MusicFeatures features();  // latest, safe to call from any task
 }

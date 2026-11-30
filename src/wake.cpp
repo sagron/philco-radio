@@ -34,13 +34,13 @@ static bool localNow(int& minute, int& wday, int32_t& day, struct tm* out = null
   localtime_r(&t, &lt);
   minute = lt.tm_hour * 60 + lt.tm_min;
   wday = lt.tm_wday;
-  day = philco::daysFromCivil(lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday);  // local day number
+  day = shantyman::daysFromCivil(lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday);  // local day number
   if (out) *out = lt;
   return true;
 }
 
-static philco::Alarm current() {
-  philco::Alarm a;
+static shantyman::Alarm current() {
+  shantyman::Alarm a;
   a.enabled = state.alarmOn;
   a.minute = state.alarmMinute;
   a.days = state.alarmDays;
@@ -49,8 +49,8 @@ static philco::Alarm current() {
 
 static void fire() {
   if (state.power) return;  // already listening: leave it alone
-  philco::Band band = static_cast<philco::Band>(state.alarmBand);
-  if (state.alarmKhz) state.khz[state.alarmBand] = philco::clampToBand(band, state.alarmKhz);
+  shantyman::Band band = static_cast<shantyman::Band>(state.alarmBand);
+  if (state.alarmKhz) state.khz[state.alarmBand] = shantyman::clampToBand(band, state.alarmKhz);
   state.volume = state.alarmVolume;
   fx::startRamp((uint32_t)state.alarmRampSec * 1000);
   cmd::setPower(true);
@@ -66,7 +66,7 @@ void loop(uint32_t now) {
   int m, wd;
   int32_t day;
   if (!localNow(m, wd, day)) return;
-  if (philco::alarmDue(current(), m, wd, day, lastFiredDay)) {
+  if (shantyman::alarmDue(current(), m, wd, day, lastFiredDay)) {
     lastFiredDay = day;
     prefs.putInt("fired", day);  // survives a restart within the minute
     log_i("Alarm");
@@ -83,7 +83,7 @@ void addStatus(JsonObject o) {
   o["on"] = state.alarmOn;
   o["minute"] = state.alarmMinute;
   o["days"] = state.alarmDays;
-  o["band"] = philco::bandInfo(static_cast<philco::Band>(state.alarmBand)).name;
+  o["band"] = shantyman::bandInfo(static_cast<shantyman::Band>(state.alarmBand)).name;
   o["khz"] = state.alarmKhz;
   o["volume"] = state.alarmVolume;
   o["ramp"] = state.alarmRampSec;
@@ -93,7 +93,7 @@ void addStatus(JsonObject o) {
   int32_t day;
   if (localNow(m, wd, day)) {
     o["localMinute"] = m;
-    o["next"] = philco::minutesUntilAlarm(current(), m, wd);
+    o["next"] = shantyman::minutesUntilAlarm(current(), m, wd);
   }
 }
 

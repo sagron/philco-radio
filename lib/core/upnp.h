@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace philco {
+namespace shantyman {
 
 std::string xmlUnescape(const std::string& s);
 std::string xmlEscape(const std::string& s);
@@ -68,4 +68,4 @@ uint32_t parseDuration(const std::string& s);
 // Extended M3U of the playable entries, starting at index `from` (skipping containers).
 std::string makeM3u(const std::vector<LibEntry>& entries, size_t from);
 
-}  // namespace philco
+}  // namespace shantyman

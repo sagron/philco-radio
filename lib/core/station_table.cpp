@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-namespace philco {
+namespace shantyman {
 
 bool TimeWindow::contains(int m, int32_t day) const {
   if (days.kind == DaySpec::Never) return false;
@@ -81,4 +81,4 @@ size_t StationTable::countOnBand(Band band) const {
   return n;
 }
 
-}  // namespace philco
+}  // namespace shantyman

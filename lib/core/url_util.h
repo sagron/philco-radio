@@ -1,7 +1,7 @@
 #pragma once
 #include <string>
 
-namespace philco {
+namespace shantyman {
 
 // Percent-encode everything except RFC 3986 unreserved characters.
 // Used to pass a stream URL inside the WiiM's ?command=setPlayerCmd:play:<url> query.
@@ -42,4 +42,4 @@ inline std::string hexDecode(const std::string& in) {
   return out;
 }
 
-}  // namespace philco
+}  // namespace shantyman

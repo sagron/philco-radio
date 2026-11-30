@@ -1,6 +1,6 @@
 #include "power_seq.h"
 
-namespace philco {
+namespace shantyman {
 
 void PowerSequencer::requestOn(uint32_t now) {
   if (state_ == PowerState::On || state_ == PowerState::Starting) return;
@@ -45,4 +45,4 @@ PowerOutputs PowerSequencer::update(uint32_t now, bool turntableRunning, bool su
   return o;
 }
 
-}  // namespace philco
+}  // namespace shantyman

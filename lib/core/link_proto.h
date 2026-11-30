@@ -6,7 +6,7 @@
 
 #include <string>
 
-namespace philco {
+namespace shantyman {
 
 uint8_t crc8(const char* data, size_t len);  // polynomial 0x07, init 0
 
@@ -26,4 +26,4 @@ bool commandAllowed(Role r, const char* cmd);
 // Which /api paths a proxied request may reach (method in upper case).
 bool requestAllowed(Role r, const char* method, const char* path);
 
-}  // namespace philco
+}  // namespace shantyman

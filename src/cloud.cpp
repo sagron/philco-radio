@@ -25,7 +25,7 @@ namespace cloud {
 
 struct Cfg {
   bool on = false;
-  String name = "Philco", endpoint, thing = "philco-radio", cert, key;
+  String name = "Shantyman", endpoint, thing = "shantyman-radio", cert, key;
 };
 static Cfg cfg;
 // Each assistant's account link: a number the Lambda function checks every token against
@@ -54,7 +54,7 @@ static uint32_t lastTry = 0;
 static String latest, sent;  // shadow "reported" JSON: built by the main loop, sent by the task
 static uint32_t lastSent = 0;
 
-bool allowed(const char* c) { return philco::voiceCommandAllowed(c); }
+bool allowed(const char* c) { return shantyman::voiceCommandAllowed(c); }
 String voiceName() {
   xSemaphoreTake(mu, portMAX_DELAY);
   String n = cfg.name;
@@ -66,9 +66,9 @@ static void load() {
   Preferences p;
   p.begin("cloud", true);
   cfg.on = p.getBool("on", false);
-  cfg.name = p.getString("name", "Philco");
+  cfg.name = p.getString("name", "Shantyman");
   cfg.endpoint = p.getString("endpoint", "");
-  cfg.thing = p.getString("thing", "philco-radio");
+  cfg.thing = p.getString("thing", "shantyman-radio");
   cfg.cert = p.getString("cert", "");
   cfg.key = p.getString("key", "");
   for (int i = 0; i < 2; i++) {
@@ -129,7 +129,7 @@ static void onMessage(char* topic, byte* payload, unsigned int len) {
     }
     String js;
     serializeJson(c, js);
-    web::enqueueCommand(js.c_str(), (uint8_t)philco::Role::Member);
+    web::enqueueCommand(js.c_str(), (uint8_t)shantyman::Role::Member);
   };
   if (d["cmds"].is<JsonArrayConst>())
     for (JsonVariantConst c : d["cmds"].as<JsonArrayConst>()) run(c);
@@ -171,7 +171,7 @@ static void work(uint32_t now) {
     tls.setPrivateKey(keyBuf.c_str());
     mqtt.setClient(tls);
     mqtt.setServer(host.c_str(), 8883);
-    cmdTopic = "philco/" + c.thing + "/cmd";
+    cmdTopic = "shantyman/" + c.thing + "/cmd";
     shadowTopic = "$aws/things/" + c.thing + "/shadow/update";
     if (!mqtt.connect(clientId.c_str())) {
       setError("Can't connect to AWS IoT (" + c.endpoint + ", MQTT state " + String(mqtt.state()) +
@@ -211,7 +211,7 @@ static void task(void*) {
 }
 
 static const char* sourceCode() {
-  if (state.source == Source::Radio) return philco::bandInfo(state.band).name;  // AM / FM / SW
+  if (state.source == Source::Radio) return shantyman::bandInfo(state.band).name;  // AM / FM / SW
   return sourceName(state.source);                                              // PHONO, BT, …
 }
 
@@ -239,18 +239,18 @@ void loop(uint32_t now) {
   d["lights"] = (state.brightness * 100 + 127) / 255;
   {  // all the lights: dial color and effect for what's showing now, the drawer light, the back-wall and floor glows, scenes
     int m = lights::colorMode();
-    d["dialHex"] = philco::rgbwToHex(state.ledColor[m < 6 ? m : 0][0]).c_str();
-    d["fx"] = philco::lightFxName((philco::LightFx)state.ledFx[m < 6 ? m : 0]);
+    d["dialHex"] = shantyman::rgbwToHex(state.ledColor[m < 6 ? m : 0][0]).c_str();
+    d["fx"] = shantyman::lightFxName((shantyman::LightFx)state.ledFx[m < 6 ? m : 0]);
     d["drawerOn"] = state.drawerLight;
     d["drawerPct"] = (state.drawerBright * 100 + 127) / 255;
-    d["drawerHex"] = philco::rgbwToHex(state.ledColor[m][1]).c_str();
+    d["drawerHex"] = shantyman::rgbwToHex(state.ledColor[m][1]).c_str();
     for (int a = 0; a < AMB_COUNT; a++) {  // backN/On/Pct/Hex, floorN/...; N 0: not fitted, not offered by voice
       const AmbientLight& L = state.amb[a];
       String p = ambName(a);
       d[p + "N"] = state.ambLeds(a);
       d[p + "On"] = L.on;
       d[p + "Pct"] = (L.bright * 100 + 127) / 255;
-      d[p + "Hex"] = philco::rgbwToHex(L.color).c_str();
+      d[p + "Hex"] = shantyman::rgbwToHex(L.color).c_str();
     }
     JsonArray sc = d["scenes"].to<JsonArray>();
     for (int i = 0; i < scenes::count(); i++) sc.add(scenes::name(i));
@@ -261,12 +261,12 @@ void loop(uint32_t now) {
   JsonArray st = d["stations"].to<JsonArray>();
   const auto& tab = radio::table();
   int n = 0;
-  for (int b = 0; b < philco::BAND_COUNT && n < 40; b++)
+  for (int b = 0; b < shantyman::BAND_COUNT && n < 40; b++)
     for (uint32_t khz : state.favorites[b]) {
-      const philco::Station* s = tab.find((philco::Band)b, khz, -1);
+      const shantyman::Station* s = tab.find((shantyman::Band)b, khz, -1);
       JsonObject o = st.add<JsonObject>();
       o["n"] = s ? s->name.c_str() : "";
-      o["b"] = philco::bandInfo((philco::Band)b).name;
+      o["b"] = shantyman::bandInfo((shantyman::Band)b).name;
       o["k"] = khz;
       o["f"] = 1;
       if (++n >= 40) break;
@@ -276,7 +276,7 @@ void loop(uint32_t now) {
     if (s.name.empty()) continue;
     JsonObject o = st.add<JsonObject>();
     o["n"] = s.name.c_str();
-    o["b"] = philco::bandInfo(s.band).name;
+    o["b"] = shantyman::bandInfo(s.band).name;
     o["k"] = s.khz;
     n++;
   }
@@ -351,8 +351,8 @@ bool configure(JsonVariantConst d, String& err) {
   if (d["name"].is<const char*>()) {
     String v = d["name"].as<const char*>();
     v.trim();
-    if (!philco::validVoiceName(v.c_str())) {
-      err = "Use 1–30 letters, digits or spaces for the name (e.g. Philco, Living room radio).";
+    if (!shantyman::validVoiceName(v.c_str())) {
+      err = "Use 1–30 letters, digits or spaces for the name (e.g. Shantyman, Living room radio).";
       return false;
     }
     n.name = v;

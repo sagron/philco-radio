@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-namespace philco {
+namespace shantyman {
 
 std::string xmlUnescape(const std::string& s) {
   std::string out;
@@ -293,4 +293,4 @@ std::string makeM3u(const std::vector<LibEntry>& entries, size_t from) {
   return m;
 }
 
-}  // namespace philco
+}  // namespace shantyman

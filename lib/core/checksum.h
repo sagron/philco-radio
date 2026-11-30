@@ -5,10 +5,10 @@
 #include <cstdint>
 #include <string>
 
-namespace philco {
+namespace shantyman {
 
 // The first 64-hex-digit run in text (after an optional "sha256:"), as 32 bytes. False if none.
 bool parseSha256(const std::string& text, uint8_t out[32]);
 std::string hex32(const uint8_t h[32]);
 
-}  // namespace philco
+}  // namespace shantyman

@@ -5,7 +5,7 @@
 // Alexa or Google Home app. Raising TOKEN_GEN signs everyone out (both assistants then ask to
 // link again). REVIEW_PASSWORD, when set, links to the pretend demo radio instead (demo.mjs), for
 // Amazon's and Google's certification reviewers; those codes and tokens carry d:1. BRAND names the
-// service on the link page (default "Philco").
+// service on the link page (default "Shantyman").
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 const b64 = b => Buffer.from(b).toString('base64url');
@@ -73,7 +73,7 @@ const page = (title, inner) => `<!doctype html><html><head><meta charset="utf-8"
 form,div.box{background:#2a1a10;border:1px solid #4a3322;border-radius:14px;padding:24px;width:min(90vw,360px)}h1{font:italic 28px Georgia,serif;color:#e8a33c;margin:0 0 8px}
 input,button{width:100%;box-sizing:border-box;font:inherit;padding:12px;border-radius:10px;border:1px solid #4a3322;margin-top:10px}input{background:#1c120b;color:#f2e6c9}
 button{background:#e8a33c;color:#241509;border:0;font-weight:600}p{color:#a8987a}.err{color:#ff9a7a}</style></head><body>${inner}</body></html>`;
-const brand = () => esc(env('BRAND') || 'Philco');
+const brand = () => esc(env('BRAND') || 'Shantyman');
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // GET/POST /auth — the page Alexa or Google opens when you link the radio. Linking the real radio

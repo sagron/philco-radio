@@ -24,9 +24,9 @@ enum class JobType : uint8_t {
   PairBluetooth,
   SetHost,      // s = new WiiM IP / host name
   Raw,          // s = any httpapi command for the WiiM (balance, sub settings...)
-  Output,       // n = 1: room system (USB audio out), 0: the Philco's speakers
+  Output,       // n = 1: room system (USB audio out), 0: the radio's speakers
   RoomScan,     // find other WiiM/LinkPlay players on the network
-  RoomJoin,     // s = IP of a player to add to the Philco's group
+  RoomJoin,     // s = IP of a player to add to the radio's group
   RoomLeave,    // s = IP of a player to remove
   Announce,     // s = clip URL; plays it and waits for it to finish before the next job
   PresetScan,   // read the WiiM's saved presets (set up in the WiiM Home app)
@@ -62,7 +62,7 @@ const char* ampHow();               // how the address was found (for the app)
 
 struct Room {
   String name, ip;
-  bool grouped = false;  // currently playing along with the Philco
+  bool grouped = false;  // currently playing along with Shantyman
 };
 
 // A station to play. Candidate streams are tried in order until the WiiM reports it's

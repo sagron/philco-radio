@@ -9,8 +9,8 @@
 namespace music {
 
 static I2SClass i2s;
-static philco::MusicAnalyzer analyzer(MUSIC_SAMPLE_RATE);
-static philco::MusicFeatures shared;
+static shantyman::MusicAnalyzer analyzer(MUSIC_SAMPLE_RATE);
+static shantyman::MusicFeatures shared;
 static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
 
 static void task(void*) {
@@ -39,9 +39,9 @@ void begin() {
   xTaskCreatePinnedToCore(task, "music", 4096, nullptr, 3, nullptr, 0);
 }
 
-philco::MusicFeatures features() {
+shantyman::MusicFeatures features() {
   portENTER_CRITICAL(&mux);
-  philco::MusicFeatures f = shared;
+  shantyman::MusicFeatures f = shared;
   portEXIT_CRITICAL(&mux);
   return f;
 }

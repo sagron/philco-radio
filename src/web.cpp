@@ -43,12 +43,12 @@
 #include "stream_health.h"
 #include "wake.h"
 
-using philco::Band;
+using shantyman::Band;
 
 namespace web {
 
 // The radio's own web server. On the ESP32-P4 nothing on any network reaches it: it listens
-// on the loopback address only, behind the HTTPS front end on 443, plus the Philco-Setup
+// on the loopback address only, behind the HTTPS front end on 443, plus Shantyman-Setup
 // network's address while that first-time setup network is up.
 class RadioWebServer : public AsyncWebServer {
  public:
@@ -103,7 +103,7 @@ static String uiPassword;
 // queued here and executed by web::loop() on the main loop.
 struct WebCmd {
   char json[256];
-  uint8_t role;  // philco::Role: guests (/wsg) get the everyday controls, members all but admin settings
+  uint8_t role;  // shantyman::Role: guests (/wsg) get the everyday controls, members all but admin settings
 };
 static QueueHandle_t cmdQueue;
 static SemaphoreHandle_t pendingLock;
@@ -124,10 +124,10 @@ static String stateJson() {
   d["type"] = "state";
   d["power"] = state.power;
   d["source"] = sourceName(state.source);
-  d["band"] = philco::bandInfo(state.band).name;
+  d["band"] = shantyman::bandInfo(state.band).name;
   d["khz"] = state.currentKhz();
   JsonObject khz = d["bandKhz"].to<JsonObject>();
-  for (int b = 0; b < philco::BAND_COUNT; b++) khz[philco::BANDS[b].name] = state.khz[b];
+  for (int b = 0; b < shantyman::BAND_COUNT; b++) khz[shantyman::BANDS[b].name] = state.khz[b];
   JsonArray favs = d["favorites"].to<JsonArray>();
   for (uint32_t f : state.favorites[static_cast<int>(state.band)]) favs.add(f);
   d["volume"] = state.volume;
@@ -174,11 +174,11 @@ static String stateJson() {
     int m = lights::colorMode();
     JsonObject ln = d["lightNow"].to<JsonObject>();
     ln["mode"] = m;
-    ln["dial"] = philco::rgbwToHex(state.ledColor[m][0]).c_str();
-    ln["drawer"] = philco::rgbwToHex(state.ledColor[m][1]).c_str();
-    ln["fx"] = philco::lightFxName((philco::LightFx)state.ledFx[m]);
-    ln["back"] = philco::rgbwToHex(state.amb[AMB_BACK].color).c_str();
-    ln["floor"] = philco::rgbwToHex(state.amb[AMB_FLOOR].color).c_str();
+    ln["dial"] = shantyman::rgbwToHex(state.ledColor[m][0]).c_str();
+    ln["drawer"] = shantyman::rgbwToHex(state.ledColor[m][1]).c_str();
+    ln["fx"] = shantyman::lightFxName((shantyman::LightFx)state.ledFx[m]);
+    ln["back"] = shantyman::rgbwToHex(state.amb[AMB_BACK].color).c_str();
+    ln["floor"] = shantyman::rgbwToHex(state.amb[AMB_FLOOR].color).c_str();
   }
   JsonObject leds = d["leds"].to<JsonObject>();
   leds["sw"] = state.ledSw;
@@ -191,7 +191,7 @@ static String stateJson() {
   leds["rev"] = state.ledRev;
   JsonArray fxa = leds["fx"].to<JsonArray>(), amt = leds["fxAmt"].to<JsonArray>(), spd = leds["fxSpeed"].to<JsonArray>();
   for (int m = 0; m < 7; m++) {
-    fxa.add(philco::lightFxName((philco::LightFx)state.ledFx[m]));
+    fxa.add(shantyman::lightFxName((shantyman::LightFx)state.ledFx[m]));
     amt.add(state.ledFxAmt[m]);
     spd.add(state.ledFxSpeed[m]);
   }
@@ -288,7 +288,7 @@ static String stateJson() {
   return out;
 }
 
-// Who may do what: philco::commandAllowed (guests: listen, change what's playing, volume up to a
+// Who may do what: shantyman::commandAllowed (guests: listen, change what's playing, volume up to a
 // limit; members: all but network, guest-access, firmware and restart settings; admins: all).
 // Guest links: a new code (the QR on the display and in the app updates by itself), every guest
 // signed out. By hand ("New link") or on a schedule, at 4 am local time.
@@ -338,13 +338,13 @@ static void guestRotateCheck(uint32_t now) {
   newGuestLink();
 }
 
-static void handleCommand(const char* text, philco::Role role = philco::Role::Admin) {
+static void handleCommand(const char* text, shantyman::Role role = shantyman::Role::Admin) {
   JsonDocument d;
   if (deserializeJson(d, text)) return;
   const char* c = d["cmd"] | "";
-  bool guest = role == philco::Role::Guest;
+  bool guest = role == shantyman::Role::Guest;
   if (guest && !state.guestOn) return;
-  if (!philco::commandAllowed(role, c)) return;
+  if (!shantyman::commandAllowed(role, c)) return;
   if (!strcmp(c, "power")) cmd::setPower(d["on"] | false);
   else if (!strcmp(c, "volume")) {
     int v = d["value"] | state.volume;
@@ -356,7 +356,7 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
     Source s;
     Band b;
     const char* name = d["name"] | "";
-    if (philco::bandFromName(name, b)) {
+    if (shantyman::bandFromName(name, b)) {
       if (!state.power) cmd::setPower(true);
       radio::selectBand(b);
     } else if (sourceFromName(name, s)) {
@@ -401,7 +401,7 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
   else if (!strcmp(c, "calSave")) dial::saveCalibration();
   else if (!strcmp(c, "calBand")) {
     Band b;
-    if (philco::bandFromName(d["band"] | "", b)) state.band = b;  // pick band without playing
+    if (shantyman::bandFromName(d["band"] | "", b)) state.band = b;  // pick band without playing
   }
   // Settings
   else if (!strcmp(c, "setWiim")) {
@@ -422,8 +422,8 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
     touchState(false);
   } else if (!strcmp(c, "setSubnets")) {
     String list = d["list"] | "";
-    std::vector<philco::Subnet> chk;
-    if (philco::parseSubnets(list.c_str(), chk)) netcfg::setWiimSubnets(list);
+    std::vector<shantyman::Subnet> chk;
+    if (shantyman::parseSubnets(list.c_str(), chk)) netcfg::setWiimSubnets(list);
     touchState(false);
   } else if (!strcmp(c, "setZip")) {
     // Fixed location by ZIP code; an empty one goes back to automatic.
@@ -502,7 +502,7 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
   else if (!strcmp(c, "streamsNow")) {
     Band b;
     const char* bn = d["band"] | "";
-    streams::checkNow(!strcmp(bn, "INTERNET") ? streams::INTERNET : philco::bandFromName(bn, b) ? static_cast<int>(b) : -1);
+    streams::checkNow(!strcmp(bn, "INTERNET") ? streams::INTERNET : shantyman::bandFromName(bn, b) ? static_cast<int>(b) : -1);
   }
   else if (!strcmp(c, "streamsAuto")) streams::setAuto(d["on"] | true);
   else if (!strcmp(c, "fwCheck")) fwupdate::checkNow();
@@ -527,10 +527,10 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
     if (d["minute"].is<int>()) state.alarmMinute = constrain((int)d["minute"], 0, 1439);
     if (d["days"].is<int>()) state.alarmDays = (int)d["days"] & 0x7F;
     Band b;
-    if (philco::bandFromName(d["band"] | "", b)) state.alarmBand = static_cast<uint8_t>(b);
+    if (shantyman::bandFromName(d["band"] | "", b)) state.alarmBand = static_cast<uint8_t>(b);
     if (d["khz"].is<uint32_t>()) {
       uint32_t k = d["khz"];
-      state.alarmKhz = k ? philco::clampToBand(static_cast<Band>(state.alarmBand), k) : 0;
+      state.alarmKhz = k ? shantyman::clampToBand(static_cast<Band>(state.alarmBand), k) : 0;
     }
     if (d["volume"].is<int>()) state.alarmVolume = constrain((int)d["volume"], 1, 100);
     if (d["ramp"].is<int>()) state.alarmRampSec = constrain((int)d["ramp"], 0, 600);
@@ -571,13 +571,13 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
     // dial color is set for every mode with the radio on (so it stays when the source changes);
     // the drawer's for every mode; the back-wall and floor glows have one color each.
     uint32_t col = 0;
-    bool ok = d["kelvin"].is<int>() ? (col = philco::kelvinToRgbw(d["kelvin"]), true) : philco::rgbHexToRgbw(d["hex"] | "", col);
+    bool ok = d["kelvin"].is<int>() ? (col = shantyman::kelvinToRgbw(d["kelvin"]), true) : shantyman::rgbHexToRgbw(d["hex"] | "", col);
     int amb = ambFromName(d["zone"] | "dial");
     if (ok && amb >= 0) {
       AmbientLight& L = state.amb[amb];
       L.color = col;
       L.on = true;
-      if (philco::lightFxIsMusic((philco::LightFx)L.fx) || L.fx == (uint8_t)philco::LightFx::Rainbow)
+      if (shantyman::lightFxIsMusic((shantyman::LightFx)L.fx) || L.fx == (uint8_t)shantyman::LightFx::Rainbow)
         L.fx = 0;  // a color asked for by name should show as that color
       scenes::changed();
       touchState();
@@ -591,8 +591,8 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
     }
   } else if (!strcmp(c, "lightFx")) {
     // Voice: {fx: "flicker"} for the dial in every mode with the radio on.
-    philco::LightFx f;
-    if (philco::lightFxFromName(d["fx"] | "", f)) {
+    shantyman::LightFx f;
+    if (shantyman::lightFxFromName(d["fx"] | "", f)) {
       for (int m = 0; m < 6; m++) state.ledFx[m] = (uint8_t)f;
       scenes::changed();
       touchState();
@@ -610,9 +610,9 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
     // {mode: 0..6, fx: "breathe" etc., amount: 0..100}; either may be left out.
     int m = d["mode"] | -1;
     scenes::changed();
-    philco::LightFx f;
+    shantyman::LightFx f;
     if (m >= 0 && m < 7) {
-      if (philco::lightFxFromName(d["fx"] | "", f)) state.ledFx[m] = (uint8_t)f;
+      if (shantyman::lightFxFromName(d["fx"] | "", f)) state.ledFx[m] = (uint8_t)f;
       if (d["amount"].is<int>()) state.ledFxAmt[m] = constrain((int)d["amount"], 0, 100);
       if (d["speed"].is<int>()) state.ledFxSpeed[m] = constrain((int)d["speed"], 0, 100);
       touchState();
@@ -632,7 +632,7 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
     bool floor = c[0] == 'f';
     const char* what = c + (floor ? 5 : 4);
     AmbientLight& L = state.amb[floor ? AMB_FLOOR : AMB_BACK];
-    philco::LightFx f;
+    shantyman::LightFx f;
     if (!strcmp(what, "Light")) {
       if (d["on"].is<bool>()) L.on = d["on"];
       if (d["always"].is<bool>()) L.always = d["always"];
@@ -640,7 +640,7 @@ static void handleCommand(const char* text, philco::Role role = philco::Role::Ad
       L.bright = constrain((int)(d["value"] | 120), 5, 255);
     } else {
       if (d["color"].is<uint32_t>()) L.color = d["color"].as<uint32_t>();
-      if (philco::lightFxFromName(d["fx"] | "", f)) L.fx = (uint8_t)f;
+      if (shantyman::lightFxFromName(d["fx"] | "", f)) L.fx = (uint8_t)f;
       if (d["amount"].is<int>()) L.amt = constrain((int)d["amount"], 0, 100);
       if (d["speed"].is<int>()) L.spd = constrain((int)d["speed"], 0, 100);
     }
@@ -673,7 +673,7 @@ static void onWsEvent(AsyncWebSocket*, AsyncWebSocketClient* client, AwsEventTyp
       WebCmd c;
       memcpy(c.json, data, len);
       c.json[len] = 0;
-      c.role = (uint8_t)philco::Role::Admin;  // the password-protected socket
+      c.role = (uint8_t)shantyman::Role::Admin;  // the password-protected socket
       xQueueSend(cmdQueue, &c, 0);
     }
   }
@@ -690,7 +690,7 @@ static void onGuestEvent(AsyncWebSocket*, AsyncWebSocketClient* client, AwsEvent
       WebCmd c;
       memcpy(c.json, data, len);
       c.json[len] = 0;
-      c.role = (uint8_t)philco::Role::Guest;
+      c.role = (uint8_t)shantyman::Role::Guest;
       xQueueSend(cmdQueue, &c, 0);
     }
   }
@@ -706,7 +706,7 @@ static String readFile(const char* path) {
 
 static String backupJson() {
   JsonDocument d;
-  d["app"] = "philco-radio";
+  d["app"] = "shantyman-radio";
   d["format"] = 1;
   d["firmware"] = FW_VERSION;
   d["created"] = (uint32_t)time(nullptr);
@@ -733,7 +733,7 @@ static String backupJson() {
   JsonArray bfx = st["ledFx"].to<JsonArray>(), bamt = st["ledFxAmt"].to<JsonArray>(),
             bspd = st["ledFxSpeed"].to<JsonArray>();
   for (int m = 0; m < 7; m++) {
-    bfx.add(philco::lightFxName((philco::LightFx)state.ledFx[m]));
+    bfx.add(shantyman::lightFxName((shantyman::LightFx)state.ledFx[m]));
     bamt.add(state.ledFxAmt[m]);
     bspd.add(state.ledFxSpeed[m]);
   }
@@ -765,8 +765,8 @@ static String backupJson() {
   st["announceOnPower"] = state.announceOnPower;
   st["announceVoice"] = state.announceVoice;
   JsonObject favs = st["favorites"].to<JsonObject>();
-  for (int b = 0; b < philco::BAND_COUNT; b++) {
-    JsonArray a = favs[philco::BANDS[b].name].to<JsonArray>();
+  for (int b = 0; b < shantyman::BAND_COUNT; b++) {
+    JsonArray a = favs[shantyman::BANDS[b].name].to<JsonArray>();
     for (uint32_t f : state.favorites[b]) a.add(f);
   }
   JsonObject al = st["alarm"].to<JsonObject>();
@@ -800,7 +800,7 @@ static bool writeJson(const char* path, JsonVariantConst v) {
 // Main loop: apply a backup file.
 static bool applyRestore(const String& body) {
   JsonDocument d;
-  if (deserializeJson(d, body) || d["app"] != "philco-radio") return false;
+  if (deserializeJson(d, body) || (d["app"] != "shantyman-radio" && d["app"] != "philco-radio")) return false;  // older backups too
   bool ok = true;
   if (d["stations"].is<JsonObject>()) {
     String st;
@@ -825,8 +825,8 @@ static bool applyRestore(const String& body) {
     if (st["brightness"].is<int>()) state.brightness = constrain((int)st["brightness"], 10, 255);
     if (st["drawerLight"].is<bool>()) state.drawerLight = st["drawerLight"];
     for (int m = 0; m < 7; m++) {
-      philco::LightFx f;
-      if (philco::lightFxFromName(st["ledFx"][m] | "", f)) state.ledFx[m] = (uint8_t)f;
+      shantyman::LightFx f;
+      if (shantyman::lightFxFromName(st["ledFx"][m] | "", f)) state.ledFx[m] = (uint8_t)f;
       if (st["ledFxAmt"][m].is<int>()) state.ledFxAmt[m] = constrain((int)st["ledFxAmt"][m], 0, 100);
       if (st["ledFxSpeed"][m].is<int>()) state.ledFxSpeed[m] = constrain((int)st["ledFxSpeed"][m], 0, 100);
     }
@@ -855,8 +855,8 @@ static bool applyRestore(const String& body) {
       state.tzName = (const char*)(st["tzName"] | st["tz"]);
       wake::applyTimeZone();
     }
-    for (int b = 0; b < philco::BAND_COUNT; b++) {
-      JsonArray a = st["favorites"][philco::BANDS[b].name];
+    for (int b = 0; b < shantyman::BAND_COUNT; b++) {
+      JsonArray a = st["favorites"][shantyman::BANDS[b].name];
       if (a.isNull()) continue;
       state.favorites[b].clear();
       for (uint32_t f : a)
@@ -888,7 +888,7 @@ static bool applyRestore(const String& body) {
       state.alarmOn = al["on"] | false;
       state.alarmMinute = (al["minute"] | 420) % 1440;
       state.alarmDays = (al["days"] | 0x3E) & 0x7F;
-      state.alarmBand = (al["band"] | 2) % philco::BAND_COUNT;
+      state.alarmBand = (al["band"] | 2) % shantyman::BAND_COUNT;
       state.alarmKhz = al["khz"] | 0;
       state.alarmVolume = constrain((int)(al["volume"] | 20), 1, 100);
       state.alarmRampSec = constrain((int)(al["ramp"] | 60), 0, 600);
@@ -907,7 +907,7 @@ static bool applyRestore(const String& body) {
 
 static String setupUrl() { return "http://" + WiFi.softAPIP().toString() + "/setup.html"; }
 
-// Setup-network routes. Registered first and filtered to the "Philco-Setup" access point,
+// Setup-network routes. Registered first and filtered to the "Shantyman-Setup" access point,
 // so they're live whenever that network is open and invisible on your home WiFi.
 static void registerSetupRoutes() {
   server.on("/api/scan", HTTP_GET, [](AsyncWebServerRequest* r) {
@@ -926,7 +926,7 @@ static void registerSetupRoutes() {
       r->send(200, "text/html",
               "<meta name=viewport content='width=device-width'><body style='font:18px Georgia;"
               "background:#2a1a10;color:#f2e6c9;padding:24px'>Saved. The radio is restarting &mdash; "
-              "rejoin your home WiFi and open <b>http://philco.local</b>.");
+              "rejoin your home WiFi and open <b>http://shantyman.local</b>.");
       pendingRestart = true;
     } else {
       r->send(400, "text/plain", "WiFi network name is required");
@@ -975,7 +975,7 @@ void begin(const char* password) {
   server.on("/api/guest", HTTP_GET, [](AsyncWebServerRequest* r) {
     String k = r->hasParam("k") ? r->getParam("k")->value() : "";
     if (!state.guestOn) return r->send(403, "application/json", "{\"error\":\"off\"}");
-    if (!state.guestOpen && (k.isEmpty() || !philco::sameSecret(k.c_str(), state.guestKey.c_str())))
+    if (!state.guestOpen && (k.isEmpty() || !shantyman::sameSecret(k.c_str(), state.guestKey.c_str())))
       return r->send(403, "application/json", "{\"error\":\"code\"}");
     r->send(200, "application/json", "{\"token\":\"" + guestSession + "\"}");
   });
@@ -991,7 +991,7 @@ void begin(const char* password) {
 
   server.on("/api/token", HTTP_GET, [](AsyncWebServerRequest* r) {
     r->send(200, "application/json", "{\"token\":\"" + sessionToken + "\"}");
-  }).setAuthentication("philco", uiPassword.c_str());
+  }).setAuthentication("shantyman", uiPassword.c_str());
 
   // Live music levels for the app's meter (polled only while Light colors is open).
   // Music library (media servers on the network, the WiiM's USB drive). Specific paths first:
@@ -1000,7 +1000,7 @@ void begin(const char* password) {
   // can't play things once guest access is off.
   auto libOk = [](AsyncWebServerRequest* r) {
     if (state.guestOn && r->hasParam("t") && r->getParam("t")->value() == guestSession) return true;
-    if (r->authenticate("philco", uiPassword.c_str())) return true;
+    if (r->authenticate("shantyman", uiPassword.c_str())) return true;
     r->requestAuthentication();
     return false;
   };
@@ -1017,11 +1017,11 @@ void begin(const char* password) {
   });
   // Adding or removing a server by address is for the owner only.
   server.on("/api/lib/addserver", HTTP_GET, [=](AsyncWebServerRequest* r) {
-    if (!r->authenticate("philco", uiPassword.c_str())) return r->requestAuthentication();
+    if (!r->authenticate("shantyman", uiPassword.c_str())) return r->requestAuthentication();
     libReply(r, library::addServer(arg(r, "addr")));
   });
   server.on("/api/lib/rmserver", HTTP_GET, [=](AsyncWebServerRequest* r) {
-    if (!r->authenticate("philco", uiPassword.c_str())) return r->requestAuthentication();
+    if (!r->authenticate("shantyman", uiPassword.c_str())) return r->requestAuthentication();
     libReply(r, library::removeServer(arg(r, "addr")));
   });
   server.on("/api/lib/discover", HTTP_GET, [=](AsyncWebServerRequest* r) { if (libOk(r)) libReply(r, library::discover()); });
@@ -1043,7 +1043,7 @@ void begin(const char* password) {
   });
 
   server.on("/api/music", HTTP_GET, [](AsyncWebServerRequest* r) {
-    philco::MusicFeatures f = music::features();
+    shantyman::MusicFeatures f = music::features();
     JsonDocument d;
     d["present"] = f.present;
     d["active"] = f.active;
@@ -1055,15 +1055,15 @@ void begin(const char* password) {
     String out;
     serializeJson(d, out);
     r->send(200, "application/json", out);
-  }).setAuthentication("philco", uiPassword.c_str());
+  }).setAuthentication("shantyman", uiPassword.c_str());
 
   server.on("/api/state", HTTP_GET, [](AsyncWebServerRequest* r) {
     r->send(200, "application/json", stateJson());
-  }).setAuthentication("philco", uiPassword.c_str());
+  }).setAuthentication("shantyman", uiPassword.c_str());
 
   server.on("/api/stations", HTTP_GET, [](AsyncWebServerRequest* r) {
     r->send(200, "application/json", radio::stationsJson());
-  }).setAuthentication("philco", uiPassword.c_str());
+  }).setAuthentication("shantyman", uiPassword.c_str());
 
   auto* saveHandler = new AsyncCallbackJsonWebHandler(
       "/api/stations", [](AsyncWebServerRequest* r, JsonVariant& json) {
@@ -1076,28 +1076,28 @@ void begin(const char* password) {
       });
   saveHandler->setMethod(HTTP_POST);
   saveHandler->setMaxContentLength(98304);  // a big EiBi import is tens of kB
-  saveHandler->setAuthentication("philco", uiPassword.c_str());
+  saveHandler->setAuthentication("shantyman", uiPassword.c_str());
   server.addHandler(saveHandler);
 
   server.on("/api/health", HTTP_GET, [](AsyncWebServerRequest* r) {
     r->send(200, "application/json", streams::json());
-  }).setAuthentication("philco", uiPassword.c_str());
+  }).setAuthentication("shantyman", uiPassword.c_str());
   server.on("/api/local", HTTP_GET, [](AsyncWebServerRequest* r) {
     r->send(200, "application/json", local::json());
-  }).setAuthentication("philco", uiPassword.c_str());
+  }).setAuthentication("shantyman", uiPassword.c_str());
 
   // Backup: everything you set up, in one file. Restore takes the same file.
   server.on("/api/backup", HTTP_GET, [](AsyncWebServerRequest* r) {
     String body = backupJson();
     AsyncWebServerResponse* res = r->beginResponse(200, "application/json", body);
-    res->addHeader("Content-Disposition", "attachment; filename=\"philco-backup.json\"");
+    res->addHeader("Content-Disposition", "attachment; filename=\"shantyman-backup.json\"");
     r->send(res);
-  }).setAuthentication("philco", uiPassword.c_str());
+  }).setAuthentication("shantyman", uiPassword.c_str());
 
   auto* restoreHandler = new AsyncCallbackJsonWebHandler(
       "/api/restore", [](AsyncWebServerRequest* r, JsonVariant& json) {
-        if (json["app"] != "philco-radio") {
-          r->send(400, "application/json", "{\"ok\":false,\"error\":\"Not a Philco backup file\"}");
+        if (json["app"] != "shantyman-radio" && json["app"] != "philco-radio") {  // older backups too
+          r->send(400, "application/json", "{\"ok\":false,\"error\":\"Not a Shantyman backup file\"}");
           return;
         }
         String body;
@@ -1109,7 +1109,7 @@ void begin(const char* password) {
       });
   restoreHandler->setMethod(HTTP_POST);
   restoreHandler->setMaxContentLength(131072);
-  restoreHandler->setAuthentication("philco", uiPassword.c_str());
+  restoreHandler->setAuthentication("shantyman", uiPassword.c_str());
   server.addHandler(restoreHandler);
 
   // Front-panel control map (too big for a WebSocket command).
@@ -1119,7 +1119,7 @@ void begin(const char* password) {
     String out;
     serializeJson(d, out);
     r->send(200, "application/json", out);
-  }).setAuthentication("philco", uiPassword.c_str());
+  }).setAuthentication("shantyman", uiPassword.c_str());
   // Alexa and Google through AWS: settings (admin; the certificate and key are too big for a
   // WebSocket command).
   // Named guest links (admins: the HTTPS front end only lets admins reach /api/guestlinks).
@@ -1129,7 +1129,7 @@ void begin(const char* password) {
     String out;
     serializeJson(d, out);
     r->send(200, "application/json", out);
-  }).setAuthentication("philco", uiPassword.c_str());
+  }).setAuthentication("shantyman", uiPassword.c_str());
   auto* glHandler = new AsyncCallbackJsonWebHandler("/api/guestlinks", [](AsyncWebServerRequest* r, JsonVariant& json) {
     String err;
     if (json["add"].is<JsonObject>()) {
@@ -1150,7 +1150,7 @@ void begin(const char* password) {
   });
   glHandler->setMethod(HTTP_POST);
   glHandler->setMaxContentLength(1024);
-  glHandler->setAuthentication("philco", uiPassword.c_str());
+  glHandler->setAuthentication("shantyman", uiPassword.c_str());
   server.addHandler(glHandler);
   server.on("/api/cloud", HTTP_GET, [](AsyncWebServerRequest* r) {
     JsonDocument d;
@@ -1158,7 +1158,7 @@ void begin(const char* password) {
     String out;
     serializeJson(d, out);
     r->send(200, "application/json", out);
-  }).setAuthentication("philco", uiPassword.c_str());
+  }).setAuthentication("shantyman", uiPassword.c_str());
   auto* cloudHandler = new AsyncCallbackJsonWebHandler("/api/cloud", [](AsyncWebServerRequest* r, JsonVariant& json) {
     String err;
     if (!cloud::configure(json, err)) {
@@ -1177,7 +1177,7 @@ void begin(const char* password) {
   });
   cloudHandler->setMethod(HTTP_POST);
   cloudHandler->setMaxContentLength(12288);
-  cloudHandler->setAuthentication("philco", uiPassword.c_str());
+  cloudHandler->setAuthentication("shantyman", uiPassword.c_str());
   server.addHandler(cloudHandler);
   auto* controlsHandler = new AsyncCallbackJsonWebHandler(
       "/api/controls", [](AsyncWebServerRequest* r, JsonVariant& json) {
@@ -1190,7 +1190,7 @@ void begin(const char* password) {
       });
   controlsHandler->setMethod(HTTP_POST);
   controlsHandler->setMaxContentLength(8192);
-  controlsHandler->setAuthentication("philco", uiPassword.c_str());
+  controlsHandler->setAuthentication("shantyman", uiPassword.c_str());
   server.addHandler(controlsHandler);
 
   // Announcement clips: the WiiM fetches them (no password); upload/reset from the app.
@@ -1253,24 +1253,24 @@ void begin(const char* password) {
             LittleFS.remove(path + ".tmp");
           }
         }
-      }).setAuthentication("philco", uiPassword.c_str());
+      }).setAuthentication("shantyman", uiPassword.c_str());
   server.on("/api/announce", HTTP_DELETE, [](AsyncWebServerRequest* r) {
     String id = r->hasParam("id") ? r->getParam("id")->value() : "";
     if (announce::validId(id.c_str())) LittleFS.remove("/announce/custom/" + id + ".mp3");
     r->send(200, "application/json", "{\"ok\":true}");
     touchState(false);
-  }).setAuthentication("philco", uiPassword.c_str());
+  }).setAuthentication("shantyman", uiPassword.c_str());
 
   server.on("/api/restart", HTTP_POST, [](AsyncWebServerRequest* r) {
     pendingRestart = true;
     r->send(202, "application/json", "{\"ok\":true}");
-  }).setAuthentication("philco", uiPassword.c_str());
+  }).setAuthentication("shantyman", uiPassword.c_str());
 
   // The WiiM fetches the static clip itself, so it must be reachable without a password.
   server.serveStatic("/static.wav", LittleFS, "/static.wav");
   server.serveStatic("/", LittleFS, "/")
       .setDefaultFile("display.html")
-      .setAuthentication("philco", uiPassword.c_str());
+      .setAuthentication("shantyman", uiPassword.c_str());
 
   server.onNotFound([](AsyncWebServerRequest* r) { r->send(404, "text/plain", "Not found"); });
   server.listenOn(IPAddress(127, 0, 0, 1));  // HTTPS front end only; port 80 stays closed
@@ -1282,12 +1282,12 @@ String selfUrl(const String& path) {
 
 void loop(uint32_t now) {
   guestRotateCheck(now);
-  // The first-time setup page (Philco-Setup Wi-Fi) is plain http on that network's own address,
+  // The first-time setup page (Shantyman-Setup Wi-Fi) is plain http on that network's own address,
   // and only while it is up: phones only pop up a setup page that way.
   if (netcfg::inSetupPortal() && !setupListener) setupListener = server.listenOn(WiFi.softAPIP());
   else if (!netcfg::inSetupPortal() && setupListener) { setupListener->end(); delete setupListener; setupListener = nullptr; }
   WebCmd c;
-  while (xQueueReceive(cmdQueue, &c, 0) == pdTRUE) handleCommand(c.json, (philco::Role)c.role);
+  while (xQueueReceive(cmdQueue, &c, 0) == pdTRUE) handleCommand(c.json, (shantyman::Role)c.role);
 
   String stationsBody;
   xSemaphoreTake(pendingLock, portMAX_DELAY);
@@ -1372,11 +1372,11 @@ void loop(uint32_t now) {
   static uint32_t lastMusic = 0;
   if (musicWantedAt && now - musicWantedAt < 6000 && now - lastMusic >= 50 && (ws.count() || wsg.count() || secure::clientCount()) && ws.availableForWriteAll() && wsg.availableForWriteAll()) {
     lastMusic = now;
-    philco::MusicFeatures f = music::features();
+    shantyman::MusicFeatures f = music::features();
     char buf[160];
     int n = snprintf(buf, sizeof buf, "{\"type\":\"music\",\"p\":%d,\"a\":%d,\"l\":%d,\"b\":%d,\"bt\":%lu,\"f\":[",
                      f.present, f.active, (int)(f.level * 100), (int)(f.bass * 100), (unsigned long)f.beats);
-    for (int i = 0; i < philco::MUSIC_BANDS; i++) n += snprintf(buf + n, sizeof buf - n, i ? ",%d" : "%d", (int)(f.bands[i] * 100));
+    for (int i = 0; i < shantyman::MUSIC_BANDS; i++) n += snprintf(buf + n, sizeof buf - n, i ? ",%d" : "%d", (int)(f.bands[i] * 100));
     snprintf(buf + n, sizeof buf - n, "]}");
     sendAll(buf);
     secure::broadcastMusic(buf);

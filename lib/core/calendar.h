@@ -6,7 +6,7 @@
 
 #include <string>
 
-namespace philco {
+namespace shantyman {
 
 constexpr int32_t NO_DAY = INT32_MIN;  // "date unknown"
 
@@ -46,4 +46,4 @@ struct DaySpec {
 };
 DaySpec parseDaySpec(const std::string& s);
 
-}  // namespace philco
+}  // namespace shantyman

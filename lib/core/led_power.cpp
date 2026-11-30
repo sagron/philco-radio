@@ -1,6 +1,6 @@
 #include "led_power.h"
 
-namespace philco {
+namespace shantyman {
 
 static constexpr uint32_t MA_PER_CHANNEL_FULL = 20;  // mA at level 255
 static constexpr uint32_t MA_IDLE_PER_LED = 1;
@@ -18,4 +18,4 @@ float ledPowerScale(const uint8_t* bytes, size_t leds, uint32_t budgetMa, int ch
   return float(budgetMa - idle) / float(total - idle);
 }
 
-}  // namespace philco
+}  // namespace shantyman

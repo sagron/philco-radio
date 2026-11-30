@@ -6,7 +6,7 @@
 
 #include "local_fcc.h"
 
-namespace philco {
+namespace shantyman {
 
 bool validCoords(double lat, double lon) {
   if (std::isnan(lat) || std::isnan(lon)) return false;
@@ -43,4 +43,4 @@ std::string coordsLabel(double lat, double lon) {
   return b;
 }
 
-}  // namespace philco
+}  // namespace shantyman

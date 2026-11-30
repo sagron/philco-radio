@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace philco {
+namespace shantyman {
 
 constexpr int MUSIC_BANDS = 8;  // ~50 Hz .. 6 kHz, one octave apart
 
@@ -50,4 +50,4 @@ class MusicAnalyzer {
   MusicFeatures out_;
 };
 
-}  // namespace philco
+}  // namespace shantyman

@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace philco {
+namespace shantyman {
 
 DialMap DialMap::defaults(long travel) {
   DialMap m;
@@ -58,4 +58,4 @@ uint32_t DialMap::stepsToKhz(Band band, long steps) const {
   return p.back().khz;
 }
 
-}  // namespace philco
+}  // namespace shantyman

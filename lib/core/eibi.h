@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace philco {
+namespace shantyman {
 
 struct EibiRow {
   uint32_t khz = 0;
@@ -83,4 +83,4 @@ class EibiCollector {
 // "HH:MM" for minutes since midnight (1440 -> "24:00").
 std::string formatHHMM(int minutes);
 
-}  // namespace philco
+}  // namespace shantyman

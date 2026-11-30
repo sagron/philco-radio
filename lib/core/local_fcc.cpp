@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <map>
 
-namespace philco {
+namespace shantyman {
 
 static std::string trim(const std::string& s) {
   size_t a = s.find_first_not_of(" \t\r\n"), b = s.find_last_not_of(" \t\r\n");
@@ -226,4 +226,4 @@ void toDms(double deg, int& d, int& m, int& s) {
   s = (int)(total % 60);
 }
 
-}  // namespace philco
+}  // namespace shantyman

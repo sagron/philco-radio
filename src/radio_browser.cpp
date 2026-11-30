@@ -16,7 +16,7 @@ static int fetch(const String& path, String* urls, int max, String* firstName, b
   tls.setInsecure();  // public, read-only directory data; streams are checked when played
   HTTPClient http;
   http.setTimeout(5000);
-  http.setUserAgent("PhilcoRadio/" FW_VERSION);
+  http.setUserAgent("ShantymanRadio/" FW_VERSION);
   String url = String("https://") + RADIO_BROWSER_HOST + path;
   if (!http.begin(tls, url)) return 0;
   int code = http.GET();
@@ -60,19 +60,19 @@ int search(const String& name, String* urlsOut, int max, String* firstNameOut) {
   // A US call sign (local stations from the FCC list): search US stations by name, then by
   // tag (many listings carry the call sign only as a tag).
   std::string base;
-  if (philco::usCallSign(name.c_str(), &base)) {
-    std::string enc = philco::urlEncode(base.c_str());
+  if (shantyman::usCallSign(name.c_str(), &base)) {
+    std::string enc = shantyman::urlEncode(base.c_str());
     String q = String("&countrycode=US&hidebroken=true&order=clickcount&reverse=true&limit=") + String(max);
     int n = fetch(String("/json/stations/search?name=") + enc.c_str() + q, urlsOut, max, firstNameOut, nullptr);
     if (n == 0) {
       String low = base.c_str();
       low.toLowerCase();
-      n = fetch(String("/json/stations/search?tag=") + philco::urlEncode(low.c_str()).c_str() + q, urlsOut, max,
+      n = fetch(String("/json/stations/search?tag=") + shantyman::urlEncode(low.c_str()).c_str() + q, urlsOut, max,
                 firstNameOut, nullptr);
     }
     if (n > 0) return n;
   }
-  std::string enc = philco::urlEncode(name.c_str());
+  std::string enc = shantyman::urlEncode(name.c_str());
   return fetch(String("/json/stations/byname/") + enc.c_str() + "?hidebroken=true&order=clickcount&reverse=true&limit=" +
                    String(max),
                urlsOut, max, firstNameOut, nullptr);

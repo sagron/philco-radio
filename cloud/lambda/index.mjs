@@ -3,14 +3,14 @@
 //   - Google Home fulfillment at <function URL>/google
 //   - account linking for both at <function URL>/auth and /token
 // It talks to the radio through AWS IoT Core: reads the thing's shadow for the radio's state
-// and publishes commands to philco/<thing>/cmd. Settings come from environment variables.
+// and publishes commands to shantyman/<thing>/cmd. Settings come from environment variables.
 import * as alexa from './alexa.mjs';
 import * as google from './google.mjs';
 import * as oauth from './oauth.mjs';
 import * as demo from './demo.mjs';
 import * as pair from './pair.mjs';
 
-const THING = process.env.THING_NAME || 'philco-radio';
+const THING = process.env.THING_NAME || 'shantyman-radio';
 const ONLINE_SEC = 11 * 60;  // the radio reports at least every 5 minutes
 
 let iot;
@@ -50,7 +50,7 @@ async function readShadow() {
 
 async function send(cmds) {
   const { sdk, c } = await client();
-  await c.send(new sdk.PublishCommand({ topic: `philco/${THING}/cmd`, qos: 1, payload: Buffer.from(JSON.stringify({ cmds })) }));
+  await c.send(new sdk.PublishCommand({ topic: `shantyman/${THING}/cmd`, qos: 1, payload: Buffer.from(JSON.stringify({ cmds })) }));
 }
 
 // The radio's number for each assistant's link (1 until it's disconnected the first time).
@@ -66,7 +66,7 @@ async function tellRadio(who, linked) {
   lastUsed[who] = Date.now();
   try {
     const { sdk, c } = await client();
-    await c.send(new sdk.PublishCommand({ topic: `philco/${THING}/cmd`, qos: 1,
+    await c.send(new sdk.PublishCommand({ topic: `shantyman/${THING}/cmd`, qos: 1,
       payload: Buffer.from(JSON.stringify({ cmd: 'voiceLinked', who, linked: !!linked, t: Math.floor(Date.now() / 1000) })) }));
   } catch (e) { console.log('tell radio failed:', e.name || e.message); }
 }
@@ -122,5 +122,5 @@ export async function handler(event) {
     const r = await oauth.token(parseForm(event), basic, { linkGen, linked: who => tellRadio(who, true) });
     return json(r.status, r.body);
   }
-  return { statusCode: 200, headers: { 'content-type': 'text/plain' }, body: `${process.env.BRAND || 'Philco'} voice bridge` };
+  return { statusCode: 200, headers: { 'content-type': 'text/plain' }, body: `${process.env.BRAND || 'Shantyman'} voice bridge` };
 }
