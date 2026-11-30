@@ -51,6 +51,13 @@
     #vizwrap { height: 12vh !important; min-height: 36px; }
     #stage { gap: 1.2vh !important; padding-top: max(2vh, env(safe-area-inset-top)); padding-bottom: max(2vh, env(safe-area-inset-bottom)); }
   }
+  /* Side by side (landscape): the text block is centred on the tile, counting only what's shown. */
+  @media (orientation: landscape) {
+    main { align-items: center; }
+    .meta { align-self: center; }
+    #prog:not(.show) { display: none; }
+    body:not(.ctl) #trans, #trans:not(:has(button:not([hidden]))) { display: none; }
+  }
   main { overflow: hidden; }
   #stage { position: absolute; inset: 0; padding: max(3vmin, env(safe-area-inset-top)) 4vmin max(3vmin, env(safe-area-inset-bottom));
     display: grid; grid-template-rows: auto 1fr auto; gap: 2vmin; transition: transform 4s ease; }
