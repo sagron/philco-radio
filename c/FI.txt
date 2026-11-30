@@ -1,0 +1,4 @@
+FM|104000|Radio Helsinki|Radio Helsinki|Helsinki|FI|60.17083|24.93750|0|Unlimited|4f17f78c-02c8-4603-a2f6-128f755f3e14|news,rock,talk
+FM|107700|Radio Helsinki|Radio Helsinki|Helsinki|FI|60.17083|24.93750|0|Unlimited|4f17f78c-02c8-4603-a2f6-128f755f3e14|news,rock,talk
+FM|94400|Radio Helsinki|Radio Helsinki|Helsinki|FI|60.17083|24.93750|0|Unlimited|4f17f78c-02c8-4603-a2f6-128f755f3e14|news,rock,talk
+FM|98500|Radio Helsinki|Radio Helsinki|Helsinki|FI|60.17083|24.93750|0|Unlimited|4f17f78c-02c8-4603-a2f6-128f755f3e14|news,rock,talk

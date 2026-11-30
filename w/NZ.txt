@@ -1,0 +1,4 @@
+FM|88100|Contact FM|Contact FM||NZ|-37.78746|175.31521|0|Unlimited
+FM|88600|Radio Active|Radio Active|Wellington|NZ|-41.29207|174.77885|0|Unlimited
+FM|91000|Radio One|Radio One|Dunedin City|NZ|-45.87700|170.50600|0|Unlimited
+FM|93200|More FM Taranaki|More FM Taranaki|New Plymouth|NZ|-39.05778|174.07417|0|Unlimited

@@ -1,0 +1,3 @@
+FM|105700|ZYR439|RADIO ENAUAN DO NORTE|Guarantã do Norte|MT|-9.94554|-54.91550|5.902|Unlimited
+FM|94300|ZYR420|Continental Comunicacoes|Carlinda|MT|-9.97139|-55.82667|9.807|Unlimited|7a668866-d82f-11e9-a861-52543be04c81
+FM|97900|ZYR415|Radio Difusora Colider|Guarantã do Norte|MT|-9.95167|-54.90944|3.401|Unlimited

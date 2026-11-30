@@ -1,0 +1,6 @@
+FM|100300|CBAP-FM||Shelburne|NS|43.77639|-65.30722|1.25|Unlimited
+FM|93100|CKBW-2-FM||Shelburne|NS|43.76917|-65.34917|8.6|Unlimited|8a831b94-e03e-4793-a66d-ee2bebc24af6|oldies
+FM|93100|CKBW-2||Shelburne|NS|43.76928|-65.34936|8.6|Unlimited
+FM|95500|CJLS-FM|CJLS-FM|Yarmouth|NS|43.87833|-65.97000|18|Unlimited|9dd9d301-dbab-4206-a9a7-e6fa8435504a|oldies
+FM|96300|CJLS-FM-2||Barrington|NS|43.57389|-65.53972|5.5|Unlimited|9dd9d301-dbab-4206-a9a7-e6fa8435504a|oldies
+FM|96300|CJLSFM||Barrington|NS|43.57233|-65.54242|5.5|Unlimited

@@ -1,0 +1,2 @@
+FM|89800|WAVE RADIO 89.8 Hossegor|WAVE RADIO 89.8 Hossegor||FR|43.66389|-1.39549|0|Unlimited|45095bd5-633f-4673-8476-9d4ab889ad90|dance,hiphop,rock,talk
+FM|90300|Côte Sud FM|Côte Sud FM|Seignosse|FR|43.68917|-1.37278|0|Unlimited|4cded4cf-15d1-479f-8819-668d56b4b025

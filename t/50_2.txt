@@ -1,0 +1,3 @@
+FM|105100|Radio Tequila - Deinze 105.1 FM|Radio Tequila - Deinze 105.1 FM||BE|50.98327|3.52764|0|Unlimited|1cb9c8c9-3856-4c93-b6d8-38a432a4f9f7
+FM|106900|YOUFM 106.9 Mons, be|YOUFM 106.9 Mons, be||BE|50.45341|3.94769|0|Unlimited|e43c4fe8-8db1-40e0-b560-10d19d995c22
+FM|92900|Max FM 92.9 - Ath, be|Max FM 92.9 - Ath, be||BE|50.62891|3.77546|0|Unlimited|5db3039d-c1fb-4eec-be38-5ce8d6849f22|pop

@@ -1,0 +1,4 @@
+FM|100300|Monumental 100.3 FM|Monumental 100.3 FM||DO|19.45117|-70.69239|0|Unlimited|f3984b9f-292c-40a8-808b-8183d93d82be
+FM|106900|La Nueva 106.9 FM|La Nueva 106.9 FM||DO|19.47323|-70.69143|0|Unlimited|f7a8b3e5-b49e-465d-aac1-77110a7f9ae4|latin,news
+FM|90700|Palma 90.7 FM|Palma 90.7 FM||DO|18.18624|-71.14162|0|Unlimited|2add38e6-5cd1-41cb-8d42-be053a9e3ded
+FM|92300|Reggaeton 92.3 FM|Reggaeton 92.3 FM||DO|19.46296|-71.18219|0|Unlimited|acae4b4b-68b0-4d6c-9f92-c5f8f8ff4ac9

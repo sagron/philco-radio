@@ -1,0 +1,2 @@
+FM|102100|La X 102.1 FM|La X 102.1 FM||DO|18.47056|-69.92067|0|Unlimited|069dd9ca-dd57-493b-af9a-7de4daa52be0
+FM|96500|Ritmo 96.5 FM|Ritmo 96.5 FM||DO|18.46735|-69.92682|0|Unlimited|bb4c2226-6ccd-4470-b8b3-d6ba0f9ac353|pop

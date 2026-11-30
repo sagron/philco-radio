@@ -1,0 +1,4 @@
+FM|106400|Radio Dhamaal , Muzaffarpur|Radio Dhamaal , Muzaffarpur|Muzaffarpur|IN|26.12000|85.38333|0|Unlimited
+FM|91900|Radio Tadka , Muzaffarpur|Radio Tadka , Muzaffarpur|Muzaffarpur|IN|26.12000|85.38333|0|Unlimited
+FM|92700|Big FM, Muzaffarpur|Big FM, Muzaffarpur|Muzaffarpur|IN|26.12000|85.38333|0|Unlimited
+FM|94300|Red FM 93.5, Muzaffarpur|Red FM 93.5, Muzaffarpur|Muzaffarpur|IN|26.12000|85.38333|0|Unlimited

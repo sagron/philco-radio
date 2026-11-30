@@ -1,0 +1,2 @@
+FM|104500|Radio Carnaval 104.5 FM|Radio Carnaval 104.5 FM||CL|-29.96190|-71.26093|0|Unlimited|a787630c-3f66-43f1-ba77-4fc3e09f042e
+FM|95700|Radio Rebuena 95.7FM|Radio Rebuena 95.7FM||CL|-28.46531|-71.22059|0|Unlimited|866e47ae-4780-45af-80b2-8e44aa682c3c

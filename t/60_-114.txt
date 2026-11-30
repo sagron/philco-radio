@@ -1,0 +1,2 @@
+FM|101900|VF2081||Fort Resolution|NT|61.17056|-113.67194|0.01|Unlimited|961f7d9b-0601-11e8-ae97-52543be04c81|community,country
+FM|105100|CBQD-FM||Fort Resolution|NT|61.16722|-113.67528|0.087|Unlimited

@@ -1,0 +1,2 @@
+FM|100500|Bukedde FM|Bukedde FM|Kampala|UG|0.31361|32.58111|0|Unlimited|4306ef39-c900-4189-a0e0-4c46ec606c73
+FM|93300|93.3 KFM|93.3 KFM|Kampala|UG|0.31470|32.60030|0|Unlimited|24431da2-cb1f-4838-a3f6-fd206f59af12|dance,news

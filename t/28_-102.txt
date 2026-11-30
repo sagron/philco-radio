@@ -1,0 +1,41 @@
+AM|1230|KDRN||Del Rio|TX|29.42939|-100.90508|0.86|Unlimited
+AM|1490|KWMC||Del Rio|TX|29.37161|-100.86564|1|Unlimited
+FM|100700|La Mejor Ciudad Acuña - 100.7 FM - XHHAC-FM - RCG Media - Ci|La Mejor Ciudad Acuña - 100.7 FM - XHHAC-FM - RCG Media - Ci||MX|29.32124|-100.94659|0|Unlimited|55f5533d-81ce-4506-bc68-38aea19dc93e|latin
+FM|100900|BACK FM 100.9 (Piedras Negras) - 100.9 FM - XHVM-FM - Grupo|BACK FM 100.9 (Piedras Negras) - 100.9 FM - XHVM-FM - Grupo||MX|28.69300|-100.53949|0|Unlimited|9914ac84-e58d-430c-9fd2-32c64c1cd6f1|pop
+FM|101700|@FM (Piedras Negras) - 101.7 FM - XHCPN-FM - Radiorama - Pie|@FM (Piedras Negras) - 101.7 FM - XHCPN-FM - Radiorama - Pie||MX|28.69835|-100.53469|0|Unlimited|3a6f1406-d833-4045-9f16-b01188c1b35c|pop
+FM|101700|XHCPN-FM||Piedras Negras|CI|28.69969|-100.53258|3|Unlimited
+FM|103100|DIGITAL 103.1 (Ciudad Acuña) - 103.1 FM - XHKD-FM - RCG Medi|DIGITAL 103.1 (Ciudad Acuña) - 103.1 FM - XHKD-FM - RCG Medi||MX|29.32573|-100.93457|0|Unlimited|007df3d1-3daa-48ee-a08d-fe93d138862d|pop
+FM|105500|VIDA ROMÁNTICA 105.5 (Piedras Negras) - 105.5 FM - XHRE-FM -|VIDA ROMÁNTICA 105.5 (Piedras Negras) - 105.5 FM - XHRE-FM -||MX|28.70486|-100.51967|0|Unlimited|344b6987-ebf6-453b-8323-75bcceff9970
+FM|105500|XHREFM||Piedras Negras|CI|28.70719|-100.51758|1.89|Unlimited
+FM|106300|COAHUILA HOY RADIO 106.3 (Piedras Negras) - 106.3 FM - XHPSP|COAHUILA HOY RADIO 106.3 (Piedras Negras) - 106.3 FM - XHPSP||MX|28.69221|-100.54112|0|Unlimited|ab954ec1-c576-48b6-9d5a-8644bc1214b6|latin
+FM|106300|XHPSPFM||Piedras Negras|CI|28.70692|-100.51703|3|Unlimited
+FM|106900|KDRX||Laughlin Afb|TX|29.40606|-100.66175|6|Unlimited
+FM|107100|EXA FM 107.1 (Piedras Negras) - 107.1 FM - XHPNS-FM - Grupo|EXA FM 107.1 (Piedras Negras) - 107.1 FM - XHPNS-FM - Grupo||MX|28.69176|-100.53975|0|Unlimited|00a15fe3-31ef-4d1d-bb3b-e82d68fad4ee|pop
+FM|107900|107.9 Super Estelar (Piedras Negras) - 107.9 FM - XHCP-FM -|107.9 Super Estelar (Piedras Negras) - 107.9 FM - XHCP-FM -||MX|28.69146|-100.54164|0|Unlimited|c8d32064-dede-444d-bf3f-2057bdfcdb37|latin
+FM|107900|XHPCFM||Piedras Negras|CI|28.68636|-100.55092|10|Unlimited
+FM|88100|KQMD||Quemado|TX|28.88636|-100.57258|1|Unlimited|f1f5011d-3e98-4bd1-852f-e4ed5a0568cd|religious
+FM|88500|KVFE||Del Rio|TX|29.36522|-100.85536|50|Unlimited|9625585e-0601-11e8-ae97-52543be04c81|public
+FM|88700|KEPI|KEPI|Eagle Pass|TX|28.65747|-100.41703|1|Unlimited|37f3a233-8d14-49e4-85fc-c2e4c97c0abe
+FM|88900|KHPS||Uvalde|TX|29.36039|-100.00583|6.2|Unlimited
+FM|89300|KTPD||Del Rio|TX|29.40606|-100.66175|25|Unlimited|aab7d2fe-7286-4bf0-84fa-49cda876b1e8|country,hiphop,jazz,latin
+FM|89500|KEPX|KEPX|Eagle Pass|TX|28.65747|-100.41703|52|Unlimited|4fbd441a-2d2a-40b9-b45b-9e9ee46b3217|classical,public
+FM|89900|KDLI||Del Rio|TX|29.42356|-100.90619|1|Unlimited
+FM|89900|KYEP-LP||Eagle Pass|TX|28.73889|-100.48306|0.05|Unlimited
+FM|90300|KEDV||Brackettville|TX|28.95108|-100.62036|50|Unlimited
+FM|91500|EXA FM 91.5 (Ciudad Acuña) - 91.5 FM - XHDH-FM - Grupo Regió|EXA FM 91.5 (Ciudad Acuña) - 91.5 FM - XHDH-FM - Grupo Regió||MX|29.32274|-100.95946|0|Unlimited|bf8b6675-3c3a-4e4e-ab4f-21519d7e7c12|pop
+FM|92700|KINL|KINL|Eagle Pass|TX|28.73275|-100.49314|20|Unlimited
+FM|92900|Super Estelar (Ciudad Acuña) - 92.9 FM - XHCDU-FM - Grupo Zó|Super Estelar (Ciudad Acuña) - 92.9 FM - XHCDU-FM - Grupo Zó||MX|29.32049|-100.94702|0|Unlimited|3db02150-9de9-403b-aa96-da91b24548c3|latin
+FM|92900|XHCDUFM||Ciudad Acuna|CI|29.32606|-100.93119|3|Unlimited
+FM|93900|Radio Sensacional Digital - 93.9 FM - XHVD-FM - Allende, Coa|Radio Sensacional Digital - 93.9 FM - XHVD-FM - Allende, Coa||MX|28.34258|-100.85183|0|Unlimited|55652fcf-300d-4494-a10c-34817044839f|latin
+FM|94100|KDLK-FM|KDLK-FM|Del Rio|TX|29.42939|-100.90508|7.2|Unlimited|5f554d69-ac98-4dc7-b241-aa42996dd847|religious
+FM|94500|DINÁMICA 94.5 (Piedras Negras) - 94.5 FM - XHTA-FM - Grupo R|DINÁMICA 94.5 (Piedras Negras) - 94.5 FM - XHTA-FM - Grupo R||MX|28.69177|-100.54065|0|Unlimited|8ac24a72-85e1-4336-a263-83256e228560|pop
+FM|94700|KVDR||Brackettville|TX|29.51383|-100.38064|12.5|Unlimited|96492125-0601-11e8-ae97-52543be04c81|latin
+FM|95100|K236BL||Del Rio|TX|29.36494|-100.85536|0.026|Unlimited
+FM|95500|XHRGFM||Ciudad Acuna|CI|29.30494|-100.92869|3.52|Unlimited
+FM|96300|KTDR|KTDR|Del Rio|TX|29.54050|-101.12289|51|Unlimited
+FM|99100|XHSLFM||Piedras Negras|CI|28.69858|-100.64675|0.96|Unlimited
+FM|99300|KDER||Comstock|TX|29.54050|-101.12289|50|Unlimited|21e82b22-9da7-11e9-a787-52543be04c81|country
+FM|99700|99.7 Globo (Ciudad Acuña) - 99.7 FM - XHPL-FM - RCG Media -|99.7 Globo (Ciudad Acuña) - 99.7 FM - XHPL-FM - RCG Media -||MX|29.32259|-100.95860|0|Unlimited|6d054029-6c4f-4fc2-ba6b-c77a61448733|oldies,pop
+FM|99700|XHPLFM||Ciudad Acuna|CI|29.31967|-100.94342|0.82|Unlimited
+FM|99900|VIDA 99.9 (Piedras Negras) - 99.9 FM - XHSG-FM - Grupo Audio|VIDA 99.9 (Piedras Negras) - 99.9 FM - XHSG-FM - Grupo Audio||MX|28.69281|-100.54198|0|Unlimited|1e332b86-8988-4ac8-91ba-8d56a75a7434|pop
+FM|99900|XHSGFM||Piedras Negras|CI|28.69969|-100.53258|10.1|Unlimited

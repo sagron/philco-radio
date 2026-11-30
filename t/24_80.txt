@@ -1,0 +1,4 @@
+FM|106400|Radio Tadka, Prayagraj|Radio Tadka, Prayagraj|Prayagraj (Allahabad)|IN|25.48920|81.85930|0|Unlimited
+FM|92700|Big FM, Prayagraj|Big FM, Prayagraj|Prayagraj|IN|25.45000|81.85000|0|Unlimited
+FM|93500|Red FM 93.5, Prayagraj|Red FM 93.5, Prayagraj|Prayagraj (Allahabad)|IN|25.48920|81.85930|0|Unlimited
+FM|94300|Fever FM, Prayagraj|Fever FM, Prayagraj|Prayagraj|IN|25.45000|81.85000|0|Unlimited

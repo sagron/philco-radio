@@ -1,0 +1,4 @@
+AM|1098|4LG|4LG|Queensland|AU|-23.39500|144.21900|0|Unlimited
+AM|540|ABC 540kHz AM Longreach QLD Western Queensland Local Radio 2|ABC 540kHz AM Longreach QLD Western Queensland Local Radio 2||AU|-23.44132|144.24977|0|Unlimited|e237dbb0-8814-4ed9-9139-105ead401e1b|community,news,sports
+FM|100300|4LG|4LG|Queensland|AU|-23.39500|144.21900|0|Unlimited
+FM|100700|4LG|4LG|Queensland|AU|-23.39500|144.21900|0|Unlimited

@@ -1,0 +1,13 @@
+FM|100500|LOS40 100.5 (Delicias) - 100.5 FM - XHBZ-FM - Sigma Radio -|LOS40 100.5 (Delicias) - 100.5 FM - XHBZ-FM - Sigma Radio -||MX|28.19301|-105.47270|0|Unlimited|44a8e6e5-7e16-4958-82f3-5a85afd837ef|pop
+FM|100900|XHONGFM||Ojinaga|CH|29.56492|-104.42353|50|Unlimited
+FM|101300|LIKE FM 101.3 (Delicias) - 101.3 FM - XHBN-FM - GRD Multimed|LIKE FM 101.3 (Delicias) - 101.3 FM - XHBN-FM - GRD Multimed||MX|28.19229|-105.46987|0|Unlimited|d836f86c-4b6a-4e8d-8454-dbcd689df7ee|pop
+FM|101700|LA PRIMERA 101.7 (Ojinaga) - 101.7 FM - XHOG-FM - Grupo BM R|LA PRIMERA 101.7 (Ojinaga) - 101.7 FM - XHOG-FM - Grupo BM R||MX|29.54561|-104.41698|0|Unlimited|d4508511-6486-45a2-9113-b6bb83271745|latin
+FM|102100|Romántica (Delicias) - 102.1 FM - XHJK-FM - Sigma Radio - De|Romántica (Delicias) - 102.1 FM - XHJK-FM - Sigma Radio - De||MX|28.19175|-105.46892|0|Unlimited|0ddbcf5a-79d0-4ae6-8981-3e6557d066f0|latin
+FM|102500|XHHIHFM||Ojinaga|CH|29.54797|-104.39353|9.3|Unlimited
+FM|88100|KRBP||Presidio|TX|29.57111|-104.36250|0.5|Unlimited|f1f5011d-3e98-4bd1-852f-e4ed5a0568cd|religious
+FM|88900|KPOU||Presidio|TX|29.57381|-104.38097|0.7|Unlimited
+FM|90500|La Caliente (Delicias) - 90.5 FM - XHHM-FM - GRD Multimedia|La Caliente (Delicias) - 90.5 FM - XHHM-FM - GRD Multimedia||MX|28.19320|-105.46729|0|Unlimited|97447bc2-6e46-489f-98e5-7da3cc1f5937|latin
+FM|93700|XHDISFM||Delicias|CH|28.18631|-105.46714|50|Unlimited
+FM|94500|FIESTA MEXICANA 94.5 (Delicias) - 94.5 FM - XHCDS-FM - Promo|FIESTA MEXICANA 94.5 (Delicias) - 94.5 FM - XHCDS-FM - Promo||MX|28.19229|-105.46746|0|Unlimited|b9de6b01-ae25-4eef-af6a-c0d992767126|latin
+FM|94500|XHCDSFM||Delicias|CH|28.18631|-105.46714|50|Unlimited
+FM|95300|KOJP||Presidio|TX|29.57103|-104.36242|1|Unlimited

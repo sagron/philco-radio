@@ -1,0 +1,8 @@
+AM|1296|4RPH|Reading Radio 4RPH|Queensland|AU|-27.46310|153.12300|0|Unlimited|cf370c23-26c6-48cf-9b51-6561ba3e5408
+AM|612|ABC 612kHz AM Brisbane QLD Queensland Local Radio 20220701|ABC 612kHz AM Brisbane QLD Queensland Local Radio 20220701||AU|-27.46153|153.01344|0|Unlimited|6cccdf66-4ad0-4861-8e09-3f87eda759b6|news
+FM|102100|4ZZZ|4ZZZ|Queensland|AU|-27.46310|152.94700|0|Unlimited|ffa0c0ef-c45d-42a4-9c66-01cc41c4ecb8|community
+FM|102500|4SEE|91.9 SeaFM|Queensland|AU|-26.79000|152.91800|0|Unlimited
+FM|103700|4MBS|4MBS|Queensland|AU|-27.46310|152.94700|0|Unlimited|f7c55f81-cc54-4c43-b363-cd550e6a5ee1|classical
+FM|104500|4MMM|Triple M Brisbane 104.5|Queensland|AU|-27.46310|152.94800|0|Unlimited
+FM|91900|4SEE|91.9 SeaFM|Queensland|AU|-26.79000|152.91800|0|Unlimited|4f5d2b6c-6664-49e4-8e83-793d69adb3bc|pop
+FM|98100|4EB|4EB|Queensland|AU|-27.46310|152.94700|0|Unlimited|3c94fcb6-d955-4285-ac82-472fcdab209e

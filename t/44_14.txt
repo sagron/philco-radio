@@ -1,0 +1,10 @@
+FM|100500|Radio Student 100.5|Radio Student 100.5||HR|45.80786|15.99278|0|Unlimited|67b546b8-8d15-45ce-ab49-0ac7ee95a89c|rock
+FM|101000|Radio 101|Radio 101|Donji grad|HR|45.80850|15.97619|0|Unlimited|8bdd8045-6ddf-4481-8fc0-7c68c68c71b7
+FM|102500|Yammat FM|Yammat FM|Donji grad|HR|45.81161|15.94064|0|Unlimited|ac78d4f5-ac2b-4d9e-8f33-2187a41fb539
+FM|104500|Laganini FM|Laganini FM|Zagreb|HR|45.81306|15.97722|0|Unlimited|ae1aa882-22a6-4cda-89ee-ed348548046c
+FM|89100|Laganini FM|Laganini FM|Zagreb|HR|45.81306|15.97722|0|Unlimited|ae1aa882-22a6-4cda-89ee-ed348548046c
+FM|89700|Antena Zagreb|Antena Zagreb|Zagreb|HR|45.81306|15.97722|0|Unlimited|f573a7e7-2b6f-4355-9eed-21a5dcfdf756
+FM|93000|Radio Samobor|Radio Samobor|Samobor|HR|45.80109|15.71105|0|Unlimited|dcd4c537-2081-4a2a-b69d-2ea5b6688dfc|pop
+FM|93600|Laganini FM|Laganini FM|Zagreb|HR|45.81306|15.97722|0|Unlimited|ae1aa882-22a6-4cda-89ee-ed348548046c
+FM|93800|Radio Jaska|Radio Jaska|Jastrebarsko|HR|45.66667|15.65000|0|Unlimited|b66ed850-c43c-469b-8857-c21dcbd40bcb
+FM|98000|Laganini FM|Laganini FM|Zagreb|HR|45.81306|15.97722|0|Unlimited|ae1aa882-22a6-4cda-89ee-ed348548046c

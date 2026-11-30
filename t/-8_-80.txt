@@ -1,0 +1,3 @@
+AM|1020|Radio Bambamarca 1020 AM - Cajamarca, Bambamarca|Radio Bambamarca 1020 AM - Cajamarca, Bambamarca||PE|-6.67992|-78.51952|0|Unlimited|5d0cf499-ec81-4331-a445-2a676ed56974
+FM|101900|Radio Nor Andina 101.9 MHz FM - Cajamarca, Celendín|Radio Nor Andina 101.9 MHz FM - Cajamarca, Celendín||PE|-6.55732|-78.64834|0|Unlimited|dd63f132-c614-46f9-8a0e-d17cd29d97cb
+FM|93300|Zona 5 93.3|Zona 5 93.3||PE|-6.77448|-79.83988|0|Unlimited|36b30d23-178c-4f44-af07-e5942d7ee4b5

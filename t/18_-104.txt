@@ -1,0 +1,15 @@
+FM|103900|103.9 La Zamorana (Zamora) - 103.9 FM - XHEZM-FM - Cadena RA|103.9 La Zamorana (Zamora) - 103.9 FM - XHEZM-FM - Cadena RA||MX|19.98347|-102.28246|0|Unlimited|73694d60-d60f-455d-99b1-86d3d66a50c2|latin
+FM|104500|LOKURA FM 104.5 (Colima) - 104.5 FM - XHTTT-FM - Capital Med|LOKURA FM 104.5 (Colima) - 104.5 FM - XHTTT-FM - Capital Med||MX|19.24428|-103.72746|0|Unlimited|dcb91705-4ce2-4f34-8feb-67535667559f|latin
+FM|104900|LA MEXICANA 104.9 (Ciudad Guzmán) - 104.9 FM - XHMEX-FM - Ci|LA MEXICANA 104.9 (Ciudad Guzmán) - 104.9 FM - XHMEX-FM - Ci||MX|19.70123|-103.46726|0|Unlimited|e05e9415-94cd-46ec-afcd-356c040b3f18|latin
+FM|90500|La Bestia Grupera (Tecomán) - 90.5 FM - XHECO-FM - Radiorama|La Bestia Grupera (Tecomán) - 90.5 FM - XHECO-FM - Radiorama||MX|18.91195|-103.87372|0|Unlimited|24e6e989-e65b-469d-b8d8-9d773f4a5d6f|latin
+FM|91700|CATEDRAL DE LA MÚSICA (Zamora) - 91.7 FM - XHQL-FM - Cadena|CATEDRAL DE LA MÚSICA (Zamora) - 91.7 FM - XHQL-FM - Cadena||MX|19.98380|-102.28417|0|Unlimited|d05249c1-2547-49ff-a98d-b56623980ed4|latin
+FM|92500|La Raza (Los Reyes) - 92.5 FM - XHGQ-FM - Los Reyes, MI|La Raza (Los Reyes) - 92.5 FM - XHGQ-FM - Los Reyes, MI||MX|19.59012|-102.47431|0|Unlimited|db987d66-8d7d-4239-b919-7213909581a7|latin
+FM|93700|LOS40 Uruapan - 93.7 FM - XHENI-FM - Grupo AS Comunicación -|LOS40 Uruapan - 93.7 FM - XHENI-FM - Grupo AS Comunicación -||MX|19.41524|-102.05346|0|Unlimited|6531ac25-bd9f-48f2-89a0-c097d162ff72|pop
+FM|94300|94.3 La KeBuena (Apatzingán) - 94.3 FM - XHCJ-FM - Cadena RA|94.3 La KeBuena (Apatzingán) - 94.3 FM - XHCJ-FM - Cadena RA||MX|19.09242|-102.35301|0|Unlimited|f39e547f-4590-46f6-b44e-0e8ff4380d4c|latin
+FM|95100|AMOR ES 95.1 (Ciudad Guzmán) - 95.1 FM - XHBC-FM - Grupo Rad|AMOR ES 95.1 (Ciudad Guzmán) - 95.1 FM - XHBC-FM - Grupo Rad||MX|19.70124|-103.46422|0|Unlimited|ef96f864-75ac-48a4-8c53-dfe35ba0e5a9
+FM|95100|CANDELA 95.1 (Apatzingán) - 95.1 FM - XHAPM-FM - Cadena RASA|CANDELA 95.1 (Apatzingán) - 95.1 FM - XHAPM-FM - Cadena RASA||MX|19.09274|-102.35387|0|Unlimited|e736fbb5-f071-4a9e-aef3-fd9770456085|latin
+FM|95500|LA KEBUENA 95.5 (Colima) - 95.5 FM - XHCMM-FM - 95.5 FM - Lu|LA KEBUENA 95.5 (Colima) - 95.5 FM - XHCMM-FM - 95.5 FM - Lu||MX|18.77969|-103.16136|0|Unlimited|277ce438-620c-4028-ae65-a90aae0fe28d|latin
+FM|98100|98.1 Exa FM (Zamora) - 98.1 FM - XHPZAM-FM - Grupo Rey - Zam|98.1 Exa FM (Zamora) - 98.1 FM - XHPZAM-FM - Grupo Rey - Zam||MX|19.98412|-102.28332|0|Unlimited|627ba0be-bfe9-4db2-9f03-fbe89baf7323|pop
+FM|98300|98.3 La Ranchera (Apatzingán) - 98.3 FM - XHEML-FM - Cadena|98.3 La Ranchera (Apatzingán) - 98.3 FM - XHEML-FM - Cadena||MX|19.09254|-102.35327|0|Unlimited|a67545de-d13a-47f8-9e74-91506989bd01|latin
+FM|98900|SUPER (Colima) - 98.9 FM - XHERL-FM - Radiorama - Colima, Co|SUPER (Colima) - 98.9 FM - XHERL-FM - Radiorama - Colima, Co||MX|19.24561|-103.72381|0|Unlimited|4ff9b1e1-0f14-4649-9285-56e4f2973346
+FM|99700|99.7 Exa FM (Colima) - 99.7 FM - XHCOC-FM - JA Radio - Colim|99.7 Exa FM (Colima) - 99.7 FM - XHCOC-FM - JA Radio - Colim||MX|19.24402|-103.72716|0|Unlimited|d1a105b1-fa92-4866-a412-1145fbf7a90e|pop

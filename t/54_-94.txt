@@ -1,0 +1,3 @@
+FM|105100|CBDG-FM||Shamattawa|MB|55.85528|-92.08528|0.086|Unlimited
+FM|96900|VF2108||Red Sucker Lake|MB|54.15028|-93.56722|0.009|Unlimited
+FM|96900|VF2199||Shamattawa|MB|55.85611|-92.09056|0.004|Unlimited

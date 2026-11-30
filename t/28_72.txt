@@ -1,0 +1,4 @@
+FM|91100|Radio City, Bikaner|Radio City, Bikaner|Bikaner|IN|28.01806|73.31694|0|Unlimited
+FM|92700|Big FM, Bikaner|Big FM, Bikaner|Bikaner|IN|28.01806|73.31694|0|Unlimited
+FM|94300|My FM, Bikaner|My FM, Bikaner|Bikaner|IN|28.01806|73.31694|0|Unlimited
+FM|95000|Radio Tadka , Bikaner|Radio Tadka , Bikaner|Bikaner|IN|28.01806|73.31694|0|Unlimited

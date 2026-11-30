@@ -1,0 +1,4 @@
+FM|95500|95.5 Charivari Italo Hits|95.5 Charivari Italo Hits||DE|48.13127|11.56448|0|Unlimited|b95318a8-e876-41a3-90a3-90d1ab9ea0a4
+FM|95800|Radio Z|Radio Z|Nuremberg|DE|49.43934|11.08037|0|Unlimited|6c03b096-8e0b-4ae9-8f14-499cec8ea777|community
+FM|97100|Gong 97.1 Billy Billmaier Show|Gong 97.1 Billy Billmaier Show||DE|49.42970|11.07490|0|Unlimited|ef6bdf44-64c2-4fc1-a821-335c83eb673b|rock
+FM|98600|98.6 charivari|98.6 charivari||DE|49.42970|11.07489|0|Unlimited|f2600277-b91e-4fc1-a299-f857d13d8b97|pop

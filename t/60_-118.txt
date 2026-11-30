@@ -1,0 +1,5 @@
+FM|101900|CHFP-FM||Fort Providence|NT|61.35333|-117.64972|0.01|Unlimited|961f7d9b-0601-11e8-ae97-52543be04c81|community,country
+FM|101900|VF2020||Kakisa|NT|60.97444|-117.41361|0.007|Unlimited|961f7d9b-0601-11e8-ae97-52543be04c81|community,country
+FM|107100|VF2021||Kakisa|NT|60.97444|-117.41361|0.007|Unlimited
+FM|92100|CKAK-FM||Kakisa|NT|60.94056|-117.41583|0.042|Unlimited
+FM|98900|CBAU-FM||Fort Providence|NT|61.34833|-117.63944|0.05|Unlimited

@@ -1,0 +1,3 @@
+FM|102500|102.5 ABC Perth|102.5 ABC Perth||AU|-31.95154|115.87334|0|Unlimited|82c590d5-f2ad-4b74-85fa-8194f74da278|news,public,talk
+FM|92100|RTR FM 92.1|RTR FM 92.1||AU|-31.93849|115.86182|0|Unlimited|6c01afd7-bd3f-4825-97ab-f82710b6c7e8|community
+FM|96100|96FM - Perth - 96.1 FM (MP3)|96FM - Perth - 96.1 FM (MP3)||AU|-31.95513|115.85825|0|Unlimited|442509d9-d48e-475e-a06b-1efde29b3f39|rock

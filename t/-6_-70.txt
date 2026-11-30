@@ -1,0 +1,2 @@
+AM|670|ZYH288|EBC TV BRASIL|Tabatinga|AM|-4.25250|-69.93806|0|Unlimited
+FM|96100|ZYS379|Ebc Tv Brasil|Tabatinga|AM|-4.25250|-69.93806|30.465|Unlimited

@@ -1,0 +1,7 @@
+AM|630|CBKU||Sayward|BC|50.38806|-125.96194|0.04|Unlimited
+FM|104500|CBYT-FM||Campbell River|BC|50.05333|-125.32583|0.25|Unlimited
+FM|104500|CBYTFM||Campbell River|BC|50.05400|-125.32644|0.094|Unlimited
+FM|88700|CHVI-FM||Campbell River|BC|50.01833|-125.18861|0.028|Unlimited
+FM|89500|CKTZ-FM||Cortes Island|BC|50.09306|-124.98028|0.08|Unlimited|fe31d0ea-106a-4fb0-bffc-def04df7310c|country
+FM|93100|CFIY-FM||Campbell River|BC|50.00306|-125.24583|0.027|Unlimited
+FM|99700|CIQC-FM||Campbell River|BC|50.05417|-125.32500|5.1|Unlimited|f0f48b0c-8e0f-4818-bc32-5bebe7eb29fa

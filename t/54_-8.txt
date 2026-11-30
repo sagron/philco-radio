@@ -1,0 +1,2 @@
+AM|846|Radio North 846 AM Redcastle, Ireland|Radio North 846 AM Redcastle, Ireland||IE|55.16072|-7.13455|0|Unlimited|255abcf5-6c11-4425-b209-42fe175020a5|oldies
+FM|107100|Raidió Fáilte|Raidió Fáilte|Northern Ireland|GB|54.60750|-6.69250|0|Unlimited|ca26bb6a-3300-4437-9dab-e3e8813aaeea|rock,talk

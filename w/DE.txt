@@ -1,0 +1,55 @@
+FM|100100|Freies Radio Freudenstadt|Freies Radio Freudenstadt|Freudenstadt|DE|48.46676|8.41061|0|Unlimited
+FM|100800|Radio Frankfurt|Radio Frankfurt||DE|50.10314|8.61993|0|Unlimited
+FM|100800|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited
+FM|101100|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited
+FM|101300|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited
+FM|101700|Freies Sender Kombinat|Freies Sender Kombinat||DE|53.56653|9.95724|0|Unlimited
+FM|102600|Radio free FM|Radio free FM|Ulm|DE|48.40062|9.99115|0|Unlimited
+FM|102700|Radio T|Radio T|Chemnitz|DE|50.84333|12.92364|0|Unlimited
+FM|103800|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited
+FM|104500|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited
+FM|104800|Querfunk|Querfunk|Germany|DE|49.00704|8.40729|0|Unlimited
+FM|104800|Radio StHörfunk|Radio StHörfunk|Germany|DE|49.11166|9.73595|0|Unlimited
+FM|104900|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited
+FM|105000|Radio Frankfurt|Radio Frankfurt||DE|50.10314|8.61993|0|Unlimited
+FM|105000|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited
+FM|105100|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited
+FM|105200|Radio Frankfurt|Radio Frankfurt||DE|50.10314|8.61993|0|Unlimited
+FM|105400|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited
+FM|105400|bermuda.funk|bermuda.funk|Mannheim|DE|49.49577|8.47431|0|Unlimited
+FM|105800|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited
+FM|106000|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited
+FM|106900|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited
+FM|107300|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited
+FM|107700|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited
+FM|88700|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited
+FM|89200|Freies Radio Freudenstadt|Freies Radio Freudenstadt|Freudenstadt|DE|48.46676|8.41061|0|Unlimited
+FM|89200|Radio Blau|Radio Blau|Leipzig|DE|51.32945|12.37028|0|Unlimited
+FM|89600|bermuda.funk|bermuda.funk|Mannheim|DE|49.49577|8.47431|0|Unlimited
+FM|90100|Radio Unerhört Marburg|Radio Unerhört Marburg|Marburg|DE|50.81614|8.77850|0|Unlimited
+FM|90200|LOHRO|LOHRO||DE|54.09098|12.12313|0|Unlimited
+FM|90700|Radio Frankfurt|Radio Frankfurt||DE|50.10314|8.61993|0|Unlimited
+FM|91600|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited
+FM|92900|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited
+FM|93000|Freies Sender Kombinat|Freies Sender Kombinat||DE|53.56653|9.95724|0|Unlimited
+FM|93800|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited
+FM|94000|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited
+FM|94400|Radio Blau|Radio Blau|Leipzig|DE|51.32945|12.37028|0|Unlimited
+FM|94900|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited
+FM|95100|Radio Frankfurt|Radio Frankfurt||DE|50.10314|8.61993|0|Unlimited
+FM|95800|Radio Z|Radio Z|Nuremberg|DE|49.43934|11.08037|0|Unlimited
+FM|95900|Radio CORAX|Radio CORAX|Halle (Saale)|DE|51.48770|11.97056|0|Unlimited
+FM|96200|Radio F.R.E.I.|Radio F.R.E.I.||DE|50.98120|11.03322|0|Unlimited
+FM|96500|Radio RFM|Radio RFM|Germany|DE|51.18958|10.05851|0|Unlimited
+FM|96600|Wüste Welle|Wüste Welle|Baden-Württemberg|DE|48.49931|9.06430|0|Unlimited
+FM|97000|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited
+FM|97300|Radio Frankfurt|Radio Frankfurt||DE|50.10314|8.61993|0|Unlimited
+FM|97450|Wüste Welle|Wüste Welle|Baden-Württemberg|DE|48.49931|9.06430|0|Unlimited
+FM|97500|Radio StHörfunk|Radio StHörfunk|Germany|DE|49.11166|9.73595|0|Unlimited
+FM|98000|Antenne Merseburg|Antenne Merseburg|Saalekreis|DE|51.40000|11.83333|0|Unlimited
+FM|98400|coloRadio|coloRadio|Dresden|DE|51.08113|13.72881|0|Unlimited
+FM|98500|Radio Fratz|Radio Fratz||DE|54.78668|9.43402|0|Unlimited
+FM|99200|Freies Radio für Stuttgart|Freies Radio für Stuttgart||DE|48.78998|9.19966|0|Unlimited
+FM|99200|Radio Blau|Radio Blau|Leipzig|DE|51.32945|12.37028|0|Unlimited
+FM|99300|coloRadio|coloRadio|Dresden|DE|51.08113|13.72881|0|Unlimited
+FM|99700|Radio RFM|Radio RFM|Germany|DE|51.18958|10.05851|0|Unlimited

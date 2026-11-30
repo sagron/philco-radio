@@ -1,0 +1,156 @@
+FM|100000|Radio Ticino|Radio Ticino|Faido Osco|CH|46.49332|8.78138|0.006|Unlimited|b9660eb9-34f9-11e9-8f31-52543be04c81|dance,pop
+FM|100100|Radio Central|Radio Central|Kriens Sonnenberg|CH|47.04449|8.27260|2|Unlimited|a80bd23d-9bd2-43f7-8e2c-205695451589
+FM|100200|Radio Grischa|Radio Grischa|Praez Balveins|CH|46.76535|9.40399|0.05|Unlimited|09ad3079-bfd3-4832-9689-d2582bf0cdf7
+FM|100200|Radio Munot|Radio Munot|Schleitheim Lendenberg|CH|47.75258|8.47628|0.03|Unlimited|7f32184f-e7f0-46e6-a5e4-516daa062ec7
+FM|100200|Radio TOP|Radio TOP|Homburg Buechbueel|CH|47.64600|9.02794|0.5|Unlimited|3e7dcb14-de8b-4c9c-85de-272148ff92a1|news,pop
+FM|100300|SRF 2 Kultur|SRF 2 Kultur|Celerina Laret|CH|46.50566|9.84103|15|Unlimited|2a1b8168-ec14-4ad4-aeb9-ac14d0d54080|classical,jazz
+FM|100400|Radio Zürisee|Radio Zürisee|Zuerich Zuerichberg|CH|47.38599|8.56807|17|Unlimited|495a3710-7aae-4122-83b5-a49757c0a812|oldies,pop,rock
+FM|100400|SRF 2 Kultur|SRF 2 Kultur|Ruschein Frundsberg|CH|46.78323|9.19111|1.5|Unlimited|2a1b8168-ec14-4ad4-aeb9-ac14d0d54080|classical,jazz
+FM|100500|Radio Ticino|Radio Ticino|Airolo Pesciuem|CH|46.51440|8.60794|0.2|Unlimited|b9660eb9-34f9-11e9-8f31-52543be04c81|dance,pop
+FM|100500|Radio Ticino|Radio Ticino|Avegno Cimetta|CH|46.20067|8.78807|19|Unlimited|b9660eb9-34f9-11e9-8f31-52543be04c81|dance,pop
+FM|100700|Radio Pilatus|Radio Pilatus|Willisau Ankenloch|CH|47.12319|8.00722|0.09|Unlimited|7fa043b5-6a69-40ce-abaa-2274634484bc
+FM|100800|SRF 2 Kultur|SRF 2 Kultur|Tinizong-Rona Ruegna|CH|46.56412|9.62307|0.46|Unlimited|2a1b8168-ec14-4ad4-aeb9-ac14d0d54080|classical,jazz
+FM|100900|Energy Zürich|Energy Zürich|Zuerich Uetliberg|CH|47.35137|8.49021|49|Unlimited|96069a5d-0601-11e8-ae97-52543be04c81|news,pop
+FM|101500|SRF 1|SRF 1|Wildhaus Saentis|CH|47.24940|9.34266|251|Unlimited|32581248-5082-11e8-a4d1-52543be04c81
+FM|101800|Radio 1|Radio 1|Feusisberg Strickli|CH|47.18275|8.76802|0.4|Unlimited|c815d308-da70-4e4e-b9a9-8aa1edb09951|rock
+FM|101800|Radio Central|Radio Central|Andermatt Baezberg Kaserne|CH|46.64379|8.57926|0.16|Unlimited|a80bd23d-9bd2-43f7-8e2c-205695451589
+FM|101800|Radio Central|Radio Central|Ennetbuergen Mattgrat|CH|46.99828|8.41848|0.4|Unlimited|a80bd23d-9bd2-43f7-8e2c-205695451589
+FM|101800|Radio Rottu Oberwallis|Radio Rottu Oberwallis|Binn Waldacher|CH|46.36588|8.18564|0.002|Unlimited
+FM|101800|Radio Rottu Oberwallis|Radio Rottu Oberwallis|Zwischbergen Seehorn|CH|46.18240|8.11597|0.03|Unlimited
+FM|102000|Radio 1|Radio 1|Winterthur Brueelberg|CH|47.50193|8.70246|12|Unlimited|c815d308-da70-4e4e-b9a9-8aa1edb09951|rock
+FM|102000|Radio Grischa|Radio Grischa|Walenstadtberg Hintere Wisen|CH|47.13601|9.26391|0.4|Unlimited|09ad3079-bfd3-4832-9689-d2582bf0cdf7
+FM|102000|SRF 3|SRF 3|Ruschein Frundsberg|CH|46.78323|9.19111|1.5|Unlimited|be0048b7-70c2-4cc1-85dc-e6d0e00bba83|pop,rock
+FM|102100|Radio Pilatus|Radio Pilatus|Root Michelskreuz|CH|47.11124|8.41194|5.8|Unlimited|7fa043b5-6a69-40ce-abaa-2274634484bc
+FM|102200|Radio Argovia|Radio Argovia|Ennetbaden Schartenfels|CH|47.47445|8.31416|0.1|Unlimited|f78b5faa-d2a0-4c91-b891-e8889664d460|pop
+FM|102200|Radio Central|Radio Central|Silenen Schiltwald|CH|46.76437|8.67234|0.1|Unlimited|a80bd23d-9bd2-43f7-8e2c-205695451589
+FM|102400|Radio Seefunk|Radio Seefunk|Laufenburg Ebnihalde|CH|47.55550|8.06849|0.35|Unlimited
+FM|102500|SRF 2 Kultur|SRF 2 Kultur|Valzeina Mittagplatte|CH|46.94594|9.59452|109|Unlimited|2a1b8168-ec14-4ad4-aeb9-ac14d0d54080|classical,jazz
+FM|102600|Radio Central|Radio Central|Ingenbohl Urmiberg|CH|47.01435|8.59273|2.6|Unlimited|a80bd23d-9bd2-43f7-8e2c-205695451589
+FM|102800|Radio 24|Radio 24|Zuerich Uetliberg|CH|47.35137|8.49021|49|Unlimited|3a19f974-53ee-4805-8432-4a592be49cd1|rock
+FM|103000|Radio Central|Radio Central|Attinghausen Schiltwald|CH|46.86574|8.61232|9.1|Unlimited|a80bd23d-9bd2-43f7-8e2c-205695451589
+FM|103200|FM1|FM1|Altstaetten Hoher Kasten|CH|47.28386|9.48521|5.3|Unlimited|3d18bca6-df71-4d40-bfd9-0d37635574c9|pop,rock
+FM|103200|SRF 1|SRF 1|Hinwil Bachtel|CH|47.29471|8.88625|8.4|Unlimited|32581248-5082-11e8-a4d1-52543be04c81
+FM|103300|Radio TOP|Radio TOP|Flurlingen Cholfirst|CH|47.68111|8.64681|11|Unlimited|3e7dcb14-de8b-4c9c-85de-272148ff92a1|news,pop
+FM|103400|Radio Pilatus|Radio Pilatus|Ingenbohl Urmiberg|CH|47.01435|8.59273|2.6|Unlimited|7fa043b5-6a69-40ce-abaa-2274634484bc
+FM|103400|Radio Pilatus|Radio Pilatus|Sarnen Ramersberg|CH|46.90014|8.24023|0.6|Unlimited|7fa043b5-6a69-40ce-abaa-2274634484bc
+FM|103500|Radio TOP|Radio TOP|Winterthur Brueelberg|CH|47.50193|8.70246|12|Unlimited|3e7dcb14-de8b-4c9c-85de-272148ff92a1|news,pop
+FM|103800|SRF 3|SRF 3|Arth Rigi Kulm|CH|47.05657|8.48512|86|Unlimited|be0048b7-70c2-4cc1-85dc-e6d0e00bba83|pop,rock
+FM|103900|FM1|FM1|Thal Steiniger Tisch|CH|47.47234|9.56830|0.05|Unlimited|3d18bca6-df71-4d40-bfd9-0d37635574c9|pop,rock
+FM|104100|Radio Munot|Radio Munot|Altdorf Ried|CH|47.78838|8.65866|4.3|Unlimited|7f32184f-e7f0-46e6-a5e4-516daa062ec7
+FM|104200|SRF 3|SRF 3|Attinghausen Schiltwald|CH|46.86574|8.61232|9.1|Unlimited|be0048b7-70c2-4cc1-85dc-e6d0e00bba83|pop,rock
+FM|104300|SRF 3|SRF 3|Valzeina Mittagplatte|CH|46.94594|9.59452|109|Unlimited|be0048b7-70c2-4cc1-85dc-e6d0e00bba83|pop,rock
+FM|104400|Radio Pilatus|Radio Pilatus|Geuensee Hoechweidwald|CH|47.20367|8.14212|9|Unlimited|7fa043b5-6a69-40ce-abaa-2274634484bc
+FM|104500|Radio TOP|Radio TOP|Zuerich Zuerichberg|CH|47.38599|8.56807|17|Unlimited|3e7dcb14-de8b-4c9c-85de-272148ff92a1|news,pop
+FM|104700|Radio Zürisee|Radio Zürisee|Geltwil Vorderwald|CH|47.24179|8.31544|1|Unlimited|495a3710-7aae-4122-83b5-a49757c0a812|oldies,pop,rock
+FM|104700|SRF 3|SRF 3|Flurlingen Cholfirst|CH|47.68111|8.64681|11|Unlimited|be0048b7-70c2-4cc1-85dc-e6d0e00bba83|pop,rock
+FM|104800|SRF 3|SRF 3|Andermatt Baezberg|CH|46.64375|8.58057|2.3|Unlimited|be0048b7-70c2-4cc1-85dc-e6d0e00bba83|pop,rock
+FM|104900|Radio Pilatus|Radio Pilatus|Kriens Sonnenberg|CH|47.04449|8.27260|2|Unlimited|7fa043b5-6a69-40ce-abaa-2274634484bc
+FM|105000|Radio Grischa|Radio Grischa|Laax Crap Sogn Gion|CH|46.83530|9.21588|0.2|Unlimited|09ad3079-bfd3-4832-9689-d2582bf0cdf7
+FM|105200|FM1|FM1|Herisau Ramsen|CH|47.39192|9.25366|3.5|Unlimited|3d18bca6-df71-4d40-bfd9-0d37635574c9|pop,rock
+FM|105600|SRF 3|SRF 3|Wildhaus Saentis|CH|47.24940|9.34266|251|Unlimited|be0048b7-70c2-4cc1-85dc-e6d0e00bba83|pop,rock
+FM|105800|SRF 3|SRF 3|Zuerich Uetliberg|CH|47.35137|8.49021|49|Unlimited|be0048b7-70c2-4cc1-85dc-e6d0e00bba83|pop,rock
+FM|105900|Radio Munot|Radio Munot|Kaltenbach Späckhof|CH|47.64199|8.84375|0.02|Unlimited|7f32184f-e7f0-46e6-a5e4-516daa062ec7
+FM|105900|Rete Tre|Rete Tre|Semione Pizzo Matro|CH|46.41010|8.92474|25|Unlimited|321d7b97-ad5d-4456-8190-43aae7a52807|pop,rock
+FM|106300|SRF 3|SRF 3|Celerina Laret|CH|46.50566|9.84103|15|Unlimited|be0048b7-70c2-4cc1-85dc-e6d0e00bba83|pop,rock
+FM|106500|Radio Pilatus|Radio Pilatus|Werthenstein Grossburst|CH|47.05204|8.07352|0.15|Unlimited|7fa043b5-6a69-40ce-abaa-2274634484bc
+FM|106600|SRF 3|SRF 3|Feldis Planign|CH|46.79716|9.42941|3.3|Unlimited|be0048b7-70c2-4cc1-85dc-e6d0e00bba83|pop,rock
+FM|106700|Radio Zürisee|Radio Zürisee|Zuerich Uetliberg|CH|47.35137|8.49021|49|Unlimited|495a3710-7aae-4122-83b5-a49757c0a812|oldies,pop,rock
+FM|106800|SRF 3|SRF 3|Tinizong-Rona Ruegna|CH|46.56412|9.62307|0.46|Unlimited|be0048b7-70c2-4cc1-85dc-e6d0e00bba83|pop,rock
+FM|107000|Radio Grischa|Radio Grischa|Valzeina Mittagplatte|CH|46.94594|9.59452|109|Unlimited|09ad3079-bfd3-4832-9689-d2582bf0cdf7
+FM|107100|Radio Ticino|Radio Ticino|Gerra Lutri|CH|46.12159|8.79855|8.7|Unlimited|b9660eb9-34f9-11e9-8f31-52543be04c81|dance,pop
+FM|107100|Toxic.fm|Toxic.fm|S Gallen Peter Und Paul|CH|47.44673|9.38145|4.1|Unlimited|2e4aacad-3952-4d0b-b5b9-a2fd752f615b
+FM|107200|RaSa|RaSa|Schaffhausen Wepferstrasse|CH|47.71392|8.63755|0.05|Unlimited|64bf4040-d07a-418b-a7a3-9cec29107091|rock
+FM|107400|Radio Zürisee|Radio Zürisee|Hinwil Bachtel|CH|47.29471|8.88625|8.4|Unlimited|495a3710-7aae-4122-83b5-a49757c0a812|oldies,pop,rock
+FM|107400|Rete Tre|Rete Tre|Pianezzo Mt Di Paudo|CH|46.17349|9.04169|9.4|Unlimited|321d7b97-ad5d-4456-8190-43aae7a52807|pop,rock
+FM|107500|Radio Munot|Radio Munot|Hallau Bergstrasse|CH|47.70703|8.45735|0.08|Unlimited|7f32184f-e7f0-46e6-a5e4-516daa062ec7
+FM|87800|FM1|FM1|S Margrethen Industriestrasse|CH|47.44794|9.65042|0.05|Unlimited|3d18bca6-df71-4d40-bfd9-0d37635574c9|pop,rock
+FM|87800|FM1|FM1|Vaduz Erbi|CH|47.13999|9.53303|0.5|Unlimited|3d18bca6-df71-4d40-bfd9-0d37635574c9|pop,rock
+FM|88000|Sunshine Radio|Sunshine Radio|Root Michelskreuz|CH|47.11124|8.41194|5.8|Unlimited|6cb03e29-0706-445d-9a28-282e3c21dcd6
+FM|88200|Energy Basel|Energy Basel|Frick Frickberg|CH|47.51309|8.04374|4.7|Unlimited|1095cda6-6898-11ea-9d09-52543be04c81|pop
+FM|88400|Radio Zürisee|Radio Zürisee|Feusisberg Etzel|CH|47.17804|8.76704|1.5|Unlimited|495a3710-7aae-4122-83b5-a49757c0a812|oldies,pop,rock
+FM|88400|Rete Uno|Rete Uno|Semione Pizzo Matro|CH|46.41010|8.92474|25|Unlimited|5b08693f-7072-49d2-9d4e-98e319dc9e19|classical,hiphop,jazz,pop
+FM|88400|SRF 1|SRF 1|Andermatt Baezberg|CH|46.64375|8.58057|2.3|Unlimited|32581248-5082-11e8-a4d1-52543be04c81
+FM|88500|Radio Rumantsch|Radio Rumantsch|Feldis Planign|CH|46.79716|9.42941|3.3|Unlimited|9608933a-0601-11e8-ae97-52543be04c81|public
+FM|88600|Radio Central|Radio Central|Werthenstein Grossburst|CH|47.05204|8.07352|0.15|Unlimited|a80bd23d-9bd2-43f7-8e2c-205695451589
+FM|88800|Radio Rumantsch|Radio Rumantsch|Tinizong-Rona Ruegna|CH|46.56412|9.62307|0.46|Unlimited|9608933a-0601-11e8-ae97-52543be04c81|public
+FM|88800|Sunshine Radio|Sunshine Radio|Willisau Ankenloch|CH|47.12319|8.00722|0.09|Unlimited|6cb03e29-0706-445d-9a28-282e3c21dcd6
+FM|88900|Radio Ticino|Radio Ticino|Mezzovico Vira La Cuntrada|CH|46.09000|8.91555|0.006|Unlimited|b9660eb9-34f9-11e9-8f31-52543be04c81|dance,pop
+FM|89100|Radio Rumantsch|Radio Rumantsch|Celerina Laret|CH|46.50566|9.84103|15|Unlimited|9608933a-0601-11e8-ae97-52543be04c81|public
+FM|89300|FM1|FM1|Rorschacherberg Hof|CH|47.46688|9.51965|1|Unlimited|3d18bca6-df71-4d40-bfd9-0d37635574c9|pop,rock
+FM|89300|SRF 1|SRF 1|Flurlingen Cholfirst|CH|47.68111|8.64681|11|Unlimited|32581248-5082-11e8-a4d1-52543be04c81
+FM|89400|Radio Central|Radio Central|Feusisberg Etzel|CH|47.17804|8.76704|1.5|Unlimited|a80bd23d-9bd2-43f7-8e2c-205695451589
+FM|89400|Rete Uno|Rete Uno|Pianezzo Mt Di Paudo|CH|46.17349|9.04169|9.4|Unlimited|5b08693f-7072-49d2-9d4e-98e319dc9e19|classical,hiphop,jazz,pop
+FM|89400|SRF 1|SRF 1|Attinghausen Schiltwald|CH|46.86574|8.61232|9.1|Unlimited|32581248-5082-11e8-a4d1-52543be04c81
+FM|89600|Radio Grischa|Radio Grischa|Ruschein Frundsberg|CH|46.78323|9.19111|1.5|Unlimited|09ad3079-bfd3-4832-9689-d2582bf0cdf7
+FM|90000|Radio 24|Radio 24|Zuerich Zuerichberg|CH|47.38599|8.56807|17|Unlimited|3a19f974-53ee-4805-8432-4a592be49cd1|rock
+FM|90000|Rete Due|Rete Due|Semione Pizzo Matro|CH|46.41010|8.92474|25|Unlimited|b6a730dd-96b3-4c1a-9115-c6c55d97e906|classical,jazz
+FM|90000|Sunshine Radio|Sunshine Radio|Ingenbohl Urmiberg|CH|47.01435|8.59273|2.6|Unlimited|6cb03e29-0706-445d-9a28-282e3c21dcd6
+FM|90100|SWR3|SWR3|Laufenburg Ebnihalde|CH|47.55550|8.06849|0.35|Unlimited
+FM|90200|Radio Zürisee|Radio Zürisee|Winterthur Brueelberg|CH|47.50193|8.70246|12|Unlimited|495a3710-7aae-4122-83b5-a49757c0a812|oldies,pop,rock
+FM|90300|Radio Argovia|Radio Argovia|Moeriken Wildegg Chestenberg|CH|47.42627|8.18838|1.4|Unlimited|f78b5faa-d2a0-4c91-b891-e8889664d460|pop
+FM|90300|Radio Rumantsch|Radio Rumantsch|Valzeina Mittagplatte|CH|46.94594|9.59452|109|Unlimited|9608933a-0601-11e8-ae97-52543be04c81|public
+FM|90500|Radio Central|Radio Central|Arth Rigi Kulm|CH|47.05657|8.48512|86|Unlimited|a80bd23d-9bd2-43f7-8e2c-205695451589
+FM|90600|Radio Ticino|Radio Ticino|Pianezzo Mt Di Paudo|CH|46.17349|9.04169|9.4|Unlimited|b9660eb9-34f9-11e9-8f31-52543be04c81|dance,pop
+FM|90600|Radio Ticino|Radio Ticino|S Bernardino Acubona|CH|46.46318|9.20033|0.09|Unlimited|b9660eb9-34f9-11e9-8f31-52543be04c81|dance,pop
+FM|90900|SRF 1|SRF 1|Arth Rigi Kulm|CH|47.05657|8.48512|86|Unlimited|32581248-5082-11e8-a4d1-52543be04c81
+FM|91000|SRF 1|SRF 1|Feldis Planign|CH|46.79716|9.42941|3.3|Unlimited|32581248-5082-11e8-a4d1-52543be04c81
+FM|91100|Radio Central|Radio Central|Wangen Buechberg|CH|47.20128|8.90890|0.2|Unlimited|a80bd23d-9bd2-43f7-8e2c-205695451589
+FM|91300|Sunshine Radio|Sunshine Radio|Ennetbuergen Mattgrat|CH|46.99828|8.41848|0.4|Unlimited|6cb03e29-0706-445d-9a28-282e3c21dcd6
+FM|91300|Sunshine Radio|Sunshine Radio|Feusisberg Etzel|CH|47.17804|8.76704|1.5|Unlimited|6cb03e29-0706-445d-9a28-282e3c21dcd6
+FM|91400|SWR2|SWR2|Laufenburg Ebnihalde|CH|47.55550|8.06849|0.35|Unlimited
+FM|91500|Radio Munot|Radio Munot|Flurlingen Cholfirst|CH|47.68111|8.64681|11|Unlimited|7f32184f-e7f0-46e6-a5e4-516daa062ec7
+FM|91500|Radio Rumantsch|Radio Rumantsch|Ruschein Frundsberg|CH|46.78323|9.19111|1.5|Unlimited|9608933a-0601-11e8-ae97-52543be04c81|public
+FM|91900|SRF 1|SRF 1|Celerina Laret|CH|46.50566|9.84103|15|Unlimited|32581248-5082-11e8-a4d1-52543be04c81
+FM|92200|Kanal K|Kanal K|Ennetbaden Schartenfels|CH|47.47445|8.31416|0.1|Unlimited|88b21d4f-529f-4adc-93f4-9d34622fc76c
+FM|92300|Radio 24|Radio 24|Geltwil Vorderwald|CH|47.24179|8.31544|1|Unlimited|3a19f974-53ee-4805-8432-4a592be49cd1|rock
+FM|92700|FM1|FM1|Valzeina Mittagplatte|CH|46.94594|9.59452|109|Unlimited|3d18bca6-df71-4d40-bfd9-0d37635574c9|pop,rock
+FM|92800|Radio Pilatus|Radio Pilatus|Seelisberg Weid|CH|46.95258|8.57104|0.2|Unlimited|7fa043b5-6a69-40ce-abaa-2274634484bc
+FM|92900|FM1|FM1|S Gallen Peter Und Paul|CH|47.44673|9.38145|4.1|Unlimited|3d18bca6-df71-4d40-bfd9-0d37635574c9|pop,rock
+FM|93000|Radio Central|Radio Central|Geuensee Hoechweidwald|CH|47.20367|8.14212|9|Unlimited|a80bd23d-9bd2-43f7-8e2c-205695451589
+FM|93000|Radio Ticino|Radio Ticino|Roveredo M Laura|CH|46.21392|9.10652|1|Unlimited|b9660eb9-34f9-11e9-8f31-52543be04c81|dance,pop
+FM|93100|Radio TOP|Radio TOP|Bronschhofen Hofberg|CH|47.47866|9.04942|0.1|Unlimited|3e7dcb14-de8b-4c9c-85de-272148ff92a1|news,pop
+FM|93200|Radio Basilisk|Radio Basilisk|Frick Frickberg|CH|47.51309|8.04374|4.7|Unlimited|9606b4de-0601-11e8-ae97-52543be04c81
+FM|93200|SRF 2 Kultur|SRF 2 Kultur|Feldis Planign|CH|46.79716|9.42941|3.3|Unlimited|2a1b8168-ec14-4ad4-aeb9-ac14d0d54080|classical,jazz
+FM|93200|Sunshine Radio|Sunshine Radio|Arth Rigi Kulm|CH|47.05657|8.48512|86|Unlimited|6cb03e29-0706-445d-9a28-282e3c21dcd6
+FM|93500|Rete Due|Rete Due|Pianezzo Mt Di Paudo|CH|46.17349|9.04169|9.4|Unlimited|b6a730dd-96b3-4c1a-9115-c6c55d97e906|classical,jazz
+FM|93600|Radio 1|Radio 1|Zuerich Uetliberg|CH|47.35137|8.49021|49|Unlimited|c815d308-da70-4e4e-b9a9-8aa1edb09951|rock
+FM|93700|FM1|FM1|Widnau Viscosestrasse|CH|47.41215|9.64483|0.05|Unlimited|3d18bca6-df71-4d40-bfd9-0d37635574c9|pop,rock
+FM|93800|SRF 1|SRF 1|Valzeina Mittagplatte|CH|46.94594|9.59452|109|Unlimited|32581248-5082-11e8-a4d1-52543be04c81
+FM|93900|Radio Pilatus|Radio Pilatus|Ennetbuergen Mattgrat|CH|46.99828|8.41848|0.4|Unlimited|7fa043b5-6a69-40ce-abaa-2274634484bc
+FM|94000|Radio Argovia|Radio Argovia|Wuerenlos Bick|CH|47.43773|8.37441|0.1|Unlimited|f78b5faa-d2a0-4c91-b891-e8889664d460|pop
+FM|94000|SWR1|SWR1|Laufenburg Ebnihalde|CH|47.55550|8.06849|0.35|Unlimited
+FM|94200|Radio 1|Radio 1|Zuerich Zuerichberg|CH|47.38599|8.56807|17|Unlimited|c815d308-da70-4e4e-b9a9-8aa1edb09951|rock
+FM|94200|Sunshine Radio|Sunshine Radio|Geuensee Hoechweidwald|CH|47.20367|8.14212|9|Unlimited|6cb03e29-0706-445d-9a28-282e3c21dcd6
+FM|94200|Sunshine Radio|Sunshine Radio|Sarnen Ramersberg|CH|46.90014|8.24023|0.6|Unlimited|6cb03e29-0706-445d-9a28-282e3c21dcd6
+FM|94500|Radio Grischa|Radio Grischa|Sils I D Carschenna|CH|46.69696|9.45984|1.8|Unlimited|09ad3079-bfd3-4832-9689-d2582bf0cdf7
+FM|94600|SRF 1|SRF 1|Zuerich Uetliberg|CH|47.35137|8.49021|49|Unlimited|32581248-5082-11e8-a4d1-52543be04c81
+FM|94800|Radio Central|Radio Central|Willisau Ankenloch|CH|47.12319|8.00722|0.09|Unlimited|a80bd23d-9bd2-43f7-8e2c-205695451589
+FM|94900|Kanal K|Kanal K|Moeriken Wildegg Chestenberg|CH|47.42627|8.18838|1.4|Unlimited|88b21d4f-529f-4adc-93f4-9d34622fc76c
+FM|94900|Radio BeO|Radio BeO|Hofstetten B Brienz Breiten|CH|46.76049|8.07087|1|Unlimited|ded0a78e-8cec-49ff-860b-be8a8e5c4d8e
+FM|95100|Radio Grischa|Radio Grischa|Feldis Planign|CH|46.79716|9.42941|3.3|Unlimited|09ad3079-bfd3-4832-9689-d2582bf0cdf7
+FM|95400|SRF 2 Kultur|SRF 2 Kultur|Wildhaus Saentis|CH|47.24940|9.34266|251|Unlimited|2a1b8168-ec14-4ad4-aeb9-ac14d0d54080|classical,jazz
+FM|95700|Radio Pilatus|Radio Pilatus|Arth Rigi Kulm|CH|47.05657|8.48512|86|Unlimited|7fa043b5-6a69-40ce-abaa-2274634484bc
+FM|96100|Radio 24|Radio 24|Feusisberg Etzel|CH|47.17804|8.76704|1.5|Unlimited|3a19f974-53ee-4805-8432-4a592be49cd1|rock
+FM|96300|SRF 1|SRF 1|Kuettigen Wasserfluh|CH|47.43102|8.02037|36|Unlimited|32581248-5082-11e8-a4d1-52543be04c81
+FM|96400|SRF 1|SRF 1|Ruschein Frundsberg|CH|46.78323|9.19111|1.5|Unlimited|32581248-5082-11e8-a4d1-52543be04c81
+FM|96500|Radio 3i|Radio 3i|Isone Alpe Tiglio|CH|46.14554|9.00235|4|Unlimited|0064bd20-d2bc-4d1f-808b-3e6b1bf63604
+FM|96600|SRF 2 Kultur|SRF 2 Kultur|Arth Rigi Kulm|CH|47.05657|8.48512|86|Unlimited|2a1b8168-ec14-4ad4-aeb9-ac14d0d54080|classical,jazz
+FM|97000|SRF 1|SRF 1|Tinizong-Rona Ruegna|CH|46.56412|9.62307|0.46|Unlimited|32581248-5082-11e8-a4d1-52543be04c81
+FM|97200|Radio Grischa|Radio Grischa|Davos Braemabueel|CH|46.78084|9.84857|0.07|Unlimited|09ad3079-bfd3-4832-9689-d2582bf0cdf7
+FM|97300|SRF 2 Kultur|SRF 2 Kultur|Attinghausen Schiltwald|CH|46.86574|8.61232|9.1|Unlimited|2a1b8168-ec14-4ad4-aeb9-ac14d0d54080|classical,jazz
+FM|97500|LORA|LORA|Zuerich Uetliberg|CH|47.35137|8.49021|49|Unlimited|19736015-a179-4fe8-b0ba-e7b869def54a|community
+FM|98100|Radio 24|Radio 24|Winterthur Brueelberg|CH|47.50193|8.70246|12|Unlimited|3a19f974-53ee-4805-8432-4a592be49cd1|rock
+FM|98100|SRF 2 Kultur|SRF 2 Kultur|Andermatt Baezberg|CH|46.64375|8.58057|2.3|Unlimited|2a1b8168-ec14-4ad4-aeb9-ac14d0d54080|classical,jazz
+FM|98900|Radio TOP|Radio TOP|Hinwil Schaufelbergegg|CH|47.30429|8.88706|0.4|Unlimited|3e7dcb14-de8b-4c9c-85de-272148ff92a1|news,pop
+FM|99000|Radio Central|Radio Central|Sarnen Ramersberg|CH|46.90014|8.24023|0.6|Unlimited|a80bd23d-9bd2-43f7-8e2c-205695451589
+FM|99100|FM1|FM1|Buchs Hinterberg|CH|47.15804|9.45136|1.3|Unlimited|3d18bca6-df71-4d40-bfd9-0d37635574c9|pop,rock
+FM|99200|FM1|FM1|Appenzell Sammelplatz|CH|47.34705|9.43316|0.1|Unlimited|3d18bca6-df71-4d40-bfd9-0d37635574c9|pop,rock
+FM|99200|Radio Central|Radio Central|Root Michelskreuz|CH|47.11124|8.41194|5.8|Unlimited|a80bd23d-9bd2-43f7-8e2c-205695451589
+FM|99200|Radio Grischa|Radio Grischa|Malix Brambrueesch|CH|46.82932|9.51546|0.1|Unlimited|09ad3079-bfd3-4832-9689-d2582bf0cdf7
+FM|99200|SRF 1|SRF 1|Winterthur Brueelberg|CH|47.50193|8.70246|12|Unlimited|32581248-5082-11e8-a4d1-52543be04c81
+FM|99300|Radio Argovia|Radio Argovia|Frick Frickberg|CH|47.51309|8.04374|4.7|Unlimited|f78b5faa-d2a0-4c91-b891-e8889664d460|pop
+FM|99600|SRF 2 Kultur|SRF 2 Kultur|Flurlingen Cholfirst|CH|47.68111|8.64681|11|Unlimited|2a1b8168-ec14-4ad4-aeb9-ac14d0d54080|classical,jazz
+FM|99600|SRF 2 Kultur|SRF 2 Kultur|Zuerich Uetliberg|CH|47.35137|8.49021|49|Unlimited|2a1b8168-ec14-4ad4-aeb9-ac14d0d54080|classical,jazz
+FM|99600|Sunshine Radio|Sunshine Radio|Werthenstein Grossburst|CH|47.05204|8.07352|0.15|Unlimited|6cb03e29-0706-445d-9a28-282e3c21dcd6
+FM|99700|FM1|FM1|Thal Brunnenacker|CH|47.47487|9.53576|0.05|Unlimited|3d18bca6-df71-4d40-bfd9-0d37635574c9|pop,rock
+FM|99700|Radio Grischa|Radio Grischa|Davos Gotschnagrat Luftseilbahn|CH|46.85906|9.84789|0.2|Unlimited|09ad3079-bfd3-4832-9689-d2582bf0cdf7

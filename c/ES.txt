@@ -1,0 +1,19 @@
+FM|101800|Radio Topo|Radio Topo|Zaragoza|ES|41.65000|-0.88333|0|Unlimited|b0e6145a-34c4-4404-bc7f-47e280692ef5
+FM|104600|Ràdio Cornellà|Ràdio Cornellà|Cornellà de Llobregat|ES|41.36032|2.07261|0|Unlimited|963e31f9-0601-11e8-ae97-52543be04c81
+FM|106800|IB3 Ràdio|IB3 Ràdio|Llevant District|ES|39.56495|2.66319|0|Unlimited|4a1441aa-9cf9-4d25-b642-e9598884e02b
+FM|107100|Radio Moscatel 107.1 FM Axarquía - España|Radio Moscatel 107.1 FM Axarquía - España||ES|36.76698|-4.09927|0|Unlimited|514b6fdc-69c3-4c92-bffe-78bd60de3f73|oldies,pop
+FM|107200|Radio QK 107.2FM|Radio QK 107.2FM||ES|43.36051|-5.84216|0|Unlimited|b5a2ba7f-b372-4bed-80de-108a6abd55b2
+FM|107400|Radio SantVi 107.4FM|Radio SantVi 107.4FM||ES|41.57808|2.51175|0|Unlimited|dd39399b-e164-4e98-be93-58a4b0011691
+FM|107500|Ràdio Rosselló|Ràdio Rosselló|Rosselló|ES|41.69583|0.58444|0|Unlimited
+FM|87500|Dynamis Radio (87.5 FM) Madrid|Dynamis Radio (87.5 FM) Madrid||ES|40.45195|-3.69064|0|Unlimited|37ab5ac3-b4a8-4848-99f6-730a75e489cc
+FM|87700|Ushuaia Radio (87.7 FM) Madrid|Ushuaia Radio (87.7 FM) Madrid||ES|40.45207|-3.69059|0|Unlimited|f9e4262c-1dad-442f-8761-247468829967|pop
+FM|89200|Corazón FM 89.2|Corazón FM 89.2||ES|39.44630|-0.37766|0|Unlimited|7c9d25ce-b80f-4567-bcbe-c81229137e13
+FM|91100|ES RADIO LAS PALMAS 91.1|ES RADIO LAS PALMAS 91.1||ES|28.13028|-15.43287|0|Unlimited|5fdeaaf5-614f-454c-b654-58b1204df208
+FM|91200|Ràdio Arenys|Ràdio Arenys|Arenys de Mar|ES|41.58194|2.55028|0|Unlimited|963e79e2-0601-11e8-ae97-52543be04c81
+FM|93600|La Clave Stereo 93.6|La Clave Stereo 93.6||ES|28.96376|-13.54891|0|Unlimited|d2df9d62-a851-4ef7-a6fa-c122546d78df|latin
+FM|93900|LOS40 Madrid (93.9FM)|LOS40 Madrid (93.9FM)||ES|40.42055|-3.70346|0|Unlimited|8183ec3a-d8c3-4d62-b2b1-e115079eb36f
+FM|95800|INOLVIDABLE FM 95.8FM|INOLVIDABLE FM 95.8FM||ES|28.15594|-15.41744|0|Unlimited|a970f427-4aae-46e4-8933-bff77e80324e
+FM|96000|Bilbao City Radio|Bilbao City Radio|Bilbao|ES|43.26375|-2.92804|0|Unlimited
+FM|96600|Remember the music FM 96.6|Remember the music FM 96.6||ES|39.62997|-0.59618|0|Unlimited|499f6465-ca83-4ad4-a4cd-18d625281651|oldies
+FM|97300|RADIO LAS PALMAS 97.3FM|RADIO LAS PALMAS 97.3FM||ES|28.15590|-15.41772|0|Unlimited|33a1d75d-7d43-442e-bcf5-883067748cb2
+FM|97600|Coastline FM|Coastline FM|Málaga Province|ES|36.71667|-4.41667|0|Unlimited

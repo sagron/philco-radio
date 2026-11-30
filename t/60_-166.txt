@@ -1,0 +1,5 @@
+FM|88100|KCUK|KCUK|Chevak|AK|61.52861|-165.59122|6|Unlimited
+FM|91900|KNUN||Toksook Bay|AK|60.53308|-165.10894|0.09|Unlimited|7baf8159-1fb4-11ea-a955-52543be04c81|news,public
+FM|91900|KYUP||Scammon Bay|AK|61.83864|-165.56706|0.09|Unlimited|7baf8159-1fb4-11ea-a955-52543be04c81|news,public
+FM|93300|KCEF||Chefornak|AK|60.15894|-164.28006|0.09|Unlimited
+FM|94300|KSCM||Scammon Bay|AK|61.84364|-165.57847|0.099|Unlimited

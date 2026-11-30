@@ -1,0 +1,5 @@
+FM|104300|FM Cariló 104.3|FM Cariló 104.3||AR|-37.16365|-56.89991|0|Unlimited|2f0afe96-567b-40f3-b409-d28434d05130|pop,rock
+FM|91900|Planet Music Villa Gesell 91.9|Planet Music Villa Gesell 91.9||AR|-37.25635|-56.97338|0|Unlimited|97b88384-4647-4ec9-bcb6-012ffae4d00e|talk
+FM|98300|Frecuencia Arena 98.3|Frecuencia Arena 98.3||AR|-36.55642|-56.71967|0|Unlimited|7a732ce1-be36-4527-888b-a281fecd2f32|news,talk
+FM|99100|XRADIO 99.1|XRADIO 99.1||AR|-36.68747|-56.67984|0|Unlimited|b6260dd3-337b-45dd-bdc4-e1bcd9dd953c|pop,rock
+FM|99500|Planet Music Pinamar 99.5|Planet Music Pinamar 99.5||AR|-37.11280|-56.86386|0|Unlimited|a44b36e4-22eb-4261-b800-ec5b69d3b438

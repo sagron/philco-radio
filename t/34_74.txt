@@ -1,0 +1,4 @@
+FM|92700|Big FM, Srinagar|Big FM, Srinagar|Srinagar|IN|34.09111|74.80611|0|Unlimited
+FM|93500|Red FM 93.5, Srinagar|Red FM 93.5, Srinagar|Srinagar|IN|34.09111|74.80611|0|Unlimited
+FM|95000|Radio Tadka , Srinagar|Radio Tadka , Srinagar|Srinagar|IN|34.09111|74.80611|0|Unlimited
+FM|98300|Radio Mirchi, Srinagar|Radio Mirchi, Srinagar|Srinagar|IN|34.09111|74.80611|0|Unlimited

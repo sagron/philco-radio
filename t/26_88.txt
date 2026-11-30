@@ -1,0 +1,4 @@
+FM|93500|Red FM 93.5, Gangtok|Red FM 93.5, Gangtok|Gangtok|IN|27.33000|88.62000|0|Unlimited
+FM|93500|Red FM 93.5, Siliguri|Red FM 93.5, Siliguri|Siliguri|IN|26.72000|88.42000|0|Unlimited
+FM|94300|Misty, Siliguri|Misty, Siliguri|Siliguri|IN|26.72000|88.42000|0|Unlimited
+FM|95000|Misty, Gangtok|Misty, Gangtok|Gangtok|IN|27.33000|88.62000|0|Unlimited

@@ -1,0 +1,18 @@
+FM|100200|Virgin Radio România -București 100,2 FM|Virgin Radio România -București 100,2 FM||RO|44.43556|26.10247|0|Unlimited|0959edba-5d31-4a80-a588-2ec701731e29|pop
+FM|101100|Radio Voces Campi -Călărași 101,1 FM|Radio Voces Campi -Călărași 101,1 FM||RO|44.19422|27.32819|0|Unlimited|879a826f-a2a8-49d7-ba7b-51cf7c39a4cf|pop
+FM|102300|Radio BOOM House Music -Buzău, Rm. Sarat 102,3 FM|Radio BOOM House Music -Buzău, Rm. Sarat 102,3 FM||RO|45.15602|26.81699|0|Unlimited|969b823d-27f4-467b-8b8e-f1825d07d0f1|dance
+FM|104700|Focus FM Regional -Rm,Sarat 104,7 FM|Focus FM Regional -Rm,Sarat 104,7 FM||RO|45.39259|27.04529|0|Unlimited|770839a7-75bd-40e9-b090-d8263e6c36f6|classical,country,jazz,oldies
+FM|105500|Stil FM Radio - Călărași 105.5 FM|Stil FM Radio - Călărași 105.5 FM||RO|44.19253|27.33304|0|Unlimited|d3d391f4-561c-4a73-a437-477355abdc25
+FM|105800|Sport Total FM (SPT FM) -București 105.8 FM|Sport Total FM (SPT FM) -București 105.8 FM||RO|44.43553|26.10250|0|Unlimited|68b70677-1030-4307-8c4b-8dc0a75b7cff|rock,sports
+FM|106100|Tecuci Radio 106.1 FM|Tecuci Radio 106.1 FM||RO|45.84402|27.43304|0|Unlimited|30ad8fe0-fc09-497a-83fe-69f6cdd00ae3|pop,rock,talk
+FM|107300|Smart Radio - București 107.3 FM|Smart Radio - București 107.3 FM||RO|44.43553|26.10247|0|Unlimited|b3c02c44-6118-4808-9973-5b06b1fec1e7|classical,jazz
+FM|107900|Stil Mix Manele 107.9 MHz FM|Stil Mix Manele 107.9 MHz FM||RO|45.84911|27.42894|0|Unlimited|b09e7ff4-fa15-4d81-821b-ec7751c3b9ad
+FM|88200|Stil FM Radio - Oltenița 88.2 FM|Stil FM Radio - Oltenița 88.2 FM||RO|44.09118|26.63948|0|Unlimited|222c4afd-c8c9-4d30-a401-8e9ad0d47be6
+FM|88500|Trinitas Radio (București 88.5 FM)|Trinitas Radio (București 88.5 FM)||RO|44.43551|26.10247|0|Unlimited|cefeed24-7473-4a44-9d2f-29a65286de6a
+FM|91700|Orion FM -Fetești 91,7 FM|Orion FM -Fetești 91,7 FM||RO|44.36963|27.83554|0|Unlimited|c0a9b799-275f-48cd-9edb-d4c39b318d9c|dance,hiphop,oldies,rock
+FM|92900|Focus FM Regional -Slobozia 92,9 FM|Focus FM Regional -Slobozia 92,9 FM||RO|44.56819|27.38522|0|Unlimited|2e7297b8-f132-4145-b30c-e8632e766720|classical,country,jazz,oldies
+FM|93800|Focus FM -Buzău 93,8 FM|Focus FM -Buzău 93,8 FM||RO|45.15602|26.81698|0|Unlimited|1a9042e3-3a94-4f43-9567-e8cd00544b86
+FM|94200|Total Radio -București 94.2 FM|Total Radio -București 94.2 FM||RO|44.43552|26.10250|0|Unlimited|9e6e8d32-6091-4153-93aa-01d38519de5a|dance
+FM|95300|Radio BOOM Rock -Buzău, Rm. Sarat 95,3 FM|Radio BOOM Rock -Buzău, Rm. Sarat 95,3 FM||RO|45.15602|26.81696|0|Unlimited|b550e70e-1372-4c47-b919-b64cfd048d16|rock
+FM|96700|Radio BOOM Gold -Buzău, Rm. Sarat 96,7 FM|Radio BOOM Gold -Buzău, Rm. Sarat 96,7 FM||RO|45.15605|26.81696|0|Unlimited|7f6ea09c-9176-4bf7-aa37-e38858393883|pop
+FM|98000|Campus Buzău -Buzău 98.0 FM|Campus Buzău -Buzău 98.0 FM||RO|45.15603|26.81697|0|Unlimited|46e9a508-6d8a-4abb-bd35-67c5b33ee3f9|news

@@ -1,0 +1,33 @@
+FM|100500|Ray power 100.5 FM Abuja|Ray power 100.5 FM Abuja|Lagos|NG|6.45611|3.39361|0|Unlimited
+FM|101100|Diamond 101.1 FM|Diamond 101.1 FM||NG|7.37750|3.94700|0|Unlimited|452583ed-c5e2-42d3-a1a1-f93096652e41|news
+FM|101900|Rockcity FM (101.9FM)|Rockcity FM (101.9FM)|Ogun State|NG|7.17895|3.38268|0|Unlimited
+FM|102200|Radio Tonignon (Radio béninoise)|Radio Tonignon (Radio béninoise)|Zogbodomey|BJ|7.08333|2.10000|0|Unlimited
+FM|102300|MAX 102.3 FM|MAX 102.3 FM|Lagos|NG|6.45611|3.39361|0|Unlimited
+FM|102300|Max FM|Max FM|Lagos|NG|6.60333|3.37808|0|Unlimited
+FM|103100|Unilag FM|Unilag FM||NG|6.72538|3.08083|0|Unlimited
+FM|103700|EAGLE 7 SPORTS RADIO 103.7 FM|EAGLE 7 SPORTS RADIO 103.7 FM||NG|6.89656|3.14690|0|Unlimited|cc6525f6-7b80-45b4-a964-37d432b92ca4|jazz,news,sports
+FM|105900|Fresh 105.9 FM Ibadan|Fresh 105.9 FM Ibadan||NG|7.34160|3.87755|0|Unlimited|55ab608a-ecda-40bb-8d53-2e1aba5e3483|news
+FM|106300|La voix de Tado (Radio béninoise)|La voix de Tado (Radio béninoise)|Abomey-Calavi|BJ|6.44861|2.35556|0|Unlimited
+FM|107500|Radio Lagos|Radio Lagos|Lagos|NG|6.61966|3.35353|0|Unlimited|1dfcc339-6292-4bf1-8b21-5c4a099ecd7e
+FM|107800|La voix de la vallée ( Radio béninoise )|La voix de la vallée ( Radio béninoise )|Adjohoun|BJ|6.70000|2.46667|0|Unlimited
+FM|87500|Arystocratz Radio|Arystocratz Radio|Ijebu Ode|NG|6.82488|3.91914|0|Unlimited
+FM|88500|Family FM (88.5FM)|Family FM (88.5FM)|Abeokuta|NG|7.16536|3.37195|0|Unlimited
+FM|89700|Yabatech fm|Yabatech fm|Yaba|NG|6.51832|3.37164|0|Unlimited
+FM|90100|Lasgidi fm|Lasgidi fm|Lagos State|NG|6.43211|3.44060|0|Unlimited
+FM|90300|VOP FM (Voice of the People Radio) ,(90.3)|VOP FM (Voice of the People Radio) ,(90.3)|Lagos State|NG|6.55723|3.33238|0|Unlimited
+FM|90500|OGBC FM (90.5FM)|OGBC FM (90.5FM)||NG|7.12576|3.33617|0|Unlimited
+FM|90900|Top Radio FM (90.9)|Top Radio FM (90.9)|Lagos|NG|6.60256|3.35220|0|Unlimited
+FM|91100|Crest 91.1 FM Ibadan|Crest 91.1 FM Ibadan||NG|7.37750|3.94700|0|Unlimited|d9a0de1e-a4cb-481f-a414-556d02b7838d|news
+FM|91300|Lagos Talk fm|Lagos Talk fm|Lagos|NG|6.45611|3.39361|0|Unlimited||talk
+FM|91500|Access 24 (91.5)|Access 24 (91.5)|Lagos State|NG|6.58333|3.75000|0|Unlimited
+FM|92300|Inspiration FM Lagos|Inspiration FM Lagos|Lagos State|NG|6.43211|3.44078|0|Unlimited
+FM|92900|Bond fm|Bond fm|Lagos State|NG|6.57168|3.34704|0|Unlimited|fdfd32c3-7612-4d83-acf1-5f7f0bc887db
+FM|93800|Radio Kpassè (Radio Béninoise)|Radio Kpassè (Radio Béninoise)|Ouidah|BJ|6.36667|2.08333|0|Unlimited
+FM|95700|LASU Radio (95.7)|LASU Radio (95.7)|Ojo|NG|6.47275|3.20023|0|Unlimited
+FM|95890|Hebron FM|Hebron FM|Ogun State|NG|7.12000|3.37250|0|Unlimited
+FM|96100|Lagos Traffic Radio|Lagos Traffic Radio|Lagos|NG|6.62838|3.35456|0|Unlimited
+FM|96100|Urban Radio (96.5)|Urban Radio (96.5)|Lagos|NG|6.45611|3.39361|0|Unlimited
+FM|96500|Urban 96.5 FM|Urban 96.5 FM|Lagos|NG|6.45611|3.39361|0|Unlimited
+FM|97400|Radio Sêdohoun Agbotagon|Radio Sêdohoun Agbotagon|Toffo|BJ|6.85000|2.08333|0|Unlimited
+FM|97700|Radio Station|Radio Station|Lagos|NG|6.45611|3.39361|0|Unlimited
+FM|98100|Smooth 98.1FM|Smooth 98.1FM|Lagos State|NG|6.42764|3.42079|0|Unlimited

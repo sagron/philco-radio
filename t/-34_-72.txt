@@ -1,0 +1,8 @@
+AM|1180|Radio Portales 1180 AM|Radio Portales 1180 AM||CL|-33.43778|-70.64968|0|Unlimited|a27846a1-5136-465b-8217-546e5ae38718|news,talk
+FM|100500|EAJ-27|Pauta FM|Santiago Metropolitan Region|CL|-33.41894|-70.60911|0|Unlimited|234a4f25-8444-454a-b8bb-046607b5bac9
+FM|100900|100.9 Play FM|100.9 Play FM||CL|-33.42757|-70.62786|0|Unlimited|c73f6fd5-1f1b-47db-a20d-eda9af36e4b9|pop
+FM|103300|Tele13 Radio 103.3|Tele13 Radio 103.3||CL|-33.44017|-70.64312|0|Unlimited|d27ec3c3-4129-4757-877c-854b362581f6
+FM|89700|Radio Fira FM 89.7 - Quillota|Radio Fira FM 89.7 - Quillota||CL|-32.88308|-71.25449|0|Unlimited|8c4f2f75-fea2-452e-a701-569ca778269f
+FM|92500|RADIO ACTIVA 92.5 cl|RADIO ACTIVA 92.5 cl||CL|-33.43868|-70.64811|0|Unlimited|7e005244-06bb-42a4-9f9a-164f35e34ca3
+FM|96700|EAJ-27|Pauta FM|Santiago Metropolitan Region|CL|-33.41894|-70.60911|0|Unlimited|234a4f25-8444-454a-b8bb-046607b5bac9
+FM|99100|EAJ-27|Pauta FM|Santiago Metropolitan Region|CL|-33.41894|-70.60911|0|Unlimited|234a4f25-8444-454a-b8bb-046607b5bac9

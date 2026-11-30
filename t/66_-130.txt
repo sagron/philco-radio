@@ -1,0 +1,2 @@
+FM|101900|VF2070||Fort Good Hope|NT|66.25639|-128.63944|0.01|Unlimited|961f7d9b-0601-11e8-ae97-52543be04c81|community,country
+FM|105100|CBQE-FM||Fort Good Hope|NT|66.26222|-128.62833|0.187|Unlimited

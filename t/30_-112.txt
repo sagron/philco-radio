@@ -1,0 +1,47 @@
+AM|1080|KGVY||Green Valley|AZ|31.92925|-110.99703|1|Daytime
+AM|1420|KTAN||Sierra Vista|AZ|31.54647|-110.27536|1.5|Unlimited
+AM|1470|KNXN||Sierra Vista|AZ|31.54869|-110.24508|2.5|Unlimited
+FM|100100|K261CK||San Xavier|AZ|31.87703|-111.21508|0.01|Unlimited
+FM|100500|KPUP-LP|KPUP-LP|Patagonia|AZ|31.55925|-110.74481|0.05|Unlimited|b60ca959-cb01-4850-be6a-8ed001f999bc|community
+FM|100900|KZMK||Sierra Vista|AZ|31.54647|-110.27533|3|Unlimited|7c59967a-418e-4ba2-aa7c-87ff79955dbe|oldies,pop
+FM|101500|K268DC||Green Valley|AZ|31.92925|-110.99703|0.25|Unlimited
+FM|101700|KKYZ||Huachuca City|AZ|31.63758|-110.33589|6|Unlimited
+FM|102700|EXA FM 102.7 (Nogales) - 102.7 FM - XHQT-FM - MVS Radio - No|EXA FM 102.7 (Nogales) - 102.7 FM - XHQT-FM - MVS Radio - No||MX|31.32928|-110.94539|0|Unlimited|e54b12f2-666d-469a-8877-0937e0f1ce56|pop
+FM|102700|XHQTFM||Nogales|SO|31.31956|-110.96064|9.65|Unlimited
+FM|103100|K276GI||Huachuca City|AZ|31.63758|-110.33589|0.001|Unlimited|ca1c6a75-b6fa-46b8-b513-afd1605c120a|oldies,rock
+FM|103500|La Bestia Grupera (Nogales) - 103.5 FM - XHRZ-FM - Grupo Aud|La Bestia Grupera (Nogales) - 103.5 FM - XHRZ-FM - Grupo Aud||MX|31.30903|-110.94226|0|Unlimited|df367c6a-6293-49eb-9067-2d9668d17d92|latin
+FM|103500|XHRZFM||Nogales|SO|31.32456|-110.94703|3.02|Unlimited
+FM|103700|KRDX||Corona De Tucson|AZ|31.92758|-110.63311|0.91|Unlimited
+FM|104100|K281CC||Benson|AZ|31.99144|-110.17311|0.25|Unlimited
+FM|104700|XHCNEFM||Cananea|SO|30.98261|-110.30092|50|Unlimited
+FM|105900|XHNESFM||Nogales|SO|31.31872|-110.95869|15.4|Unlimited
+FM|106700|XHSNFM||Nogales|SO|31.33094|-110.94647|20|Unlimited
+FM|107300|ORO Radio 107.3 FM|ORO Radio 107.3 FM||MX|30.98675|-110.28419|0|Unlimited|9cac5cf3-9c04-4e5d-ba1a-42beab23ea9d
+FM|107900|KCKO|KCKO|Rio Rico|AZ|31.39500|-110.92419|1.8|Unlimited
+FM|107900|Mas Radio - 107.9 FM - KCKO-FM - Mas Medios Nogales - Nogale|Mas Radio - 107.9 FM - KCKO-FM - Mas Medios Nogales - Nogale||MX|31.33207|-110.94513|0|Unlimited|6d5f228d-e4cf-47d3-88c1-bf8f3c8e2bc0|oldies,pop
+FM|89500|89.5 La Poderosa (Nogales) - 89.5 FM - XHCG-FM - Radiorama S|89.5 La Poderosa (Nogales) - 89.5 FM - XHCG-FM - Radiorama S||MX|31.32956|-110.94724|0|Unlimited|a8ed937b-4dc6-410f-993a-1ab331392a67|latin
+FM|89700|K209AG||Sierra Vista|AZ|31.54147|-110.40172|0.038|Unlimited
+FM|89900|STUDIO 89.9 (Nogales) - 89.9 FM - XHHN-FM - Radiorama Sonora|STUDIO 89.9 (Nogales) - 89.9 FM - XHHN-FM - Radiorama Sonora||MX|31.32956|-110.94552|0|Unlimited|6e2658b9-8222-4db0-9632-4df7bd14d384|pop
+FM|90100|XHHILFM||Benjamin Hill|SO|30.23344|-111.03394|2.04|Unlimited
+FM|90300|KY (Nogales) - 90.3 FM - XHXW-FM - Grupo Audiorama Comunicac|KY (Nogales) - 90.3 FM - XHXW-FM - Grupo Audiorama Comunicac||MX|31.30824|-110.94239|0|Unlimited|d52506ac-95ed-41d4-b413-587a24bb6af1
+FM|90700|KY (Magdalena de Kino) - 90.7 FM - XHLDC-FM - Grupo Audioram|KY (Magdalena de Kino) - 90.7 FM - XHLDC-FM - Grupo Audioram||MX|30.62931|-110.96234|0|Unlimited|3b5b50b5-cf6c-4b46-bee0-d55be3e1c869
+FM|90700|XHIMSFM||Magdalena De Kino|SO|30.62928|-111.06231|7|Unlimited
+FM|91100|K216GI||Nogales|AZ|31.33814|-110.95314|0.05|Unlimited
+FM|91300|K217GI||Sierra Vista|AZ|31.54142|-110.40169|0.01|Unlimited|143623a6-d84e-4701-a1ac-7dcb382417fe
+FM|91700|KNOG|KNOG|Nogales|AZ|31.35928|-110.89897|50|Unlimited|d0466463-5d31-4c7a-ad53-a0be49db624e
+FM|93300|XHSCAFM||Cananea|SO|31.05594|-110.38175|15.2|Unlimited
+FM|94100|KJDB-LP||Sierra Vista|AZ|31.55419|-110.26447|0.05|Unlimited
+FM|94500|K233DG||Sierra Vista|AZ|31.54869|-110.24508|0.25|Unlimited
+FM|96700|K244EI||Corona De Tucson|AZ|31.92758|-110.63311|0.25|Unlimited
+FM|96700|La Mejor Nogales - 96.7 FM - XHNGS-FM - MVS Radio - Nogales,|La Mejor Nogales - 96.7 FM - XHNGS-FM - MVS Radio - Nogales,||MX|31.30929|-110.94149|0|Unlimited|7be97767-b61f-4b51-9ad2-eb78c3fc4ba7|latin
+FM|96700|XHNGSFM||Nogales|SO|31.31956|-110.96064|38.4|Unlimited
+FM|96900|K245DF||Sierra Vista|AZ|31.54869|-110.24508|0.05|Unlimited
+FM|96900|Rclasicos 96.9 FM|Rclasicos 96.9 FM||MX|30.54238|-111.11576|0|Unlimited|fb30a27a-693a-43cb-a7d4-3e029f63f96b|pop
+FM|97500|XHNOSFM||Nogales|SO|31.33039|-110.94564|1.61|Unlimited
+FM|97700|KCFL||Benson|AZ|31.99144|-110.17311|25|Unlimited
+FM|97700|XHSEAFM||Cananea|SO|30.98567|-110.29092|3|Unlimited
+FM|98100|K251CQ||Sierra Vista|AZ|31.54669|-110.27592|0.05|Unlimited
+FM|98100|KTBX||Tubac|AZ|31.70481|-110.92425|0.27|Unlimited
+FM|99100|K256CJ||Sierra Vista|AZ|31.54869|-110.24508|0.05|Unlimited|96348567-0601-11e8-ae97-52543be04c81|talk
+FM|99100|KOFH|KOFH|Nogales|AZ|31.39447|-110.93019|6|Unlimited|96348567-0601-11e8-ae97-52543be04c81|talk
+FM|99900|LOS40 Agua Prieta - 99.9 FM - XHNNO-FM - Grupo Radiofónico Z|LOS40 Agua Prieta - 99.9 FM - XHNNO-FM - Grupo Radiofónico Z||MX|31.31193|-110.94458|0|Unlimited|ea52c08a-b8ac-414d-9a8e-b36fe9efb3d5|pop

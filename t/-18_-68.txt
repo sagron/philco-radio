@@ -1,0 +1,7 @@
+FM|106900|Universal FM 106.9|Universal FM 106.9||BO|-17.39587|-66.15473|0|Unlimited|3d9747b6-16a4-4f46-bf12-eaa7928a7db3
+FM|92500|Radio San Rafael 92.5 FM|Radio San Rafael 92.5 FM||BO|-17.40070|-66.16859|0|Unlimited|cbbc409c-bff4-4f59-a07a-5b690cb8ebc8|pop
+FM|93100|Radio Estrella 93.1 FM|Radio Estrella 93.1 FM||BO|-17.38612|-66.15422|0|Unlimited|fbf15cba-dfde-4bce-bc70-8f556154924e|oldies,pop,rock
+FM|94900|Radio Fides Cochabamba 94.9 FM|Radio Fides Cochabamba 94.9 FM||BO|-17.38413|-66.15811|0|Unlimited|b21ce31c-372a-4e91-a0e8-d181bcd6649b|news
+FM|95200|Radio Urbana 95.2|Radio Urbana 95.2||BO|-17.38871|-66.16101|0|Unlimited|dc47a868-4b77-4045-99b1-74d0424df7f0
+FM|97300|Radio Ritmo 97.3 FM|Radio Ritmo 97.3 FM||BO|-17.38871|-66.15400|0|Unlimited|3eeaaae7-3a58-44ad-8fe5-fe3c120965fd|news,oldies,pop,rock
+FM|98500|Eres Radio 98.5 FM|Eres Radio 98.5 FM||BO|-17.37626|-66.15778|0|Unlimited|f0743e1e-4ad8-4a5c-b09c-503829e333a1|oldies,pop,rock,sports

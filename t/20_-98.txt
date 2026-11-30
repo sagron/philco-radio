@@ -1,0 +1,9 @@
+FM|100100|RADIO FÓRMULA 100.1 (Poza Rica) - 100.1 FM - XHXK-FM - Grupo|RADIO FÓRMULA 100.1 (Poza Rica) - 100.1 FM - XHXK-FM - Grupo||MX|20.53391|-97.45500|0|Unlimited|175ed0a2-5d32-42ea-8cd1-70bd395837af|news,talk
+FM|100900|VIDA ROMÁNTICA 100.9 (Poza Rica) - 100.9 FM - XHEJD-FM - Rad|VIDA ROMÁNTICA 100.9 (Poza Rica) - 100.9 FM - XHEJD-FM - Rad||MX|20.53295|-97.45345|0|Unlimited|5efbd55f-08e4-4141-b876-feaa08de4fb9
+FM|101900|EXA FM 101.9 (Poza Rica) - 101.9 FM - XHRIC-FM - MVS Poza Ri|EXA FM 101.9 (Poza Rica) - 101.9 FM - XHRIC-FM - MVS Poza Ri||MX|20.53289|-97.45375|0|Unlimited|97a37c57-e240-4b21-bf48-7529faa716df|pop
+FM|89300|89.3 Arroba FM (Poza Rica) - 89.3 FM - XHRRR-FM - Radiorama|89.3 Arroba FM (Poza Rica) - 89.3 FM - XHRRR-FM - Radiorama||MX|20.53359|-97.45414|0|Unlimited|c801243b-513b-478e-a52f-b7a1f5bb98d6|pop
+FM|91500|La Ola (Tuxpan) - 91.5 FM - XHTL-FM - Tuxpan, VE|La Ola (Tuxpan) - 91.5 FM - XHTL-FM - Tuxpan, VE||MX|20.53299|-97.45392|0|Unlimited|5545016c-ade9-4609-8887-8354824d986d|pop
+FM|93100|LA PODEROSA 93.1 (Tuxpan) - 93.1 FM - XHCRA-FM - Radiorama T|LA PODEROSA 93.1 (Tuxpan) - 93.1 FM - XHCRA-FM - Radiorama T||MX|20.95307|-97.40350|0|Unlimited|fae06a09-8d78-48d1-be19-5380cd259820|latin
+FM|93900|SOY FM 93.9 (Tuxpan) - 93.9 FM - XHTXA-FM - Grupo FM Multime|SOY FM 93.9 (Tuxpan) - 93.9 FM - XHTXA-FM - Grupo FM Multime||MX|20.95226|-97.40230|0|Unlimited|65d852ce-7287-486b-ae2f-415ba4989acc
+FM|95500|LA KEBUENA 95.5 (Potrero del Llano) - 95.5 FM - XHCCCO-FM -|LA KEBUENA 95.5 (Potrero del Llano) - 95.5 FM - XHCCCO-FM -||MX|21.07812|-97.73161|0|Unlimited|541df4a7-b41c-40d7-a9c7-3c0fa6bc0f03|latin
+FM|99500|99.5 Vida Azul (Tuxpan) - 99.5 FM - XHTVR-FM - Radiorama - T|99.5 Vida Azul (Tuxpan) - 99.5 FM - XHTVR-FM - Radiorama - T||MX|20.95307|-97.40401|0|Unlimited|aeaa8b17-e350-4ff7-8eb5-c6181a6798f5|pop

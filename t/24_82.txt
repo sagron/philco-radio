@@ -1,0 +1,4 @@
+FM|91900|Radio City, Varanasi|Radio City, Varanasi|Varanasi|IN|25.31889|83.01278|0|Unlimited
+FM|93500|Red FM 93.5, Varanasi|Red FM 93.5, Varanasi|Varanasi|IN|25.31889|83.01278|0|Unlimited
+FM|95000|Big FM, Varanasi|Big FM, Varanasi|Varanasi|IN|25.31889|83.01278|0|Unlimited
+FM|98300|Radio Mirchi, Varanasi|Radio Mirchi, Varanasi|Varanasi|IN|25.31889|83.01278|0|Unlimited

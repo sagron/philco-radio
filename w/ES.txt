@@ -1,0 +1,7 @@
+FM|101800|Radio Topo|Radio Topo|Zaragoza|ES|41.65000|-0.88333|0|Unlimited
+FM|104600|Ràdio Cornellà|Ràdio Cornellà|Cornellà de Llobregat|ES|41.36032|2.07261|0|Unlimited
+FM|106800|IB3 Ràdio|IB3 Ràdio|Llevant District|ES|39.56495|2.66319|0|Unlimited
+FM|107500|Ràdio Rosselló|Ràdio Rosselló|Rosselló|ES|41.69583|0.58444|0|Unlimited
+FM|91200|Ràdio Arenys|Ràdio Arenys|Arenys de Mar|ES|41.58194|2.55028|0|Unlimited
+FM|96000|Bilbao City Radio|Bilbao City Radio|Bilbao|ES|43.26375|-2.92804|0|Unlimited
+FM|97600|Coastline FM|Coastline FM|Málaga Province|ES|36.71667|-4.41667|0|Unlimited

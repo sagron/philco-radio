@@ -1,0 +1,3 @@
+FM|100500|EAJ-27|Pauta FM|Santiago Metropolitan Region|CL|-33.41894|-70.60911|0|Unlimited
+FM|96700|EAJ-27|Pauta FM|Santiago Metropolitan Region|CL|-33.41894|-70.60911|0|Unlimited
+FM|99100|EAJ-27|Pauta FM|Santiago Metropolitan Region|CL|-33.41894|-70.60911|0|Unlimited

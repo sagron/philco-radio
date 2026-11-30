@@ -1,0 +1,3 @@
+FM|89900|VF2087||Fort Chipewyan|AB|58.71667|-111.09833|0.01|Unlimited
+FM|95500|CIAM-FM-15||Fort Chipewyan|AB|58.72444|-111.15472|0.03|Unlimited
+FM|99900|CBQZ-FM||Fort Chipewyan|AB|58.72083|-111.15528|0.05|Unlimited

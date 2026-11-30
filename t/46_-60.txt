@@ -1,0 +1,7 @@
+FM|89700|CKOA-FM||Glace Bay|NS|46.19972|-59.97861|6|Unlimited|e74de31d-671e-11e9-af37-52543be04c81|community,pop
+FM|91900|CBNE-FM||Port Aux Basques|NL|47.58028|-59.14500|1.28|Unlimited
+FM|93700|CBNH-FM||St Andrew'S|NL|47.80333|-59.28889|2.27|Unlimited
+FM|95700|CHBI-FM||Burnt Islands|NL|47.60500|-58.86833|0.05|Unlimited
+FM|96700|CFGN-FM||Port Aux Basques|NL|47.59250|-59.13750|1.24|Unlimited
+FM|97700|CFCV-FM||St Andrew'S|NL|47.80333|-59.28889|0.073|Unlimited
+FM|99900|VOAR-10-FM||Port Aux Basques|NL|47.59500|-59.13472|0.05|Unlimited

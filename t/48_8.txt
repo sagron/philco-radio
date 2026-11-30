@@ -1,0 +1,12 @@
+FM|100100|Freies Radio Freudenstadt|Freies Radio Freudenstadt|Freudenstadt|DE|48.46676|8.41061|0|Unlimited|4c09c055-8aad-47b2-a749-970e5ce28b7f|community,pop
+FM|100400|Radio Victoria 100,4|Radio Victoria 100,4||DE|48.75895|8.24049|0|Unlimited|c61fccff-e147-4993-9eb1-b5b38c0352ba
+FM|102600|Radio free FM|Radio free FM|Ulm|DE|48.40062|9.99115|0|Unlimited|091bd2d9-1e47-11ea-a955-52543be04c81|community,rock
+FM|104800|Querfunk|Querfunk|Germany|DE|49.00704|8.40729|0|Unlimited|da3fd9b3-e8da-44ad-b732-dbf46d9960e8|jazz,pop,rock
+FM|104800|Radio StHörfunk|Radio StHörfunk|Germany|DE|49.11166|9.73595|0|Unlimited|e80edaa3-7c0a-4647-bc6e-3b8bc7c56bb1
+FM|105400|bermuda.funk|bermuda.funk|Mannheim|DE|49.49577|8.47431|0|Unlimited|9605beae-0601-11e8-ae97-52543be04c81
+FM|89200|Freies Radio Freudenstadt|Freies Radio Freudenstadt|Freudenstadt|DE|48.46676|8.41061|0|Unlimited|4c09c055-8aad-47b2-a749-970e5ce28b7f|community,pop
+FM|89600|bermuda.funk|bermuda.funk|Mannheim|DE|49.49577|8.47431|0|Unlimited|9605beae-0601-11e8-ae97-52543be04c81
+FM|96600|Wüste Welle|Wüste Welle|Baden-Württemberg|DE|48.49931|9.06430|0|Unlimited|96055ae0-0601-11e8-ae97-52543be04c81
+FM|97450|Wüste Welle|Wüste Welle|Baden-Württemberg|DE|48.49931|9.06430|0|Unlimited|96055ae0-0601-11e8-ae97-52543be04c81
+FM|97500|Radio StHörfunk|Radio StHörfunk|Germany|DE|49.11166|9.73595|0|Unlimited|e80edaa3-7c0a-4647-bc6e-3b8bc7c56bb1
+FM|99200|Freies Radio für Stuttgart|Freies Radio für Stuttgart||DE|48.78998|9.19966|0|Unlimited|9607360f-0601-11e8-ae97-52543be04c81

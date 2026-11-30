@@ -1,0 +1,5 @@
+FM|100700|Estéreo Romance 100.7 (La Paz) - 100.7 FM - XHZPL-FM - Promo|Estéreo Romance 100.7 (La Paz) - 100.7 FM - XHZPL-FM - Promo||MX|24.16269|-110.31484|0|Unlimited|6768d627-e2e5-4ec0-9da4-11c77e8e5b91
+FM|105500|LA HZ 105.5 (La Paz) - 105.5 FM - XHHZ-FM - Promomedios Cali|LA HZ 105.5 (La Paz) - 105.5 FM - XHHZ-FM - Promomedios Cali||MX|24.16363|-110.31552|0|Unlimited|752fc965-0574-46dd-859d-c4d126e822dd|latin
+FM|88900|88.9 Altavoz Radio (La Paz) - 88.9 FM - XHCPBV-FM - Sistema|88.9 Altavoz Radio (La Paz) - 88.9 FM - XHCPBV-FM - Sistema||MX|24.16234|-110.30359|0|Unlimited|1a2f677f-2e60-4052-bdc4-cef6d06024e6|public
+FM|90100|ALEGRÍA MEXICANA 90.1 (La Paz) - 90.1 FM - XHW-FM - Promomed|ALEGRÍA MEXICANA 90.1 (La Paz) - 90.1 FM - XHW-FM - Promomed||MX|24.16203|-110.31286|0|Unlimited|fda32151-c116-46d0-a3fe-008d63751e90|latin
+FM|95900|95.9 Digimix 95 (La Paz) - 95.9 FM - XHPAL-FM - Promomedios|95.9 Digimix 95 (La Paz) - 95.9 FM - XHPAL-FM - Promomedios||MX|24.16254|-110.31432|0|Unlimited|9e6c3b8e-8b50-497d-b789-21a59b82a65e|oldies

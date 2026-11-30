@@ -1,0 +1,3 @@
+FM|100800|RMC101|RMC101|Province of Trapani|IT|38.01722|12.54528|0|Unlimited|9c4f7932-80d5-4467-b549-83d7e1e0e488|news,pop,sports,talk
+FM|101000|RMC101|RMC101|Province of Trapani|IT|38.01722|12.54528|0|Unlimited|9c4f7932-80d5-4467-b549-83d7e1e0e488|news,pop,sports,talk
+FM|103700|RMC101|RMC101|Province of Trapani|IT|38.01722|12.54528|0|Unlimited|9c4f7932-80d5-4467-b549-83d7e1e0e488|news,pop,sports,talk

@@ -1,0 +1,6 @@
+FM|102200|Radio Maria Romania -Oradea 102,2 FM|Radio Maria Romania -Oradea 102,2 FM||RO|47.07440|21.90751|0|Unlimited|b46346b0-aab6-4501-8d04-ded11df0413b
+FM|89600|Plusz FM Nagyvárad - Oradea BH 89,6 FM|Plusz FM Nagyvárad - Oradea BH 89,6 FM||RO|47.07450|21.90734|0|Unlimited|a2577013-22df-4f9b-9e93-ab478b7fefe5|news
+FM|92100|RVE Oradea Live -Oradea 92,1 FM|RVE Oradea Live -Oradea 92,1 FM||RO|47.07447|21.90746|0|Unlimited|6c483618-b196-4a03-9d1a-d674281ebc4a
+FM|92600|Favorit FM -Oradea 92,6 FM|Favorit FM -Oradea 92,6 FM||RO|47.07452|21.90755|0|Unlimited|36fffdc2-8cdd-4ac3-b7b8-610357ef7e6b
+FM|93400|Joy FM - Arad 93,4 FM|Joy FM - Arad 93,4 FM||RO|46.18302|21.32549|0|Unlimited|b39633b2-8c75-4817-94b3-62f85ea91844|news,pop
+FM|99100|Radio Arad -99,1 FM|Radio Arad -99,1 FM||RO|46.18282|21.32379|0|Unlimited|bb4db780-8fed-4a26-8c74-3531cad54fc3|news,pop

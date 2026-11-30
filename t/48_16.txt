@@ -1,0 +1,2 @@
+FM|88600|88.6 Classic Rock|88.6 Classic Rock||AT|48.24319|16.36503|0|Unlimited|9645d9ca-0601-11e8-ae97-52543be04c81|rock
+FM|94000|Orange 94.0|Orange 94.0|Vienna|AT|48.22697|16.36930|0|Unlimited|27633383-9bc9-42a7-967d-999d0bfe472b

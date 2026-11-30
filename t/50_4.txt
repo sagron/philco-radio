@@ -1,0 +1,19 @@
+FM|100600|Studio Brussel|Studio Brussel||BE|50.85301|4.40181|0|Unlimited|091f7820-4b25-4fb6-9739-7c112ef4ed48|pop,rock
+FM|100900|Studio Brussel|Studio Brussel||BE|50.85301|4.40181|0|Unlimited|091f7820-4b25-4fb6-9739-7c112ef4ed48|pop,rock
+FM|101400|Studio Brussel|Studio Brussel||BE|50.85301|4.40181|0|Unlimited|091f7820-4b25-4fb6-9739-7c112ef4ed48|pop,rock
+FM|102100|Studio Brussel|Studio Brussel||BE|50.85301|4.40181|0|Unlimited|091f7820-4b25-4fb6-9739-7c112ef4ed48|pop,rock
+FM|104900|Radio VRW 104.9 FM -Wellen, be|Radio VRW 104.9 FM -Wellen, be||BE|50.84118|5.33772|0|Unlimited|a31e203b-f659-4581-96d3-fcc651b46835|community
+FM|105100|Boo 105.1 FM - Bilzen, be|Boo 105.1 FM - Bilzen, be||BE|50.86672|5.51631|0|Unlimited|df2dee79-5b60-4320-b42d-0424ae0bc0e3
+FM|105200|MFM Brabant Oss-Uden-Bernheze|MFM Brabant Oss-Uden-Bernheze||NL|51.69109|5.35378|0|Unlimited|cd457b9e-618c-4954-a70e-3396ad34db36|pop
+FM|105400|Radio Wfm 105.4 - Westerlo, be|Radio Wfm 105.4 - Westerlo, be||BE|51.08485|4.90992|0|Unlimited|943ab33e-ef1c-48c4-b020-29b02257dec4
+FM|105600|Radio Gompel 105,6 FM , Mol, be|Radio Gompel 105,6 FM , Mol, be||BE|51.19220|5.15048|0|Unlimited|cdc85134-808c-484a-a95a-410c612e2abe
+FM|106100|Radio Christina 106.1 FM - Heist o/d Berg , Be|Radio Christina 106.1 FM - Heist o/d Berg , Be||BE|51.07669|4.73516|0|Unlimited|4163f500-a509-4a0b-bc51-21a65504cdd0|pop
+FM|106500|RGR FM 106.5Fm Heist op den Berg, Be|RGR FM 106.5Fm Heist op den Berg, Be||BE|51.07679|4.73489|0|Unlimited|91589c03-9703-4c27-89b3-3aa56276b716
+FM|106500|Radio Monza - 106.5FM Kinrooi, Be|Radio Monza - 106.5FM Kinrooi, Be||BE|51.14470|5.74015|0|Unlimited|426898b8-f112-4d96-b0e6-82f64c319465|community
+FM|106600|Mooi Radio 106.6 FM Mechelen,be|Mooi Radio 106.6 FM Mechelen,be||BE|51.02550|4.49024|0|Unlimited|92e54586-a480-4e8b-9771-07a1879e4985
+FM|106800|Arabel 106.8 Bruxelles, be|Arabel 106.8 Bruxelles, be||BE|50.84045|4.34874|0|Unlimited|72b73b0f-f4a6-4eae-820b-73a801c42947|community
+FM|106900|Komilfoo FM - 106.9 FM Aarschot|Komilfoo FM - 106.9 FM Aarschot||BE|50.99652|4.84256|0|Unlimited|8c2986db-6043-4ed8-b0fe-f0263f04bcd2|oldies,pop
+FM|107800|Turkuaz FM 107.8 Seraing, be|Turkuaz FM 107.8 Seraing, be||BE|50.59839|5.52326|0|Unlimited|168ed17c-0bd7-43f2-9bfc-ce3164ad54b7
+FM|88000|Studio Brussel|Studio Brussel||BE|50.85301|4.40181|0|Unlimited|091f7820-4b25-4fb6-9739-7c112ef4ed48|pop,rock
+FM|93800|RCF Liège|RCF Liège|Liège|BE|50.63737|5.57432|0|Unlimited|98b8ec46-5d9f-4f9d-9704-5f0d34ce1e98|religious
+FM|94500|Studio Brussel|Studio Brussel||BE|50.85301|4.40181|0|Unlimited|091f7820-4b25-4fb6-9739-7c112ef4ed48|pop,rock

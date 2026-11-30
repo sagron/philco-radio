@@ -1,0 +1,30 @@
+AM|1420|AM Con Vos 1420. AM 1420|AM Con Vos 1420. AM 1420||AR|-34.88593|-59.58984|0|Unlimited|795ae034-68ef-42e7-b204-c12f1feaf5d1
+AM|1520|Radio chascomús La voz Regional AM 1520 khz|Radio chascomús La voz Regional AM 1520 khz||AR|-35.57178|-58.01176|0|Unlimited|ba4d41c6-1dc4-4100-8079-c1c91363fbcb
+FM|100100|Acqua FM 100.1|Acqua FM 100.1||AR|-34.65354|-58.39645|0|Unlimited|bb1a32e0-fa3f-4247-8c35-8c8d6b21981b|dance,pop
+FM|100300|Radio La Colifata FM 100.3|Radio La Colifata FM 100.3||AR|-34.63618|-58.38373|0|Unlimited|1517f607-e3c0-4247-81af-ccb947f48dd4
+FM|100900|Radio Magic FM 100.9 Tigre|Radio Magic FM 100.9 Tigre||AR|-34.42296|-58.58064|0|Unlimited|f1e4634a-fed5-482f-9916-c6c8e3eacac8
+FM|101100|Jaus90|Jaus90||AR|-34.58905|-58.37814|0|Unlimited|418a8af7-4b87-4fcd-b772-a5b98f72dd3f|dance,oldies
+FM|102300|Aspen 102.3 (AAC Stream)|Aspen 102.3 (AAC Stream)||AR|-34.58312|-58.43749|0|Unlimited|525d49a7-24e4-4cbc-8642-832360903ccf|oldies,pop,rock
+FM|103300|FM Rock 103.3 - Zarate|FM Rock 103.3 - Zarate||AR|-34.09741|-59.03457|0|Unlimited|4ed8ffbc-e9cd-4ab3-ba84-909dd1a2b864
+FM|103500|Sonifo FM 103.5 - El clásico sonido de Buenos Aires|Sonifo FM 103.5 - El clásico sonido de Buenos Aires||AR|-34.66829|-58.52417|0|Unlimited|478d47a9-c4d7-420b-af85-0cf7b739b2a4
+FM|104300|Rio FM 104.3 General Belgrano|Rio FM 104.3 General Belgrano||AR|-35.76649|-58.49634|0|Unlimited|de356460-d3b8-4344-b37b-14480294fbdc
+FM|104300|Urbana Play 104.3 (10-2026)|Urbana Play 104.3 (10-2026)||AR|-34.62247|-58.37229|0|Unlimited|a38f0812-5dd0-48d2-84c9-e09157581549|pop,rock,talk
+FM|106100|Radio Garin - FM 106.1|Radio Garin - FM 106.1||AR|-34.42431|-58.75587|0|Unlimited|b7eae3e3-1fd0-4410-bcf5-8c5a67058e1f
+FM|106900|Radio de Clásicos 106.9 FM - Saladillo|Radio de Clásicos 106.9 FM - Saladillo||AR|-35.65997|-59.77936|0|Unlimited|e3f8724e-8ca9-4b2e-bc34-11da681e6f0b|oldies
+FM|107700|Radio Studio UTN - FM 107.7 Campana|Radio Studio UTN - FM 107.7 Campana||AR|-34.17889|-58.96199|0|Unlimited|1b42fae0-86e1-4698-9660-5800bdce996c
+FM|87500|FM Soldados 87.5|FM Soldados 87.5||AR|-34.60972|-58.36797|0|Unlimited|bf675a9c-f03f-4825-8d8c-51757472b811
+FM|87900|Radio UBA 87.9|Radio UBA 87.9||AR|-34.60748|-58.39027|0|Unlimited|60e8b3c9-2a54-4f23-ac95-beb308c48673
+FM|90300|Delta 90.3|Delta 90.3||AR|-34.65223|-58.67782|0|Unlimited|9f3522e8-0d21-4cbc-b24a-f3fab7ae9920|news
+FM|90700|FM Fribuay 90.7|FM Fribuay 90.7||AR|-34.64350|-58.58046|0|Unlimited|88ea61f5-6725-4d91-a3ea-2bb488c71590|rock
+FM|91300|Simphony San Isidro FM 91.3 Mhz|Simphony San Isidro FM 91.3 Mhz||AR|-34.46575|-58.50819|0|Unlimited|417c7548-273c-4d6f-bbe6-5c1b2fdc4d61
+FM|91700|Feeling 91.7|Feeling 91.7||AR|-34.62055|-58.43628|0|Unlimited|57dd2160-9658-4607-9e3d-666c4f660d87|oldies,pop
+FM|91700|Radio City Campana - FM 91.7|Radio City Campana - FM 91.7||AR|-34.16607|-58.95877|0|Unlimited|a99bdc3d-d400-494d-8ec0-9c85ff9fdc67
+FM|93700|Nacional Rock FM 93.7|Nacional Rock FM 93.7||AR|-34.58935|-58.41705|0|Unlimited|f16e0797-3a46-42d1-8849-87adb2535769
+FM|94300|Radio Disney (Argentina) - 94.3 FM - LRL301 - Ciudad de Buen|Radio Disney (Argentina) - 94.3 FM - LRL301 - Ciudad de Buen||AR|-34.60587|-58.43782|0|Unlimited|5e56863d-b865-4803-a957-761877f686e2|kids,pop
+FM|94500|DS Radio Horizonte 94.5 FM|DS Radio Horizonte 94.5 FM||AR|-34.94359|-58.29346|0|Unlimited|014fe78a-cb16-4c47-97e7-d69c4e6162c5
+FM|95100|Metro 95.1|Metro 95.1||AR|-34.60748|-58.42598|0|Unlimited|4ff249e9-131b-4fae-88f0-d93c744240ee|dance,talk
+FM|95300|Horizonte Radio 95.3|Horizonte Radio 95.3||AR|-34.58864|-58.45092|0|Unlimited|512c692e-316c-4e9b-857b-bf824a9bba0b
+FM|95500|Concepto FM 95.5 MHz|Concepto FM 95.5 MHz||AR|-34.60669|-58.37663|0|Unlimited|654a44a7-bd61-45a0-a415-3f8aae0b749f|news
+FM|97300|La Simple - FM 97.3 Campana|La Simple - FM 97.3 Campana||AR|-34.16257|-58.96150|0|Unlimited|233ea441-7da7-4c0e-b92f-70fdf771b68f
+FM|97900|Radio NOW 97.9|Radio NOW 97.9||AR|-34.58863|-58.38427|0|Unlimited|8db31931-6c7b-4493-9fe4-486332bf2caf
+FM|99900|La 100 - 99.9 FM - Grupo Clarín - Buenos Aires, Argentina|La 100 - 99.9 FM - Grupo Clarín - Buenos Aires, Argentina||AR|-34.60170|-58.43731|0|Unlimited|7b03996e-6ea0-4db5-8168-ddd1463faec2

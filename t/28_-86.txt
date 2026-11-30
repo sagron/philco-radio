@@ -1,0 +1,10 @@
+FM|100500|WFCX||Apalachicola|FL|29.73272|-84.88992|11.5|Unlimited|81285a20-4a09-48de-8bf3-3db9172c9b00|community,rock
+FM|104500|WZFR||Eastpoint|FL|29.73272|-84.88992|11.5|Unlimited
+FM|105500|WFCT|WFCT|Apalachicola|FL|29.75078|-84.87158|50|Unlimited
+FM|106500|WOYS|WOYS|Carrabelle|FL|29.73272|-84.88992|100|Unlimited|81285a20-4a09-48de-8bf3-3db9172c9b00|community,rock
+FM|90300|WODR||Callaway|FL|29.81919|-85.25942|25|Unlimited|43737be2-093e-4fba-bae3-b4e99383f830
+FM|91100|W216BT||Port St. Joe|FL|29.80628|-85.29808|0.08|Unlimited
+FM|94500|WFLF-FM|WFLF-FM|Parker|FL|29.81939|-85.25936|100|Unlimited
+FM|96700|W244BM||Apalachicola|FL|29.73272|-84.88992|0.25|Unlimited
+FM|97100|W246AX||Carrabelle|FL|29.85667|-84.66678|0.12|Unlimited
+FM|97300|WDBW-LP|WDBW-LP|Port Saint Joe|FL|29.80992|-85.29547|0.094|Unlimited|d583f791-e05d-402d-abe1-3fb2b1fb57a1|news,sports,talk

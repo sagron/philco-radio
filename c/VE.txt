@@ -1,0 +1,20 @@
+FM|100100|Miranda 100.1 FM Stereo|Miranda 100.1 FM Stereo||VE|10.37085|-66.97943|0|Unlimited|32ba80ca-88cb-42fb-b1c0-7e306ba3829f|latin
+FM|100700|Chevere 100.7 FM|Chevere 100.7 FM||VE|8.29242|-62.72799|0|Unlimited|1bcabfb0-80f0-4579-92a0-32685ba72337
+FM|103100|Radio Fe y Alegría - Cd. Guayana 103.1FM|Radio Fe y Alegría - Cd. Guayana 103.1FM||VE|8.33022|-62.68661|0|Unlimited|d900b623-144f-4783-80a6-2663ce7f80be
+FM|104100|Melao 104.1 FM|Melao 104.1 FM||VE|10.37484|-66.96518|0|Unlimited|9115ea81-3d0b-4f69-a4da-971d45b4b664|latin
+FM|104300|Eli.T. Stereo 104.3 Fm|Eli.T. Stereo 104.3 Fm||VE|8.88539|-64.15067|0|Unlimited|b4d6c4ae-0b79-4d95-8067-c3eee480abb8
+FM|104300|Oasis 104.3FM|Oasis 104.3FM||VE|10.06263|-65.03529|0|Unlimited|87b2e798-4d7e-4308-92eb-9185f905eaf8
+FM|107300|Pentagrama 107.3FM|Pentagrama 107.3FM||VE|8.29655|-62.72880|0|Unlimited|72feca42-1fb2-4179-a984-4ca0a83eb48a|news
+FM|88700|Estereo 88.7 FM|Estereo 88.7 FM||VE|10.50550|-66.91033|0|Unlimited|d9313b88-1eca-49f6-9d53-d240fdb46528|latin
+FM|90500|Éxitos 90.5 FM - Puerto Ordaz|Éxitos 90.5 FM - Puerto Ordaz||VE|8.32166|-62.67848|0|Unlimited|14a33659-bb9b-4105-b15f-fed9712b83f4|news,pop,talk
+FM|91300|Salinas 91.3FM La Voz de Araya|Salinas 91.3FM La Voz de Araya||VE|10.58381|-64.26102|0|Unlimited|18d3413e-abbc-43a9-bff6-4937f243e0b7
+FM|92100|Radio Fe y Alegría - Cumaná 92.1FM|Radio Fe y Alegría - Cumaná 92.1FM||VE|10.44405|-64.15913|0|Unlimited|469fac37-c890-480c-b4d4-e54ef86d9185
+FM|92300|Radio Perola|Radio Perola|Caracas|VE|10.48060|-66.90360|0|Unlimited
+FM|94900|Lider 94.9 FM Caracas|Lider 94.9 FM Caracas||VE|10.49987|-66.90760|0|Unlimited|57565edd-ed73-4b65-9c4f-3aec326a544d|latin,pop
+FM|96700|La Cima 96.7 FM|La Cima 96.7 FM||VE|10.36975|-66.98605|0|Unlimited|79051a4a-1529-4135-8d75-54fd564a94e2|latin
+FM|97100|Frecuencia Feeling 97.1 FM|Frecuencia Feeling 97.1 FM||VE|10.37463|-66.96446|0|Unlimited|ba7b2e71-a018-4df1-ba0a-31950d6631a5
+FM|97700|Lasser 97.7 FM|Lasser 97.7 FM||VE|10.18439|-64.65886|0|Unlimited|a66a55b6-d232-49c2-9e01-35486123e629
+FM|97900|Caribeña 97.9 FM|Caribeña 97.9 FM||VE|11.70984|-70.18094|0|Unlimited|551954ff-ed07-4b69-bbc4-df0d05491a6e
+FM|98500|Tropical 98.5FM|Tropical 98.5FM||VE|10.06309|-65.03426|0|Unlimited|69997805-a40c-499f-8d97-4150617ab377
+FM|98700|Platinum 98.7 Fm|Platinum 98.7 Fm||VE|10.47009|-66.54759|0|Unlimited|0026ee6f-f7b9-406a-8a3b-652c6404e4e0
+FM|99900|Energia 99.9|Energia 99.9||VE|10.27227|-67.57574|0|Unlimited|b4451530-ef3b-4a25-a238-043a6ed1ee9c

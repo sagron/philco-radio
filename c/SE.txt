@@ -1,0 +1,20 @@
+FM|100200|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited|e3c2d110-90f6-41e7-a6b8-8f92d646a007
+FM|100600|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited|e3c2d110-90f6-41e7-a6b8-8f92d646a007
+FM|101400|Radio Viking 101.4|Radio Viking 101.4||SE|59.29094|17.81247|0|Unlimited|b158ac70-2080-46ec-89ed-640a530e00bc
+FM|101800|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited|e3c2d110-90f6-41e7-a6b8-8f92d646a007
+FM|102400|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited|e3c2d110-90f6-41e7-a6b8-8f92d646a007
+FM|102600|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited|e3c2d110-90f6-41e7-a6b8-8f92d646a007
+FM|103200|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited|e3c2d110-90f6-41e7-a6b8-8f92d646a007
+FM|103500|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited|e3c2d110-90f6-41e7-a6b8-8f92d646a007
+FM|103600|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited|e3c2d110-90f6-41e7-a6b8-8f92d646a007
+FM|104300|Mix Megapol 104,3|Mix Megapol 104,3||SE|59.32715|18.01535|0|Unlimited|0772676d-9fe4-4945-b63f-3e88e5aeb374|pop
+FM|105000|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited|e3c2d110-90f6-41e7-a6b8-8f92d646a007
+FM|106700|RIX FM 106,7|RIX FM 106,7||SE|59.30990|18.05919|0|Unlimited|0d3a2fd0-4c71-46ee-8700-2686fb699307|pop
+FM|107100|STAR FM 107,1|STAR FM 107,1||SE|59.30991|18.05915|0|Unlimited|ce877b75-fbb5-4b67-a39c-707e59ab38cc|pop
+FM|88900|Radio Sydväst Närradio Stockholm FM 88.9|Radio Sydväst Närradio Stockholm FM 88.9||SE|59.25884|18.10564|0|Unlimited|2411d3f7-3a88-4e9f-b0b7-a1b512890fef
+FM|92000|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited|e3c2d110-90f6-41e7-a6b8-8f92d646a007
+FM|92200|Radio Solsta 92,2|Radio Solsta 92,2|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited
+FM|94300|Radio 94,3|Radio 94,3||SE|59.12801|15.13501|0|Unlimited|6067a78f-6b1a-49f0-b0cc-7dec506552b6|country,pop,rock
+FM|95800|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited|e3c2d110-90f6-41e7-a6b8-8f92d646a007
+FM|96200|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited|e3c2d110-90f6-41e7-a6b8-8f92d646a007
+FM|99400|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited|e3c2d110-90f6-41e7-a6b8-8f92d646a007

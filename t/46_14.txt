@@ -1,0 +1,12 @@
+FM|100800|Radio Freequenns|Radio Freequenns|Liezen|AT|47.56668|14.24157|0|Unlimited|960964cf-0601-11e8-ae97-52543be04c81
+FM|102300|Radio B138|Radio B138|Kirchdorf an der Krems|AT|47.90514|14.11966|0|Unlimited|810def34-767f-4fad-b7ad-5ff745fb6a75
+FM|102400|Hit Radio Center (Ljubljana - 102.4MHz)|Hit Radio Center (Ljubljana - 102.4MHz)||SI|46.05060|14.50418|0|Unlimited|07450589-fad3-485d-8a49-294ff3038bef|pop,rock
+FM|103000|Radio Freequenns|Radio Freequenns|Liezen|AT|47.56668|14.24157|0|Unlimited|960964cf-0601-11e8-ae97-52543be04c81
+FM|104000|Radio Freequenns|Radio Freequenns|Liezen|AT|47.56668|14.24157|0|Unlimited|960964cf-0601-11e8-ae97-52543be04c81
+FM|105200|Radio Antena (105.2MHz)|Radio Antena (105.2MHz)||SI|46.08466|14.48440|0|Unlimited|05fc6e55-9b78-4801-931a-5fac1c3e3a99|pop,rock
+FM|105500|Radio AGORA|Radio AGORA|Klagenfurt am Wörthersee|AT|46.63940|14.29807|0|Unlimited
+FM|107000|Radio B138|Radio B138|Kirchdorf an der Krems|AT|47.90514|14.11966|0|Unlimited|810def34-767f-4fad-b7ad-5ff745fb6a75
+FM|107800|Radio Velenje|Radio Velenje|City Municipality of Velenje|SI|46.35771|15.10921|0|Unlimited
+FM|107900|Radio 1 - Maribor (107.9MHz)|Radio 1 - Maribor (107.9MHz)||SI|46.55833|15.64586|0|Unlimited|f8556371-69ef-4477-a469-a45ee305b714
+FM|88900|Radio Velenje|Radio Velenje|City Municipality of Velenje|SI|46.35771|15.10921|0|Unlimited
+FM|92600|Radio Helsinki|Radio Helsinki|Graz|AT|47.06582|15.44137|0|Unlimited|36db63ed-fbc0-43f6-9f45-a9b3b6a6798a

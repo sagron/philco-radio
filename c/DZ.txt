@@ -1,0 +1,10 @@
+FM|100500|Algeria Quran Radio|Algeria Quran Radio|Algiers Province|DZ|36.73112|3.09569|0|Unlimited
+FM|102600|Boumerdès Radio|Boumerdès Radio|Boumerdès Province|DZ|36.76401|3.46231|0|Unlimited|1b78d198-f777-46a5-8797-8bb023de8db5|news
+FM|105100|Algeria Quran Radio|Algeria Quran Radio|Algiers Province|DZ|36.73112|3.09569|0|Unlimited
+FM|90800|Radio Relizane|Radio Relizane||DZ|35.74430|0.56013|0|Unlimited|91dd194f-1d05-40b1-8ae5-be24a727d551|news
+FM|91000|Alger Chaîne 1|Alger Chaîne 1|Algiers Province|DZ|36.67066|3.14767|0|Unlimited|22f064ab-be27-4e6e-8f34-8d6509c97007|news
+FM|92600|Boumerdès Radio|Boumerdès Radio|Boumerdès Province|DZ|36.76401|3.46231|0|Unlimited|1b78d198-f777-46a5-8797-8bb023de8db5|news
+FM|93600|Algeria Quran Radio|Algeria Quran Radio|Algiers Province|DZ|36.73112|3.09569|0|Unlimited
+FM|95800|Boumerdès Radio|Boumerdès Radio|Boumerdès Province|DZ|36.76401|3.46231|0|Unlimited|1b78d198-f777-46a5-8797-8bb023de8db5|news
+FM|98000|Alger Chaîne 1|Alger Chaîne 1|Algiers Province|DZ|36.67066|3.14767|0|Unlimited|22f064ab-be27-4e6e-8f34-8d6509c97007|news
+FM|99100|Boumerdès Radio|Boumerdès Radio|Boumerdès Province|DZ|36.76401|3.46231|0|Unlimited|1b78d198-f777-46a5-8797-8bb023de8db5|news

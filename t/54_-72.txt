@@ -1,0 +1,4 @@
+FM|100700|CFFA-FM||Laforge2 (Baie James|QC|54.58833|-71.27750|1.47|Unlimited
+FM|103900|CFFD-FM||Laforge2 (Baie James|QC|54.58833|-71.27750|1.47|Unlimited
+FM|92100|CFGA-FM||Brisay/T (Baie James|QC|54.44694|-70.51639|0.527|Unlimited
+FM|94900|CFGD-FM||Brisay/T (Baie James|QC|54.44694|-70.51639|0.536|Unlimited

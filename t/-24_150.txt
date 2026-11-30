@@ -1,0 +1,3 @@
+AM|837|ABC 837kHz AM Rockhampton QLD Central Queensland Local Radio|ABC 837kHz AM Rockhampton QLD Central Queensland Local Radio||AU|-23.37671|150.51371|0|Unlimited|cbd211e4-d49c-41d3-9539-3a262e298e24|community,news,sports
+FM|101500|4RGK|Triple M Central Queensland 101.5 & 95.1|Queensland|AU|-23.33880|150.57800|0|Unlimited
+FM|95100|4RGK|Triple M Central Queensland 101.5 & 95.1|Queensland|AU|-23.33880|150.57800|0|Unlimited

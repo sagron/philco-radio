@@ -1,0 +1,4 @@
+AM|1070|La Voz del Tomebamba 1070 AM|La Voz del Tomebamba 1070 AM||EC|-2.88980|-79.00359|0|Unlimited|b14269a7-789f-404a-956b-a4de9105ca57|news
+FM|87700|Radio Mágica 87.7 (Ecuador)|Radio Mágica 87.7 (Ecuador)||EC|-2.15891|-79.84196|0|Unlimited|5fb9439d-36b1-40a4-934b-539e831fd04d
+FM|92500|Forever Radio 92.5|Forever Radio 92.5||EC|-2.16121|-79.88331|0|Unlimited|2ea6e78d-5e89-4521-bf9a-54213de26484|news
+FM|93700|Radio Disney Ecuador 93.7 FM Guayaquil - Salinas|Radio Disney Ecuador 93.7 FM Guayaquil - Salinas||EC|-2.19090|-79.88396|0|Unlimited|60a41d84-f352-4a83-9b97-9810f2415e99|pop

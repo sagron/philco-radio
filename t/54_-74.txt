@@ -1,0 +1,2 @@
+FM|92500|CFEA-FM||Nikamo/Baiejames|QC|54.15500|-72.55694|1.59|Unlimited|8aa3298e-6ae3-11e9-af37-52543be04c81|community
+FM|94700|CFEB-FM||Nikamo/Baiejames|QC|54.15500|-72.55694|1.59|Unlimited

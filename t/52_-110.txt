@@ -1,0 +1,10 @@
+AM|1050|CJNB||North Battleford|SK|52.84361|-108.30528|10|Unlimited|217ca605-f7fb-4f77-a30a-843f750d0d16|country
+FM|102300|CJNS-FM||Meadow Lake|SK|53.88583|-108.41306|45|Unlimited|25ce1257-5bcb-4ac6-bae6-93ac1b165add|country
+FM|104500|CJCQ-FM-1||Meadow Lake|SK|53.88556|-108.40972|45|Unlimited
+FM|93300|CJHD-FM||North Battleford|SK|52.80417|-108.58917|100|Unlimited|74f92612-750f-47c0-85dc-398e6234683c|oldies
+FM|95500|CJLR-FM-6||North Battleford|SK|52.80417|-108.58917|28|Unlimited
+FM|96900|CBKF-FM-5||North Battleford|SK|52.86833|-108.43583|11.631|Unlimited
+FM|97300|VF2409||Thunderchild Fn #115|SK|53.48111|-108.87444|0.047|Unlimited
+FM|97900|CJCQ-FM||North Battleford|SK|52.80417|-108.58917|100|Unlimited|77ccdb03-14b3-46f2-88d0-5fac20cb9593
+FM|98500|CBKM-FM||Meadow Lake|SK|53.88583|-108.41306|21|Unlimited
+FM|99900|CBK-FM-5||North Battleford|SK|52.86833|-108.43583|46.8|Unlimited

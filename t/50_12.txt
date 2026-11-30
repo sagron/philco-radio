@@ -1,0 +1,6 @@
+FM|102700|Radio T|Radio T|Chemnitz|DE|50.84333|12.92364|0|Unlimited|38c8786b-f8a3-481f-b159-b76807b9cde9|community
+FM|89200|Radio Blau|Radio Blau|Leipzig|DE|51.32945|12.37028|0|Unlimited|960c869f-0601-11e8-ae97-52543be04c81|community
+FM|94400|Radio Blau|Radio Blau|Leipzig|DE|51.32945|12.37028|0|Unlimited|960c869f-0601-11e8-ae97-52543be04c81|community
+FM|98400|coloRadio|coloRadio|Dresden|DE|51.08113|13.72881|0|Unlimited|1d081e4e-191f-40c8-9525-53c302c24ec3|community
+FM|99200|Radio Blau|Radio Blau|Leipzig|DE|51.32945|12.37028|0|Unlimited|960c869f-0601-11e8-ae97-52543be04c81|community
+FM|99300|coloRadio|coloRadio|Dresden|DE|51.08113|13.72881|0|Unlimited|1d081e4e-191f-40c8-9525-53c302c24ec3|community

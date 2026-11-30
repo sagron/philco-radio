@@ -1,0 +1,7 @@
+AM|1430|Uniminuto radio 1430 AM Bogotá|Uniminuto radio 1430 AM Bogotá||CO|4.69843|-74.08916|0|Unlimited|38f11343-8852-4a04-b7ee-dbfdd4c26b34
+FM|105200|La Mega (Pereira) 105.2 FM|La Mega (Pereira) 105.2 FM||CO|4.81569|-75.69484|0|Unlimited|0e7b0eb3-e5fa-491c-81c0-6705c9617e2d|latin,pop,rock
+FM|105300|Toca Stereo 105.3 fm|Toca Stereo 105.3 fm||CO|4.34376|-74.36117|0|Unlimited|c155c49b-1031-4eb3-9f10-f54c367a78a4
+FM|88900|Super Estación 88.9|Super Estación 88.9||CO|4.67193|-74.05538|0|Unlimited|124b76fd-5ea3-4ac1-a9e4-3e969ff9933f|rock
+FM|92300|Tolima Stereo 92.3 FM|Tolima Stereo 92.3 FM||CO|4.50398|-75.21185|0|Unlimited|30eda86e-5512-4490-9f7f-048c9d1440af|pop
+FM|97900|Radioacktiva (Bogotá) - 97.9 FM - HJJK - PRISA Radio - Bogot|Radioacktiva (Bogotá) - 97.9 FM - HJJK - PRISA Radio - Bogot||CO|4.65711|-74.08510|0|Unlimited|bc36c5f0-7b45-479f-aa41-3caf3a912377|rock
+FM|99100|HJYM|Radiónica||CO|4.63767|-74.09247|0|Unlimited|96168833-0601-11e8-ae97-52543be04c81|dance,rock

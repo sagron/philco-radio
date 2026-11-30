@@ -1,0 +1,4 @@
+FM|104300|Mix Megapol 104,3|Mix Megapol 104,3||SE|59.32715|18.01535|0|Unlimited|0772676d-9fe4-4945-b63f-3e88e5aeb374|pop
+FM|106700|RIX FM 106,7|RIX FM 106,7||SE|59.30990|18.05919|0|Unlimited|0d3a2fd0-4c71-46ee-8700-2686fb699307|pop
+FM|107100|STAR FM 107,1|STAR FM 107,1||SE|59.30991|18.05915|0|Unlimited|ce877b75-fbb5-4b67-a39c-707e59ab38cc|pop
+FM|88900|Radio Sydväst Närradio Stockholm FM 88.9|Radio Sydväst Närradio Stockholm FM 88.9||SE|59.25884|18.10564|0|Unlimited|2411d3f7-3a88-4e9f-b0b7-a1b512890fef

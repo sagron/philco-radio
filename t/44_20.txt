@@ -1,0 +1,2 @@
+FM|90200|Joy FM - Lugoj 90,2 FM|Joy FM - Lugoj 90,2 FM||RO|45.68674|21.90622|0|Unlimited|fef510e0-4807-4a65-9540-bfac2724b23b|news,pop
+FM|93300|Radio Banat Link 93,3 FM|Radio Banat Link 93,3 FM||RO|45.75749|21.22421|0|Unlimited|4a416af2-8c48-475c-9f10-890fa3e686ae

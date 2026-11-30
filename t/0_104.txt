@@ -1,0 +1,3 @@
+FM|101300|RRI Pro 4 101,3 FM Tanjungpinang|RRI Pro 4 101,3 FM Tanjungpinang||ID|0.90884|104.46559|0|Unlimited|956153b2-5d0c-400b-8efd-3c81043170db
+FM|96500|Bintan Radio (96.5 FM)|Bintan Radio (96.5 FM)||ID|0.99783|104.51161|0|Unlimited|4a53956d-a0da-4a51-a9d1-b3a28bf19e59|jazz
+FM|98300|RRI Pro 1 98.3 FM Tanjungpinang|RRI Pro 1 98.3 FM Tanjungpinang||ID|0.90879|104.46594|0|Unlimited|4bfb3b4e-d5ff-4442-b815-86915245fbc4

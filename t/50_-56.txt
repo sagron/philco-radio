@@ -1,0 +1,2 @@
+FM|100300|CBNA-FM||St-Anthony|NL|51.35361|-55.56556|4.5|Unlimited
+FM|97900|CFNN-FM||St Anthony|NL|51.35389|-55.56556|0.126|Unlimited|96215613-0601-11e8-ae97-52543be04c81|country,news,talk

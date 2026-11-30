@@ -1,0 +1,4 @@
+FM|101800|Rádio Clube Paços de Ferreira 101.8 FM|Rádio Clube Paços de Ferreira 101.8 FM||PT|41.27550|-8.38556|0|Unlimited|05868cd8-bf1b-4a63-a63e-67a691f7b89a|dance,oldies,pop,rock
+FM|94600|VFM 94.6|VFM 94.6||PT|40.71113|-8.06586|0|Unlimited|6aa4ea78-cef7-437f-9715-dee1e737c75f
+FM|96200|Rádio Regional do Centro|Rádio Regional do Centro||PT|40.20453|-8.42239|0|Unlimited|1a8eb26c-a44c-47fc-815d-8ce2a225eb0d|news,pop
+FM|98900|Radio Nova Porto 98.9FM|Radio Nova Porto 98.9FM||PT|41.15127|-8.62561|0|Unlimited|4e6095bf-bee9-4a54-a910-3e620f22c921|pop,rock

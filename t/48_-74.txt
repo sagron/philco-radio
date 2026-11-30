@@ -1,0 +1,6 @@
+FM|100300|CHVD-FM|CHVD-FM|Dolbeau|QC|48.88611|-72.34194|50|Unlimited
+FM|107300|CHUK-FM||Pointe-Bleue/Masteui|QC|48.57639|-72.23139|0.05|Unlimited
+FM|90900|CBJX-FM-1||Dolbeau-Mistassini|QC|48.88639|-72.34472|37.2|Unlimited
+FM|93100|CBJ-FM-3||Dolbeau-Mistassini|QC|48.88639|-72.34472|38.2|Unlimited
+FM|93100|CBJ3FM||Dolbeau|QC|48.88556|-72.34103|38|Unlimited
+FM|99500|CHRL-FM|CHRL-FM|Roberval|QC|48.40139|-72.08917|50|Unlimited

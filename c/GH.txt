@@ -1,0 +1,21 @@
+FM|100100|PentRadio 100.1 FM|PentRadio 100.1 FM||GH|6.69856|-1.62331|0|Unlimited|c556b4e4-f0dc-4db5-9593-66c2044a1152|religious
+FM|100500|ATL FM 100.5MHz|ATL FM 100.5MHz||GH|5.10553|-1.29166|0|Unlimited|b3317562-5d0c-4e49-981b-4247fb84f5be|news,sports,talk
+FM|101100|Sompa 101.1FM Tarkwa|Sompa 101.1FM Tarkwa||GH|5.31093|-1.99243|0|Unlimited|0a06d197-2f77-46ef-a252-65c4885e2f44|news,pop,talk
+FM|104500|Nhyira 104.5 FM|Nhyira 104.5 FM||GH|6.55537|-0.77255|0|Unlimited|0b131b22-8f31-4f6d-9f4f-d3464da969eb|news,sports,talk
+FM|106100|Ahenfie FM 106.1MHz|Ahenfie FM 106.1MHz||GH|6.69013|-1.62119|0|Unlimited|ef68e677-0d6d-4427-9a97-1b76f4619379|hiphop,news,sports
+FM|106500|Sompa 106.5FM Accra|Sompa 106.5FM Accra||GH|5.64245|-0.24352|0|Unlimited|04aee62f-d8a9-4fc9-b20a-90e8d331f2bd|news,pop,talk
+FM|107900|PentRadio 107.9 FM - Takoradi|PentRadio 107.9 FM - Takoradi||GH|4.92746|-1.74902|0|Unlimited|e9f5107b-20cf-4656-a70a-183aa362661d|religious
+FM|88900|TW Radio 88.9 FM|TW Radio 88.9 FM||GH|5.10743|-1.24171|0|Unlimited|6a1d547b-6eca-45de-9eb7-957dfff31c8b|news,sports,talk
+FM|90500|Radio Gold|Radio Gold|Accra|GH|5.55602|-0.19690|0|Unlimited
+FM|92700|3 FM|3 FM|Accra|GH|5.57444|-0.19393|0|Unlimited
+FM|93100|Sompa 93.1FM Kumasi|Sompa 93.1FM Kumasi||GH|5.57002|-0.20056|0|Unlimited|5db68369-ef74-4e1f-87dc-1f2a0f630c24|religious,talk
+FM|93100|Sompa 93.1FM Kumasi|Sompa 93.1FM Kumasi||GH|6.69856|-1.62331|0|Unlimited|6c306d29-e226-4377-b461-8be60052a80a|news,pop,talk
+FM|93500|Vision 1 FM|Vision 1 FM|Accra|GH|5.55602|-0.19690|0|Unlimited
+FM|94700|Asempa FM|Asempa FM|Accra|GH|5.55602|-0.19690|0|Unlimited|68dd5238-3809-4a00-abae-247b0ac08003|news,sports,talk
+FM|95700|GBC Uniiq 95.7 FM|GBC Uniiq 95.7 FM||GH|5.57632|-0.19240|0|Unlimited|f9fae8a0-17a5-4779-8172-6b276dc2ea92
+FM|96700|Ofoforo Radio 96.7 MHz|Ofoforo Radio 96.7 MHz||GH|5.11715|-1.40076|0|Unlimited|6ddb4d29-6f18-4a60-a659-6b9e5b981590|news,religious
+FM|96900|Agoo 96.9 FM|Agoo 96.9 FM||GH|6.55537|-0.77255|0|Unlimited|3d877738-b7e4-4c01-8ef4-476c8a0562c6|news,sports,talk
+FM|97300|Citi FM|Citi FM|Accra|GH|5.56265|-0.21464|0|Unlimited|1f066f01-284d-41fd-8073-d19449ecf2c5|news,sports,talk
+FM|97500|Soul 97.5 fm|Soul 97.5 fm||GH|1.52326|8.49609|0|Unlimited|0766b083-b1df-4aa6-b07e-db5c67e243e1
+FM|99500|Asaase Radio 99.5FM Accra|Asaase Radio 99.5FM Accra||GH|5.57639|-0.16836|0|Unlimited|76585fb1-ed3b-48d6-b02b-07f7d98295de|sports,talk
+FM|99700|Joy FM|Joy FM|Accra|GH|5.55602|-0.19690|0|Unlimited|215dbb51-b2ac-4a32-86dc-6c75a4da07d5|news,sports,talk

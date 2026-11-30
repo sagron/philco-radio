@@ -1,0 +1,16 @@
+AM|711|RADIO SWARA KONCOTANI 711 Khz|RADIO SWARA KONCOTANI 711 Khz||ID|-7.77299|110.30460|0|Unlimited|b925257a-dbae-4d0f-a04d-1d2066626d1a
+FM|100000|PM3FXP|Play 99ERS|West Java|ID|-6.75000|107.50000|0|Unlimited
+FM|100400|PM3FHA|KLCBS|Bandung|ID|-6.92194|107.60694|0|Unlimited|5b655cc1-acc5-4819-a05d-ba4a2d6e0a7e
+FM|100500|PM3FHA|KLCBS|Bandung|ID|-6.92194|107.60694|0|Unlimited|5b655cc1-acc5-4819-a05d-ba4a2d6e0a7e
+FM|101300|RRI Pro 4 101,3 FM Tanjungpinang|RRI Pro 4 101,3 FM Tanjungpinang||ID|0.90884|104.46559|0|Unlimited|956153b2-5d0c-400b-8efd-3c81043170db
+FM|103100|Gen 103.1 FM Surabaya New|Gen 103.1 FM Surabaya New||ID|-7.27508|112.69454|0|Unlimited|16ac2603-7a40-4cd7-a6de-c01fd481559a|pop,talk
+FM|105800|Most 105.8 FM Jakarta|Most 105.8 FM Jakarta||ID|-6.23203|106.81732|0|Unlimited|16cc7691-8785-4e36-ae75-c9376eedfdcf|oldies
+FM|87600|Bellasalam 87.6 FM Tasikmalaya|Bellasalam 87.6 FM Tasikmalaya||ID|-7.34382|108.16665|0|Unlimited|74329c0a-b611-406f-a246-a342e0b98b04|pop
+FM|91200|RRI Pro 1 Jakarta 91.2 FM|RRI Pro 1 Jakarta 91.2 FM||ID|-6.17304|106.82239|0|Unlimited|cc508a9e-271e-4b17-87c0-3ddfabc2becd|kids,news,pop
+FM|92800|RRI Pro 4 Jakarta 92.8 FM|RRI Pro 4 Jakarta 92.8 FM||ID|-6.17303|106.82236|0|Unlimited|b7d01da0-f798-4364-a6ff-b54fbb70546d
+FM|93900|Amandit 93.9 FM|Amandit 93.9 FM||ID|-2.78412|115.26331|0|Unlimited|c5a3e060-305a-4891-8c8b-068982f5a514|pop
+FM|94600|Style 94.6 FM Tasikmalaya|Style 94.6 FM Tasikmalaya||ID|-7.31442|108.21390|0|Unlimited|8ddd2341-6693-4a97-af10-4e1bcf332db4|pop
+FM|96500|Bintan Radio (96.5 FM)|Bintan Radio (96.5 FM)||ID|0.99783|104.51161|0|Unlimited|4a53956d-a0da-4a51-a9d1-b3a28bf19e59|jazz
+FM|98300|RRI Pro 1 98.3 FM Tanjungpinang|RRI Pro 1 98.3 FM Tanjungpinang||ID|0.90879|104.46594|0|Unlimited|4bfb3b4e-d5ff-4442-b815-86915245fbc4
+FM|98700|Gen 98.7 FM Jakarta|Gen 98.7 FM Jakarta||ID|-6.20473|106.82556|0|Unlimited|56b2ae3e-9b35-4a05-991f-460a5bd898f3|pop
+FM|99850|PM3FXP|Play 99ERS|West Java|ID|-6.75000|107.50000|0|Unlimited

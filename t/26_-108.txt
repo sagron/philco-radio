@@ -1,0 +1,2 @@
+AM|1620|Creo Radio (Guachochi) - 1620 AM - XECSCGU-AM - Guachochi, C|Creo Radio (Guachochi) - 1620 AM - XECSCGU-AM - Guachochi, C||MX|26.82012|-107.07509|0|Unlimited|2b0bdfca-205c-4075-8dc9-35ec1b50acdd
+FM|91100|LA PATRONA 91.1 (Guachochi) - 91.1 FM - XHPGUA-FM - Grupo Bu|LA PATRONA 91.1 (Guachochi) - 91.1 FM - XHPGUA-FM - Grupo Bu||MX|26.82051|-107.07387|0|Unlimited|4e771fb1-5b1d-40f5-a33d-4dbbf8d34afa|latin

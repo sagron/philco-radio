@@ -1,0 +1,3 @@
+FM|105100|CBNP-FM||Port Hope Simpson|NL|52.54694|-56.31111|0.262|Unlimited
+FM|91100|VF2419||Charlottetown, Labra|NL|52.76722|-56.11639|0.044|Unlimited
+FM|93900|CFGB-FM-1||Cartwright|NL|53.70861|-57.00667|0.13|Unlimited

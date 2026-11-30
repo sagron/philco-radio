@@ -1,0 +1,14 @@
+AM|1270|La Nuestra (Navojoa) - 1270 AM - XEGL-AM - 642 Media - Navoj|La Nuestra (Navojoa) - 1270 AM - XEGL-AM - 642 Media - Navoj||MX|27.07456|-109.44142|0|Unlimited|6a38f4ec-67c3-40ab-a765-5500d5f61b1c|pop
+FM|100100|RADIO VIDA 100.1 (Ciudad Obregón) - 100.1 FM - XHCSAE-FM - R|RADIO VIDA 100.1 (Ciudad Obregón) - 100.1 FM - XHCSAE-FM - R||MX|27.48570|-109.93529|0|Unlimited|fee87d7b-934c-4a21-8b0a-7975d3892157|religious
+FM|103300|La Mejor Ciudad Obregón - 103.3 FM - XHVJS-FM - Radio Grupo|La Mejor Ciudad Obregón - 103.3 FM - XHVJS-FM - Radio Grupo||MX|27.49122|-109.93126|0|Unlimited|7517e1cf-1d84-459d-9e40-8dd370f832a3|latin
+FM|104500|KE 104.5 (Navojoa) - 104.5 FM - XHKE-FM - Uniradio - Navojoa|KE 104.5 (Navojoa) - 104.5 FM - XHKE-FM - Uniradio - Navojoa||MX|27.07327|-109.44473|0|Unlimited|ccda9a0e-aa16-4133-a196-114a7bc1f436|latin
+FM|104900|STUDIO 104.9 (Ciudad Obregón) - 104.9 FM - XHESO-FM - Radior|STUDIO 104.9 (Ciudad Obregón) - 104.9 FM - XHESO-FM - Radior||MX|27.48688|-109.93349|0|Unlimited|3fb6a43f-cb5f-42df-9ddb-ff9a4f76f667|oldies,pop
+FM|105700|105.7 La Unika (Ciudad Obregón) - 105.7 FM - XHOS-FM - Radio|105.7 La Unika (Ciudad Obregón) - 105.7 FM - XHOS-FM - Radio||MX|27.48688|-109.93761|0|Unlimited|375c8aeb-39eb-480c-9e6b-f80a8863ca94|pop
+FM|107500|Radio Los Compadres - 107.5 FM - XHSCBC-FM - Témoris, Chihua|Radio Los Compadres - 107.5 FM - XHSCBC-FM - Témoris, Chihua||MX|27.27689|-108.27975|0|Unlimited|cd890496-dd25-4481-9652-1ec170491e76|community,latin
+FM|88900|La Zeta (Navojoa) - 88.9 FM - XHENS-FM - Uniradio - Navojoa,|La Zeta (Navojoa) - 88.9 FM - XHENS-FM - Uniradio - Navojoa,||MX|27.07227|-109.44082|0|Unlimited|345b1243-e6d2-4122-a047-168ac970ebcf|oldies
+FM|92100|CON MADRE 92.1 (Ciudad Obregón) - 92.1 FM - XHOBS-FM - Radio|CON MADRE 92.1 (Ciudad Obregón) - 92.1 FM - XHOBS-FM - Radio||MX|27.48688|-109.93658|0|Unlimited|6fcae679-c3f7-464f-b73b-953309c83c99|latin
+FM|92900|LA KALIENTE: Préndete con La Kaliente 🔥|LA KALIENTE: Préndete con La Kaliente 🔥||MX|27.48810|-109.93521|0|Unlimited|cbf62a77-3167-42ca-a456-536dc75e17b7|latin
+FM|95300|LA MORRITA 95.3 (El Fuerte) - 95.3 FM - XHPFRT-FM - Luz Netw|LA MORRITA 95.3 (El Fuerte) - 95.3 FM - XHPFRT-FM - Luz Netw||MX|26.41736|-108.61745|0|Unlimited|54818969-2939-4f59-8aeb-e80f054adda6|latin
+FM|95500|KY (Navojoa) - 95.5 FM - XHNAS-FM - Grupo Audiorama Comunica|KY (Navojoa) - 95.5 FM - XHNAS-FM - Grupo Audiorama Comunica||MX|27.07312|-109.44220|0|Unlimited|33c1a682-235a-4bbd-b2d7-1826ccf57df7
+FM|97700|97.7 Maxima (Ciudad Obregón) - 97.7 FM - XHHO-FM - Radio SA|97.7 Maxima (Ciudad Obregón) - 97.7 FM - XHHO-FM - Radio SA||MX|27.48566|-109.93349|0|Unlimited|c16fc048-c46a-423a-be45-41664cedcf21|pop
+FM|99300|EXA FM 99.3 (Ciudad Obregón) - 99.3 FM - XHOX-FM - Radio Gru|EXA FM 99.3 (Ciudad Obregón) - 99.3 FM - XHOX-FM - Radio Gru||MX|27.48688|-109.93589|0|Unlimited|38260f75-5600-4131-ad1a-6b98cbb34428|pop

@@ -1,0 +1,2 @@
+AM|640|CBIA||Gjoa Haven|NU|68.62528|-95.85917|0.04|Unlimited
+FM|89900|CKGH-FM||Gjoa Haven|NU|68.62500|-95.87750|0.05|Unlimited

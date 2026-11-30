@@ -1,0 +1,2 @@
+FM|106500|Radio Canela Pichincha 106.5 FM|Radio Canela Pichincha 106.5 FM||EC|-0.20173|-78.48477|0|Unlimited|fb779aec-9d23-45b6-98d6-58bc557acf0e
+FM|107500|La N Radio 107.5 FM|La N Radio 107.5 FM||EC|-1.55799|-79.75706|0|Unlimited|c3ab2ce5-d12f-4215-9e9c-d9a6f64b3c10

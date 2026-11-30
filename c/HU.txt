@@ -1,0 +1,3 @@
+FM|103900|ROCK FM: 103.9|ROCK FM: 103.9||HU|47.49761|19.03278|0|Unlimited|0924da3a-c8ae-4dfb-a24d-7f48b9f0b7ba|rock
+FM|95300|Klubrádió 95,3|Klubrádió 95,3||HU|47.48603|19.05579|0|Unlimited|9e077bed-f46f-4506-8237-c26be0538fdc|news
+FM|98000|radiocafé 98.0|radiocafé 98.0||HU|47.46969|19.08325|0|Unlimited|79438876-1105-4d2b-abe6-6d38e61d1d04

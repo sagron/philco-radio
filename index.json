@@ -1,0 +1,497 @@
+{
+ "updated": 1796065330,
+ "format": "band|khz|call|name|city|region|lat|lon|kw|hours|stream|types",
+ "countries": {
+  "AR": {
+   "count": 93,
+   "streams": 93,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "AT": {
+   "count": 13,
+   "streams": 12,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "AU": {
+   "count": 71,
+   "streams": 49,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "BA": {
+   "count": 5,
+   "streams": 3,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "BB": {
+   "count": 8,
+   "streams": 8,
+   "updated": 1796065330,
+   "source": "Radio Browser (estimated), community-maintained",
+   "community": true
+  },
+  "BE": {
+   "count": 21,
+   "streams": 21,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "BG": {
+   "count": 15,
+   "streams": 15,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "BH": {
+   "count": 4,
+   "streams": 4,
+   "updated": 1796065330,
+   "source": "Radio Browser (estimated), community-maintained",
+   "community": true
+  },
+  "BJ": {
+   "count": 6,
+   "streams": 0,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "BO": {
+   "count": 14,
+   "streams": 11,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "BR": {
+   "count": 4188,
+   "streams": 924,
+   "updated": 1796065330,
+   "source": "Minist\u00e9rio das Comunica\u00e7\u00f5es, Conjunto de Dados de Radiodifus\u00e3o (dados abertos)"
+  },
+  "BY": {
+   "count": 3,
+   "streams": 3,
+   "updated": 1796065330,
+   "source": "Radio Browser (estimated), community-maintained",
+   "community": true
+  },
+  "CA": {
+   "count": 2895,
+   "streams": 1293,
+   "updated": 1796065330,
+   "source": "Innovation, Science and Economic Development Canada, Broadcasting database (Open Government Licence \u2013 Canada)"
+  },
+  "CH": {
+   "count": 382,
+   "streams": 321,
+   "updated": 1796065330,
+   "source": "BAKOM, Swiss radio and TV broadcasters (opendata.swiss, source: BAKOM)"
+  },
+  "CL": {
+   "count": 16,
+   "streams": 16,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "CN": {
+   "count": 3,
+   "streams": 3,
+   "updated": 1796065330,
+   "source": "Radio Browser (estimated), community-maintained",
+   "community": true
+  },
+  "CO": {
+   "count": 22,
+   "streams": 22,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "CU": {
+   "count": 3,
+   "streams": 3,
+   "updated": 1796065330,
+   "source": "Radio Browser (estimated), community-maintained",
+   "community": true
+  },
+  "DE": {
+   "count": 73,
+   "streams": 72,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "DO": {
+   "count": 6,
+   "streams": 6,
+   "updated": 1796065330,
+   "source": "Radio Browser (estimated), community-maintained",
+   "community": true
+  },
+  "DZ": {
+   "count": 10,
+   "streams": 7,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "EC": {
+   "count": 8,
+   "streams": 8,
+   "updated": 1796065330,
+   "source": "Radio Browser (estimated), community-maintained",
+   "community": true
+  },
+  "ES": {
+   "count": 19,
+   "streams": 16,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "FI": {
+   "count": 4,
+   "streams": 4,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "FR": {
+   "count": 23,
+   "streams": 22,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "GB": {
+   "count": 19,
+   "streams": 11,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "GH": {
+   "count": 21,
+   "streams": 18,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "GN": {
+   "count": 3,
+   "streams": 1,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "GR": {
+   "count": 35,
+   "streams": 31,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "GT": {
+   "count": 11,
+   "streams": 11,
+   "updated": 1796065330,
+   "source": "Radio Browser (estimated), community-maintained",
+   "community": true
+  },
+  "GY": {
+   "count": 3,
+   "streams": 3,
+   "updated": 1796065330,
+   "source": "Radio Browser (estimated), community-maintained",
+   "community": true
+  },
+  "HN": {
+   "count": 3,
+   "streams": 3,
+   "updated": 1796065330,
+   "source": "Radio Browser (estimated), community-maintained",
+   "community": true
+  },
+  "HR": {
+   "count": 15,
+   "streams": 15,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "HU": {
+   "count": 3,
+   "streams": 3,
+   "updated": 1796065330,
+   "source": "Radio Browser (estimated), community-maintained",
+   "community": true
+  },
+  "ID": {
+   "count": 16,
+   "streams": 14,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "IE": {
+   "count": 4,
+   "streams": 4,
+   "updated": 1796065330,
+   "source": "Radio Browser (estimated), community-maintained",
+   "community": true
+  },
+  "IL": {
+   "count": 9,
+   "streams": 3,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "IN": {
+   "count": 344,
+   "streams": 11,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "IT": {
+   "count": 10,
+   "streams": 10,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "JP": {
+   "count": 74,
+   "streams": 2,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "KR": {
+   "count": 3,
+   "streams": 3,
+   "updated": 1796065330,
+   "source": "Radio Browser (estimated), community-maintained",
+   "community": true
+  },
+  "MK": {
+   "count": 4,
+   "streams": 4,
+   "updated": 1796065330,
+   "source": "Radio Browser (estimated), community-maintained",
+   "community": true
+  },
+  "MX": {
+   "count": 759,
+   "streams": 755,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "MY": {
+   "count": 7,
+   "streams": 7,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "NG": {
+   "count": 98,
+   "streams": 12,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "NL": {
+   "count": 5,
+   "streams": 5,
+   "updated": 1796065330,
+   "source": "Radio Browser (estimated), community-maintained",
+   "community": true
+  },
+  "NZ": {
+   "count": 10,
+   "streams": 8,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "PE": {
+   "count": 10,
+   "streams": 10,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "PH": {
+   "count": 124,
+   "streams": 17,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "PL": {
+   "count": 12,
+   "streams": 11,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "PR": {
+   "count": 3,
+   "streams": 3,
+   "updated": 1796065330,
+   "source": "Radio Browser (estimated), community-maintained",
+   "community": true
+  },
+  "PT": {
+   "count": 9,
+   "streams": 9,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "PY": {
+   "count": 5,
+   "streams": 5,
+   "updated": 1796065330,
+   "source": "Radio Browser (estimated), community-maintained",
+   "community": true
+  },
+  "RO": {
+   "count": 87,
+   "streams": 87,
+   "updated": 1796065330,
+   "source": "Radio Browser (estimated), community-maintained",
+   "community": true
+  },
+  "RU": {
+   "count": 27,
+   "streams": 6,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "RW": {
+   "count": 5,
+   "streams": 0,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "SE": {
+   "count": 20,
+   "streams": 19,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "SI": {
+   "count": 5,
+   "streams": 3,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "SV": {
+   "count": 9,
+   "streams": 9,
+   "updated": 1796065330,
+   "source": "Radio Browser (estimated), community-maintained",
+   "community": true
+  },
+  "TG": {
+   "count": 5,
+   "streams": 0,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "TH": {
+   "count": 6,
+   "streams": 6,
+   "updated": 1796065330,
+   "source": "Radio Browser (estimated), community-maintained",
+   "community": true
+  },
+  "TR": {
+   "count": 16,
+   "streams": 16,
+   "updated": 1796065330,
+   "source": "Radio Browser (estimated), community-maintained",
+   "community": true
+  },
+  "TT": {
+   "count": 3,
+   "streams": 3,
+   "updated": 1796065330,
+   "source": "Radio Browser (estimated), community-maintained",
+   "community": true
+  },
+  "TW": {
+   "count": 8,
+   "streams": 8,
+   "updated": 1796065330,
+   "source": "Radio Browser (estimated), community-maintained",
+   "community": true
+  },
+  "UA": {
+   "count": 6,
+   "streams": 4,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "UG": {
+   "count": 3,
+   "streams": 3,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "US": {
+   "count": 26902,
+   "streams": 8099,
+   "updated": 1796065330,
+   "source": "FCC AM Query and FM Query (public domain)"
+  },
+  "UY": {
+   "count": 5,
+   "streams": 5,
+   "updated": 1796065330,
+   "source": "Radio Browser (estimated), community-maintained",
+   "community": true
+  },
+  "VE": {
+   "count": 20,
+   "streams": 19,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  },
+  "ZA": {
+   "count": 5,
+   "streams": 4,
+   "updated": 1796065330,
+   "source": "Wikidata (CC0) and Radio Browser, community-maintained",
+   "community": true
+  }
+ },
+ "tiles": {
+  "deg": 2,
+  "block": 10,
+  "count": 1144
+ }
+}

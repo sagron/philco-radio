@@ -1,0 +1,3 @@
+FM|92700|Big FM, Mangaluru|Big FM, Mangaluru|Mangaluru|IN|12.87167|74.84250|0|Unlimited
+FM|93500|Red FM 93.5, Mangaluru|Red FM 93.5, Mangaluru|Mangaluru|IN|12.87167|74.84250|0|Unlimited
+FM|98300|Radio Mirchi, Mangaluru|Radio Mirchi, Mangaluru|Mangaluru|IN|12.87167|74.84250|0|Unlimited

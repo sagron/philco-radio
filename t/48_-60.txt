@@ -1,0 +1,6 @@
+AM|870|CFSX||Stephenville|NL|48.52611|-58.49000|0.5|Unlimited
+FM|88700|CBNC-FM||Stephenville|NL|48.58972|-58.66222|4.094|Unlimited
+FM|94300|CBAF-FM-16||Stephenville|NL|48.58972|-58.66222|1.532|Unlimited
+FM|95100|CBN-FM-4||Stephenville|NL|48.58972|-58.66222|8.925|Unlimited
+FM|95900|CKXX-FM-1||Stephenville|NL|48.52722|-58.48833|0.234|Unlimited
+FM|98500|CIOS-FM||Stephenville|NL|48.52611|-58.48500|3.03|Unlimited

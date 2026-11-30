@@ -1,0 +1,17 @@
+FM|100300|Adictiva Radio (Ensenada) - 100.3 FM - XHDX-FM - Esquina 32|Adictiva Radio (Ensenada) - 100.3 FM - XHDX-FM - Esquina 32||MX|31.86790|-116.60245|0|Unlimited|28505416-b259-4edc-8970-1761897abd0b|latin
+FM|101100|101.1 Estéreo Sol (Ensenada) - 101.1 FM - XHAT-FM - Radio Ca|101.1 Estéreo Sol (Ensenada) - 101.1 FM - XHAT-FM - Radio Ca||MX|31.86703|-116.60279|0|Unlimited|037176b2-2715-4287-a94f-3d657e48aaa7|oldies,rock
+FM|101100|XHATFM||Ensenada|BN|31.85286|-116.63667|3.71|Unlimited
+FM|103300|La Mejor Ensenada - 103.3 FM - XHENA-FM - MVS Radio - Ensena|La Mejor Ensenada - 103.3 FM - XHENA-FM - MVS Radio - Ensena||MX|31.86712|-116.60421|0|Unlimited|d7546fed-5a6b-481e-a48f-e999343cf81f|latin
+FM|103300|XHENAFM||Ensenada|BN|31.85564|-116.63667|50|Unlimited
+FM|104100|EXA FM 104.1 (Ensenada) - 104.1 FM - XHADA-FM - MVS Radio -|EXA FM 104.1 (Ensenada) - 104.1 FM - XHADA-FM - MVS Radio -||MX|31.86746|-116.60279|0|Unlimited|fa2fd70f-ac1d-4e63-a78b-92e9b4f7463d|pop
+FM|106900|XHADAFM||Ensenada|BN|31.85536|-116.63806|45.9|Unlimited
+FM|107900|GRUPO RADIOASTA 107.9 (Ensenada) - 107.9 FM - XHSCBH-FM - Gr|GRUPO RADIOASTA 107.9 (Ensenada) - 107.9 FM - XHSCBH-FM - Gr||MX|31.86644|-116.60159|0|Unlimited|b199e5db-0773-4eae-bdc8-4154ef5324f3
+FM|89100|LA RANCHERITA 89.1 (Ensenada) - 89.1 FM - XHEPF-FM - Radio C|LA RANCHERITA 89.1 (Ensenada) - 89.1 FM - XHEPF-FM - Radio C||MX|31.86758|-116.60563|0|Unlimited|a98c4370-229e-4177-bd84-72c1afb6b080|latin
+FM|92100|LA CALIENTE 92.1 (Ensenada) - 92.1 FM - XHHC-FM - Multimedio|LA CALIENTE 92.1 (Ensenada) - 92.1 FM - XHHC-FM - Multimedio||MX|31.86761|-116.60211|0|Unlimited|9baa6752-134e-4114-88d2-6a2fcc7d9318|latin
+FM|92100|XHBCEFM||Ensenada|BN|31.87258|-116.63139|3|Unlimited
+FM|92900|AMOR MÍO 92.9 (Ensenada) - 92.9 FM - XHFZO-FM - Grupo Uzivra|AMOR MÍO 92.9 (Ensenada) - 92.9 FM - XHFZO-FM - Grupo Uzivra||MX|31.86648|-116.60116|0|Unlimited|8bbcb05f-7931-4e49-88fe-711412cfd417|oldies,pop
+FM|94700|LA LUPE 94.7 (Ensenada) - 94.7 FM - XHPENS-FM - Multimedios|LA LUPE 94.7 (Ensenada) - 94.7 FM - XHPENS-FM - Multimedios||MX|31.86732|-116.60262|0|Unlimited|543a9fde-1463-46dc-8643-c93998b6ad77|latin
+FM|95500|XHUACFM||Ensenada|BN|31.85286|-116.63667|3.08|Unlimited
+FM|96900|LOS40 96.9 (Ensenada) - 96.9 FM - XHPSEN-FM - Radiópolis - E|LOS40 96.9 (Ensenada) - 96.9 FM - XHPSEN-FM - Radiópolis - E||MX|31.86659|-116.60193|0|Unlimited|f39c6c2e-90c2-40d1-aa30-3eb6920251cf|pop
+FM|97900|PLAY FM (Ensenada) - 97.9 FM - XHEBC-FM - Radio Cadena Encis|PLAY FM (Ensenada) - 97.9 FM - XHEBC-FM - Radio Cadena Encis||MX|31.86746|-116.60279|0|Unlimited|bb32122c-5f0d-4095-ae75-81d4d8811f8d|pop
+FM|98700|LA CHULA 98.7 (Ensenada) - 98.7 FM - XHPEDV-FM - Grupo Uvizr|LA CHULA 98.7 (Ensenada) - 98.7 FM - XHPEDV-FM - Grupo Uvizr||MX|31.86717|-116.60314|0|Unlimited|48df9105-019a-4585-8343-3c8c82c4a053|latin

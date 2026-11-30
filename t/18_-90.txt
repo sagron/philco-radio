@@ -1,0 +1,7 @@
+AM|860|Radio Chetumal - 860 AM - XECTL-AM - SQCS (Sistema Quintanar|Radio Chetumal - 860 AM - XECTL-AM - SQCS (Sistema Quintanar||MX|18.51587|-88.30132|0|Unlimited|ca7243ce-110e-40b2-b049-4a19f406f237|public
+FM|100900|CHETUMAL FM 100.9 (Chetumal) - 100.9 FM - XHCHE-FM - SQCS (S|CHETUMAL FM 100.9 (Chetumal) - 100.9 FM - XHCHE-FM - SQCS (S||MX|18.50448|-88.29549|0|Unlimited|f62a07b1-7585-4af8-8e70-8a30d058cb9d|public
+FM|101700|LA GUADALUPANA 101.7 (Chetumal) - 101.7 FM - XHROOC-FM - Gru|LA GUADALUPANA 101.7 (Chetumal) - 101.7 FM - XHROOC-FM - Gru||MX|18.50318|-88.29480|0|Unlimited|1034c71f-84c0-4a2f-88c8-cbd3bafd4951|latin
+FM|89700|LATIDOS FM 89.7 (Chetumal) - 89.7 FM - XHLAR-FM - Luna Medio|LATIDOS FM 89.7 (Chetumal) - 89.7 FM - XHLAR-FM - Luna Medio||MX|18.51701|-88.32072|0|Unlimited|a9e64228-fc0e-4547-8611-da390fdfc0c7
+FM|92100|92.1 W Radio (Chetumal) - 92.1 FM - XHCCBQ-FM - Grupo Radio|92.1 W Radio (Chetumal) - 92.1 FM - XHCCBQ-FM - Grupo Radio||MX|18.50350|-88.29566|0|Unlimited|fa9cad04-cbb9-4600-a45e-642c5bde0cf2|news,pop,talk
+FM|95300|Kiss FM (Chetumal) - 95.3 FM - XHROO-FM - Grupo SIPSE Radio|Kiss FM (Chetumal) - 95.3 FM - XHROO-FM - Grupo SIPSE Radio||MX|18.51589|-88.30051|0|Unlimited|7197750c-aba9-4815-8edd-a9afc4a72d3f|oldies,pop
+FM|97700|SOL STEREO 97.7 (Chetumal) - 97.7 FM - XHWO-FM - Grupo Sol C|SOL STEREO 97.7 (Chetumal) - 97.7 FM - XHWO-FM - Grupo Sol C||MX|18.50963|-88.29793|0|Unlimited|d5be4852-dfcd-4298-9c7f-8872d8f8254c

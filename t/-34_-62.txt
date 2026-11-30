@@ -1,0 +1,13 @@
+FM|100700|Radiofonica 100.7|Radiofonica 100.7||AR|-32.95710|-60.62930|0|Unlimited|0a871686-6289-4b22-b9b3-5eaeb9ae2969
+FM|101300|Hollywood FM 101.3 Rosario|Hollywood FM 101.3 Rosario||AR|-32.94541|-60.63743|0|Unlimited|ee676179-5dbf-47be-bdef-37690ddd0822|pop,rock
+FM|102100|Elevate 102.1 FM Rosario|Elevate 102.1 FM Rosario||AR|-32.94883|-60.63234|0|Unlimited|0b92a118-b6fa-49e2-a4cf-8d7c1fe8cee6|dance
+FM|105100|Comunidad Fan FM 105.1 Rosario|Comunidad Fan FM 105.1 Rosario||AR|-32.94460|-60.63730|0|Unlimited|be096cf2-43c2-44c4-8619-0e19e31ad147|pop,talk
+FM|106300|Rivadavia Rosario FM 106.3 Rosario|Rivadavia Rosario FM 106.3 Rosario||AR|-32.94405|-60.63717|0|Unlimited|184ce867-2a57-4b31-ae67-10d65327bcaa|news,pop,talk
+FM|88700|Fahrenheit FM 88.7 Rosario|Fahrenheit FM 88.7 Rosario||AR|-32.92379|-60.66523|0|Unlimited|83b2e6cf-5256-4b77-ba58-56cace827061|dance,pop
+FM|93900|FM Alas 93.9 (Correa, SF)|FM Alas 93.9 (Correa, SF)||AR|-32.84718|-61.25196|0|Unlimited|45d88e5b-32aa-4ac1-8cef-93858138f13b
+FM|93900|FM Alas 93.9|FM Alas 93.9||AR|-33.17865|-60.52368|0|Unlimited|06833c48-94de-4b5d-8e88-bf994de26f4b|oldies,pop,rock
+FM|94100|M90 Vintage FM 94.1 Rosario|M90 Vintage FM 94.1 Rosario||AR|-32.93571|-60.65287|0|Unlimited|33999e0a-018c-49c5-8fc9-fcdfe7e0f81c|oldies,pop,rock
+FM|95100|Kiss FM 95.1 Rosario|Kiss FM 95.1 Rosario||AR|-32.92384|-60.66518|0|Unlimited|566cd594-5d11-495f-b42d-29708f7b5ae5|pop
+FM|96900|Rio FM 96.9 Rosario|Rio FM 96.9 Rosario||AR|-32.92377|-60.66526|0|Unlimited|22967a95-dff4-4797-8122-401d5d1f8a2f|oldies,pop,rock
+FM|97300|Radio Boing 97.3 Rosario|Radio Boing 97.3 Rosario||AR|-32.92238|-60.66994|0|Unlimited|af9246d1-84fc-4f27-bf65-d805bd1d6a70
+FM|99300|RADIO DEL PARANA RAMALLO 99.3|RADIO DEL PARANA RAMALLO 99.3||AR|-33.48408|-60.01125|0|Unlimited|ca49cfaa-fa3f-4637-abc4-c8ddeb40168e

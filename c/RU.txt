@@ -1,0 +1,27 @@
+FM|102900|Maria FM 102.9|Maria FM 102.9||RU|58.60233|49.66507|0|Unlimited|3c733329-03e4-47db-877f-e7dcea808dac|pop
+FM|105500|Mari El Radio|Mari El Radio|Yoshkar-Ola|RU|56.63278|47.89583|0|Unlimited
+FM|105500|Yuldash Radio|Yuldash Radio|Ufa|RU|54.72611|55.94750|0|Unlimited|5492d856-58a2-4060-b913-e30f3f81afa5|pop
+FM|107900|Ретро ФМ Сочи 107.9 FM|Ретро ФМ Сочи 107.9 FM||RU|43.17687|39.91994|0|Unlimited|9e0fbf04-32a1-48f3-ae73-3078991794b1
+FM|66300|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|66440|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|73490|Mari El Radio|Mari El Radio|Yoshkar-Ola|RU|56.63278|47.89583|0|Unlimited
+FM|87700|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|89000|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|89100|Радио JAZZ 89.1 256kbps|Радио JAZZ 89.1 256kbps||RU|55.79127|37.48793|0|Unlimited|008647d2-bb5b-4c4e-a552-dcf803313cc8|jazz
+FM|90100|Радио Эрмитаж|Радио Эрмитаж|Saint Petersburg|RU|59.95000|30.31667|0|Unlimited
+FM|90200|Tartip Radio|Tartip Radio|Tatarstan|RU|55.55000|50.93333|0|Unlimited
+FM|93100|Tartip Radio|Tartip Radio|Tatarstan|RU|55.55000|50.93333|0|Unlimited
+FM|93900|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|94500|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|94800|Радио «Говорит Москва»|Радио «Говорит Москва»|Moscow|RU|55.75056|37.61750|0|Unlimited
+FM|95000|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|95300|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|95500|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|95600|Звезда 95.6 FM|Звезда 95.6 FM||RU|55.81708|37.63979|0|Unlimited|750a13d3-da2a-49b8-ab43-b4a425b975b1|news,talk
+FM|95900|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|97800|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|98000|Радио Образ / Radio Obraz - FM 98.0|Радио Образ / Radio Obraz - FM 98.0||RU|56.30856|43.94943|0|Unlimited|af1e00ce-5cd8-4720-8e99-fa00a45f22d5
+FM|98300|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|98600|Kitap radiosi|Kitap radiosi|Kazan|RU|55.79083|49.11444|0|Unlimited
+FM|99000|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|99200|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited

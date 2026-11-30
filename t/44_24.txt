@@ -1,0 +1,12 @@
+FM|105700|MFM Dance (Muntenia FM) - Albeștii de Argeș 105,7 FM|MFM Dance (Muntenia FM) - Albeștii de Argeș 105,7 FM||RO|45.21450|24.66630|0|Unlimited|d4653ded-ca4c-45f8-8345-e55e29c5ba99|dance,pop
+FM|105900|Sláger Rádió -Slager FM Sepsiszentgyörgy/Sfântu Gheorghe 105|Sláger Rádió -Slager FM Sepsiszentgyörgy/Sfântu Gheorghe 105||RO|45.86492|25.78695|0|Unlimited|8faf4620-09d5-43c9-8af6-8e3d7741b0c0|talk
+FM|106800|Leordeni Fm -Leordeni Arges 106,8 FM|Leordeni Fm -Leordeni Arges 106,8 FM||RO|44.79172|25.12741|0|Unlimited|de6e7276-8292-457a-bc93-e272456a0a65
+FM|88200|Super FM -Făgăraș 88.2 FM|Super FM -Făgăraș 88.2 FM||RO|45.84489|24.97372|0|Unlimited|1ea43fc4-22fe-4d13-b83c-62d8e831bdbc
+FM|90200|Star Fm -Făgăraș 90.2 FM|Star Fm -Făgăraș 90.2 FM||RO|45.84523|24.97379|0|Unlimited|2df7a203-e2e8-4ccf-a7cd-300487883740|pop
+FM|93800|Super FM -Brașov 93.8 FM|Super FM -Brașov 93.8 FM||RO|45.65178|25.61170|0|Unlimited|72cbb426-5481-4a9a-b07c-ca6c37dc6977
+FM|94100|Muscel FM - Câmpulung Muscel 94,1 FM|Muscel FM - Câmpulung Muscel 94,1 FM||RO|45.28101|25.05299|0|Unlimited|50599517-94e9-4e9c-9f09-7488db0b54d2|dance,oldies,pop
+FM|94600|RVE Brașov -94,6 FM (Radio Vocea Evangheliei)|RVE Brașov -94,6 FM (Radio Vocea Evangheliei)||RO|45.66358|25.61128|0|Unlimited|cf05b462-0195-497b-88cf-8f2542417f64|religious
+FM|94600|Radio Argeș Expres FM - Curtea de Argeș 94,6 FM|Radio Argeș Expres FM - Curtea de Argeș 94,6 FM||RO|45.14460|24.67431|0|Unlimited|fabd3908-7230-4f4a-bb30-e666ee986db6
+FM|94800|Radio Costești (📌 Costești 📡 94,8 FM)|Radio Costești (📌 Costești 📡 94,8 FM)||RO|44.66275|24.87781|0|Unlimited|97163fb0-234b-4bee-8c51-a15c33077645|news
+FM|96600|Radio Orion FM -Câmpulung Muscel 96,6 FM|Radio Orion FM -Câmpulung Muscel 96,6 FM||RO|45.29044|25.05844|0|Unlimited|1980e42d-4ac0-4c0b-bfd2-9b9155300f0d|news
+FM|98200|Nova FM -Brașov 98,2 FM|Nova FM -Brașov 98,2 FM||RO|45.66359|25.61098|0|Unlimited|86106526-970f-433c-9f5a-dc3c5012af7c|news,pop

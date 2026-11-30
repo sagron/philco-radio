@@ -1,0 +1,5 @@
+FM|103500|CBFH-FM||Waskaganish|QC|51.48667|-78.74583|0.112|Unlimited
+FM|105100|CBMQ-FM||Waskaganish|QC|51.48667|-78.74583|0.112|Unlimited
+FM|106500|CHIU-FM-4||Waskaganish|QC|51.48611|-78.75083|0.048|Unlimited
+FM|92500|CJRH-FM||Waskaganish|QC|51.47667|-78.69056|38.016|Unlimited|8aa3298e-6ae3-11e9-af37-52543be04c81|community
+FM|99300|CJRH-FM-1||Waskaganish|QC|51.48611|-78.75083|0.048|Unlimited

@@ -1,0 +1,2 @@
+FM|89900|CHWR-FM||Whitesand|ON|50.30250|-89.03861|0.01|Unlimited|0c8e3629-39c2-4d22-9fcf-bf8353e13584
+FM|91300|CBQT-FM-2||Armstrong|ON|50.30333|-89.00722|0.05|Unlimited|ac2aeb00-792b-11e9-aa30-52543be04c81|community,country,jazz,oldies

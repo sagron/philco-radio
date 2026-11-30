@@ -1,0 +1,2 @@
+FM|89200|Corazón FM 89.2|Corazón FM 89.2||ES|39.44630|-0.37766|0|Unlimited|7c9d25ce-b80f-4567-bcbe-c81229137e13
+FM|96600|Remember the music FM 96.6|Remember the music FM 96.6||ES|39.62997|-0.59618|0|Unlimited|499f6465-ca83-4ad4-a4cd-18d625281651|oldies

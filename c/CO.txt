@@ -1,0 +1,22 @@
+AM|1110|Radio Bolivariana AM 1110 kHz|Radio Bolivariana AM 1110 kHz||CO|6.24204|-75.59049|0|Unlimited|65560c38-63c4-42ab-a86c-c93b2c509d7f
+AM|1220|Radio Viva Fenix Ipiales (HJNM, 1220 kHz AM)|Radio Viva Fenix Ipiales (HJNM, 1220 kHz AM)||CO|0.83008|-77.63461|0|Unlimited|c4e3962f-dd24-4a38-98fc-8496de562506|news
+AM|1430|Uniminuto radio 1430 AM Bogotá|Uniminuto radio 1430 AM Bogotá||CO|4.69843|-74.08916|0|Unlimited|38f11343-8852-4a04-b7ee-dbfdd4c26b34
+AM|780|Radio Viva Fenix Pasto (HJFV, 780 kHz AM)|Radio Viva Fenix Pasto (HJFV, 780 kHz AM)||CO|1.20422|-77.27664|0|Unlimited|d0cd5868-d612-469e-a44d-61823d481023|news
+FM|100500|Radio Uno Cali 100.5 FM|Radio Uno Cali 100.5 FM||CO|3.45089|-76.52973|0|Unlimited|98c91fe5-d06b-48ae-99c1-19c9215eba59
+FM|101500|Mix 101.5 FM Cali|Mix 101.5 FM Cali||CO|3.43804|-76.52218|0|Unlimited|b2ff4dd2-837a-4f4e-a2dc-ded03581a0db|latin,pop
+FM|105200|La Mega (Pereira) 105.2 FM|La Mega (Pereira) 105.2 FM||CO|4.81569|-75.69484|0|Unlimited|0e7b0eb3-e5fa-491c-81c0-6705c9617e2d|latin,pop,rock
+FM|105300|Toca Stereo 105.3 fm|Toca Stereo 105.3 fm||CO|4.34376|-74.36117|0|Unlimited|c155c49b-1031-4eb3-9f10-f54c367a78a4
+FM|88900|Super Estación 88.9|Super Estación 88.9||CO|4.67193|-74.05538|0|Unlimited|124b76fd-5ea3-4ac1-a9e4-3e969ff9933f|rock
+FM|89100|Radio Viva Fenix Ipiales (HJB29, 89.1 MHz FM)|Radio Viva Fenix Ipiales (HJB29, 89.1 MHz FM)||CO|0.83008|-77.63458|0|Unlimited|5deae150-9e15-4352-bcc5-3b8e9f0011ce|news
+FM|90600|La Carrangoza 90.6 FM|La Carrangoza 90.6 FM||CO|5.57922|-73.64617|0|Unlimited|acf5ec8a-5d50-4a77-8cbc-d29b726dad21
+FM|91500|Conectando Estéreo 91.5 FM|Conectando Estéreo 91.5 FM||CO|3.61211|-75.41016|0|Unlimited|1da1d047-7918-4f09-a50c-2eb2f91ab05b
+FM|92300|Tolima Stereo 92.3 FM|Tolima Stereo 92.3 FM||CO|4.50398|-75.21185|0|Unlimited|30eda86e-5512-4490-9f7f-048c9d1440af|pop
+FM|93100|Tropicana Cali 93.1 fm|Tropicana Cali 93.1 fm||CO|3.44609|-76.52699|0|Unlimited|7d011785-7195-44df-855d-f1bba03a0188|latin
+FM|94100|La voz de mi tierrita 94.1 FM|La voz de mi tierrita 94.1 FM||CO|5.55395|-73.86567|0|Unlimited|c5d0a5e6-728b-4ddb-8a3d-130f29b0a7f7
+FM|95800|Fiesta Stereo La Plata 95.8 FM|Fiesta Stereo La Plata 95.8 FM||CO|2.38893|-75.89239|0|Unlimited|80383b89-7351-4356-84ba-accb0ef68088|latin
+FM|96500|LA X 96.5 Cali|LA X 96.5 Cali||CO|3.45295|-76.52836|0|Unlimited|b362c36f-d1fb-4f8d-8a3e-99e140285acf|rock
+FM|96800|Global Estéreo 96.8 FM La Plata, Huila|Global Estéreo 96.8 FM La Plata, Huila||CO|2.38994|-75.89194|0|Unlimited|57cb3b5d-194a-4ea4-bd77-5b281732959f
+FM|96900|La FM Plus 96.9 - Medellín|La FM Plus 96.9 - Medellín||CO|6.24350|-75.57585|0|Unlimited|155ac288-14c4-49bc-aa91-d8b930e624fa|dance,pop,rock
+FM|97900|Radioacktiva (Bogotá) - 97.9 FM - HJJK - PRISA Radio - Bogot|Radioacktiva (Bogotá) - 97.9 FM - HJJK - PRISA Radio - Bogot||CO|4.65711|-74.08510|0|Unlimited|bc36c5f0-7b45-479f-aa41-3caf3a912377|rock
+FM|99100|HJYM|Radiónica||CO|4.63767|-74.09247|0|Unlimited|96168833-0601-11e8-ae97-52543be04c81|dance,rock
+FM|99200|Avance Estereo 99.2 FM|Avance Estereo 99.2 FM||CO|11.37823|-72.23818|0|Unlimited|a985ff31-f879-43be-9250-b6d49ea37dc0

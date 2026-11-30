@@ -1,0 +1,2 @@
+FM|107800|Studentski radio UNIOS|Studentski radio UNIOS|Tvrđa|HR|45.56107|18.69609|0|Unlimited|0037676d-a9b1-4ed6-9521-17cb9c18ceb8|news,pop,rock
+FM|96800|Radio Skala|Radio Skala|Ugljevik Municipality|BA|44.69333|18.99444|0|Unlimited|4aa287d0-a765-431a-87ee-e5247a0702f3

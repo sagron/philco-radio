@@ -1,0 +1,2 @@
+FM|106900|FEBC Seoul 106.9 FM (서울극동방송)|FEBC Seoul 106.9 FM (서울극동방송)||KR|37.56350|126.97689|0|Unlimited|a5e6a0b8-b68e-4931-80c6-1861299fad86|religious,talk
+FM|98100|CBS 표준FM 98.1|CBS 표준FM 98.1||KR|37.55848|126.98479|0|Unlimited|3058649c-068d-43e8-8c47-4a5a89dbdc4c

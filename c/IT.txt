@@ -1,0 +1,10 @@
+AM|927|POWER 927 AM Milano|POWER 927 AM Milano||IT|45.41297|9.20929|0|Unlimited|48a7e959-e22e-42d0-b647-0850607176d7|oldies
+FM|100800|RMC101|RMC101|Province of Trapani|IT|38.01722|12.54528|0|Unlimited|9c4f7932-80d5-4467-b549-83d7e1e0e488|news,pop,sports,talk
+FM|101000|RMC101|RMC101|Province of Trapani|IT|38.01722|12.54528|0|Unlimited|9c4f7932-80d5-4467-b549-83d7e1e0e488|news,pop,sports,talk
+FM|102500|RTL 102.5 Disco|RTL 102.5 Disco||IT|45.52363|9.26586|0|Unlimited|3f49bd02-5f8b-468b-88b0-c7bcdfd8291a|dance
+FM|102700|RDF 102.7|RDF 102.7||IT|43.78459|11.27217|0|Unlimited|f76787d3-7634-4c93-a95c-abd86ca873da
+FM|103700|RMC101|RMC101|Province of Trapani|IT|38.01722|12.54528|0|Unlimited|9c4f7932-80d5-4467-b549-83d7e1e0e488|news,pop,sports,talk
+FM|88000|Radio TRM|Radio TRM|Malvaglio|IT|45.52139|8.77722|0|Unlimited|9629e20a-0601-11e8-ae97-52543be04c81
+FM|89600|Radio Master 89.6|Radio Master 89.6||IT|39.22329|9.14932|0|Unlimited|96ec35f8-566a-4500-a492-5ecbf3203660
+FM|90000|Torino Internațional -Torino 90.0 FM|Torino Internațional -Torino 90.0 FM||IT|45.06217|7.65462|0|Unlimited|57ac161c-e8d8-4b9f-b019-fd093af1aaa5|news
+FM|96800|RID 96.8|RID 96.8||IT|41.88388|12.48459|0|Unlimited|4a1cb6f7-30e6-44d1-b3e0-0824d151f0aa|news,pop,talk

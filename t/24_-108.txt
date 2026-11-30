@@ -1,0 +1,9 @@
+FM|100100|MATCH 100.1 (Culiacán) - 100.1 FM - XHCNA-FM - Grupo ACIR -|MATCH 100.1 (Culiacán) - 100.1 FM - XHCNA-FM - Grupo ACIR -||MX|24.79932|-107.39264|0|Unlimited|e11afb82-897c-472b-8a82-b9a5d37616e4|pop
+FM|103300|maxiradio 103.3 FM Culiacán|maxiradio 103.3 FM Culiacán||MX|24.81017|-107.40488|0|Unlimited|92391d02-f8bb-4c38-bd12-a7230db1abd6|pop,rock
+FM|104100|La Mejor Culiacán - 104.1 FM - XHECQ-FM - GPM (Grupo Promome|La Mejor Culiacán - 104.1 FM - XHECQ-FM - GPM (Grupo Promome||MX|24.80225|-107.39325|0|Unlimited|15696ffb-41b3-446f-b784-83f69fdd3040|latin
+FM|88100|NRGY 88.1 (Culiacán) - 88.1 FM - XHCSEB-FM - GPM (Grupo Prom|NRGY 88.1 (Culiacán) - 88.1 FM - XHCSEB-FM - GPM (Grupo Prom||MX|24.79948|-107.39247|0|Unlimited|642186c8-3557-4623-9524-ab3238823579|oldies
+FM|88700|Radio Fórmula (Culiacán) - 88.7 FM - XHEX-FM - Grupo Fórmula|Radio Fórmula (Culiacán) - 88.7 FM - XHEX-FM - Grupo Fórmula||MX|24.80069|-107.39050|0|Unlimited|60d45871-ced4-4e9f-86c1-5c4cea976e97|news,talk
+FM|89500|ROMÁNTICA 89.5 (Culiacán) - 89.5 FM - XHCSI-FM - TM Medios /|ROMÁNTICA 89.5 (Culiacán) - 89.5 FM - XHCSI-FM - TM Medios /||MX|24.79917|-107.39282|0|Unlimited|a624b021-a2a6-477d-a74d-323b4375ff8e|pop
+FM|91900|La Ke Buena Culiacán - 91.9 FM - XHBL-FM - Radio TV México -|La Ke Buena Culiacán - 91.9 FM - XHBL-FM - Radio TV México -||MX|24.80026|-107.39333|0|Unlimited|70baccb0-91c9-4d78-9b8c-83a157b6802c|latin
+FM|95300|95.3 La Plakosa (Culiacán) - 95.3 FM - XHIN-FM - TM Medios /|95.3 La Plakosa (Culiacán) - 95.3 FM - XHIN-FM - TM Medios /||MX|24.79917|-107.39230|0|Unlimited|65507590-c551-4ff3-bea8-df1cc8eb218f|latin
+FM|96900|Vibra FM (Culiacán) - 96.9 FM - XHVQ-FM - Grupo Vibra - Culi|Vibra FM (Culiacán) - 96.9 FM - XHVQ-FM - Grupo Vibra - Culi||MX|24.80088|-107.39282|0|Unlimited|ddb45366-8be3-4e08-a38a-a01f5f996a4f|oldies

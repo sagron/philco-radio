@@ -1,0 +1,2 @@
+FM|105700|FM 105.7|FM 105.7||AR|-31.44057|-60.94283|0|Unlimited|a24e82bc-d43a-4afd-8cd0-c7ae363a7c1a
+FM|98100|FM Lider 98.1|FM Lider 98.1||AR|-31.45270|-61.70699|0|Unlimited|bd0bce32-df79-419a-87d0-9dc340d7fc30

@@ -1,0 +1,2 @@
+FM|106700|Laser 106.7 Merlo|Laser 106.7 Merlo||AR|-32.33928|-64.98508|0|Unlimited|e4855f22-5c61-4e00-b7f4-143deda53587
+FM|95500|FM Amistad 95.5|FM Amistad 95.5||AR|-32.61993|-64.97901|0|Unlimited|57997a8c-62b7-423e-b74d-f6db4cfd2a67

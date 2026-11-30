@@ -1,0 +1,22 @@
+FM|105500|Mari El Radio|Mari El Radio|Yoshkar-Ola|RU|56.63278|47.89583|0|Unlimited
+FM|105500|Yuldash Radio|Yuldash Radio|Ufa|RU|54.72611|55.94750|0|Unlimited
+FM|66300|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|66440|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|73490|Mari El Radio|Mari El Radio|Yoshkar-Ola|RU|56.63278|47.89583|0|Unlimited
+FM|87700|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|89000|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|90100|Радио Эрмитаж|Радио Эрмитаж|Saint Petersburg|RU|59.95000|30.31667|0|Unlimited
+FM|90200|Tartip Radio|Tartip Radio|Tatarstan|RU|55.55000|50.93333|0|Unlimited
+FM|93100|Tartip Radio|Tartip Radio|Tatarstan|RU|55.55000|50.93333|0|Unlimited
+FM|93900|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|94500|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|94800|Радио «Говорит Москва»|Радио «Говорит Москва»|Moscow|RU|55.75056|37.61750|0|Unlimited
+FM|95000|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|95300|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|95500|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|95900|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|97800|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|98300|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|98600|Kitap radiosi|Kitap radiosi|Kazan|RU|55.79083|49.11444|0|Unlimited
+FM|99000|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited
+FM|99200|Radio Rossii|Radio Rossii|Moscow|RU|55.78743|37.57847|0|Unlimited

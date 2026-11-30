@@ -1,0 +1,2 @@
+AM|1210|CFYM||Kindersley|SK|51.45139|-109.14556|1|Unlimited
+FM|104900|CKVX-FM||Kindersley|SK|51.67944|-108.69083|100|Unlimited|0cf19ba6-dd7d-4eb4-8c38-a02b9681eed3|country

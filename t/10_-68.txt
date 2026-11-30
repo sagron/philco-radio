@@ -1,0 +1,9 @@
+FM|100100|Miranda 100.1 FM Stereo|Miranda 100.1 FM Stereo||VE|10.37085|-66.97943|0|Unlimited|32ba80ca-88cb-42fb-b1c0-7e306ba3829f|latin
+FM|104100|Melao 104.1 FM|Melao 104.1 FM||VE|10.37484|-66.96518|0|Unlimited|9115ea81-3d0b-4f69-a4da-971d45b4b664|latin
+FM|88700|Estereo 88.7 FM|Estereo 88.7 FM||VE|10.50550|-66.91033|0|Unlimited|d9313b88-1eca-49f6-9d53-d240fdb46528|latin
+FM|92300|Radio Perola|Radio Perola|Caracas|VE|10.48060|-66.90360|0|Unlimited
+FM|94900|Lider 94.9 FM Caracas|Lider 94.9 FM Caracas||VE|10.49987|-66.90760|0|Unlimited|57565edd-ed73-4b65-9c4f-3aec326a544d|latin,pop
+FM|96700|La Cima 96.7 FM|La Cima 96.7 FM||VE|10.36975|-66.98605|0|Unlimited|79051a4a-1529-4135-8d75-54fd564a94e2|latin
+FM|97100|Frecuencia Feeling 97.1 FM|Frecuencia Feeling 97.1 FM||VE|10.37463|-66.96446|0|Unlimited|ba7b2e71-a018-4df1-ba0a-31950d6631a5
+FM|98700|Platinum 98.7 Fm|Platinum 98.7 Fm||VE|10.47009|-66.54759|0|Unlimited|0026ee6f-f7b9-406a-8a3b-652c6404e4e0
+FM|99900|Energia 99.9|Energia 99.9||VE|10.27227|-67.57574|0|Unlimited|b4451530-ef3b-4a25-a238-043a6ed1ee9c

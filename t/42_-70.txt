@@ -1,0 +1,6 @@
+FM|89700|WTBP|WTBP|Bath|ME|43.87914|-69.62583|10.5|Unlimited|f334bf43-0f01-4e68-9ac3-85dea1ac610a|college,rock,talk
+FM|91100|WBOR|WBOR|Brunswick|ME|43.90589|-69.96308|0.3|Unlimited|8bab5c1f-0146-4e4b-9636-af80685d8878|college
+FM|91500|WGWM||Trevett|ME|43.89425|-69.71006|0.21|Unlimited|df8a9f47-ddeb-4e0c-99ea-f29a3666e735|college
+FM|91900|WYFP||Harpswell|ME|43.73731|-69.99364|6|Unlimited
+FM|97300|WHPW-LP||Harpswell|ME|43.80106|-69.93753|0.026|Unlimited
+FM|98900|WCLZ||North Yarmouth|ME|43.92786|-69.99450|48|Unlimited

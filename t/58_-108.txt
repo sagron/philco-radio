@@ -1,0 +1,2 @@
+FM|100100|CBKG-FM||Fond-Du-Lac|SK|59.38139|-107.14444|0.5|Unlimited
+FM|89900|VF2299||Fond Du Lac Reserve|SK|59.31889|-107.18583|0.018|Unlimited

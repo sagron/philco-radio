@@ -1,0 +1,8 @@
+FM|101000|Ashams Radio|Ashams Radio||IL|32.70488|35.27365|0|Unlimited
+FM|102300|IDF Radio|IDF Radio|Tel Aviv|IL|32.05003|34.75606|0|Unlimited
+FM|104000|IDF Radio|IDF Radio|Tel Aviv|IL|32.05003|34.75606|0|Unlimited
+FM|91500|Kol Rega קול רגע 91.5/96|Kol Rega קול רגע 91.5/96||IL|32.71854|35.39457|0|Unlimited|b83ca2b1-4674-4944-9110-35c41fe25d70|news,pop
+FM|92800|Kol Chai|Kol Chai|Tel Aviv District|IL|32.08333|34.80000|0|Unlimited|22cb6f71-ca0e-4f53-9093-c4760e646d2d
+FM|93000|Kol Chai|Kol Chai|Tel Aviv District|IL|32.08333|34.80000|0|Unlimited|22cb6f71-ca0e-4f53-9093-c4760e646d2d
+FM|96600|IDF Radio|IDF Radio|Tel Aviv|IL|32.05003|34.75606|0|Unlimited
+FM|98100|Ashams Radio|Ashams Radio||IL|32.70488|35.27365|0|Unlimited

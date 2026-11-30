@@ -1,0 +1,4 @@
+FM|91100|Radio Tadka , Bilaspur|Radio Tadka , Bilaspur|Bilaspur|IN|22.15000|82.01667|0|Unlimited
+FM|91900|Radio Orange, Bilaspur|Radio Orange, Bilaspur|Bilaspur|IN|22.15000|82.01667|0|Unlimited
+FM|92700|Rangeela, Bilaspur|Rangeela, Bilaspur|Bilaspur|IN|22.15000|82.01667|0|Unlimited
+FM|94300|My FM, Bilaspur|My FM, Bilaspur|Bilaspur|IN|22.15000|82.01667|0|Unlimited

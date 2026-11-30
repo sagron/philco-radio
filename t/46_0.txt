@@ -1,0 +1,3 @@
+FM|89900|Fréquence 3 La Radio Locale|Fréquence 3 La Radio Locale|Château-Renault|FR|47.59139|0.90944|0|Unlimited|b4b9dc3c-af80-4595-961d-0f085358d3d3|pop
+FM|93600|Radio Béton - Tours 93.6|Radio Béton - Tours 93.6||FR|47.41442|0.68567|0|Unlimited|0eeb750f-40b2-44e8-ab43-4d881454bcd0
+FM|99000|Fréquence 3 La Radio Locale|Fréquence 3 La Radio Locale|Château-Renault|FR|47.59139|0.90944|0|Unlimited|b8d55e35-9042-488f-8ebb-899ddd1a1163|pop

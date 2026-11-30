@@ -1,0 +1,2 @@
+FM|101300|SOL FM 101.3 (Atlixco) - 101.3 FM - XHVP-FM - Cinco Radio -|SOL FM 101.3 (Atlixco) - 101.3 FM - XHVP-FM - Cinco Radio -||MX|18.64303|-92.25632|0|Unlimited|dae3d0ac-a009-4014-b0ac-6e6b42eb5ecf|latin
+FM|97300|VOX Radio Hits (Villahermosa) - 97.3 FM - XHVB-FM - Radio Nú|VOX Radio Hits (Villahermosa) - 97.3 FM - XHVB-FM - Radio Nú||MX|18.00178|-92.92860|0|Unlimited|a81c2ccd-04ba-467c-aaeb-23fe400301bd|pop

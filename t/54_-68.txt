@@ -1,0 +1,4 @@
+FM|103100|CBMH-FM||Schefferville|QC|54.80000|-66.85194|0.4|Unlimited|d007e160-6ae2-11e9-af37-52543be04c81|community
+FM|106900|CHKA-FM||Schefferville|QC|54.80472|-66.81361|0.526|Unlimited
+FM|89900|CJCK-FM||Schefferville|QC|54.80806|-66.82278|0.001|Unlimited|96246437-0601-11e8-ae97-52543be04c81|country
+FM|91100|CBSI-FM-2||Schefferville|QC|54.80000|-66.85194|0.4|Unlimited

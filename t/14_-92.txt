@@ -1,0 +1,11 @@
+FM|100900|Actitud 100.9 FM|Actitud 100.9 FM||GT|14.61299|-90.52185|0|Unlimited|eb5366ae-d727-405e-91b8-04a4638eb1ec
+FM|101700|Exa FM Guatemala|Exa FM Guatemala||GT|14.62595|-90.52425|0|Unlimited|d140f8b2-0316-44e0-8988-6290cda26345|pop
+FM|102500|Clásica 102.5 Guatemala|Clásica 102.5 Guatemala||GT|14.64351|-90.51181|0|Unlimited|7567754c-e4e1-45c6-bd92-c41dc58ef78c|oldies
+FM|106100|La Red 106.1 Guatemala|La Red 106.1 Guatemala||GT|14.64467|-90.51232|0|Unlimited|eb4104dd-2832-4669-a087-8152a272f8bb|news,sports,talk
+FM|88700|Radio Sololá|Radio Sololá||GT|14.74062|-91.15961|0|Unlimited|e086003c-be27-4196-ab39-22839bbf5384|pop
+FM|90500|Radio Punto 90.5 Guatemala|Radio Punto 90.5 Guatemala||GT|14.64231|-90.51138|0|Unlimited|59b5f271-2ecf-4a30-a711-1b8f9c696118|news
+FM|93700|Mía 93.7 Guatemala|Mía 93.7 Guatemala||GT|14.64345|-90.51417|0|Unlimited|d16da107-3487-46bb-959f-8788876a0c83
+FM|94300|Radio Diamante 94.3 FM / Quetzaltenango|Radio Diamante 94.3 FM / Quetzaltenango||GT|14.84207|-91.51709|0|Unlimited|6539c3d9-0550-4993-8cd2-e180ac3938fa
+FM|95100|Radio Activa 95.1 FM. En linea católica|Radio Activa 95.1 FM. En linea católica||GT|14.66145|-90.81812|0|Unlimited|c6a8ff50-2ccb-4a53-af10-50521ab9cca2
+FM|95300|Radio Viva 95.3 Guatemala|Radio Viva 95.3 Guatemala||GT|14.64251|-90.51318|0|Unlimited|4e79038a-2ddd-4a2f-8369-da5829035cf5
+FM|98900|Globo 98.9 Guatemala|Globo 98.9 Guatemala||GT|14.64334|-90.51301|0|Unlimited|0dfd56ad-b0a8-4426-a7a0-7662fe47c55d

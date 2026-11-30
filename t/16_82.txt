@@ -1,0 +1,3 @@
+FM|91100|Radio City, Vishakhapatnam|Radio City, Vishakhapatnam|Visakhapatnam|IN|17.69389|83.29222|0|Unlimited
+FM|93500|Red FM 93.5, Vishakhapatnam|Red FM 93.5, Vishakhapatnam|Visakhapatnam|IN|17.69389|83.29222|0|Unlimited
+FM|98300|Radio Mirchi, Vishakhapatnam|Radio Mirchi, Vishakhapatnam|Visakhapatnam|IN|17.69389|83.29222|0|Unlimited

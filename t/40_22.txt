@@ -1,0 +1,7 @@
+AM|1431|1431AM|1431AM||GR|40.62563|22.95973|0|Unlimited|4fc1018e-ed2b-454a-a2ca-d1fa5c3ebe23|dance,hiphop,rock,talk
+FM|100300|Republic 100.3|Republic 100.3||GR|40.59799|22.99026|0|Unlimited|9d8cf601-dc3c-49be-89c2-019ec28726a9
+FM|104700|Rock Radio 104.7|Rock Radio 104.7||GR|40.63095|22.94515|0|Unlimited|a2e1a670-1ffb-473f-9f46-cfd2b14e0f75|rock
+FM|105800|Χρώμα 105,8 Θεσσαλονίκη|Χρώμα 105,8 Θεσσαλονίκη||GR|40.62104|22.96170|0|Unlimited|5f695ae5-da9f-4366-a715-f4fa76b61bae
+FM|90800|Zoo 90.8|Zoo 90.8||GR|40.60800|22.99578|0|Unlimited|1bca783c-22db-451f-96c8-7590a54c4656|dance,pop
+FM|94500|Ράδιο Θεσσαλονίκη 94.5 FM|Ράδιο Θεσσαλονίκη 94.5 FM||GR|40.64397|22.93259|0|Unlimited|bdb3a9d6-e2ec-4030-8b23-da3a4c35ba18
+FM|94800|Ερωτικός 94.8|Ερωτικός 94.8||GR|40.63559|22.94592|0|Unlimited|63569691-972b-41ad-81c4-e45a83d927c8

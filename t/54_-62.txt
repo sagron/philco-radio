@@ -1,0 +1,2 @@
+FM|89900|CJHL-FM||Hopedale|NL|55.46667|-60.21667|0.001|Unlimited
+FM|91100|CBNN-FM||Hopedale|NL|55.46444|-60.24167|0.279|Unlimited

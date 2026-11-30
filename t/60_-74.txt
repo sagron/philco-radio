@@ -1,0 +1,6 @@
+FM|103500|VF4020||Raglan Mine, Kattini|QC|61.69667|-73.63889|0.045|Unlimited
+FM|105500|VF4021||Raglan Mine, Kattini|QC|61.68389|-73.67167|0.044|Unlimited
+FM|107500|VF4023||Raglan Mine, Kattini|QC|61.68722|-73.67667|0.001|Unlimited
+FM|88500|VF2348||Kattiniq|QC|61.68750|-73.68167|0.164|Unlimited
+FM|93500|VF2402||Kattiniq|QC|61.68750|-73.68167|0.164|Unlimited
+FM|94100|VF4024||Raglan Mine, Kattini|QC|61.68722|-73.67667|0.028|Unlimited

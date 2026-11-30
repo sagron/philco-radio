@@ -1,0 +1,2 @@
+FM|100700|radio 100,7|radio 100,7||LU|49.71974|6.26553|0|Unlimited
+FM|95900|radio 100,7|radio 100,7||LU|49.71974|6.26553|0|Unlimited

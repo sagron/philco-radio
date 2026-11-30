@@ -1,0 +1,2 @@
+FM|92700|CIAM-FM-28||Telegraph Creek|BC|57.90667|-131.16583|0.05|Unlimited
+FM|96100|VF2120||Telegraph Creek|BC|57.90194|-131.16278|0.008|Unlimited

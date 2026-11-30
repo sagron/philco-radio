@@ -1,0 +1,9 @@
+FM|100100|LA MEJOR FM 100.1 (Tampico) - 100.1 FM - XHJT-FM - MVS Radio|LA MEJOR FM 100.1 (Tampico) - 100.1 FM - XHJT-FM - MVS Radio||MX|22.21661|-97.85600|0|Unlimited|93b4ca41-8577-48d5-9efd-5fdcd386cd06|latin
+FM|100900|W RADIO 100.9 (Tampico) - 100.9 FM - XHS-FM - Grupo AS Comun|W RADIO 100.9 (Tampico) - 100.9 FM - XHS-FM - Grupo AS Comun||MX|22.21687|-97.85750|0|Unlimited|76bf68ad-506b-4246-b1e3-e61cc9e5262f|news,pop,sports,talk
+FM|103900|Radio Fórmula (Tampico) - 103.9 FM - XHMTS-FM - Grupo Fórmul|Radio Fórmula (Tampico) - 103.9 FM - XHMTS-FM - Grupo Fórmul||MX|22.23333|-97.86100|0|Unlimited|7771b381-27a1-4888-bfc0-9c402587666b|news,talk
+FM|104700|Boom FM (Tampico) - 104.7 FM - XHERP-FM - Grupo AS - Tampico|Boom FM (Tampico) - 104.7 FM - XHERP-FM - Grupo AS - Tampico||MX|22.21647|-97.85733|0|Unlimited|6a22d0cc-7ced-4b63-95c5-05cbd93095b8|oldies,pop
+FM|89300|89.3 VOX FM Radio Hits (Tampico) - 89.3 FM - XHTOT-FM - Grup|89.3 VOX FM Radio Hits (Tampico) - 89.3 FM - XHTOT-FM - Grup||MX|22.22789|-97.86235|0|Unlimited|7d789e39-90ee-43e6-b19f-649f4be9a30e|pop
+FM|93500|Arroba FM (Tampico) - 93.5 FM - XHPP-FM - Radiorama Tamaulip|Arroba FM (Tampico) - 93.5 FM - XHPP-FM - Radiorama Tamaulip||MX|22.21852|-97.85771|0|Unlimited|8fb0520e-46d7-475e-986c-8f80d97a6a26|pop
+FM|96100|96.1 Classic (Tampico) - 96.1 FM - XHON-FM - Multimedios Rad|96.1 Classic (Tampico) - 96.1 FM - XHON-FM - Multimedios Rad||MX|22.21725|-97.85548|0|Unlimited|6d60f28f-24df-49aa-9069-78e3b4f2b8c4|oldies,rock
+FM|97700|LOS40 Tampico - 97.7 FM - XHRW-FM - Grupo AS Comunicación -|LOS40 Tampico - 97.7 FM - XHRW-FM - Grupo AS Comunicación -||MX|22.21742|-97.85767|0|Unlimited|f335d014-8d1b-46c7-91ed-e29c3decaa45|pop
+FM|99300|99.3 Vida Romántica (Tampico) - 99.3 FM - XHETU-FM - Radio R|99.3 Vida Romántica (Tampico) - 99.3 FM - XHETU-FM - Radio R||MX|22.21788|-97.85617|0|Unlimited|0e46fedd-9e20-4b62-a2c4-4e1f9875bb96

@@ -1,0 +1,9 @@
+AM|560|LA TREMENDA 560 (Santiago Papasquiaro) - 560 AM - XESRD-AM -|LA TREMENDA 560 (Santiago Papasquiaro) - 560 AM - XESRD-AM -||MX|25.04678|-105.42373|0|Unlimited|e9f281c9-15af-47bd-95c8-d1d71e76a812|latin
+FM|100500|RADIO UNIVERSIDAD 100.5 (Durango) - 100.5 FM - XHHD-FM - Uni|RADIO UNIVERSIDAD 100.5 (Durango) - 100.5 FM - XHHD-FM - Uni||MX|24.02338|-104.65516|0|Unlimited|eeae5375-972e-4a1f-9e61-b2d886c8d051|college
+FM|101300|EXA FM 101.3 (Durango) - 101.3 FM - XHCAV-FM - Armas Radio -|EXA FM 101.3 (Durango) - 101.3 FM - XHCAV-FM - Armas Radio -||MX|24.02381|-104.65765|0|Unlimited|37d7969d-1e68-44aa-9b42-d2eb8e5d5a37|pop
+FM|103700|LA MEJOR FM 103.7 (Durango) - 103.7 FM - XHDGO-FM - Armas Ra|LA MEJOR FM 103.7 (Durango) - 103.7 FM - XHDGO-FM - Armas Ra||MX|24.02413|-104.65559|0|Unlimited|67eb961b-83f5-4495-a922-66f5e797aece|latin
+FM|104500|104.5 Vida Romántica (Durango) - 104.5 FM - XHDRD-FM - Radio|104.5 Vida Romántica (Durango) - 104.5 FM - XHDRD-FM - Radio||MX|24.02507|-104.65456|0|Unlimited|462a0c94-d97c-40fd-9787-6527748334e6
+FM|92500|92.5 W Radio (Durango) - 92.5 FM - XHCCAU-FM - Grupo Radio C|92.5 W Radio (Durango) - 92.5 FM - XHCCAU-FM - Grupo Radio C||MX|24.02338|-104.65447|0|Unlimited|4ae7503d-ab28-47d8-a853-3e437b8a9f5f|news,pop,sports,talk
+FM|94900|LA KEBUENA 94.9 (Durango) - 94.9 FM - XHCCAV-FM - GPM Grupo|LA KEBUENA 94.9 (Durango) - 94.9 FM - XHCCAV-FM - GPM Grupo||MX|24.02354|-104.65465|0|Unlimited|8e3cfb5b-c486-429b-8549-de35780dcabc|latin
+FM|96500|La Tremenda (Durango) - 96.5 FM - XHDNG-FM - Grupo Garza Lim|La Tremenda (Durango) - 96.5 FM - XHDNG-FM - Grupo Garza Lim||MX|24.02432|-104.65568|0|Unlimited|f638c58a-dddd-4827-a672-f6440f0f5a95|latin
+FM|99700|99.7 Arroba FM (Durango) - 99.7 FM - XHOH-FM - Radiorama Dur|99.7 Arroba FM (Durango) - 99.7 FM - XHOH-FM - Radiorama Dur||MX|24.02338|-104.65499|0|Unlimited|21436e6a-bd48-4929-b981-ef7cbdc5777a|pop

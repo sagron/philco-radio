@@ -1,0 +1,2 @@
+FM|103500|CFFB-FM-8||Puvirnituq|QC|60.03917|-77.27389|0.05|Unlimited
+FM|94100|VF2442||Puvirgnituk|QC|60.03972|-77.27444|0.019|Unlimited

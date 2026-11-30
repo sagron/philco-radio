@@ -1,0 +1,5 @@
+FM|101500|Radio Kara|Radio Kara|Kozah|TG|9.55002|1.17607|0|Unlimited
+FM|91500|Radio Kara|Radio Kara|Kozah|TG|9.55002|1.17607|0|Unlimited
+FM|94700|Radio Kara|Radio Kara|Kozah|TG|9.55002|1.17607|0|Unlimited
+FM|96700|Radio Kara|Radio Kara|Kozah|TG|9.55002|1.17607|0|Unlimited
+FM|99200|Radio Kara|Radio Kara|Kozah|TG|9.55002|1.17607|0|Unlimited

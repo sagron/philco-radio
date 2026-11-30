@@ -1,0 +1,8 @@
+FM|80000|JOBF-DTV|RKK Kumamoto Broadcasting Co., Ltd.|Chūō-ku|JP|32.79694|130.70365|0|Unlimited
+FM|90200|JOIF-DTV|Kyushu Asahi Broadcasting|Chūō-ku|JP|33.58919|130.39281|0|Unlimited
+FM|91400|JOBF-DTV|RKK Kumamoto Broadcasting Co., Ltd.|Chūō-ku|JP|32.79694|130.70365|0|Unlimited
+FM|92100|JOUO|NBC Radio Saga|Saga|JP|33.26350|130.30083|0|Unlimited
+FM|92300|JOBF-DTV|RKK Kumamoto Broadcasting Co., Ltd.|Chūō-ku|JP|32.79694|130.70365|0|Unlimited
+FM|93300|JOGF-DTV|Oita Broadcasting System|Ōita-shi|JP|33.23956|131.60936|0|Unlimited
+FM|93500|JOUO|NBC Radio Saga|Saga|JP|33.26350|130.30083|0|Unlimited
+FM|94200|JOBF-DTV|RKK Kumamoto Broadcasting Co., Ltd.|Chūō-ku|JP|32.79694|130.70365|0|Unlimited

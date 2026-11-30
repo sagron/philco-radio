@@ -1,0 +1,5 @@
+FM|103900|La Clave 103.9|La Clave 103.9||PY|-25.50603|-54.65389|0|Unlimited|34715bae-8311-433a-8a19-5310e5e566fb
+FM|88500|Radio Digital 88.5 Fm Paraguay|Radio Digital 88.5 Fm Paraguay||PY|-24.08340|-57.08486|0|Unlimited|68104ae4-257b-4281-9258-88d4580ac037
+FM|92700|Radio Vibras 92.7FM|Radio Vibras 92.7FM||PY|-25.32264|-57.56137|0|Unlimited|b50fbb6a-05ab-4eb5-b52f-eb65021e76bc|hiphop,latin
+FM|93900|Tropicalia 93.9FM|Tropicalia 93.9FM||PY|-25.32254|-57.56139|0|Unlimited|542ed9ce-f3f1-4653-b1f0-f6cd7461bb75|latin
+FM|95900|Radio Amor 95.9FM|Radio Amor 95.9FM||PY|-25.32256|-57.56148|0|Unlimited|bfe79bf3-6752-4d01-af26-bdfd65075e62|latin

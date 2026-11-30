@@ -1,0 +1,5 @@
+FM|90400|Radio Jagriti 90.4 FM|Radio Jagriti 90.4 FM||IN|24.30353|85.94024|0|Unlimited|9f2c7d71-a2e5-4455-b1e5-09dc763c9eff
+FM|91100|Radio City, Patna|Radio City, Patna|Patna|IN|25.61000|85.14139|0|Unlimited
+FM|93500|Red FM 93.5, Patna|Red FM 93.5, Patna|Patna|IN|25.61000|85.14139|0|Unlimited
+FM|95000|Big FM, Patna|Big FM, Patna|Patna|IN|25.61000|85.14139|0|Unlimited
+FM|98300|Radio Mirchi, Patna|Radio Mirchi, Patna|Patna|IN|25.61000|85.14139|0|Unlimited

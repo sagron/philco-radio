@@ -1,0 +1,6 @@
+FM|90500|Radio Gold|Radio Gold|Accra|GH|5.55602|-0.19690|0|Unlimited
+FM|92700|3 FM|3 FM|Accra|GH|5.57444|-0.19393|0|Unlimited
+FM|93500|Vision 1 FM|Vision 1 FM|Accra|GH|5.55602|-0.19690|0|Unlimited
+FM|94700|Asempa FM|Asempa FM|Accra|GH|5.55602|-0.19690|0|Unlimited
+FM|97300|Citi FM|Citi FM|Accra|GH|5.56265|-0.21464|0|Unlimited
+FM|99700|Joy FM|Joy FM|Accra|GH|5.55602|-0.19690|0|Unlimited

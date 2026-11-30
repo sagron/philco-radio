@@ -1,0 +1,5 @@
+FM|88000|Island FM Whitsundays 88.0MHz Airlie Beach Central Queenslan|Island FM Whitsundays 88.0MHz Airlie Beach Central Queenslan||AU|-20.26970|148.72013|0|Unlimited|a5ddc968-6a3e-4a63-9be7-37584f99ef99|news,oldies
+FM|91500|Gem FM 91.5MHz Bowen - Gem of the Coral Coast|Gem FM 91.5MHz Bowen - Gem of the Coral Coast||AU|-20.00514|148.23610|0|Unlimited|1f4d70d3-3e1e-4c84-b573-29372547cb59|community,news,rock
+FM|92300|4RGM|Triple M Mackay & The Whitsundays|Queensland|AU|-21.14340|149.18700|0|Unlimited
+FM|96900|4RFM|4RFM|Queensland|AU|-21.92750|148.31800|0|Unlimited|e6feeda0-e5d2-415b-8836-84d01d60a389|community
+FM|98700|4RGM|Triple M Mackay & The Whitsundays|Queensland|AU|-21.14340|149.18700|0|Unlimited

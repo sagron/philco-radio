@@ -1,0 +1,9 @@
+FM|100100|XHCBRFM||Caborca|SO|30.69733|-112.15872|50|Unlimited
+FM|105300|XHPPUFM||Puerto Penasco|SO|31.30258|-113.54989|3|Unlimited
+FM|106100|XHPPOFM||Puerto Penasco|SO|31.30258|-113.54989|50|Unlimited
+FM|88900|XHSSAFM||Sonoita|SO|31.86450|-112.85906|3|Unlimited
+FM|89900|La Que Manda (Caborca) - 89.9 FM - XHIB-FM - Radiovisa - Cab|La Que Manda (Caborca) - 89.9 FM - XHIB-FM - Radiovisa - Cab||MX|30.71834|-112.15779|0|Unlimited|b482479a-b99d-4235-8779-12aa897e171b|latin
+FM|91500|XHSOAFM||Caborca|SO|30.69733|-112.15872|50|Unlimited
+FM|93500|SUPER (Puerto Peñasco) - 93.5 FM - XHPPO-FM - Grupo Audioram|SUPER (Puerto Peñasco) - 93.5 FM - XHPPO-FM - Grupo Audioram||MX|31.31694|-113.52533|0|Unlimited|e46fa1f3-0b28-49cb-b6db-3aab0e455e70
+FM|96500|NEW-FM||Sonoita|SO|31.72897|-113.23822|0|Unlimited|221432fb-bc5e-4f3f-815a-4f6f13f156eb
+FM|99100|XHSITFM||Sonoita|SO|31.86450|-112.85906|50|Unlimited

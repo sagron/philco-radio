@@ -1,0 +1,7 @@
+FM|100600|Studio Brussel|Studio Brussel||BE|50.85301|4.40181|0|Unlimited
+FM|100900|Studio Brussel|Studio Brussel||BE|50.85301|4.40181|0|Unlimited
+FM|101400|Studio Brussel|Studio Brussel||BE|50.85301|4.40181|0|Unlimited
+FM|102100|Studio Brussel|Studio Brussel||BE|50.85301|4.40181|0|Unlimited
+FM|88000|Studio Brussel|Studio Brussel||BE|50.85301|4.40181|0|Unlimited
+FM|93800|RCF Liège|RCF Liège|Liège|BE|50.63737|5.57432|0|Unlimited
+FM|94500|Studio Brussel|Studio Brussel||BE|50.85301|4.40181|0|Unlimited

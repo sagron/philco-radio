@@ -1,0 +1,4 @@
+FM|100700|Power100 100.7MHz FM Townsville QLD First in Local News and|Power100 100.7MHz FM Townsville QLD First in Local News and||AU|-19.26028|146.81460|0|Unlimited|d1262f5e-7f24-4190-8865-fd1fafb2bed4|news,rock,sports
+FM|106300|Star 106.3MHz FM Townsville QLD Todays Best Music 20220701|Star 106.3MHz FM Townsville QLD Todays Best Music 20220701||AU|-19.34396|146.78196|0|Unlimited|9e2c565c-2f1d-4fa0-b727-c490cb01d377|news,rock
+FM|107100|4KIG|4K1G|Queensland|AU|-19.26170|146.81300|0|Unlimited|65fca3a8-9996-4b35-a05b-3521edb502f3|news,rock
+FM|97100|Sweet FM 97.1MHz Community Radio Burdekin Queensland|Sweet FM 97.1MHz Community Radio Burdekin Queensland||AU|-19.65848|147.41004|0|Unlimited|51b081ca-c2d6-402e-bc23-a54b8f616e20|community,country,news,pop

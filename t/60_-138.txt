@@ -1,0 +1,5 @@
+FM|103500|CBDF-FM||Haines Junction|YT|60.77222|-137.51667|0.136|Unlimited
+FM|106100|VF2161||Haines Junction|YT|60.82722|-137.50583|0.814|Unlimited
+FM|90500|CHHJ-FM||Haines Junction|YT|60.82722|-137.50583|0.007|Unlimited
+FM|98700|VF2269||Haines Junction|YT|60.82639|-137.50556|0.01|Unlimited
+FM|99900|CJHJ-FM||Haines Junction|YT|60.82639|-137.50639|0.025|Unlimited

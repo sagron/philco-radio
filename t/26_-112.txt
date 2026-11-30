@@ -1,0 +1,2 @@
+FM|102100|LA SUPER GRUPERA 102.1 (Guaymas) - 102.1 FM - XHEPS-FM - Gru|LA SUPER GRUPERA 102.1 (Guaymas) - 102.1 FM - XHEPS-FM - Gru||MX|27.92295|-110.90140|0|Unlimited|694faa1c-961f-48e3-8a6c-cb90e8c0c0c5|latin
+FM|90100|La Que Manda (Guaymas) - 90.1 FM - XHGYS-FM - Radiovisa - Gu|La Que Manda (Guaymas) - 90.1 FM - XHGYS-FM - Radiovisa - Gu||MX|27.92371|-110.90003|0|Unlimited|c022abed-2a34-4a39-a80b-5be635d33dae|latin

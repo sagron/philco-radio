@@ -1,0 +1,2 @@
+FM|101900|CHFS-FM||Fort Smith|NT|60.00056|-111.87889|0.01|Unlimited|961f7d9b-0601-11e8-ae97-52543be04c81|community,country
+FM|97900|CFYK-FM-1||Fort Smith|NT|60.00306|-111.87611|0.133|Unlimited

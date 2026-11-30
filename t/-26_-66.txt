@@ -1,0 +1,5 @@
+FM|104500|Radio Jujuy 104.5 - San Pedro|Radio Jujuy 104.5 - San Pedro||AR|-24.22371|-64.86490|0|Unlimited|bc43c770-782d-4b4e-b61c-e5ba87bf520d
+FM|88100|Radio Ciudad 88.1 - Jujuy|Radio Ciudad 88.1 - Jujuy||AR|-24.18661|-65.30017|0|Unlimited|ee3dd678-3030-4100-9e7c-60ecdbfdca4f|news
+FM|90700|Radio Satélite LRK 428 FM 90.7 MHz - San Pedro de Jujuy|Radio Satélite LRK 428 FM 90.7 MHz - San Pedro de Jujuy||AR|-24.23751|-64.86596|0|Unlimited|35225ff3-6bde-4efd-a453-fc18ef09f94f
+FM|97100|Radio Fiesta 97.1 Jujuy|Radio Fiesta 97.1 Jujuy||AR|-24.20125|-65.32333|0|Unlimited|fe5342d3-f5fa-4444-803a-ddb3e11328c0
+FM|97500|Radio Municipal FM 97.5 - San Pedro de Jujuy|Radio Municipal FM 97.5 - San Pedro de Jujuy||AR|-24.23751|-64.86887|0|Unlimited|4684fb08-f2ad-4277-ac76-91832dda5e5b

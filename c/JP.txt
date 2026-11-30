@@ -1,0 +1,74 @@
+FM|76200|JOZZ3AQ-FM|ラジオ高崎||JP|36.32250|139.00894|0|Unlimited
+FM|76700|JOMR-DTV|Hokuriku Broadcasting Company|Kanazawa|JP|36.55819|136.65969|0|Unlimited
+FM|76700|JOZZ3AV-FM|フラワーコミュニティ放送||JP|36.06236|139.51586|0|Unlimited
+FM|77100|JOMR-DTV|Hokuriku Broadcasting Company|Kanazawa|JP|36.55819|136.65969|0|Unlimited
+FM|77400|JOIU-FM|FM Okinawa|Urasoe|JP|26.24569|127.72186|0|Unlimited
+FM|77700|JOGV-FM|Bay FM|Mihama-ku|JP|35.64028|140.06306|0|Unlimited
+FM|78000|JOGV-FM|Bay FM|Mihama-ku|JP|35.64028|140.06306|0|Unlimited
+FM|78200|JOGU-FM|Hiroshima FM|Hiroshima|JP|34.38525|132.45531|0|Unlimited
+FM|78800|JOGR-DTV|Aomori Broadcasting Corporation|Aomori|JP|40.81844|140.77119|0|Unlimited
+FM|79200|JOKU-FM|Shizuoka FM Broadcasting||JP|34.71061|137.73136|0|Unlimited
+FM|79300|JOGV-FM|Bay FM|Mihama-ku|JP|35.64028|140.06306|0|Unlimited
+FM|79300|JOZZ5AL-FM|エフエムいみず||JP|36.70347|137.09583|0|Unlimited
+FM|79700|JOGV-FM|Bay FM|Mihama-ku|JP|35.64028|140.06306|0|Unlimited
+FM|80000|JOAU-FM|Tokyo FM|Chiyoda|JP|35.69394|139.75361|0|Unlimited|f10bb488-9f8d-40da-9f7d-f4fa63191c68
+FM|80000|JOBF-DTV|RKK Kumamoto Broadcasting Co., Ltd.|Chūō-ku|JP|32.79694|130.70365|0|Unlimited
+FM|80400|JOFU-FM|FM Hokkaido Broadcasting|Sapporo|JP|43.06320|141.35348|0|Unlimited
+FM|80400|JOTU-FM|FM Yokohama|Yokohama|JP|35.45033|139.63422|0|Unlimited
+FM|80700|JOCU-FM|FM Aichi Broadcasting|Naka-ku|JP|35.16861|136.91028|0|Unlimited
+FM|81300|JOCU-FM|FM Aichi Broadcasting|Naka-ku|JP|35.16861|136.91028|0|Unlimited
+FM|82200|JOZZ3BJ-FM|八ヶ岳コミュニティ放送||JP|35.86069|138.33561|0|Unlimited
+FM|82300|JOCF-DTV|Minaminihon Broadcasting|Kagoshima|JP|31.58255|130.55190|0|Unlimited
+FM|82800|JOPU-FM|FM Akita|Akita|JP|39.71989|140.10258|0|Unlimited
+FM|83700|JOIU-FM|FM Okinawa|Urasoe|JP|26.24569|127.72186|0|Unlimited
+FM|84000|JOZZ3AX-FM|中央FM||JP|35.67603|139.76878|0|Unlimited
+FM|84700|JOTU-FM|FM Yokohama|Yokohama|JP|35.45033|139.63422|0|Unlimited
+FM|86100|JOZZ3CO-FM|横浜マリンエフエム|Yokohama|JP|35.45033|139.63422|0|Unlimited
+FM|86300|JORU-FM|FM Gunma|Maebashi|JP|36.38950|139.06344|0|Unlimited
+FM|86700|JOCF-DTV|Minaminihon Broadcasting|Kagoshima|JP|31.58255|130.55190|0|Unlimited
+FM|87300|JOIU-FM|FM Okinawa|Urasoe|JP|26.24569|127.72186|0|Unlimited
+FM|87300|JOZZ3BI-FM|FM浦和||JP|35.85719|139.65483|0|Unlimited
+FM|87400|JOGV-FM|Bay FM|Mihama-ku|JP|35.64028|140.06306|0|Unlimited
+FM|88500|JOZZ3BF-FM|Rainbowtown FM放送||JP|35.66783|139.80419|0|Unlimited
+FM|88600|JOMR-DTV|Hokuriku Broadcasting Company|Kanazawa|JP|36.55819|136.65969|0|Unlimited
+FM|90100|JOTR-DTV|Akita Broadcasting System|Akita|JP|39.71572|140.12875|0|Unlimited
+FM|90100|JOVR-DTV|Shizuoka Broadcasting System|Suruga-ku|JP|34.96056|138.40417|0|Unlimited
+FM|90200|JOIF-DTV|Kyushu Asahi Broadcasting|Chūō-ku|JP|33.58919|130.39281|0|Unlimited
+FM|90300|JOKF-DTV|Nishinippon Broadcasting|Takamatsu|JP|34.34281|134.04661|0|Unlimited
+FM|90400|JONF-DTV|Miyazaki Broadcasting|Miyazaki|JP|31.92163|131.43042|0|Unlimited
+FM|90400|JOYS|STV Radio Broadcasting|Chūō-ku|JP|43.06161|141.34478|0|Unlimited
+FM|90400|JOZF-DTV|Gifu Broadcasting System|Gifu|JP|35.42625|136.75944|0|Unlimited
+FM|90600|JODF-DTV|Iwate Broadcasting Company|Morioka|JP|39.70208|141.15450|0|Unlimited
+FM|90600|JOUR-DTV|Nagasaki Broadcasting||JP|32.75404|129.86730|0|Unlimited
+FM|90800|JOZR-DTV|Kochi Broadcasting|Kōchi-shi|JP|33.55894|133.53469|0|Unlimited
+FM|91200|JOSR-DTV|Shin-etsu Broadcasting|Nagano|JP|36.64983|138.18786|0|Unlimited
+FM|91400|JOBF-DTV|RKK Kumamoto Broadcasting Co., Ltd.|Chūō-ku|JP|32.79694|130.70365|0|Unlimited
+FM|91500|JOHR-DTV|Hokkaido Broadcasting|Chūō-ku|JP|43.05536|141.34097|0|Unlimited
+FM|91500|JOQM|HBC Radio|Chūō-ku|JP|43.05536|141.34097|0|Unlimited
+FM|91600|JOQR|Nippon Cultural Broadcasting|Tokyo|JP|35.68944|139.69167|0|Unlimited
+FM|91700|JOGR-DTV|Aomori Broadcasting Corporation|Aomori|JP|40.81844|140.77119|0|Unlimited
+FM|91800|JOUR-DTV|Nagasaki Broadcasting||JP|32.75404|129.86730|0|Unlimited
+FM|91900|JOUF|Radio Osaka Corporation|Osaka|JP|34.69375|135.50211|0|Unlimited
+FM|92100|JORR-DTV|Ryukyu Broadcasting Corporation|Naha|JP|26.21222|127.67917|0|Unlimited
+FM|92100|JOUO|NBC Radio Saga|Saga|JP|33.26350|130.30083|0|Unlimited
+FM|92100|JOVR-DTV|Shizuoka Broadcasting System|Suruga-ku|JP|34.96056|138.40417|0|Unlimited
+FM|92200|JOSR-DTV|Shin-etsu Broadcasting|Nagano|JP|36.64983|138.18786|0|Unlimited
+FM|92300|JOBF-DTV|RKK Kumamoto Broadcasting Co., Ltd.|Chūō-ku|JP|32.79694|130.70365|0|Unlimited
+FM|92400|JORF|Radio Nippon|Yokohama|JP|35.44231|139.63214|0|Unlimited|baa56155-7308-4085-bcf6-174e5bb22494|classical
+FM|92600|JOUR-DTV|Nagasaki Broadcasting||JP|32.75404|129.86730|0|Unlimited
+FM|92700|JOGR-DTV|Aomori Broadcasting Corporation|Aomori|JP|40.81844|140.77119|0|Unlimited
+FM|92800|JOCF-DTV|Minaminihon Broadcasting|Kagoshima|JP|31.58255|130.55190|0|Unlimited
+FM|93200|JOGR-DTV|Aomori Broadcasting Corporation|Aomori|JP|40.81844|140.77119|0|Unlimited
+FM|93300|JOGF-DTV|Oita Broadcasting System|Ōita-shi|JP|33.23956|131.60936|0|Unlimited
+FM|93500|JOUO|NBC Radio Saga|Saga|JP|33.26350|130.30083|0|Unlimited
+FM|93700|JOCF-DTV|Minaminihon Broadcasting|Kagoshima|JP|31.58255|130.55190|0|Unlimited
+FM|93900|JOVR-DTV|Shizuoka Broadcasting System|Suruga-ku|JP|34.96056|138.40417|0|Unlimited
+FM|94000|JOMR-DTV|Hokuriku Broadcasting Company|Kanazawa|JP|36.55819|136.65969|0|Unlimited
+FM|94200|JOBF-DTV|RKK Kumamoto Broadcasting Co., Ltd.|Chūō-ku|JP|32.79694|130.70365|0|Unlimited
+FM|94200|JOCF-DTV|Minaminihon Broadcasting|Kagoshima|JP|31.58255|130.55190|0|Unlimited
+FM|94200|JOSR-DTV|Shin-etsu Broadcasting|Nagano|JP|36.64983|138.18786|0|Unlimited
+FM|94600|JOER-DTV|RCC Broadcasting|Hiroshima|JP|34.38525|132.45531|0|Unlimited
+FM|94700|JONF-DTV|Miyazaki Broadcasting|Miyazaki|JP|31.92163|131.43042|0|Unlimited
+FM|94700|JOVR-DTV|Shizuoka Broadcasting System|Suruga-ku|JP|34.96056|138.40417|0|Unlimited
+FM|94800|JOCF-DTV|Minaminihon Broadcasting|Kagoshima|JP|31.58255|130.55190|0|Unlimited
+FM|94900|JOBR-DTV|Kyoto Broadcasting System|Kamigyō-ku|JP|35.02361|135.75861|0|Unlimited

@@ -1,0 +1,10 @@
+AM|999|AIR Coimbatore AM 999 Khz|AIR Coimbatore AM 999 Khz||IN|10.91311|76.94958|0|Unlimited|088aa625-41a3-40d2-915a-25147df6ff1c
+FM|104800|Club FM, Thrissur|Club FM, Thrissur|Thrissur|IN|10.52000|76.21000|0|Unlimited
+FM|106400|Hello FM , Coimbatore|Hello FM , Coimbatore|Coimbatore|IN|11.00083|76.96333|0|Unlimited
+FM|91100|Radio City, Coimbatore|Radio City, Coimbatore|Coimbatore|IN|11.00083|76.96333|0|Unlimited
+FM|91100|Red FM 93.5, Thrissur|Red FM 93.5, Thrissur|Thrissur|IN|10.52000|76.21000|0|Unlimited
+FM|91900|Mango FM, Thrissur|Mango FM, Thrissur|Thrissur|IN|10.52000|76.21000|0|Unlimited
+FM|91900|Red FM 93.5, Erode|Red FM 93.5, Erode|Erode|IN|11.34083|77.71722|0|Unlimited
+FM|92700|Hello FM , Erode|Hello FM , Erode|Erode|IN|11.34083|77.71722|0|Unlimited
+FM|93500|Suryan FM 93.5, Coimbatore|Suryan FM 93.5, Coimbatore|Coimbatore|IN|11.00083|76.96333|0|Unlimited
+FM|98300|Radio Mirchi, Coimbatore|Radio Mirchi, Coimbatore|Coimbatore|IN|11.00083|76.96333|0|Unlimited

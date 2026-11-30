@@ -1,0 +1,4 @@
+FM|101900|VF2054||Lac La Martre|NT|63.15417|-117.27111|0.008|Unlimited|961f7d9b-0601-11e8-ae97-52543be04c81|community,country
+FM|101900|VF2071||Fort Rae|NT|62.82778|-116.06722|0.01|Unlimited|961f7d9b-0601-11e8-ae97-52543be04c81|community,country
+FM|105100|CBQB-FM||Behchoko|NT|62.76722|-116.05722|0.158|Unlimited
+FM|99300|CJRE-FM||Behchoko|NT|62.82722|-116.05944|0.044|Unlimited

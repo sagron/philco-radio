@@ -1,0 +1,14 @@
+FM|100600|Radio Courtoisie|Radio Courtoisie|Paris|FR|48.85667|2.35222|0|Unlimited
+FM|100900|Radio Calade|Radio Calade|Gleizé|FR|45.98917|4.69694|0|Unlimited
+FM|101100|Radio Courtoisie|Radio Courtoisie|Paris|FR|48.85667|2.35222|0|Unlimited
+FM|101700|Radio ACB|Radio ACB|Saint-Paul|FR|-21.00972|55.26972|0|Unlimited
+FM|102200|Radio Canut|Radio Canut|1st arrondissement of Lyon|FR|45.76872|4.83363|0|Unlimited
+FM|104500|Radio Courtoisie|Radio Courtoisie|Paris|FR|48.85667|2.35222|0|Unlimited
+FM|87800|Radio Courtoisie|Radio Courtoisie|Paris|FR|48.85667|2.35222|0|Unlimited
+FM|88600|Graffiti Radio|Graffiti Radio|La Roche-sur-Yon|FR|46.66570|-1.45485|0|Unlimited
+FM|89900|Fréquence 3 La Radio Locale|Fréquence 3 La Radio Locale|Château-Renault|FR|47.59139|0.90944|0|Unlimited
+FM|90300|Côte Sud FM|Côte Sud FM|Seignosse|FR|43.68917|-1.37278|0|Unlimited
+FM|90800|Radio Campus Grenoble|Radio Campus Grenoble|Saint-Martin-d'Hères|FR|45.18361|5.75528|0|Unlimited
+FM|95600|Radio Courtoisie|Radio Courtoisie|Paris|FR|48.85667|2.35222|0|Unlimited
+FM|98800|Radio Courtoisie|Radio Courtoisie|Paris|FR|48.85667|2.35222|0|Unlimited
+FM|99000|Fréquence 3 La Radio Locale|Fréquence 3 La Radio Locale|Château-Renault|FR|47.59139|0.90944|0|Unlimited

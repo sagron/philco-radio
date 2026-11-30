@@ -1,0 +1,2 @@
+FM|90100|CKPN-FM||Webequie|ON|52.98833|-87.35833|0.001|Unlimited
+FM|91900|CIDE-FM-20||Webequie First Natio|ON|52.98556|-87.35639|0.008|Unlimited

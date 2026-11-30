@@ -1,0 +1,5 @@
+FM|92700|ERT Rodou|ERT Rodou|Rodos Municipality|GR|36.16667|28.00000|0|Unlimited
+FM|93100|ERT Rodou|ERT Rodou|Rodos Municipality|GR|36.16667|28.00000|0|Unlimited
+FM|96600|ERT Florinas|ERT Florinas|Florina Municipality|GR|40.77940|21.40851|0|Unlimited
+FM|98400|ERT Rodou|ERT Rodou|Rodos Municipality|GR|36.16667|28.00000|0|Unlimited
+FM|99400|Greca 99.4|Greca 99.4||GR|37.58482|21.59949|0|Unlimited

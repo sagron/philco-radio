@@ -1,0 +1,2 @@
+FM|101900|VF2022||Fort Liard|NT|60.23750|-123.47611|0.008|Unlimited|961f7d9b-0601-11e8-ae97-52543be04c81|community,country
+FM|95100|CIAM-FM-30||Fort Liard|NT|60.23167|-123.39750|0.05|Unlimited

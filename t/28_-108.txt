@@ -1,0 +1,22 @@
+FM|100900|EXA FM 100.9 (Chihuahua) - 100.9 FM - XHLO-FM - Sistema Radi|EXA FM 100.9 (Chihuahua) - 100.9 FM - XHLO-FM - Sistema Radi||MX|28.63840|-106.07454|0|Unlimited|ee35a8d5-8f8d-4fae-b3d4-800fa8891a45|pop
+FM|102500|102.5 Antena (Chihuahua) - 102.5 FM - XHES-FM - GRD Multimed|102.5 Antena (Chihuahua) - 102.5 FM - XHES-FM - GRD Multimed||MX|28.63723|-106.07617|0|Unlimited|67d47a45-35ba-4e92-8607-1517a0ab4067|news
+FM|104100|La Sabrosita (Cuauhtémoc) - 104.1 FM - XHCDH-FM - Grupo BM R|La Sabrosita (Cuauhtémoc) - 104.1 FM - XHCDH-FM - Grupo BM R||MX|28.40345|-106.86908|0|Unlimited|3a420072-97de-484d-9d44-1820a409c0ab|latin
+FM|104100|XHCDHFM||Ciudad Cuauhtemoc|CH|28.41131|-106.86161|50|Unlimited
+FM|105300|RADIO UNIVERSIDAD 105.3 (Chihuahua) - 105.3 FM - XHRU-FM - U|RADIO UNIVERSIDAD 105.3 (Chihuahua) - 105.3 FM - XHRU-FM - U||MX|28.63829|-106.07738|0|Unlimited|5fefbd73-3893-4c1d-8a7d-9d2a8b1692b0
+FM|106100|El Lobo (Chihuahua) - 106.1 FM - XHSU-FM - Sistema Radio Lob|El Lobo (Chihuahua) - 106.1 FM - XHSU-FM - Sistema Radio Lob||MX|28.65293|-106.09111|0|Unlimited|e3de7b64-329c-4178-8d40-1b38fdff7ba9|pop
+FM|106100|XHSUFM||Chihuahua|CH|28.60603|-106.11189|40|Unlimited
+FM|88100|RADIO UNIVERSIDAD 88.1 (Chihuahua) - 88.1 FM - XHCPDB-FM - U|RADIO UNIVERSIDAD 88.1 (Chihuahua) - 88.1 FM - XHCPDB-FM - U||MX|28.63783|-106.07652|0|Unlimited|f099c167-2453-4334-bdb1-69fe116d85d4|college,public
+FM|88500|Arroba FM (Chihuahua) - 88.5 FM - XHDI-FM - Radiorama - Chih|Arroba FM (Chihuahua) - 88.5 FM - XHDI-FM - Radiorama - Chih||MX|28.65410|-106.09008|0|Unlimited|5f08a8c1-1ec0-497b-ab2e-24ea8684026d|pop
+FM|89300|La Poderosa (Chihuahua) - 89.3 FM - XHFA-FM - Radiorama - Ch|La Poderosa (Chihuahua) - 89.3 FM - XHFA-FM - Radiorama - Ch||MX|28.65365|-106.09025|0|Unlimited|bd6157c8-46e3-48f6-a2f7-199b08f05d80|latin
+FM|89700|La Ranchera de Cuauhtémoc - 89.7 FM - XHDP-FM - Grupo BM Rad|La Ranchera de Cuauhtémoc - 89.7 FM - XHDP-FM - Grupo BM Rad||MX|28.40226|-106.86672|0|Unlimited|dd96ed73-019c-4467-8037-2e86d30bb09f|latin
+FM|90100|Love FM (Chihuahua) - 90.1 FM - XHUA-FM - Grupo Audiorama Co|Love FM (Chihuahua) - 90.1 FM - XHUA-FM - Grupo Audiorama Co||MX|28.65410|-106.09111|0|Unlimited|e977faa1-6707-4e93-a538-275304c797dd
+FM|90100|XHUAFM||Chihuahua|CH|28.59492|-106.13800|20|Unlimited
+FM|90900|XHAHCFM||Chihuahua|CH|28.63686|-106.07883|100|Unlimited
+FM|92900|AMOR 92.9 (Cuauhtémoc) - 92.9 FM - XHER-FM - Grupo BM Radio|AMOR 92.9 (Cuauhtémoc) - 92.9 FM - XHER-FM - Grupo BM Radio||MX|28.40188|-106.86740|0|Unlimited|3db48fcc-d1bf-49b4-87fd-bd947d108e47
+FM|94900|D95 94.9 (Chihuahua) - 94.9 FM - XHCHH-FM - Multimedios Radi|D95 94.9 (Chihuahua) - 94.9 FM - XHCHH-FM - Multimedios Radi||MX|28.63859|-106.07772|0|Unlimited|0e9e7c54-dce2-48d4-a291-58b2de915409|pop
+FM|98300|Like FM (Cuauhtémoc) - 98.3 FM - XHDT-FM - GRD Multimedia -|Like FM (Cuauhtémoc) - 98.3 FM - XHDT-FM - GRD Multimedia -||MX|28.40148|-106.86856|0|Unlimited|f9883a7e-de50-4c9b-86d9-5601514af839
+FM|99300|La Bestia Grupera (Chihuahua) - 99.3 FM - XHRPC-FM - Grupo A|La Bestia Grupera (Chihuahua) - 99.3 FM - XHRPC-FM - Grupo A||MX|28.65149|-106.08159|0|Unlimited|ba7b67d0-c31b-4cf8-9fa9-aeae3abc9ca7|latin
+FM|99500|La Que Buena (San Buenaventura) - 99.5 FM - XHSBT-FM - Grupo|La Que Buena (San Buenaventura) - 99.5 FM - XHSBT-FM - Grupo||MX|29.84338|-107.45998|0|Unlimited|319dccf0-258e-4cba-bfc1-cac89ce01eb7|latin
+FM|99500|XHSBTFM||San Buenaventura|CH|29.84653|-107.48664|50|Unlimited
+FM|99900|99.9 La Caliente (Cuauhtémoc) - 99.9 FM - XHCTC-FM - Multime|99.9 La Caliente (Cuauhtémoc) - 99.9 FM - XHCTC-FM - Multime||MX|28.40224|-106.86633|0|Unlimited|ca3e133d-bebc-4f3d-b627-950eea05fd75|latin
+FM|99900|XHCTCFM||Ciudad Cuauhtemoc|CH|28.40797|-106.85717|50|Unlimited

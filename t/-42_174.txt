@@ -1,0 +1,2 @@
+FM|106300|BeachFM 106.3|BeachFM 106.3||NZ|-40.90770|174.99956|0|Unlimited|00956d94-5d2b-461a-b007-52b0e73b5c01|oldies
+FM|88600|Radio Active|Radio Active|Wellington|NZ|-41.29207|174.77885|0|Unlimited|a4289fab-f9dd-4fa5-80d6-f196d708b0a9|rock

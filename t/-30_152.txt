@@ -1,0 +1,2 @@
+FM|100900|2ZZZ|100.9 ZZZ FM|New South Wales|AU|-28.81220|153.34600|0|Unlimited|a86c866e-1b57-4564-8fc1-8cb5c873b6be
+FM|99900|Bay FM|Bay FM|Byron Shire|AU|-28.64440|153.61300|0|Unlimited|b4fb61ae-6939-4c70-8186-dd8820e51209|community,news,talk

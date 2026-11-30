@@ -1,0 +1,14 @@
+AM|1280|Radio Pueblo 1280 AM|Radio Pueblo 1280 AM||BO|-16.48396|-68.23735|0|Unlimited|8b413e6a-64b9-46df-9361-49d32188d27b
+FM|106900|Universal FM 106.9|Universal FM 106.9||BO|-17.39587|-66.15473|0|Unlimited|3d9747b6-16a4-4f46-bf12-eaa7928a7db3
+FM|92500|Radio San Rafael 92.5 FM|Radio San Rafael 92.5 FM||BO|-17.40070|-66.16859|0|Unlimited|cbbc409c-bff4-4f59-a07a-5b690cb8ebc8|pop
+FM|93100|Radio Estrella 93.1 FM|Radio Estrella 93.1 FM||BO|-17.38612|-66.15422|0|Unlimited|fbf15cba-dfde-4bce-bc70-8f556154924e|oldies,pop,rock
+FM|93100|Radio Horizontes 93.1|Radio Horizontes 93.1||BO|-19.04339|-65.25286|0|Unlimited|958dcc6f-9d6e-466b-b967-5a8f15beaeb0|sports
+FM|93400|Radio Tv Soberanía|Radio Tv Soberanía|Cochabamba Department|BO|-16.91450|-65.39818|0|Unlimited
+FM|94900|Radio Fides Cochabamba 94.9 FM|Radio Fides Cochabamba 94.9 FM||BO|-17.38413|-66.15811|0|Unlimited|b21ce31c-372a-4e91-a0e8-d181bcd6649b|news
+FM|95200|Radio Urbana 95.2|Radio Urbana 95.2||BO|-17.38871|-66.16101|0|Unlimited|dc47a868-4b77-4045-99b1-74d0424df7f0
+FM|96100|Radio Tv Soberanía|Radio Tv Soberanía|Cochabamba Department|BO|-16.91450|-65.39818|0|Unlimited
+FM|96700|Fm La Paz 96.7|Fm La Paz 96.7||BO|-16.53926|-68.07598|0|Unlimited|351d3f42-337c-4f00-a088-7a49d939ef1b|news
+FM|97300|Radio Ritmo 97.3 FM|Radio Ritmo 97.3 FM||BO|-17.38871|-66.15400|0|Unlimited|3eeaaae7-3a58-44ad-8fe5-fe3c120965fd|news,oldies,pop,rock
+FM|98500|Eres Radio 98.5 FM|Eres Radio 98.5 FM||BO|-17.37626|-66.15778|0|Unlimited|f0743e1e-4ad8-4a5c-b09c-503829e333a1|oldies,pop,rock,sports
+FM|98500|Radio Qhana FM98.5|Radio Qhana FM98.5||BO|-16.50668|-68.13283|0|Unlimited|cd524c3b-20b8-47c7-b786-3493b96cdf4c
+FM|99100|Radio Tv Soberanía|Radio Tv Soberanía|Cochabamba Department|BO|-16.91450|-65.39818|0|Unlimited

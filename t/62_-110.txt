@@ -1,0 +1,4 @@
+FM|100500|CIXY-FM||De Beers Mine Site|NT|63.45139|-109.19722|0.02|Unlimited
+FM|91500|CIXU-FM||De Beers Mine Site|NT|63.45139|-109.19722|0.02|Unlimited
+FM|94500|CIXV-FM||De Beers Mine Site|NT|63.45139|-109.19722|0.02|Unlimited
+FM|97500|CIXW-FM||De Beers Mine Site|NT|63.45139|-109.19722|0.02|Unlimited

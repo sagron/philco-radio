@@ -1,0 +1,5 @@
+FM|100100|PentRadio 100.1 FM|PentRadio 100.1 FM||GH|6.69856|-1.62331|0|Unlimited|c556b4e4-f0dc-4db5-9593-66c2044a1152|religious
+FM|104500|Nhyira 104.5 FM|Nhyira 104.5 FM||GH|6.55537|-0.77255|0|Unlimited|0b131b22-8f31-4f6d-9f4f-d3464da969eb|news,sports,talk
+FM|106100|Ahenfie FM 106.1MHz|Ahenfie FM 106.1MHz||GH|6.69013|-1.62119|0|Unlimited|ef68e677-0d6d-4427-9a97-1b76f4619379|hiphop,news,sports
+FM|93100|Sompa 93.1FM Kumasi|Sompa 93.1FM Kumasi||GH|6.69856|-1.62331|0|Unlimited|6c306d29-e226-4377-b461-8be60052a80a|news,pop,talk
+FM|96900|Agoo 96.9 FM|Agoo 96.9 FM||GH|6.55537|-0.77255|0|Unlimited|3d877738-b7e4-4c01-8ef4-476c8a0562c6|news,sports,talk

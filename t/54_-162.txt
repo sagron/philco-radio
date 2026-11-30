@@ -1,0 +1,3 @@
+AM|830|KSDP||Sand Point|AK|55.34944|-160.47256|1|Unlimited|c3ce8a53-fd61-46b0-8fd8-6b6836154f47
+FM|91900|KAEB||Sand Point|AK|55.34944|-160.47256|0.09|Unlimited|7baf8159-1fb4-11ea-a955-52543be04c81|news,public
+FM|94300|K232DT||Sand Point|AK|55.33639|-160.50228|0.25|Unlimited

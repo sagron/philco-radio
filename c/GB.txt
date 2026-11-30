@@ -1,0 +1,19 @@
+FM|101800|101.8 WCR FM|101.8 WCR FM||GB|52.58335|-2.12963|0|Unlimited|7acde6d6-84b1-46dd-81bc-4fc8f1e4b6b0
+FM|102300|HFM 102.3|HFM 102.3||GB|52.47988|-0.91301|0|Unlimited|78742a2b-17c8-4105-9525-be7d06d42024|community,pop
+FM|104900|Sunshine 104.9|Sunshine 104.9|Belfast|GB|54.59667|-5.93000|0|Unlimited
+FM|105900|105.9 Academy FM (Folkestone)|105.9 Academy FM (Folkestone)||GB|51.09171|1.16590|0|Unlimited|f7cbad02-d3d6-47bb-9ff3-d88b0474013d
+FM|105900|Radio City Talk|Radio City Talk||GB|53.40620|-2.98190|0|Unlimited||talk
+FM|106600|BCB 106.6fm|BCB 106.6fm||GB|53.83300|-1.75190|0|Unlimited
+FM|106700|Liverpool Community Radio (LCR 106.7)|Liverpool Community Radio (LCR 106.7)||GB|53.40931|-2.94798|0|Unlimited|fdec59cd-4a0f-4c13-8fb7-459ef5ba9a59|community
+FM|106800|Rinse FM|Rinse FM|London Borough of Tower Hamlets|GB|51.51000|-0.00611|0|Unlimited|b8634a5a-6a46-432c-bc01-f1e3a3c4b2bf
+FM|106900|Silk 106.9|Silk 106.9||GB|53.26414|-2.11889|0|Unlimited|89f52eb7-11a3-443a-8e00-9eb52bc7a753|oldies,pop
+FM|107100|Raidió Fáilte|Raidió Fáilte|Northern Ireland|GB|54.60750|-6.69250|0|Unlimited|ca26bb6a-3300-4437-9dab-e3e8813aaeea|rock,talk
+FM|107500|TMCR 95.3|TMCR 95.3|Thorne|GB|53.60830|-0.95830|0|Unlimited
+FM|107800|Inspiration FM|Inspiration FM||GB|52.23930|-0.89777|0|Unlimited
+FM|107900|The Cat 107.9|The Cat 107.9||GB|53.08703|-2.45646|0|Unlimited|1a5bf21a-e67a-44ee-82ea-b9ac2376ef2b|community,pop
+FM|88400|Gaydio|Gaydio|Manchester|GB|53.47810|-2.23819|0|Unlimited|3503ebb1-de0e-11e8-a9cc-52543be04c81
+FM|95300|TMCR 95.3|TMCR 95.3|Thorne|GB|53.60830|-0.95830|0|Unlimited
+FM|96300|Heart North Wales Coast|Heart North Wales Coast||GB|53.07650|-3.02240|0|Unlimited
+FM|96900|ALL FM 96.9|ALL FM 96.9||GB|53.44517|-2.18612|0|Unlimited|de5ea11d-189d-4717-95a4-d0efa15cfe6c|community
+FM|97100|Heart Wirral|Heart Wirral||GB|53.07589|-3.02103|0|Unlimited
+FM|97800|Gaydio|Gaydio|Manchester|GB|53.47810|-2.23819|0|Unlimited|3503ebb1-de0e-11e8-a9cc-52543be04c81

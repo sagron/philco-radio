@@ -1,0 +1,3 @@
+FM|102300|CBCI-FM||Fort Albany|ON|52.20750|-81.68833|2.4|Unlimited
+FM|90100|CKAS-FM||Kashechewan|ON|52.28333|-81.61639|0.001|Unlimited
+FM|90100|CKFA-FM||Fort Albany|ON|52.20833|-81.68306|0.01|Unlimited

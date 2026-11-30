@@ -1,0 +1,73 @@
+FM|100100|Freies Radio Freudenstadt|Freies Radio Freudenstadt|Freudenstadt|DE|48.46676|8.41061|0|Unlimited|4c09c055-8aad-47b2-a749-970e5ce28b7f|community,pop
+FM|100400|Radio Victoria 100,4|Radio Victoria 100,4||DE|48.75895|8.24049|0|Unlimited|c61fccff-e147-4993-9eb1-b5b38c0352ba
+FM|100500|100,5 DAS HITRADIO Alemannia-Livestream|100,5 DAS HITRADIO Alemannia-Livestream||DE|50.77564|6.08385|0|Unlimited|8dd04644-7938-49b4-b855-44fd1e6055db
+FM|100800|Radio Frankfurt|Radio Frankfurt||DE|50.10314|8.61993|0|Unlimited|c1450051-84bf-44eb-9585-795dc31fb225|pop
+FM|100800|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|101100|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|101300|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|101700|Freies Sender Kombinat|Freies Sender Kombinat||DE|53.56653|9.95724|0|Unlimited|fd3d0da7-1832-45fd-a51f-8f95d6d91ee7
+FM|102600|Radio free FM|Radio free FM|Ulm|DE|48.40062|9.99115|0|Unlimited|091bd2d9-1e47-11ea-a955-52543be04c81|community,rock
+FM|102700|Radio T|Radio T|Chemnitz|DE|50.84333|12.92364|0|Unlimited|38c8786b-f8a3-481f-b159-b76807b9cde9|community
+FM|102700|SLM 102.7 UHD|SLM 102.7 UHD||DE|51.37730|11.79530|0|Unlimited|72479ddb-c984-4c4e-b2b5-e0bfea952021|rock
+FM|103300|radio SAW 103.3 FM|radio SAW 103.3 FM||DE|51.48696|11.96627|0|Unlimited|c74a2258-5120-4c81-9cdb-9eb59fa0216e|oldies,pop,rock
+FM|103800|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|104500|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|104600|104.6 RTL - K-Pop|104.6 RTL - K-Pop||DE|52.51878|13.37036|0|Unlimited|a4e0da5e-8256-46d0-92c7-75bacf9d2a14|pop
+FM|104800|Osradio 104,8|Osradio 104,8||DE|52.23386|8.02826|0|Unlimited|ea450840-5829-4e24-81c5-710b59c84669
+FM|104800|Querfunk|Querfunk|Germany|DE|49.00704|8.40729|0|Unlimited|da3fd9b3-e8da-44ad-b732-dbf46d9960e8|jazz,pop,rock
+FM|104800|Radio StHörfunk|Radio StHörfunk|Germany|DE|49.11166|9.73595|0|Unlimited|e80edaa3-7c0a-4647-bc6e-3b8bc7c56bb1
+FM|104900|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|105000|Radio Frankfurt|Radio Frankfurt||DE|50.10314|8.61993|0|Unlimited|c1450051-84bf-44eb-9585-795dc31fb225|pop
+FM|105000|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|105100|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|105200|Radio Frankfurt|Radio Frankfurt||DE|50.10314|8.61993|0|Unlimited|c1450051-84bf-44eb-9585-795dc31fb225|pop
+FM|105400|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|105400|bermuda.funk|bermuda.funk|Mannheim|DE|49.49577|8.47431|0|Unlimited|9605beae-0601-11e8-ae97-52543be04c81
+FM|105800|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|106000|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|106900|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|107300|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|107700|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|87900|Hertz 87.9 - Campusradio für Bielefeld / MP3 HQ|Hertz 87.9 - Campusradio für Bielefeld / MP3 HQ||DE|52.03814|8.49431|0|Unlimited|0e30b79d-3977-4bb0-9e83-a1914cd757d0|college,pop,rock
+FM|88700|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|89000|89.0 RTL FM|89.0 RTL FM||DE|51.48394|11.97005|0|Unlimited|47adcd6b-8c25-45cd-b247-eed78ea2e2e0|pop
+FM|89000|89.0 RTL In The Mix|89.0 RTL In The Mix||DE|51.84617|9.94263|0|Unlimited|ab533575-e91d-43a2-98dd-66a271336d65
+FM|89200|Freies Radio Freudenstadt|Freies Radio Freudenstadt|Freudenstadt|DE|48.46676|8.41061|0|Unlimited|4c09c055-8aad-47b2-a749-970e5ce28b7f|community,pop
+FM|89200|Radio Blau|Radio Blau|Leipzig|DE|51.32945|12.37028|0|Unlimited|960c869f-0601-11e8-ae97-52543be04c81|community
+FM|89600|bermuda.funk|bermuda.funk|Mannheim|DE|49.49577|8.47431|0|Unlimited|9605beae-0601-11e8-ae97-52543be04c81
+FM|90100|Radio Unerhört Marburg|Radio Unerhört Marburg|Marburg|DE|50.81614|8.77850|0|Unlimited|96055064-0601-11e8-ae97-52543be04c81
+FM|90200|LOHRO|LOHRO||DE|54.09098|12.12313|0|Unlimited|355a0c7e-a566-4004-bccc-2be118cc79b6
+FM|90700|Radio Frankfurt|Radio Frankfurt||DE|50.10314|8.61993|0|Unlimited|c1450051-84bf-44eb-9585-795dc31fb225|pop
+FM|91400|Berliner Rundfunk 91.4 - Ostrock & Pop|Berliner Rundfunk 91.4 - Ostrock & Pop||DE|52.47391|13.33363|0|Unlimited|40e63764-adec-4e81-978b-f7bda48795c0|rock
+FM|91600|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|92100|Radius 92.1 - Das Campusradio für Siegen|Radius 92.1 - Das Campusradio für Siegen||DE|50.90610|8.02846|0|Unlimited|f1cb04eb-9d17-4196-acdf-3a36682f672e|pop,rock
+FM|92900|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|93000|Freies Sender Kombinat|Freies Sender Kombinat||DE|53.56653|9.95724|0|Unlimited|fd3d0da7-1832-45fd-a51f-8f95d6d91ee7
+FM|93500|Radio Brocken 93.5 FM|Radio Brocken 93.5 FM||DE|51.48396|11.97003|0|Unlimited|c25f4126-6d2b-4150-a2d6-e80c035db6ec|oldies
+FM|93800|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|94000|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|94400|Radio Blau|Radio Blau|Leipzig|DE|51.32945|12.37028|0|Unlimited|960c869f-0601-11e8-ae97-52543be04c81|community
+FM|94900|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|95100|Radio Frankfurt|Radio Frankfurt||DE|50.10314|8.61993|0|Unlimited|c1450051-84bf-44eb-9585-795dc31fb225|pop
+FM|95500|95.5 Charivari Italo Hits|95.5 Charivari Italo Hits||DE|48.13127|11.56448|0|Unlimited|b95318a8-e876-41a3-90a3-90d1ab9ea0a4
+FM|95800|Radio Z|Radio Z|Nuremberg|DE|49.43934|11.08037|0|Unlimited|6c03b096-8e0b-4ae9-8f14-499cec8ea777|community
+FM|95900|Radio CORAX|Radio CORAX|Halle (Saale)|DE|51.48770|11.97056|0|Unlimited|4fec5f7d-51ae-49af-b36f-b4a025119ea6|community
+FM|96200|Radio F.R.E.I.|Radio F.R.E.I.||DE|50.98120|11.03322|0|Unlimited|964690dc-0601-11e8-ae97-52543be04c81|community
+FM|96500|Radio RFM|Radio RFM|Germany|DE|51.18958|10.05851|0|Unlimited|710c3d5a-209c-405f-9a5a-9889736416db|community
+FM|96600|Wüste Welle|Wüste Welle|Baden-Württemberg|DE|48.49931|9.06430|0|Unlimited|96055ae0-0601-11e8-ae97-52543be04c81
+FM|97000|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|97100|Gong 97.1 Billy Billmaier Show|Gong 97.1 Billy Billmaier Show||DE|49.42970|11.07490|0|Unlimited|ef6bdf44-64c2-4fc1-a821-335c83eb673b|rock
+FM|97300|Radio Frankfurt|Radio Frankfurt||DE|50.10314|8.61993|0|Unlimited|c1450051-84bf-44eb-9585-795dc31fb225|pop
+FM|97450|Wüste Welle|Wüste Welle|Baden-Württemberg|DE|48.49931|9.06430|0|Unlimited|96055ae0-0601-11e8-ae97-52543be04c81
+FM|97500|Radio StHörfunk|Radio StHörfunk|Germany|DE|49.11166|9.73595|0|Unlimited|e80edaa3-7c0a-4647-bc6e-3b8bc7c56bb1
+FM|98000|Antenne Merseburg|Antenne Merseburg|Saalekreis|DE|51.40000|11.83333|0|Unlimited
+FM|98200|98.2 Radio Paradiso|98.2 Radio Paradiso||DE|52.41832|13.16426|0|Unlimited|64512383-0fd7-44b3-8c77-63035da01938|pop
+FM|98300|ROCKLAND 98.3 FM|ROCKLAND 98.3 FM||DE|51.48696|11.96626|0|Unlimited|a8e2ab4e-61e7-40df-848b-e4bc04a59364|rock
+FM|98400|coloRadio|coloRadio|Dresden|DE|51.08113|13.72881|0|Unlimited|1d081e4e-191f-40c8-9525-53c302c24ec3|community
+FM|98500|Radio 98,5|Radio 98,5||DE|51.47969|7.21773|0|Unlimited|39961149-0649-45de-9671-5d3bd2239973
+FM|98500|Radio Fratz|Radio Fratz||DE|54.78668|9.43402|0|Unlimited|b97c3b7a-64f9-44d4-905b-239a2ef67b3c
+FM|98600|98.6 charivari|98.6 charivari||DE|49.42970|11.07489|0|Unlimited|f2600277-b91e-4fc1-a299-f857d13d8b97|pop
+FM|99200|Freies Radio für Stuttgart|Freies Radio für Stuttgart||DE|48.78998|9.19966|0|Unlimited|9607360f-0601-11e8-ae97-52543be04c81
+FM|99200|Radio Blau|Radio Blau|Leipzig|DE|51.32945|12.37028|0|Unlimited|960c869f-0601-11e8-ae97-52543be04c81|community
+FM|99300|coloRadio|coloRadio|Dresden|DE|51.08113|13.72881|0|Unlimited|1d081e4e-191f-40c8-9525-53c302c24ec3|community
+FM|99700|Radio RFM|Radio RFM|Germany|DE|51.18958|10.05851|0|Unlimited|710c3d5a-209c-405f-9a5a-9889736416db|community

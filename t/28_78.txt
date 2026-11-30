@@ -1,0 +1,4 @@
+FM|91100|Radio Tadka , Bareilly|Radio Tadka , Bareilly|Bareilly|IN|28.36400|79.41500|0|Unlimited
+FM|91900|Radio City, Bareilly|Radio City, Bareilly|Bareilly|IN|28.36400|79.41500|0|Unlimited
+FM|92700|Big FM, Bareilly|Big FM, Bareilly|Bareilly|IN|28.36400|79.41500|0|Unlimited
+FM|94300|Fever FM, Bareilly|Fever FM, Bareilly|Bareilly|IN|28.36400|79.41500|0|Unlimited

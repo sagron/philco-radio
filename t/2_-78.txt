@@ -1,0 +1,4 @@
+FM|100500|Radio Uno Cali 100.5 FM|Radio Uno Cali 100.5 FM||CO|3.45089|-76.52973|0|Unlimited|98c91fe5-d06b-48ae-99c1-19c9215eba59
+FM|101500|Mix 101.5 FM Cali|Mix 101.5 FM Cali||CO|3.43804|-76.52218|0|Unlimited|b2ff4dd2-837a-4f4e-a2dc-ded03581a0db|latin,pop
+FM|93100|Tropicana Cali 93.1 fm|Tropicana Cali 93.1 fm||CO|3.44609|-76.52699|0|Unlimited|7d011785-7195-44df-855d-f1bba03a0188|latin
+FM|96500|LA X 96.5 Cali|LA X 96.5 Cali||CO|3.45295|-76.52836|0|Unlimited|b362c36f-d1fb-4f8d-8a3e-99e140285acf|rock

@@ -1,0 +1,3 @@
+FM|90300|JOKF-DTV|Nishinippon Broadcasting|Takamatsu|JP|34.34281|134.04661|0|Unlimited
+FM|91900|JOUF|Radio Osaka Corporation|Osaka|JP|34.69375|135.50211|0|Unlimited
+FM|94900|JOBR-DTV|Kyoto Broadcasting System|Kamigyō-ku|JP|35.02361|135.75861|0|Unlimited

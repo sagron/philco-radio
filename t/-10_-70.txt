@@ -1,0 +1,3 @@
+AM|670|ZYH208|FUNDACAO ALDEIA DE COMUNICACAO DO ACRE-FUNDAC|Sena Madureira|AC|-9.05806|-68.66444|0|Unlimited
+FM|105900|ZYC212|Fundacao Aldeia de Comunicacao do Acre-fundac|Sena Madureira|AC|-9.07472|-68.67028|0.324|Unlimited
+FM|88500|ZYS204|RADIO E TV MAIRA LTDA|Manoel Urbano|AC|-8.84361|-69.26361|0.569|Unlimited

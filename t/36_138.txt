@@ -1,0 +1,6 @@
+FM|76200|JOZZ3AQ-FM|ラジオ高崎||JP|36.32250|139.00894|0|Unlimited
+FM|76700|JOZZ3AV-FM|フラワーコミュニティ放送||JP|36.06236|139.51586|0|Unlimited
+FM|86300|JORU-FM|FM Gunma|Maebashi|JP|36.38950|139.06344|0|Unlimited
+FM|91200|JOSR-DTV|Shin-etsu Broadcasting|Nagano|JP|36.64983|138.18786|0|Unlimited
+FM|92200|JOSR-DTV|Shin-etsu Broadcasting|Nagano|JP|36.64983|138.18786|0|Unlimited
+FM|94200|JOSR-DTV|Shin-etsu Broadcasting|Nagano|JP|36.64983|138.18786|0|Unlimited

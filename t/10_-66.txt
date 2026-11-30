@@ -1,0 +1,5 @@
+FM|104300|Oasis 104.3FM|Oasis 104.3FM||VE|10.06263|-65.03529|0|Unlimited|87b2e798-4d7e-4308-92eb-9185f905eaf8
+FM|91300|Salinas 91.3FM La Voz de Araya|Salinas 91.3FM La Voz de Araya||VE|10.58381|-64.26102|0|Unlimited|18d3413e-abbc-43a9-bff6-4937f243e0b7
+FM|92100|Radio Fe y Alegría - Cumaná 92.1FM|Radio Fe y Alegría - Cumaná 92.1FM||VE|10.44405|-64.15913|0|Unlimited|469fac37-c890-480c-b4d4-e54ef86d9185
+FM|97700|Lasser 97.7 FM|Lasser 97.7 FM||VE|10.18439|-64.65886|0|Unlimited|a66a55b6-d232-49c2-9e01-35486123e629
+FM|98500|Tropical 98.5FM|Tropical 98.5FM||VE|10.06309|-65.03426|0|Unlimited|69997805-a40c-499f-8d97-4150617ab377

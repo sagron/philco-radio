@@ -1,0 +1,35 @@
+AM|1431|1431AM|1431AM||GR|40.62563|22.95973|0|Unlimited|4fc1018e-ed2b-454a-a2ca-d1fa5c3ebe23|dance,hiphop,rock,talk
+FM|100300|Republic 100.3|Republic 100.3||GR|40.59799|22.99026|0|Unlimited|9d8cf601-dc3c-49be-89c2-019ec28726a9
+FM|100300|SKAI 100.3 FM|SKAI 100.3 FM||GR|37.94504|23.67162|0|Unlimited|ccdc8e96-f3bc-4703-86ba-5b6aa0c92304|news
+FM|100600|Nostos 100.6|Nostos 100.6||GR|37.88935|23.75244|0|Unlimited|761b40cb-4856-4bad-b7ea-ce83b5041789
+FM|104300|Fun Radio 104.3 FM|Fun Radio 104.3 FM||GR|37.95972|22.98430|0|Unlimited|7e454032-61b0-4f33-907c-3385b7eac077
+FM|104400|104.4 Fm Radio|104.4 Fm Radio||GR|35.31064|24.46106|0|Unlimited|9ea9e867-b43e-4b86-bba7-6f0f5783a2f6
+FM|104700|Rock Radio 104.7|Rock Radio 104.7||GR|40.63095|22.94515|0|Unlimited|a2e1a670-1ffb-473f-9f46-cfd2b14e0f75|rock
+FM|104800|SokFM 104.8|SokFM 104.8||GR|38.46268|23.59977|0|Unlimited|ce944cfa-9ba9-4e9b-98fe-e1045a4f9df6
+FM|105300|Easy FM 105.3|Easy FM 105.3||GR|39.55318|21.76710|0|Unlimited|802ac2f7-1d01-4ed5-9d1c-2d4ad19e70fa|pop
+FM|105700|Derti 105.7|Derti 105.7||GR|38.15845|21.73096|0|Unlimited|4b5f1134-3ba9-4cfc-873e-583403735d20
+FM|105800|Χρώμα 105,8 Θεσσαλονίκη|Χρώμα 105,8 Θεσσαλονίκη||GR|40.62104|22.96170|0|Unlimited|5f695ae5-da9f-4366-a715-f4fa76b61bae
+FM|106100|Diva FM 106.1|Diva FM 106.1||GR|37.51018|22.37240|0|Unlimited|bb814794-7093-49fb-9d50-0b246c754b44|pop
+FM|107200|Blue Space 107,2 FM Athens|Blue Space 107,2 FM Athens||GR|37.97553|23.73486|0|Unlimited|80cc7186-2384-4e71-bed9-756108581acc
+FM|107600|Avanti 107.6|Avanti 107.6||GR|39.63457|22.41463|0|Unlimited|c66b2edc-42e9-4fb1-b878-43a0d080c2db
+FM|88200|HROMA - VOLOS 88.2|HROMA - VOLOS 88.2||GR|39.36541|22.94465|0|Unlimited|c8eb2711-c20c-4148-9200-44e9e654657a
+FM|88300|Energy 88.3|Energy 88.3||GR|38.47481|22.25113|0|Unlimited|0fe23970-8af8-4492-962f-7db0803fed6a
+FM|88800|Δημοτική Ανθολογία 88.8|Δημοτική Ανθολογία 88.8||GR|37.56384|22.80504|0|Unlimited|299e99b3-8346-4eb2-8620-748a660b3777
+FM|89800|Δρόμος 89,8 FM|Δρόμος 89,8 FM||GR|38.07870|23.78826|0|Unlimited|94ccfb6e-3d68-4ec0-a106-908ad7b85292
+FM|90500|Derti 90.5|Derti 90.5||GR|39.63905|22.41668|0|Unlimited|5d24639d-bbe8-47dc-b53d-527ecd6583e1
+FM|90800|Zoo 90.8|Zoo 90.8||GR|40.60800|22.99578|0|Unlimited|1bca783c-22db-451f-96c8-7590a54c4656|dance,pop
+FM|92700|ERT Rodou|ERT Rodou|Rodos Municipality|GR|36.16667|28.00000|0|Unlimited
+FM|93100|ERT Rodou|ERT Rodou|Rodos Municipality|GR|36.16667|28.00000|0|Unlimited
+FM|94500|Ράδιο Θεσσαλονίκη 94.5 FM|Ράδιο Θεσσαλονίκη 94.5 FM||GR|40.64397|22.93259|0|Unlimited|bdb3a9d6-e2ec-4030-8b23-da3a4c35ba18
+FM|94800|Ερωτικός 94.8|Ερωτικός 94.8||GR|40.63559|22.94592|0|Unlimited|63569691-972b-41ad-81c4-e45a83d927c8
+FM|95200|Athens Dee Jay 95.2|Athens Dee Jay 95.2||GR|37.98373|23.72834|0|Unlimited|fffa0320-34a0-406e-b3d1-3e93dd2c630d|pop
+FM|95700|Deejay 95.7|Deejay 95.7||GR|39.63919|22.42031|0|Unlimited|af1cae60-326e-4d31-8bcf-909b70f01bb9
+FM|96600|ERT Florinas|ERT Florinas|Florina Municipality|GR|40.77940|21.40851|0|Unlimited
+FM|96600|Pepper 96.6|Pepper 96.6||GR|37.97711|23.73322|0|Unlimited|f28d16cd-4515-43ed-9cc8-c25e56190e23
+FM|96900|Rock FM 96.9|Rock FM 96.9||GR|37.97445|23.73339|0|Unlimited|b7e57990-b3ad-44a9-9458-2f8f58dcbde2|rock
+FM|97100|Party 97.1|Party 97.1||GR|39.63653|22.42317|0|Unlimited|7c407b6e-e23b-4672-9f28-84fb465ef4b8
+FM|98200|Action Radio 98.2|Action Radio 98.2||GR|38.00266|23.73940|0|Unlimited|623382d6-26f9-47cb-b134-d277b43a3712|dance,pop
+FM|98400|ERT Rodou|ERT Rodou|Rodos Municipality|GR|36.16667|28.00000|0|Unlimited
+FM|98600|Derti FM 98.6|Derti FM 98.6||GR|37.97690|23.72446|0|Unlimited|41a4c385-b453-41d1-9269-329589ded18a
+FM|99200|ΔΙΑΥΛΟΣ FM 99.2|ΔΙΑΥΛΟΣ FM 99.2||GR|37.03778|22.11256|0|Unlimited|aefe2739-330f-4c41-91d9-7ce916872a67
+FM|99400|Greca 99.4|Greca 99.4||GR|37.58482|21.59949|0|Unlimited|89f627f8-7e57-4074-ba9c-1ccdb7bff4f0|pop

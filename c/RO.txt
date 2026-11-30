@@ -1,0 +1,87 @@
+FM|100200|Virgin Radio România -București 100,2 FM|Virgin Radio România -București 100,2 FM||RO|44.43556|26.10247|0|Unlimited|0959edba-5d31-4a80-a588-2ec701731e29|pop
+FM|100400|Transilvania -statia Luduș 100.4 FM|Transilvania -statia Luduș 100.4 FM||RO|46.48203|24.09394|0|Unlimited|0ba284c5-7755-4e48-943f-4e2ceb6d01bf
+FM|101100|Radio Voces Campi -Călărași 101,1 FM|Radio Voces Campi -Călărași 101,1 FM||RO|44.19422|27.32819|0|Unlimited|879a826f-a2a8-49d7-ba7b-51cf7c39a4cf|pop
+FM|101100|Sky FM - Radio Sky Constanța 101.1 FM|Sky FM - Radio Sky Constanța 101.1 FM||RO|44.10834|28.63482|0|Unlimited|7f55dd5d-fcf2-4341-a7cc-2fee9365f533|dance,oldies,pop,rock
+FM|101500|Radio Impuls -Cluj Napoca 101,5 FM|Radio Impuls -Cluj Napoca 101,5 FM||RO|46.76951|23.58982|0|Unlimited|76b0da5b-e0ad-442e-8d6c-2296dbbcd777|pop
+FM|101700|Szépvíz FM Rádió -Frumoasa 101.7 FM|Szépvíz FM Rádió -Frumoasa 101.7 FM||RO|46.45207|25.84865|0|Unlimited|0bc778ae-1f96-45f2-98c4-bffba88325bb
+FM|102200|Radio Maria Romania -Oradea 102,2 FM|Radio Maria Romania -Oradea 102,2 FM||RO|47.07440|21.90751|0|Unlimited|b46346b0-aab6-4501-8d04-ded11df0413b
+FM|102300|Radio BOOM House Music -Buzău, Rm. Sarat 102,3 FM|Radio BOOM House Music -Buzău, Rm. Sarat 102,3 FM||RO|45.15602|26.81699|0|Unlimited|969b823d-27f4-467b-8b8e-f1825d07d0f1|dance
+FM|103900|Viva FM -statia Pașcani 103.9 FM|Viva FM -statia Pașcani 103.9 FM||RO|47.24432|26.72009|0|Unlimited|859a3a67-8a00-4e1e-a75f-54ee26ac704f
+FM|104000|TOP Radio -Suceava 104.0 FM|TOP Radio -Suceava 104.0 FM||RO|47.64453|26.26130|0|Unlimited|f0f42889-6288-444f-bab1-bbb58f85d2d1|pop
+FM|104400|T Radio -Constanța 104.4 FM|T Radio -Constanța 104.4 FM||RO|44.17251|28.63672|0|Unlimited|950afdf1-5349-4310-91da-acd6d80177ae
+FM|104700|Focus FM Regional -Rm,Sarat 104,7 FM|Focus FM Regional -Rm,Sarat 104,7 FM||RO|45.39259|27.04529|0|Unlimited|770839a7-75bd-40e9-b090-d8263e6c36f6|classical,country,jazz,oldies
+FM|105500|Plusz FM Margitta - Marghita BH 105,5 FM|Plusz FM Margitta - Marghita BH 105,5 FM||RO|47.34329|22.33103|0|Unlimited|bfd3fab0-133f-4660-a7a9-c6dd39df4c4c|news
+FM|105500|Stil FM Radio - Călărași 105.5 FM|Stil FM Radio - Călărași 105.5 FM||RO|44.19253|27.33304|0|Unlimited|d3d391f4-561c-4a73-a437-477355abdc25
+FM|105600|Son Radio -Târgu Mureș 105.6 FM|Son Radio -Târgu Mureș 105.6 FM||RO|46.54702|24.56676|0|Unlimited|b9b0967b-0194-472a-84c9-ef55f6d1423e|pop
+FM|105700|MFM Dance (Muntenia FM) - Albeștii de Argeș 105,7 FM|MFM Dance (Muntenia FM) - Albeștii de Argeș 105,7 FM||RO|45.21450|24.66630|0|Unlimited|d4653ded-ca4c-45f8-8345-e55e29c5ba99|dance,pop
+FM|105800|Sport Total FM (SPT FM) -București 105.8 FM|Sport Total FM (SPT FM) -București 105.8 FM||RO|44.43553|26.10250|0|Unlimited|68b70677-1030-4307-8c4b-8dc0a75b7cff|rock,sports
+FM|105900|Sláger Rádió -Slager FM Sepsiszentgyörgy/Sfântu Gheorghe 105|Sláger Rádió -Slager FM Sepsiszentgyörgy/Sfântu Gheorghe 105||RO|45.86492|25.78695|0|Unlimited|8faf4620-09d5-43c9-8af6-8e3d7741b0c0|talk
+FM|106100|Stil FM -Dej 106.1 FM|Stil FM -Dej 106.1 FM||RO|47.14276|23.87587|0|Unlimited|b03bdd6f-6616-4f92-b2b9-5a7667b38f0f
+FM|106100|Tecuci Radio 106.1 FM|Tecuci Radio 106.1 FM||RO|45.84402|27.43304|0|Unlimited|30ad8fe0-fc09-497a-83fe-69f6cdd00ae3|pop,rock,talk
+FM|106100|Transilvania -statia Baia Mare 106.1 FM|Transilvania -statia Baia Mare 106.1 FM||RO|47.65907|23.56626|0|Unlimited|ec37d05e-f6e5-4c1b-b203-d13416348259
+FM|106300|Viva FM -statia Botoșani 106.3 FM|Viva FM -statia Botoșani 106.3 FM||RO|47.75079|26.64589|0|Unlimited|713a63f6-e433-4c3f-a581-7c985bdc4715
+FM|106800|Leordeni Fm -Leordeni Arges 106,8 FM|Leordeni Fm -Leordeni Arges 106,8 FM||RO|44.79172|25.12741|0|Unlimited|de6e7276-8292-457a-bc93-e272456a0a65
+FM|107300|Smart Radio - București 107.3 FM|Smart Radio - București 107.3 FM||RO|44.43553|26.10247|0|Unlimited|b3c02c44-6118-4808-9973-5b06b1fec1e7|classical,jazz
+FM|107400|Viva FM -statia Hârlău 107.4 FM|Viva FM -statia Hârlău 107.4 FM||RO|47.42754|26.89993|0|Unlimited|92da2c5c-5c5a-4b31-9b64-9173cc6594d0
+FM|107700|Radio Turda 107.7 FM|Radio Turda 107.7 FM||RO|46.56488|23.77994|0|Unlimited|ad43b48e-4ba6-455d-8146-282823fc0142
+FM|107900|Stil Mix Manele 107.9 MHz FM|Stil Mix Manele 107.9 MHz FM||RO|45.84911|27.42894|0|Unlimited|b09e7ff4-fa15-4d81-821b-ec7751c3b9ad
+FM|87900|Radio Energy Cugir - 87,9 FM|Radio Energy Cugir - 87,9 FM||RO|45.83743|23.37114|0|Unlimited|223e9062-c8a2-45ee-b6b9-c10f4be1fff0|dance,latin,oldies,pop
+FM|88200|Stil FM Radio - Oltenița 88.2 FM|Stil FM Radio - Oltenița 88.2 FM||RO|44.09118|26.63948|0|Unlimited|222c4afd-c8c9-4d30-a401-8e9ad0d47be6
+FM|88200|Super FM -Făgăraș 88.2 FM|Super FM -Făgăraș 88.2 FM||RO|45.84489|24.97372|0|Unlimited|1ea43fc4-22fe-4d13-b83c-62d8e831bdbc
+FM|88300|Agnus Rádió -Cluj Napoca 88,3 FM|Agnus Rádió -Cluj Napoca 88,3 FM||RO|46.76953|23.58980|0|Unlimited|d4b22685-48c8-47db-b6f8-3afc57e0f53c
+FM|88500|Trinitas Radio (București 88.5 FM)|Trinitas Radio (București 88.5 FM)||RO|44.43551|26.10247|0|Unlimited|cefeed24-7473-4a44-9d2f-29a65286de6a
+FM|88600|HIT FM Alba -Alba Iulia 88,6 FM|HIT FM Alba -Alba Iulia 88,6 FM||RO|46.06809|23.57100|0|Unlimited|eb0159a6-f806-4ad4-89c4-f84143084998|oldies,pop
+FM|89300|Radio Balada (📌 Bistrița 📡 89,3 FM)|Radio Balada (📌 Bistrița 📡 89,3 FM)||RO|47.13307|24.49638|0|Unlimited|7faef913-6850-4138-bb85-4c1261b3a68b|news
+FM|89300|Sighet FM -Sighetu Marmației 89.3 FM|Sighet FM -Sighetu Marmației 89.3 FM||RO|47.92843|23.89346|0|Unlimited|8bf51886-555a-4ac7-9ae6-b16ef3757f12
+FM|89600|Plusz FM Nagyvárad - Oradea BH 89,6 FM|Plusz FM Nagyvárad - Oradea BH 89,6 FM||RO|47.07450|21.90734|0|Unlimited|a2577013-22df-4f9b-9e93-ab478b7fefe5|news
+FM|89900|Radio Transilvania - Turda 89,9 FM|Radio Transilvania - Turda 89,9 FM||RO|46.56497|23.77983|0|Unlimited|d57004f1-3258-4908-a979-853ba61aa450|news
+FM|90100|GFM ROMANIA -Bacău 90,1 FM|GFM ROMANIA -Bacău 90,1 FM||RO|46.57000|26.91307|0|Unlimited|242d0bcb-96ff-4f23-89bc-735fc1030963
+FM|90100|Star Fm -Sebeș 90.1 FM|Star Fm -Sebeș 90.1 FM||RO|45.95748|23.56918|0|Unlimited|6fd51696-e3bd-40cd-8ed0-bb58e25a676e
+FM|90100|Viva FM -statia Rădăuți 90.1 FM|Viva FM -statia Rădăuți 90.1 FM||RO|47.84422|25.91661|0|Unlimited|756fb6fb-801a-4fe8-8b53-d6f399d6403f
+FM|90200|Joy FM - Lugoj 90,2 FM|Joy FM - Lugoj 90,2 FM||RO|45.68674|21.90622|0|Unlimited|fef510e0-4807-4a65-9540-bfac2724b23b|news,pop
+FM|90200|Star Fm -Făgăraș 90.2 FM|Star Fm -Făgăraș 90.2 FM||RO|45.84523|24.97379|0|Unlimited|2df7a203-e2e8-4ccf-a7cd-300487883740|pop
+FM|90400|EBS Radio Live -Cluj Napoca 90,4 FM|EBS Radio Live -Cluj Napoca 90,4 FM||RO|46.76954|23.58981|0|Unlimited|8176fb6d-85a6-4717-9ca3-58f84ac9d685
+FM|91000|Radio Renașterea -Cluj Napoca 91,0 FM|Radio Renașterea -Cluj Napoca 91,0 FM||RO|46.76953|23.58981|0|Unlimited|78d3d996-d00a-4476-90fb-add4b66cfcb9|religious
+FM|91100|Vibe FM (📌 Onești 📡 91,1 FM)|Vibe FM (📌 Onești 📡 91,1 FM)||RO|46.25020|26.76465|0|Unlimited|bb18694b-7b45-48f6-ab73-f4845ca8f08a|pop
+FM|91500|Radio Transilvania (📌 Beclean 📡 91,5 FM)|Radio Transilvania (📌 Beclean 📡 91,5 FM)||RO|47.18011|24.17900|0|Unlimited|da23408f-a315-45f3-8ff2-1ef23de56c18|news,pop,rock
+FM|91700|Orion FM -Fetești 91,7 FM|Orion FM -Fetești 91,7 FM||RO|44.36963|27.83554|0|Unlimited|c0a9b799-275f-48cd-9edb-d4c39b318d9c|dance,hiphop,oldies,rock
+FM|92100|RVE Oradea Live -Oradea 92,1 FM|RVE Oradea Live -Oradea 92,1 FM||RO|47.07447|21.90746|0|Unlimited|6c483618-b196-4a03-9d1a-d674281ebc4a
+FM|92200|Dream FM -Onești 92,2 FM|Dream FM -Onești 92,2 FM||RO|46.25255|26.77132|0|Unlimited|45c01e0b-1311-4e83-b0ae-fccc228c94b5|pop,rock
+FM|92600|Bistrița FM -Bistrița 92,6 FM|Bistrița FM -Bistrița 92,6 FM||RO|47.14096|24.50624|0|Unlimited|01821db4-0bec-493a-854b-2ea7561c920f|dance,news,pop
+FM|92600|Favorit FM -Oradea 92,6 FM|Favorit FM -Oradea 92,6 FM||RO|47.07452|21.90755|0|Unlimited|36fffdc2-8cdd-4ac3-b7b8-610357ef7e6b
+FM|92900|Focus FM Regional -Slobozia 92,9 FM|Focus FM Regional -Slobozia 92,9 FM||RO|44.56819|27.38522|0|Unlimited|2e7297b8-f132-4145-b30c-e8632e766720|classical,country,jazz,oldies
+FM|93200|Smile FM Romania -Vaslui-Huși-Negrești-Bârlad 93.2 FM|Smile FM Romania -Vaslui-Huși-Negrești-Bârlad 93.2 FM||RO|46.63181|27.72961|0|Unlimited|bbb6c0bf-2d5c-42bc-954d-ef9d8736270c|news,pop
+FM|93300|Radio Banat Link 93,3 FM|Radio Banat Link 93,3 FM||RO|45.75749|21.22421|0|Unlimited|4a416af2-8c48-475c-9f10-890fa3e686ae
+FM|93400|Joy FM - Arad 93,4 FM|Joy FM - Arad 93,4 FM||RO|46.18302|21.32549|0|Unlimited|b39633b2-8c75-4817-94b3-62f85ea91844|news,pop
+FM|93700|VIVA FM -statia Suceava 93.7 FM|VIVA FM -statia Suceava 93.7 FM||RO|47.65298|26.22550|0|Unlimited|f4c4480a-f6a7-4fec-a1ae-fd0ebe2fbbaa
+FM|93800|Focus FM -Buzău 93,8 FM|Focus FM -Buzău 93,8 FM||RO|45.15602|26.81698|0|Unlimited|1a9042e3-3a94-4f43-9567-e8cd00544b86
+FM|93800|Super FM -Brașov 93.8 FM|Super FM -Brașov 93.8 FM||RO|45.65178|25.61170|0|Unlimited|72cbb426-5481-4a9a-b07c-ca6c37dc6977
+FM|94100|Muscel FM - Câmpulung Muscel 94,1 FM|Muscel FM - Câmpulung Muscel 94,1 FM||RO|45.28101|25.05299|0|Unlimited|50599517-94e9-4e9c-9f09-7488db0b54d2|dance,oldies,pop
+FM|94200|Total Radio -București 94.2 FM|Total Radio -București 94.2 FM||RO|44.43552|26.10250|0|Unlimited|9e6e8d32-6091-4153-93aa-01d38519de5a|dance
+FM|94400|ERCIS FM -Iasi 94,4 FM|ERCIS FM -Iasi 94,4 FM||RO|47.15141|27.58804|0|Unlimited|953b5c16-a0a4-4074-9580-d6efd26c00fa
+FM|94600|RVE Brașov -94,6 FM (Radio Vocea Evangheliei)|RVE Brașov -94,6 FM (Radio Vocea Evangheliei)||RO|45.66358|25.61128|0|Unlimited|cf05b462-0195-497b-88cf-8f2542417f64|religious
+FM|94600|Radio Argeș Expres FM - Curtea de Argeș 94,6 FM|Radio Argeș Expres FM - Curtea de Argeș 94,6 FM||RO|45.14460|24.67431|0|Unlimited|fabd3908-7230-4f4a-bb30-e666ee986db6
+FM|94600|Transilvania -statia Zalău 94.6 FM|Transilvania -statia Zalău 94.6 FM||RO|47.18263|23.05553|0|Unlimited|db54091f-44f3-42dd-b492-8cc83451c996
+FM|94700|Viva FM -statia Piatra Neamț 94.7 FM|Viva FM -statia Piatra Neamț 94.7 FM||RO|46.92811|26.37089|0|Unlimited|d3634140-f324-4fec-9e06-6f014be672bf
+FM|94800|Radio Costești (📌 Costești 📡 94,8 FM)|Radio Costești (📌 Costești 📡 94,8 FM)||RO|44.66275|24.87781|0|Unlimited|97163fb0-234b-4bee-8c51-a15c33077645|news
+FM|95100|Paprika Rádió -Cluj Napoca 95,1 FM|Paprika Rádió -Cluj Napoca 95,1 FM||RO|46.76952|23.58981|0|Unlimited|57dc798e-fa66-4850-a08f-4d1a274e4f12|pop
+FM|95300|Radio BOOM Rock -Buzău, Rm. Sarat 95,3 FM|Radio BOOM Rock -Buzău, Rm. Sarat 95,3 FM||RO|45.15602|26.81696|0|Unlimited|b550e70e-1372-4c47-b919-b64cfd048d16|rock
+FM|95800|Radio Transilvania (📌 Aleșd 📡 95,8 FM)|Radio Transilvania (📌 Aleșd 📡 95,8 FM)||RO|47.05669|22.39608|0|Unlimited|b310e97c-b0fe-4ee2-a55c-aedbee85a18e|news,pop,rock
+FM|96200|Radio Blaj (📌 Blaj 📡 96,2 FM)|Radio Blaj (📌 Blaj 📡 96,2 FM)||RO|46.17421|23.92238|0|Unlimited|d1178329-12ce-45a2-8687-b3d7efd06b83
+FM|96200|Radio FIR -Dej 96,2 FM|Radio FIR -Dej 96,2 FM||RO|47.14282|23.87602|0|Unlimited|46df29ee-d210-4465-beaa-09fde41247dc|dance,pop
+FM|96300|Radio Mellomania -Cluj Napoca 96,3 FM|Radio Mellomania -Cluj Napoca 96,3 FM||RO|46.76953|23.58983|0|Unlimited|02627386-70a4-43bd-962f-e27678050295|dance
+FM|96600|Radio Orion FM -Câmpulung Muscel 96,6 FM|Radio Orion FM -Câmpulung Muscel 96,6 FM||RO|45.29044|25.05844|0|Unlimited|1980e42d-4ac0-4c0b-bfd2-9b9155300f0d|news
+FM|96600|Radio Someș -Bistrița 96,6 FM|Radio Someș -Bistrița 96,6 FM||RO|47.14096|24.50624|0|Unlimited|f7d7ae12-3989-48ed-bc80-7c01f69ceef9|news
+FM|96700|Radio BOOM Gold -Buzău, Rm. Sarat 96,7 FM|Radio BOOM Gold -Buzău, Rm. Sarat 96,7 FM||RO|45.15605|26.81696|0|Unlimited|7f6ea09c-9176-4bf7-aa37-e38858393883|pop
+FM|97200|Transilvania -statia Mediaș 97.2 FM|Transilvania -statia Mediaș 97.2 FM||RO|46.16101|24.35528|0|Unlimited|41b2174d-c79d-40aa-9db8-eb17066f7e82
+FM|97400|Delta Ocna Mureș - 97,4 FM|Delta Ocna Mureș - 97,4 FM||RO|46.39169|23.85406|0|Unlimited|5ccb97a4-814f-4916-bb62-c1e656f618d4|news
+FM|97400|Radio Sud Craiova 97,4 FM|Radio Sud Craiova 97,4 FM||RO|44.31828|23.79350|0|Unlimited|0a5ebb09-d790-4247-87a4-805c1693d5d4|news,pop,rock
+FM|97500|Radio ConectFm - Onești 97,5 FM|Radio ConectFm - Onești 97,5 FM||RO|46.25256|26.77162|0|Unlimited|32d10e2d-63f1-488b-8d63-63d6ada4a65c|dance,latin,pop
+FM|97500|Terra Radio -Medgidia 97.5 FM|Terra Radio -Medgidia 97.5 FM||RO|44.24343|28.26895|0|Unlimited|b34b873c-f0e3-48ff-8dcb-4b73d8d11ce3|dance,oldies,pop
+FM|97800|Viva FM -statia Fălticeni 97.8 FM|Viva FM -statia Fălticeni 97.8 FM||RO|47.46049|26.30251|0|Unlimited|f9710db0-0568-44c4-8e58-bd6b2496eb71
+FM|98000|Campus Buzău -Buzău 98.0 FM|Campus Buzău -Buzău 98.0 FM||RO|45.15603|26.81697|0|Unlimited|46e9a508-6d8a-4abb-bd35-67c5b33ee3f9|news
+FM|98200|Nova FM -Brașov 98,2 FM|Nova FM -Brașov 98,2 FM||RO|45.66359|25.61098|0|Unlimited|86106526-970f-433c-9f5a-dc3c5012af7c|news,pop
+FM|99000|Transilvania -statia Satu Mare 99.0 FM|Transilvania -statia Satu Mare 99.0 FM||RO|47.80065|22.87425|0|Unlimited|7dffd02b-cd02-4cea-bbd1-f952316e6b03
+FM|99100|Radio Arad -99,1 FM|Radio Arad -99,1 FM||RO|46.18282|21.32379|0|Unlimited|bb4db780-8fed-4a26-8c74-3531cad54fc3|news,pop
+FM|99800|Pro FM -stația Cluj Napoca 99,8 FM|Pro FM -stația Cluj Napoca 99,8 FM||RO|46.76953|23.58982|0|Unlimited|775eeca3-f820-4e76-904a-26d8f8797e8a|pop
+FM|99800|Radio Fix -Botoșani 99,8 FM|Radio Fix -Botoșani 99,8 FM||RO|47.75090|26.64611|0|Unlimited|296fef02-f533-42db-8405-64e01493bb0c|news

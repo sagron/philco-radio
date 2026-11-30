@@ -1,0 +1,6 @@
+FM|104800|Dhoom FM , Jamshedpur|Dhoom FM , Jamshedpur|Jamshedpur|IN|22.80000|86.18333|0|Unlimited
+FM|91100|Radio City, Jamshedpur|Radio City, Jamshedpur|Jamshedpur|IN|22.80000|86.18333|0|Unlimited
+FM|92700|Big FM, Asansol|Big FM, Asansol|Asansol|IN|23.68333|86.96667|0|Unlimited
+FM|92700|Big FM, Jamshedpur|Big FM, Jamshedpur|Jamshedpur|IN|22.80000|86.18333|0|Unlimited
+FM|93500|Red FM 93.5, Asansol|Red FM 93.5, Asansol|Asansol|IN|23.68333|86.96667|0|Unlimited
+FM|93500|Red FM 93.5, Jamshedpur|Red FM 93.5, Jamshedpur|Jamshedpur|IN|22.80000|86.18333|0|Unlimited|7f246352-9727-4f83-bac1-f67c8b827fce|rock
