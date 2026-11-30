@@ -273,7 +273,9 @@
   #set .tabs button { flex: 0 0 auto !important; }
   #setRadio #premote { overflow: visible; font-size: .95em; }
   #setRadio #premote .tabbar, #setRadio #premote > header, #setRadio #premote #alertBar { display: none !important; }
-  #setRadio[data-tab="setup"] #premote #alertBar:not([hidden]) { display: block !important; }  /* notifications sit atop Setup */
+  #setRadio[data-tab="system"] #premote #alertBar:not([hidden]) { display: block !important; }  /* notifications sit atop System */
+  #setRadio #premote section.rg-off, #setRadio #premote .item.rg-off { display: none !important; }
+  #setRadio[data-tab="lights"] #premote section > h2:first-child { display: none; }  /* the tab is its title */
   #setRadio #premote section { background: none; border: 0; border-top: 1px solid #ffffff10; border-radius: 0; padding: .9em 0; margin: 0; }
   #setRadio #premote section:first-of-type { border-top: 0; }
   #setRadio #premote main { padding: 0 !important; max-width: none !important; margin: 0 !important; }
@@ -489,7 +491,7 @@
 <div id="set" role="dialog" aria-modal="true" aria-label="Display settings"><div class="sheet">
   <div class="hd"><h3>Settings</h3><button id="setClose" title="Close">✕</button></div>
   <div class="tabs" role="tablist"><span class="tgrp">This screen</span><button data-pg="screen" class="on">Screen</button><button data-pg="saver">Screensaver</button><button data-pg="viz">Visualizer</button><button data-pg="theme">Theme</button><button data-pg="fx">Effects</button>
-    <span class="tbrk ownerOnly"></span><span class="tgrp ownerOnly">Radio</span><button class="ownerOnly" data-radio="sound">Sound</button><button class="ownerOnly" data-radio="stations">Stations</button><button class="ownerOnly" data-pg="guests">Guests</button><button class="ownerOnly" data-radio="setup">Schedules &amp; setup</button></div>
+    <span class="tbrk ownerOnly"></span><span class="tgrp ownerOnly">Radio</span><button class="ownerOnly" data-radio="sound">Sound</button><button class="ownerOnly" data-radio="stations">Stations</button><button class="ownerOnly" data-pg="guests">Guests</button><button class="ownerOnly" data-radio="schedules">Schedules</button><button class="ownerOnly" data-radio="lights">Lights &amp; more</button><button class="ownerOnly" data-radio="people">People &amp; access</button><button class="ownerOnly" data-radio="system">System</button></div>
   <section data-pg="screen">
     <div class="it"><span>24-hour clock</span><button class="sw" id="s24"></button></div>
     <div class="it"><span>Temperature</span><select id="sUnits"><option value="auto">Automatic (°F in the US)</option><option value="F">°F</option><option value="C">°C</option></select></div>
@@ -1350,19 +1352,42 @@ function fromRemoteDemo(a) {
 }
 // Radio settings (sound, stations, schedules, setup) are the phone app's own sections, shown one
 // at a time inside the Settings sheet (the app is loaded once and moved here).
+// Each Radio tab is one of the remote's pages, or a few sections of its long Setup page (by heading),
+// so nothing shows up in two places. Guest settings are the sheet's own Guests tab.
+const RADIO_TABS = {
+  sound: { go: 'sound' },
+  stations: { go: 'stations' },
+  schedules: { go: 'setup', h2: ['Sleep timer', 'Wake to radio'] },
+  lights: { go: 'setup', h2: ['Settings'] },
+  people: { go: 'setup', h2: ['People', 'Signed-in devices', 'Accounts', 'HTTPS certificate'] },
+  system: { go: 'setup', h2: ['Firmware', 'Controls', 'Dial calibration', 'Hardware test', 'Alexa & Google', 'Home Assistant', 'Diagnostics', 'Backup', 'Accessibility'] },
+};
+function filterRadio(tab) {
+  const t = RADIO_TABS[tab] || {};
+  $$(`#premote .tab[data-tab="${t.go}"] section`).forEach(sec => {
+    const h = sec.querySelector('h2'), name = h ? h.textContent.trim() : '';
+    const off = name === 'Guests' || !!(t.h2 && !t.h2.includes(name));  // (a boolean: toggle(x, undefined) would flip)
+    sec.classList.toggle('rg-off', off);
+  });
+  // Rows that point at this very page ("Now-playing display: Open") aren't needed here.
+  $$('#premote .item').forEach(it => { if (/^\s*Now-playing display/.test(it.textContent)) it.classList.add('rg-off'); });
+}
 function showRadio(tab) {
+  if (tab === 'setup') tab = 'system';
   const host = $('#setRadio');
   host.dataset.tab = tab;
   if ($('#premote').parentNode !== host) host.appendChild($('#premote'));
   $$('#set .tabs button').forEach(x => x.classList.toggle('on', x.dataset.radio === tab));
   $$('#set .sheet > section').forEach(x => { x.hidden = x.dataset.pg !== 'radio'; });
   mountRemote().then(() => {
-    const b = $('#premote').querySelector(`[data-go="${tab}"]`);
+    const go = (RADIO_TABS[tab] || {}).go || tab;
+    const b = $('#premote').querySelector(`[data-go="${go}"]`);
     if (b) b.click();
+    filterRadio(tab);
     $('#set .sheet').scrollTop = 0;
   });
 }
-function openAll(tab) { openSettings(true); showRadio(tab || 'setup'); }
+function openAll(tab) { openSettings(true); showRadio(tab || 'system'); }
 $$('[data-radio]').forEach(b => b.onclick = () => showRadio(b.dataset.radio));
 function closeAll() { $('#all').classList.remove('on'); }
 $('#allBack').onclick = () => { closeAll(); openSettings(true); };
