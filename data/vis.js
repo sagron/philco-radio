@@ -126,7 +126,11 @@
       if (!running) return;
       if (e.key === 'Escape') stop(); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1);
     });
-    addEventListener('resize', () => { if (running) fit(); });
+    // Refit at once and again as a rotation settles (some browsers report the new size late).
+    const refit = () => { if (!running) return; fit(); setTimeout(() => running && fit(), 150); setTimeout(() => running && fit(), 500); };
+    addEventListener('resize', refit);
+    addEventListener('orientationchange', refit);
+    if (window.visualViewport) visualViewport.addEventListener('resize', refit);
   }
   function drawBar() {
     if (!bar) return;
