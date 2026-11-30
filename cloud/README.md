@@ -52,11 +52,15 @@ Internet tab. Settings, accounts, the network, firmware and guests can't be chan
 
 > **AWS's newer "project" accounts** are fixed to one region (e.g. US East (Ohio)) and Alexa needs
 > the function in US East (N. Virginia) for US English. Activate advanced features (free; it
-> removes the project spend limit, so add a budget alert), add `"lambda:*"` to the
-> `UsEast1Partitional` exception list in the account's region policy
-> (`AdvancedModeRegionRestrictionSecurityControlPolicy`), then deploy with
-> `AWS_REGION=us-east-2 LAMBDA_REGION=us-east-1 ./cloud/deploy.sh`: the radio's connection and
-> the codes table stay in Ohio, only the function goes to N. Virginia.
+> removes the project spend limit, so add a budget alert), then in the organization's region policy
+> (`AdvancedModeRegionRestrictionSecurityControlPolicy`) let this account use what the service needs in
+> N. Virginia: add `"dynamodb:*"`, `"iot:*"`, `"secretsmanager:*"` and `"ssm:*"` to the
+> `UsEast1Partitional` exception list (`"lambda:*"`, `"logs:*"`, `"kms:*"` and `"iam:*"` are already
+> there) plus a statement denying those four in us-east-1 to every other account
+> (`StringNotEquals aws:PrincipalAccount <this account>`). Then everything runs in us-east-1 with plain
+> `./cloud/deploy.sh`, so voice depends on one region, not two. (Without that change:
+> `AWS_REGION=us-east-2 LAMBDA_REGION=us-east-1 ./cloud/deploy.sh` keeps the radios' connection and
+> the codes table in Ohio and puts only the function in N. Virginia.)
 
 1. **AWS** — make an account (Paid plan), install the AWS CLI and run `aws configure`.
 2. **Deploy** — from the repo: `./cloud/deploy.sh`. It makes the radios' shared IoT policy, the

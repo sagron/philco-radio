@@ -108,7 +108,9 @@ aws iam put-role-policy --role-name "$ROLE" --policy-name radio-access --policy-
  {\"Effect\":\"Allow\",\"Action\":[\"iot:CreateThing\",\"iot:AttachThingPrincipal\"],\"Resource\":\"$P:thing/shantyman-*\"},
  {\"Effect\":\"Allow\",\"Action\":\"iot:AttachPolicy\",\"Resource\":\"$P:cert/*\"},
  {\"Effect\":\"Allow\",\"Action\":\"iot:CreateCertificateFromCsr\",\"Resource\":\"*\"},
- {\"Effect\":\"Allow\",\"Action\":[\"dynamodb:PutItem\",\"dynamodb:GetItem\",\"dynamodb:UpdateItem\",\"dynamodb:DeleteItem\"],\"Resource\":\"$CODES_ARN\"}]}"
+ {\"Effect\":\"Allow\",\"Action\":[\"dynamodb:PutItem\",\"dynamodb:GetItem\",\"dynamodb:UpdateItem\",\"dynamodb:DeleteItem\"],\"Resource\":\"$CODES_ARN\"},
+ {\"Effect\":\"Allow\",\"Action\":[\"ssm:GetParameter\",\"ssm:GetParameters\"],\"Resource\":\"arn:aws:ssm:$REGION:$ACCOUNT:parameter/shantyman/*\"},
+ {\"Effect\":\"Allow\",\"Action\":\"kms:Decrypt\",\"Resource\":\"*\",\"Condition\":{\"StringEquals\":{\"kms:ViaService\":\"ssm.$REGION.amazonaws.com\"}}}]}"
 ROLE_ARN=$(aws iam get-role --role-name "$ROLE" --query Role.Arn)
 
 # ---- 4. The function itself
