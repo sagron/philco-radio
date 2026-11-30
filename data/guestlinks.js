@@ -5,6 +5,7 @@
 (function () {
   const CSS = `
   .gl { margin-top: 14px; }
+  .gl + .gl, .gl .gl { margin-top: 18px; }
   .gl h4 { margin: 0 0 4px; font-size: 1em; }
   .gl .gl-note { color: var(--dim, #a8987a); font-size: .85em; margin: 0 0 10px; line-height: 1.4; }
   .gl .gl-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #ffffff14; flex-wrap: wrap; }
@@ -35,10 +36,11 @@
     return l.live === false ? 'Expired ' + d : 'Until ' + d;
   };
 
+  // Styles go in at once: the pages' "Automatic guest link" heading uses them too.
+  if (!document.getElementById('glCss')) { const st = document.createElement('style'); st.id = 'glCss'; st.textContent = CSS; document.head.appendChild(st); }
   function mount(el, opts) {
     if (!el || el.dataset.gl) return;
     el.dataset.gl = '1';
-    if (!document.getElementById('glCss')) { const st = document.createElement('style'); st.id = 'glCss'; st.textContent = CSS; document.head.appendChild(st); }
     let links = [], open = '', confirmId = '', busy = false;
     const demo = [];  // demo: kept in this page
     const linkUrl = l => `${opts.base()}/guest?k=${l.key}`;
@@ -46,7 +48,7 @@
     el.innerHTML = `<div class="gl">
       <h4>Saved guest links</h4>
       <p class="gl-note">For people who come back — family, a sitter, a card by the door. Each has its own code and
-        keeps working when the daily link changes. Removing one signs its guests out.</p>
+        keeps working when the automatic link changes. Removing one signs its guests out.</p>
       <div class="gl-list"></div>
       <div class="gl-add"><input type="text" class="gl-nm txt" maxlength="40" placeholder="Name, e.g. Grandma" autocomplete="off">
         <select class="gl-days">${LASTS.map(([d, t]) => `<option value="${d}"${d === 30 ? ' selected' : ''}>${t}</option>`).join('')}</select>
