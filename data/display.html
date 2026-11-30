@@ -365,14 +365,17 @@
   body.noguest #bShare, body.guest .ownerOnly { display: none !important; }
   #share { position: fixed; inset: 0; z-index: 36; display: none; align-items: center; justify-content: center; background: #000c; padding: 3vmin; }
   #share.open { display: flex; }
-  #share .box { position: relative; font-size: clamp(14px, 2.2vmin, 40px); background: var(--walnut); border: 1px solid var(--line); border-radius: 1.2em; padding: 1.4em 1.6em; text-align: center; max-width: 100%; max-height: 100%; overflow: auto; }
+  /* Sized to the screen so it never needs scrolling: the codes shrink to fit beside each other. */
+  #share .box { position: relative; font-size: clamp(13px, 2.1vmin, 36px); background: var(--walnut); border: 1px solid var(--line); border-radius: 1.2em; padding: 1.2em 1.4em; text-align: center; max-width: 100%; max-height: 100%; overflow: hidden; box-sizing: border-box; }
   #share h3 { margin: 0 2em .9em; font: italic 600 1.5em Georgia, serif; color: var(--amber); }
   #share .x { position: absolute; top: .8em; right: .8em; appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); border-radius: 99px; width: 2.4em; height: 2.4em; font: inherit; cursor: pointer; }
-  #share .qrs { display: flex; gap: 2em; justify-content: center; flex-wrap: wrap; }
+  #share .qrs { display: flex; gap: 1.6em; justify-content: center; flex-wrap: nowrap; }
   #share .q { display: flex; flex-direction: column; align-items: center; gap: .4em; }
   #share .q[hidden] { display: none; }
   #share .code { background: #fff; padding: .7em; border-radius: .7em; line-height: 0; }
-  #share .code svg, #share .code img { width: min(30vmin, 15em); height: auto; display: block; }
+  #share .code svg, #share .code img { width: min(52vh, 62vw, 22em); height: auto; display: block; }
+  #share.two .code svg, #share.two .code img { width: min(44vh, 34vw, 18em); }
+  @media (orientation: landscape) and (max-height: 520px) { #share h3 { margin-bottom: .5em; } #share .hint { margin-top: .6em; } #share .code svg, #share .code img { width: min(48vh, 30vw) !important; } }
   #share b { font-weight: 600; } #share small { color: var(--dim); font-size: .85em; word-break: break-all; max-width: 18em; }
   #share .hint { color: var(--dim); font-size: .85em; margin: 1.1em 0 0; max-width: 34em; line-height: 1.5; }
   #confirm { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; background: #000a; }
@@ -528,7 +531,7 @@
   <h3>Control the radio from your phone</h3>
   <div class="qrs">
     <div class="q" id="qWifi"><div class="code"></div><b>1 · Join the Wi-Fi</b><small></small></div>
-    <div class="q"><div class="code" id="qLink"></div><b><span class="n2">2 · </span>Scan to open the remote</b><small id="qUrl"></small></div>
+    <div class="q"><div class="code" id="qLink"></div><b><span class="n2">2 · </span>Scan to open the remote</b></div>
   </div>
   <p class="hint" id="shareHint"></p>
 </div></div>
@@ -1022,15 +1025,15 @@ function openShare(on) {
   if (!on) return;
   const url = guestUrl(), g = (S && S.guest) || {};
   $('#qLink').innerHTML = qrSvg(url);
-  $('#qUrl').textContent = url.replace(/^http:\/\//, '');
   const wifi = !!GSET.ssid;
+  $('#share').classList.toggle('two', wifi);
   $('#qWifi').hidden = !wifi; document.querySelector('#share .n2').hidden = !wifi;
   if (wifi) {
     $('#qWifi .code').innerHTML = qrSvg(`WIFI:T:${GSET.sec};S:${wifiEsc(GSET.ssid)};${GSET.sec === 'nopass' ? '' : `P:${wifiEsc(GSET.pass)};`};`);
     $('#qWifi small').textContent = GSET.ssid;
   }
   $('#shareHint').textContent = (g.on === false ? 'Guest access is off — turn it on in ⚙ Settings → Guests. ' : '') +
-    `Point a phone camera at the code; the remote opens in the browser. Guests can add it to their home screen. Volume tops out at ${g.maxVol || 70}.`;
+    `Point a phone camera at the code to open the remote. Volume tops out at ${g.maxVol || 70}.`;
 }
 $('#bShare').onclick = e => { e.stopPropagation(); openShare(true); };
 $('#shareClose').onclick = () => openShare(false);
