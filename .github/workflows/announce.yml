@@ -33,6 +33,7 @@ jobs:
         if: inputs.mode == 'commit'
         run: |
           python tools/gen_announcements.py --voices "${{ inputs.voices }}" --out data/announce
-          git add data/announce
+          rm -f data/announce/phonemes.txt   # the log stays out of the radio's files
+          git add -A data/announce
           git -c user.name="github-actions" -c user.email="actions@github.com" commit -qm "Announcer clips: Kokoro voices ${{ inputs.voices }}" || exit 0
           git push -q
