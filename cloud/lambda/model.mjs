@@ -2,7 +2,7 @@
 // Pure functions (no AWS), so they're tested in CI (cd cloud/lambda && npm test).
 //
 // `s` is the radio's reported state from its AWS IoT shadow (src/cloud.cpp):
-//   {name, power, volume, muted, src, khz, station, playing, nowPlaying, profile, profiles[],
+//   {name, power, volume, muted, src, khz, station, playing, profile, profiles[],
 //    treble, bass, subOn, sleepMin, lights, dialHex, fx, drawerOn/Pct/Hex, backN/On/Pct/Hex, floorN/On/Pct/Hex,
 //    scenes[], scene, stations:[{n,b,k,f}], inet:[names]}
 
