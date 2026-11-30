@@ -253,7 +253,7 @@ void loop() {
   if (up) {
     everConnected = true;
     offlineSince = 0;
-    if (netcfg::inSetupPortal() && netcfg::hasWifi()) netcfg::stopSetupPortal();
+    if (netcfg::inSetupPortal() && netcfg::hasWifi() && !netcfg::portalHeld()) netcfg::stopSetupPortal();
     onWifiUp();
   } else {
     if (!offlineSince) offlineSince = now ? now : 1;

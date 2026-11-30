@@ -117,6 +117,8 @@ static String pendingStations;
 static String pendingRestore;
 static String pendingControls;
 static volatile bool pendingRestart = false;
+static volatile uint32_t setupJoinAt = 0;  // Save on the setup page: joining the home Wi-Fi since then
+static volatile bool setupDone = false;     // the phone was shown the address
 static volatile bool pendingWifiReset = false;
 
 static String newToken() {
@@ -1026,17 +1028,44 @@ static void registerSetupRoutes() {
     serializeJson(d, out);
     r->send(200, "application/json", out);
   }).setFilter(ON_AP_FILTER);
+  // Save joins the home Wi-Fi straight away with the setup network still up, so the page can
+  // show the radio's real address (no relying on .local names); then the radio restarts.
   server.on("/api/setup", HTTP_POST, [](AsyncWebServerRequest* r) {
     auto val = [&](const char* k) { return r->hasParam(k, true) ? r->getParam(k, true)->value() : String(); };
     if (netcfg::save(val("ssid"), val("pass"), val("wiim"), val("ui"))) {
-      r->send(200, "text/html",
-              "<meta name=viewport content='width=device-width'><body style='font:18px Georgia;"
-              "background:#2a1a10;color:#f2e6c9;padding:24px'>Saved. The radio is restarting &mdash; "
-              "rejoin your home WiFi and open <b>http://shantyman.local</b>.");
-      pendingRestart = true;
+      setupJoinAt = millis();
+      setupDone = false;
+      netcfg::joinFromSetup();
+      r->send(200, "application/json", "{\"ok\":true}");
     } else {
-      r->send(400, "text/plain", "WiFi network name is required");
+      r->send(400, "application/json", "{\"ok\":false,\"error\":\"Pick your Wi-Fi network.\"}");
     }
+  }).setFilter(ON_AP_FILTER);
+  server.on("/api/setupStatus", HTTP_GET, [](AsyncWebServerRequest* r) {
+    JsonDocument d;
+    wl_status_t st = WiFi.status();
+    bool up = st == WL_CONNECTED && (uint32_t)WiFi.localIP() != 0;
+    if (!setupJoinAt) d["state"] = "idle";
+    else if (up) {
+      d["state"] = "connected";
+      d["ip"] = WiFi.localIP().toString();
+      d["name"] = netcfg::hostName() + ".local";
+    } else if (st == WL_NO_SSID_AVAIL) {
+      d["state"] = "failed";
+      d["error"] = "The radio can't see that network. Check the name, and that it's in range.";
+    } else if (st == WL_CONNECT_FAILED || millis() - setupJoinAt > 30000) {
+      d["state"] = "failed";
+      d["error"] = "That didn't connect. Check the password and try again.";
+    } else {
+      d["state"] = "joining";
+    }
+    String out;
+    serializeJson(d, out);
+    r->send(200, "application/json", out);
+  }).setFilter(ON_AP_FILTER);
+  server.on("/api/setupDone", HTTP_POST, [](AsyncWebServerRequest* r) {  // the phone has the address
+    setupDone = true;
+    r->send(200, "application/json", "{\"ok\":true}");
   }).setFilter(ON_AP_FILTER);
   server.serveStatic("/setup.html", LittleFS, "/setup.html").setFilter(ON_AP_FILTER);
   // Anything else on the setup network (phones probing for internet) gets the setup page.
@@ -1388,6 +1417,16 @@ String selfUrl(const String& path) {
 }
 
 void loop(uint32_t now) {
+  // Setup finished: restart into normal running once the phone has the address (or after 2 minutes).
+  if (setupJoinAt && WiFi.status() == WL_CONNECTED && (setupDone || now - setupJoinAt > 120000)) {
+    setupJoinAt = 0;
+    netcfg::holdPortal(false);
+    pendingRestart = true;
+  }
+  if (setupJoinAt && WiFi.status() != WL_CONNECTED && now - setupJoinAt > 300000) {  // gave up: let it retry as usual
+    setupJoinAt = 0;
+    netcfg::holdPortal(false);
+  }
   guestRotateCheck(now);
   // The first-time setup page (Shantyman-Setup Wi-Fi) is plain http on that network's own address,
   // and only while it is up: phones only pop up a setup page that way.

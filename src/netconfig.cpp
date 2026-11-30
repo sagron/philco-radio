@@ -144,6 +144,15 @@ void stopSetupPortal() {
 
 bool inSetupPortal() { return portal; }
 
+static volatile bool held = false;
+void holdPortal(bool h) { held = h; }
+bool portalHeld() { return held; }
+void joinFromSetup() {
+  held = true;
+  WiFi.disconnect(false);
+  WiFi.begin(s_ssid.c_str(), s_pass.c_str());  // AP stays up (AP+STA)
+}
+
 void loopSetupPortal() {
   if (portal) dns.processNextRequest();
 }

@@ -62,7 +62,7 @@ Tune), B4 drawer switch, B5 home switch. All wired switch-to-ground (internal pu
 1. Install [VS Code](https://code.visualstudio.com/) + the **PlatformIO** extension (or `pip install platformio`).
 2. Optional: `cp include/secrets.example.h include/secrets.h` and fill in first-boot defaults.
    Without it, the radio starts its own WiFi network **Shantyman-Setup**: join it from your phone
-   and the setup page opens (WiFi, WiiM IP, app password). Give the WiiM a DHCP reservation in
+   (or scan `docs/setup-wifi-qr.png`, also for a sticker on the back) and the setup page opens. After *Connect* the radio joins your Wi-Fi with the setup network still up, and the page shows its real address (`https://<IP>`, plus `<name>.local`) before the radio restarts, so nobody has to rely on `.local` names working. Give the WiiM a DHCP reservation in
    your router. If the saved WiFi never connects within 45 s of boot, the setup network opens again.
    Once the radio has been set up, the setup network (which has no password and can change the
    Wi-Fi) only opens again after the recovery hold (below) within 2 minutes of switching on — so someone nearby can't knock the radio off your Wi-Fi and point it at theirs.
