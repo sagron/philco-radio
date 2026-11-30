@@ -1,0 +1,36 @@
+# Announcer clips with the Kokoro neural voice (tools/gen_announcements.py). Run by hand only.
+#   samples: renders every clip in several voices to the tts-samples branch, to listen and pick.
+#   commit:  renders the chosen voice into data/announce and commits it to main.
+name: announcements
+on:
+  workflow_dispatch:
+    inputs:
+      mode: { description: "samples or commit", default: samples }
+      voice: { description: "voice for commit", default: am_michael }
+      voices: { description: "voices for samples", default: "am_michael,am_fenrir,am_puck,bm_george,bm_fable,af_heart,af_bella,bf_emma" }
+permissions:
+  contents: write
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update && sudo apt-get install -y espeak-ng ffmpeg
+      - run: pip install "kokoro>=0.9" soundfile
+      - name: Samples
+        if: inputs.mode == 'samples'
+        run: |
+          python tools/gen_announcements.py --voices "${{ inputs.voices }}" --out /tmp/samples
+          cd /tmp/samples && git init -q -b tts-samples && git add -A
+          git -c user.name="github-actions" -c user.email="actions@github.com" commit -qm "Announcer samples: ${{ inputs.voices }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tts-samples
+      - name: Commit
+        if: inputs.mode == 'commit'
+        run: |
+          python tools/gen_announcements.py --voice "${{ inputs.voice }}" --out data/announce
+          git add data/announce
+          git -c user.name="github-actions" -c user.email="actions@github.com" commit -qm "Announcer clips: Kokoro voice ${{ inputs.voice }}" || exit 0
+          git push -q

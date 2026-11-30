@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Announcer clips (data/announce/*.mp3) made with the Kokoro neural text-to-speech model
+(82M parameters, Apache-2.0 weights). Runs in GitHub Actions (.github/workflows/announce.yml)
+because it downloads the model from Hugging Face; locally: pip install kokoro soundfile,
+apt install espeak-ng ffmpeg.
+
+  gen_announcements.py --voice am_michael --out data/announce
+  gen_announcements.py --voices am_michael,af_heart,... --out samples   (one folder per voice)
+
+Each clip gets a light broadcast polish: rumble and hiss cut, gentle compression, and a common
+loudness so every mode sounds equally loud. Any clip can still be replaced from the app.
+"""
+import argparse, os, subprocess, tempfile
+
+CLIPS = [  # id, words as the announcer says them
+    ("am", "A.M. Radio"), ("sw", "Shortwave"), ("fm", "F.M. Radio"), ("phono", "Phonograph"),
+    ("bluetooth", "Bluetooth"), ("usb", "Music from U.S.B."), ("network", "Music library"),
+    ("internet", "Internet radio"),
+]
+FILTER = ("adelay=120,highpass=f=110,lowpass=f=8000,"
+          "acompressor=threshold=-20dB:ratio=3:attack=8:release=150,"
+          "loudnorm=I=-15:TP=-1.5:LRA=7,apad=pad_dur=0.25")
+
+
+def render(pipe, voice, text, wav, speed):
+    import numpy as np, soundfile as sf
+    audio = [a for _, _, a in pipe(text, voice=voice, speed=speed)]
+    sf.write(wav, np.concatenate([np.asarray(a) for a in audio]), 24000)
+
+
+def encode(wav, mp3):
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", wav, "-af", FILTER,
+                    "-ac", "1", "-ar", "22050", "-b:a", "48k", mp3], check=True)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--voice", help="one voice, clips written straight into --out")
+    ap.add_argument("--voices", help="comma-separated voices, one sub-folder each")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--speed", type=float, default=0.92)
+    a = ap.parse_args()
+    from kokoro import KPipeline
+    voices = [a.voice] if a.voice else a.voices.split(",")
+    pipes = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        for v in voices:
+            lang = v[0]  # a = American English, b = British English
+            pipe = pipes.setdefault(lang, KPipeline(lang_code=lang))
+            out = a.out if a.voice else os.path.join(a.out, v)
+            os.makedirs(out, exist_ok=True)
+            for cid, text in CLIPS:
+                wav = os.path.join(tmp, f"{v}_{cid}.wav")
+                render(pipe, v, text, wav, a.speed)
+                encode(wav, os.path.join(out, cid + ".mp3"))
+                print(v, cid, os.path.getsize(os.path.join(out, cid + ".mp3")), "bytes")
+
+
+if __name__ == "__main__":
+    main()
