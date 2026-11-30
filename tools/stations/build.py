@@ -708,7 +708,11 @@ def build_wikidata(log, outdir="out"):
         cc = b["cc"]["value"].upper()
         if re.match(r"^[A-Z]{2}$", cc):
             countries[b["country"]["value"].rsplit("/", 1)[-1]] = cc
-    order = sorted(countries.items(), key=lambda x: (seen.get(x[1], 0), x[1]))  # never asked / oldest first
+    # Countries with an official list need Wikidata only for station names, and the most people
+    # are there: ask them first, then the rest, never-asked / oldest first.
+    first = ("US", "CA", "BR", "CH", "GB", "AU")
+    order = sorted(countries.items(), key=lambda x: (x[1] not in first or seen.get(x[1], 0) > time.time() - 6 * 86400,
+                                                     seen.get(x[1], 0), x[1]))
     deadline, asked, failed = time.time() + 20 * 60, 0, []
     for q, cc in order:
         if time.time() > deadline:
