@@ -918,7 +918,7 @@ function startDemo() {
     else if (c === 'guestNewKey') S.guest.key = Math.random().toString(36).slice(2, 10);
     else if (c === 'announce') S.announce.on = m.on;
     else if (c === 'announcePower') S.announce.onPower = m.on;
-    else if (c === 'announceTest') { try { const u = new SpeechSynthesisUtterance((CLIPS.find(x => x[0] === m.id) || ['', m.id])[1]); speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }  // the demo says it here
+    else if (c === 'announceTest') demoPlayClip(m.id);  // the demo plays it here, on this device
     else if (c === 'streamsAuto') S.streams.auto = m.on;
     else if (c === 'streamsNow') { const keys = [...new Set(stations.stations.filter(s => !m.band || s.band === m.band).map(stKey).filter(Boolean))];
       Object.assign(S.streams, { running: true, progress: 0, total: keys.length, band: m.band });
@@ -1753,6 +1753,15 @@ $('#ctlBox').addEventListener('toggle', () => { if ($('#ctlBox').open && !contro
 const CLIPS = [['am', 'A.M. Radio'], ['sw', 'Short Wave'], ['fm', 'F.M. Radio'], ['phono', 'Phonograph'], ['bluetooth', 'Bluetooth'],
   ['usb', 'Music from U.S.B.'], ['network', 'Music library'], ['internet', 'Internet radio']];
 let anncUploadId = null;
+// Demo: play the radio's own clip (or the file just uploaded) on this device; the browser's voice
+// is only a fallback if the file can't play.
+const demoClips = {};
+let demoAudio;
+function demoPlayClip(id) {
+  if (demoAudio) demoAudio.pause();
+  demoAudio = new Audio(demoClips[id] || 'announce/' + id + '.mp3'); demoAudio.volume = 1;
+  demoAudio.play().catch(() => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance((CLIPS.find(x => x[0] === id) || ['', id])[1]); u.volume = 1; speechSynthesis.speak(u); } catch (e) {} });
+}
 function renderAnnounce() {
   const a = S.announce; if (!a) return;
   $('#anncOn').textContent = a.on ? 'On' : 'Off'; $('#anncOn').classList.toggle('on', a.on);
@@ -1762,9 +1771,9 @@ function renderAnnounce() {
   const html = CLIPS.map(([id, text]) => `<div class="item"><div>“${text}”<small>${custom.includes(id) ? 'your recording' : 'built-in voice'}</small></div>
     <button data-play="${id}" ${S.power ? '' : 'disabled'} aria-label="Play">▶</button><button data-up="${id}">Upload</button>${custom.includes(id) ? `<button data-rm="${id}">Reset</button>` : ''}</div>`).join('');
   if ($('#anncClips').dataset.html !== html) { $('#anncClips').innerHTML = html; $('#anncClips').dataset.html = html;
-    $$('[data-play]').forEach(b => b.onclick = () => { send({ cmd: 'announceTest', id: b.dataset.play }); uiNote('Playing “' + (CLIPS.find(x => x[0] === b.dataset.play) || ['', b.dataset.play])[1] + '” on the radio'); });
+    $$('[data-play]').forEach(b => b.onclick = () => { send({ cmd: 'announceTest', id: b.dataset.play }); uiNote('Playing “' + (CLIPS.find(x => x[0] === b.dataset.play) || ['', b.dataset.play])[1] + (DEMO ? '” here (on the radio it plays through the speakers)' : '” on the radio')); });
     $$('[data-up]').forEach(b => b.onclick = () => { anncUploadId = b.dataset.up; $('#anncFile').click(); });
-    $$('[data-rm]').forEach(b => b.onclick = async () => { if (DEMO) { S.announce.custom = S.announce.custom.filter(x => x !== b.dataset.rm); render(); return; }
+    $$('[data-rm]').forEach(b => b.onclick = async () => { if (DEMO) { if (demoClips[b.dataset.rm]) { URL.revokeObjectURL(demoClips[b.dataset.rm]); delete demoClips[b.dataset.rm]; } S.announce.custom = S.announce.custom.filter(x => x !== b.dataset.rm); render(); return; }
       await fetch('/api/announce?id=' + b.dataset.rm, { method: 'DELETE' }); }); }
 }
 $('#volStep').onchange = e => send({ cmd: 'volStep', step: +e.target.value });
@@ -2068,7 +2077,7 @@ $('#anncPwr').onclick = () => send({ cmd: 'announcePower', on: !S.announce.onPow
 $('#anncFile').onchange = async () => {
   const f = $('#anncFile').files[0], id = anncUploadId; $('#anncFile').value = ''; if (!f || !id) return;
   if (f.size > 400 * 1024) { uiTell('That file is over 400 kB. Trim it to a few seconds.'); return; }
-  if (DEMO) { S.announce.custom = [...new Set([...(S.announce.custom || []), id])]; render(); return; }
+  if (DEMO) { if (demoClips[id]) URL.revokeObjectURL(demoClips[id]); demoClips[id] = URL.createObjectURL(f); S.announce.custom = [...new Set([...(S.announce.custom || []), id])]; render(); uiNote('Recording saved (demo — kept in this page only)'); return; }
   const fd = new FormData(); fd.append('clip', f, id + '.mp3');
   const r = await fetch('/api/announce?id=' + id, { method: 'POST', body: fd });
   if (!r.ok) uiTell('The radio didn\'t accept that file.'); else uiNote('Recording saved');
