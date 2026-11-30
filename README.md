@@ -778,13 +778,13 @@ button for it.
   the header (e.g. "Radio ▾") opens the source menu, with AM / FM / SW beside it on Radio. In Radio
   mode the artwork tile has tune (‹ ›, hold to repeat) and seek (⏮ ⏭) buttons along its bottom;
   on Internet radio it has just ⏮ ⏭ to step through your stations.
-  Smaller previous / play-pause / next buttons sit centered under the track progress (tracks on Bluetooth, USB and the library). The header keeps everything in fixed places: power, brand and
+  Smaller previous / play-pause / next buttons sit centered under the track progress (tracks on Bluetooth, USB and the library). The header is one row in every layout: power and
   the source button at the left (it names the band too, "Radio · FM"; its menu lists Radio AM, FM
-  and SW with the other sources), the clock in the middle, then volume, guest QR and the profile at
-  the right. The profile button's menu holds Settings and Notifications (a red dot on it when
-  something needs attention) and switching profile; signed out or as a guest, ⚙ shows instead. On
-  a phone in portrait the top row is power, brand, clock and profile, with source, volume and QR
-  centred below. The speaker button drops down the volume slider (flat on a
+  and SW with the other sources), "Philco" above the clock in the middle, then volume, guest QR
+  and the profile at the right. The profile button's menu holds Settings and Notifications (a red dot on it when
+  something needs attention) and switching profile; signed out or as a guest, ⚙ shows instead. On a
+  phone in portrait the buttons are a little smaller and the profile shows as your initial; on the
+  smallest phones the guest QR moves into the profile menu (it's there on every screen too). The speaker button drops down the volume slider (flat on a
   wide screen, upright on a narrow one) with − / + (hold to keep going) and mute; it shows the
   level for a moment while it changes. All controls are always shown; add
   `?controls=0` to hide them (a look-only display), `?viz=vu` to pick the starting visualizer.

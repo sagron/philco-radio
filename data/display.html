@@ -172,27 +172,29 @@
   header .grow { order: 5; } header #clockBox { order: 6; } header .g2 { order: 7; }
   header #bAlert { order: 19; }  /* first of the right-hand group, so it appearing moves nothing */
   header #bGear { order: 30; } header #bWho { order: 31; }
-  #clockBox { align-items: center !important; }
+  #clockBox { align-items: center !important; flex-direction: column; line-height: 1.05; }
+  #clockBox .brand { font-size: 2.6vmin; margin-bottom: .2vmin; order: -1; }  /* Philco above the time */
   @media (orientation: landscape) and (min-width: 1000px) {  /* exactly centred when there's room */
     header { position: relative; }
     header #clockBox { position: absolute; left: 50%; transform: translateX(-50%); }
     body.clockFlow header #clockBox { position: static; transform: none; }  /* no room: between the groups */
   }
   @media (orientation: portrait) {
-    /* Narrow screens: power, brand, clock and profile on top; the source, volume and guest QR on a second line. */
-    /* Top row: power, brand, the clock in the middle, settings and the profile. The rest below.
-  */
-    header { flex-wrap: wrap; padding-bottom: 0; }
-    header .srcCol { flex-direction: column; gap: 1vmin; }
-    header .brk { display: block; flex-basis: 100%; order: 40; }
-    header .srcCol { order: 41; } header #bAlert { order: 41; } header #volCtl { order: 42; } header #bShare { order: 43; }
-    /* Signed in, the top row is just power, Philco, the clock and the profile; the second row is
-       the source, volume and guest QR, centred. */
-    body.signedin header .srcCol { margin-left: auto; flex-direction: row; gap: 1.4vmin; }
-    body.signedin header #volCtl { margin-left: 2.4vmin; }
-    body.signedin header #bShare { margin-right: auto; margin-left: 1.4vmin; }
-    body.signedin #srcChip { width: auto; min-width: 0; padding: 0 1em; }
-    header #volCtl { margin-left: auto; } #prog { margin-left: auto; margin-right: auto; width: 80vw; } }
+    /* Narrow screens: still one row (power, source, Philco over the clock, volume, guest QR, and
+       the profile as a round initial); a tighter fit. */
+    header { gap: 1.6vmin; }
+    #srcChip { width: auto !important; min-width: 0 !important; padding: 0 .9em; font-size: .92em; }
+    header #clockBox { margin: 0 auto; }
+    /* One button size across the row. */
+    #bPower, #bShare, #volCtl #bVol, #srcChip, #bWho { height: max(9vmin, 34px) !important; min-height: 0 !important; }
+    #bPower, #bShare { width: max(9vmin, 34px) !important; min-width: 0 !important; margin-right: 0; }
+    #volCtl { margin-right: 0; }
+    #volCtl #bVol { width: max(12vmin, 44px) !important; min-width: 0 !important; }
+    #bWho { width: max(9vmin, 34px) !important; min-width: 0 !important; padding: 0 !important; border-radius: 50% !important; font-size: 0 !important; }
+    #bWho::before { content: attr(data-initial); font-size: max(3.8vmin, 14px); }
+    #sysWx { display: none !important; }
+    @media (max-width: 345px) { #bShare { display: none !important; } }  /* tiny phones: the QR is in the profile menu */
+    #prog { margin-left: auto; margin-right: auto; width: 80vw; } }
   #album { min-height: 1.25em; font-size: clamp(14px, 2.8vmin, 36px); color: var(--dim); margin-top: .8vmin; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   #vizwrap { position: relative; height: 18vh; min-height: 70px; }
@@ -404,7 +406,6 @@
 <div id="stage">
   <header>
     <button id="bPower" title="Turn off" aria-label="Power"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button>
-    <span class="brand">Philco</span>
     <span class="srcCol"><span class="srcwrap"><button class="chip" id="srcChip" aria-haspopup="true" aria-expanded="false">Radio</button>
       <div id="srcMenu" role="menu">
         <button data-band="AM">Radio · AM</button>
@@ -427,7 +428,7 @@
     <button id="bAlert" hidden title="Something needs attention"></button>
     <button id="bWho" hidden title="Profiles"></button>
     <button id="bGear" title="Display settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-    <span class="grow g2"></span><span id="clockBox"><span id="clock"></span><small id="sysWx" title="Weather where the radio is"></small></span>
+    <span class="grow g2"></span><span id="clockBox"><span class="brand">Philco</span><span id="clock"></span><small id="sysWx" title="Weather where the radio is"></small></span>
     <span class="brk"></span>
   </header>
   <main>
@@ -455,6 +456,7 @@
   <div class="wm-name" id="wmName"></div>
   <button role="menuitem" id="wmSettings">⚙&nbsp; Settings</button>
   <button role="menuitem" id="wmAlerts" hidden>⚠&nbsp; Notifications <b id="wmCount"></b></button>
+  <button role="menuitem" id="wmShare">▦&nbsp; Guest QR code</button>
   <button role="menuitem" id="wmWho">👤&nbsp; Switch profile / sign out</button>
 </div>
 <div id="plc" role="dialog" aria-modal="true" aria-label="Place"><div class="sheet">
@@ -1201,7 +1203,7 @@ const signedIn = () => authMe && !authMe.legacy && !authMe.guest;
 function renderWho() {
   const b = $('#bWho'); b.hidden = !signedIn();
   document.body.classList.toggle('signedin', signedIn());
-  if (!b.hidden) b.textContent = PhilcoAuth.label() || authMe.account;
+  if (!b.hidden) { b.textContent = PhilcoAuth.label() || authMe.account; b.dataset.initial = (b.textContent.trim()[0] || '?').toUpperCase(); }
   setTimeout(clockFit, 0);
   try { renderAlertChip(); } catch (e) {}
 }
@@ -1246,6 +1248,7 @@ document.addEventListener('pointerdown', e => { if (!$('#whoMenu').contains(e.ta
 $('#wmSettings').onclick = () => { openWho(false); openSettings(true); };
 $('#wmAlerts').onclick = () => { openWho(false); openAll('setup'); };
 $('#wmWho').onclick = () => { openWho(false); PhilcoAuth.openMenu(); };
+$('#wmShare').onclick = () => { openWho(false); openShare(true); };
 // Admins see a ⚠ chip when something needs attention (failed update, certificate trouble…);
 // it opens All controls, where the details sit at the top.
 function renderAlertChip() {
