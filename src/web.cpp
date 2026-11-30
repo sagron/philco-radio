@@ -177,6 +177,8 @@ static String stateJson() {
   for (int a = 0; a < AMB_COUNT; a++) state.amb[a].toJson(d[ambName(a)].to<JsonObject>());  // back-wall and floor glows
   scenes::addStatus(d["scenes"].to<JsonObject>());
   modes::addStatus(d["modes"].to<JsonObject>());
+  accounts::nameOwners(d["scenes"]["list"]);  // shared ones say whose they are
+  accounts::nameOwners(d["modes"]["list"]);
   d["genre"] = radio::playingGenre();
   {  // what the lights look like right now (for voice control and the scene list)
     int m = lights::colorMode();

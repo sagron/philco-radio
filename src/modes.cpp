@@ -97,9 +97,15 @@ static std::vector<Mode> builtIns() {
   };
 }
 
+static bool builtInId(const String& id) {
+  for (const char* b : {"classic", "party", "dinner", "bedtime", "sexy-time"})
+    if (id == b) return true;
+  return false;
+}
 static void toJson(const Mode& m, JsonObject o, bool withOwner) {
   o["id"] = m.id;
   o["name"] = m.name;
+  if (m.owner.isEmpty() && builtInId(m.id)) o["builtIn"] = true;
   if (withOwner && !m.owner.isEmpty()) {
     o["owner"] = m.owner;
     o["shared"] = m.shared;

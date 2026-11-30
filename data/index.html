@@ -77,6 +77,7 @@
   .fav .favX { flex: 0 0 40px; color: var(--muted); padding: 0; }
   .chip { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: #1e130b; }
   .chip b { display: block; font-weight: normal; color: var(--muted); font-size: 11px; }
+  .chip.on b { color: inherit; opacity: .75; }
   button.chip { color: var(--cream); font: inherit; cursor: pointer; text-align: center; }
   button.chip.on { background: var(--amber); color: #241509; border-color: var(--amber); }
   .chip.lit { background: var(--amber); color: var(--walnut); border-color: var(--amber); } .chip.lit b { color: var(--walnut); }
@@ -564,7 +565,7 @@
 
   <section id="modesSec">
     <h2>Modes</h2>
-    <p class="np" style="margin-top:0">One tap sets up the whole radio: the lights, something to play, the sound profile, volume and a sleep timer. Anyone can turn a mode on, guests too (their volume stays within the guest limit). Modes you make are yours (your profile's, marked ●) until you share them. By voice: "Alexa, turn on Shantyman Party", "Hey Google, activate Shantyman Dinner".</p>
+    <p class="np" style="margin-top:0">One tap sets up the whole radio: the lights, something to play, the sound profile, volume and a sleep timer. Anyone can turn a mode on, guests too (their volume stays within the guest limit). Each one says whose it is: built-in, everyone's, yours (private until you share it) or shared by someone else. By voice: "Alexa, turn on Shantyman Party", "Hey Google, activate Shantyman Dinner".</p>
     <div class="chips" id="mdList"></div>
     <p class="np" id="mdGenre" hidden style="margin-top:4px">Playing a genre: <b>Next</b> picks another station in it.</p>
     <div class="row" style="margin-top:6px"><button id="mdNew">New mode</button><button id="mdEdit">Edit a mode…</button><button id="mdReset">Built-in modes</button></div>
@@ -783,13 +784,13 @@ function uiNote(msg) {  // a short note at the bottom, for actions with no other
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const DEMO_SCENES = () => [['classic', 'Classic'], ['warm-glow', 'Warm glow'], ['night', 'Night'], ['fireside', 'Fireside'], ['party', 'Party'], ['rainbow', 'Rainbow'], ['velvet', 'Velvet']].map(([id, name]) => ({ id, name }));
+const DEMO_SCENES = () => [['classic', 'Classic'], ['warm-glow', 'Warm glow'], ['night', 'Night'], ['fireside', 'Fireside'], ['party', 'Party'], ['rainbow', 'Rainbow'], ['velvet', 'Velvet']].map(([id, name]) => ({ id, name, builtIn: true }));
 const DEMO_MODES = () => [
   { id: 'classic', name: 'Classic', scene: 'classic', music: 'radio', value: '', profile: 'Vintage', volume: -1, sleep: 0 },
   { id: 'party', name: 'Party', scene: 'rainbow', music: 'genre', value: 'dance', profile: 'Music', volume: 60, sleep: 0 },
   { id: 'dinner', name: 'Dinner', scene: 'warm-glow', music: 'genre', value: 'jazz', profile: 'Music', volume: 30, sleep: 0 },
   { id: 'bedtime', name: 'Bedtime', scene: 'night', music: 'genre', value: 'ambient', profile: '', volume: 18, sleep: 30 },
-  { id: 'sexy-time', name: 'Sexy time', scene: 'velvet', music: 'genre', value: 'rnb', profile: 'Music', volume: 28, sleep: 60 }];
+  { id: 'sexy-time', name: 'Sexy time', scene: 'velvet', music: 'genre', value: 'rnb', profile: 'Music', volume: 28, sleep: 60 }].map(m => ({ ...m, builtIn: true }));
 
 // ---------- demo mode: no radio needed (?demo, or a page built with SHANTYMAN_DEMO)
 const DEMO = !!window.SHANTYMAN_DEMO || new URLSearchParams(location.search).has('demo');
@@ -847,7 +848,7 @@ function startDemo() {
         streamError: false, netOk: true, pairing: false, dialHomed: true, sleepMin: 0, sleepSet: 0, dialPos: 6000, wiimHost: '', ampHost: '192.168.1.50', ampName: 'WiiM Amp Pro', ampHow: 'found automatically (mDNS)', ampBusy: false, wiimSubnets: '', amps: [], internetIdx: 0, favorites: [], stRev: 0,
         sked: { auto: true, season: 'b26', checked: Math.round(Date.now() / 1000) - 3 * 3600, status: 'Schedule b26: 1 broadcaster updated, 1 no longer listed', running: false },
         streams: { auto: true, running: false, progress: 0, total: 0, checked: Math.round(Date.now() / 1000) - 2 * 86400, bad: 1, rev: 1 },
-        scenes: { list: DEMO_SCENES(), current: 'classic' },
+        scenes: { list: [...DEMO_SCENES(), { id: 's00000002', name: 'Glow party', owner: 'p-kids', ownerName: 'Kids', shared: true }], current: 'classic' },
         modes: { current: '', list: DEMO_MODES() },
         my: { active: ['p-me'], profiles: [{ id: 'p-me', name: 'You' }, { id: 'p-kids', name: 'Kids' }],
           scenes: [{ id: 's00000001', name: 'Reading', owner: 'p-me', shared: false }], modes: [] },
@@ -2203,8 +2204,17 @@ const profName = id => (((S.my && S.my.profiles) || (authMe && authMe.profiles) 
 const amAdmin = () => !authMe || authMe.legacy || authMe.role === 'admin';
 const canChange = x => amAdmin() || !x.owner || myIds().includes(x.owner);
 const nameKey = n => String(n).toLowerCase().replace(/\s+/g, '');
-const whose = x => !x.owner ? '' : x.shared ? `${profName(x.owner)}'s, shared` : `${profName(x.owner)}'s, only them`;
+// Whose each one is, shown under its name: built-in, everyone's (made on this radio), yours, or shared by someone else.
+const ownerOf = x => x.ownerName || profName(x.owner);
+const group = x => !x.owner ? (x.builtIn ? 0 : 1) : myIds().includes(x.owner) ? 2 : 3;
+function tag(x) {
+  const g = group(x), who = myIds().length > 1 ? `${ownerOf(x)}'s` : 'Yours';  // two people on one screen: say which
+  return g === 0 ? 'Built-in' : g === 1 ? 'Everyone\'s' : g === 2 ? `${who} · ${x.shared ? 'shared' : 'private'}` : `Shared by ${ownerOf(x)}`;
+}
+const whose = x => !x.owner ? (x.builtIn ? 'Built-in, everyone\'s' : 'Everyone\'s') : group(x) === 2 ? `${tag(x)}` : `Shared by ${ownerOf(x)}`;
 const mark = x => x.owner && !x.shared ? ' ●' : '';
+const byGroup = list => list.map((x, i) => [x, i]).sort((a, b) => group(a[0]) - group(b[0]) || a[1] - b[1]).map(p => p[0]);
+const chip = (x, on, attr, editing, pre) => `<button class="chip${on ? ' on' : ''}" ${attr}="${esc(x.id)}"${editing && !canChange(x) ? ' disabled' : ''}>${pre}${esc(x.name)}<b>${esc(tag(x))}</b></button>`;
 let savePending = null;  // what this screen just asked the radio to save, so only its own "saved" replies show
 function onSaved(m) {
   if (!savePending || savePending !== m.what) return;
@@ -2220,8 +2230,8 @@ function nameClash(list, name, owner, shared, id) {
 let mdEditing = false, mdForm = null;  // mdForm: the mode being edited ({…, id}) or a new one
 function renderModes() {
   const md = S.modes; if (!md) return;
-  const list = mdAll();
-  $('#mdList').innerHTML = list.map(m => `<button class="chip${m.id === md.current ? ' on' : ''}" data-md="${esc(m.id)}" title="${esc(whose(m))}"${mdEditing && !canChange(m) ? ' disabled' : ''}>${mdEditing ? '✎ ' : ''}${esc(m.name)}${mark(m)}</button>`).join('');
+  const list = byGroup(mdAll());
+  $('#mdList').innerHTML = list.map(m => chip(m, m.id === md.current, 'data-md', mdEditing, mdEditing ? '✎ ' : '')).join('');
   $$('[data-md]').forEach(b => b.onclick = () => {
     const m = list.find(x => x.id === b.dataset.md); if (!m) return;
     if (mdEditing) { mdEditing = false; mdOpen({ ...m }); }
@@ -2238,7 +2248,7 @@ function mdOpen(m) {
   $('#mdForm').hidden = false;
   $('#mdName').value = m.name || '';
   const scenes = scAll();
-  $('#mdScene').innerHTML = '<option value="">Leave the lights as they are</option>' + scenes.map(x => `<option value="${esc(x.id)}"${x.id === m.scene ? ' selected' : ''}>${esc(x.name)}${mark(x)}</option>`).join('')
+  $('#mdScene').innerHTML = '<option value="">Leave the lights as they are</option>' + scenes.map(x => `<option value="${esc(x.id)}"${x.id === m.scene ? ' selected' : ''}>${esc(x.name)}${group(x) ? ` (${esc(tag(x))})` : ''}</option>`).join('')
     + (m.scene && !scenes.some(x => x.id === m.scene) ? `<option value="${esc(m.scene)}" selected>(a scene you can't see)</option>` : '');
   $('#mdMusic').value = m.music || 'keep';
   $('#mdValue').value = m.music === 'genre' ? m.value || '' : '';
@@ -2252,7 +2262,7 @@ function mdOpen(m) {
   const radioWide = m.id !== undefined && !m.owner;
   $('#mdShareL').hidden = radioWide || !myIds().length && !m.owner;
   $('#mdShare').checked = !!m.shared;
-  $('#mdWhose').textContent = radioWide ? 'Everyone\'s mode.' : m.owner ? `${whose(m)}.` : myIds().length ? `Saved as ${profName(myIds()[0])}'s.` : '';
+  $('#mdWhose').textContent = radioWide ? `${whose(m)}.` : m.owner ? `${whose(m)}.` : myIds().length ? `Saved as ${profName(myIds()[0])}'s.` : '';
   $('#mdDel').hidden = m.id === undefined;
   mdShow();
   $('#mdName').focus();
@@ -2298,8 +2308,8 @@ $('#mdSave').onclick = () => {
 let scEditing = false, scPick = null;
 function renderScenes() {
   const sc = S.scenes; if (!sc) return;
-  const list = scAll();
-  $('#scList').innerHTML = list.map(x => `<button class="chip${x.id === sc.current ? ' on' : ''}" data-sc="${esc(x.id)}" title="${esc(whose(x))}"${scEditing && !canChange(x) ? ' disabled' : ''}>${scEditing ? '✎ ' : ''}${esc(x.name)}${mark(x)}</button>`).join('');
+  const list = byGroup(scAll());
+  $('#scList').innerHTML = list.map(x => chip(x, x.id === sc.current, 'data-sc', scEditing, scEditing ? '✎ ' : '')).join('');
   $$('[data-sc]').forEach(b => b.onclick = () => {
     const x = list.find(y => y.id === b.dataset.sc); if (!x) return;
     if (scEditing) scOpen(x); else send({ cmd: 'lightScene', id: x.id });
@@ -2312,7 +2322,7 @@ function renderScenes() {
 function scOpen(x) {
   scPick = x;
   $('#scTools').hidden = false;
-  $('#scToolsName').innerHTML = `${esc(x.name)}<small>${esc(whose(x) || 'Everyone\'s scene')}</small>`;
+  $('#scToolsName').innerHTML = `${esc(x.name)}<small>${esc(whose(x))}</small>`;
   $('#scShr').hidden = !x.owner;
   $('#scShr').textContent = x.shared ? 'Make private' : 'Share';
 }

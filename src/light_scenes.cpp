@@ -352,10 +352,16 @@ void changed() {
   p.end();
 }
 
+static bool builtInId(const String& id) {
+  for (const char* b : {"classic", "warm-glow", "night", "fireside", "party", "rainbow", "velvet"})
+    if (id == b) return true;
+  return false;
+}
 static void item(const Scene& s, JsonArray a) {
   JsonObject x = a.add<JsonObject>();
   x["id"] = s.id;
   x["name"] = s.name;
+  if (s.owner.isEmpty() && builtInId(s.id)) x["builtIn"] = true;
   if (!s.owner.isEmpty()) {
     x["owner"] = s.owner;
     x["shared"] = s.shared;

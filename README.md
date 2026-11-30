@@ -691,9 +691,9 @@ last band, or whatever's playing. Members and admins make and edit modes (Setup 
 on**, guests too, from the display's ✦ button or by voice ("Alexa, turn on Shantyman Party").
 A guest's mode volume stays within the guest limit.
 
-**Whose scenes and modes.** The built-in ones, and any an admin saves with no profile picked, are
+**Whose scenes and modes.** Every chip says under its name: *Built-in*, *Everyone's* (made on this radio), *Yours · private*, *Yours · shared*, or *Shared by Kids* (the owner's profile name); the list is in that order. The built-in ones, and any an admin saves with no profile picked, are
 everyone's. One a member saves belongs to their profile and only shows on screens using that
-profile (marked ●), and by voice for the Alexa/Google link that uses it, until they **share** it
+profile, and by voice for the Alexa/Google link that uses it, until they **share** it
 with everyone on the radio. Its owner (or an admin) can rename, share, unshare or delete it;
 removing a profile removes its own. *Built-in modes/scenes* (admins) put back the radio's own and
 leave each profile's alone.
