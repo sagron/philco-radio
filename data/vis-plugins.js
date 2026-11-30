@@ -326,4 +326,203 @@
         ctx.stroke(); ctx.restore();
       }
     } });
+  // ================================================================ Seasonal scenes (the moods pick these)
+  // Gentle, picture-like effects for the holiday moods; music adds a little life when it's there.
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  // Things drifting across the screen (snow, leaves, hearts, clover): {x, y, vx, vy, r, a, va, k}.
+  function drift(env, n, make, move) {
+    const s = env.state;
+    if (!s.items) s.items = Array.from({ length: n }, () => make(env, true));
+    for (const it of s.items) {
+      move(env, it);
+      if (it.y > env.h + 40 || it.y < -60 || it.x < -60 || it.x > env.w + 60) Object.assign(it, make(env, false));
+    }
+    return s.items;
+  }
+  function heart(ctx, r) {
+    ctx.beginPath(); ctx.moveTo(0, r * 0.35);
+    ctx.bezierCurveTo(-r * 1.1, -r * 0.45, -r * 0.35, -r * 1.15, 0, -r * 0.45);
+    ctx.bezierCurveTo(r * 0.35, -r * 1.15, r * 1.1, -r * 0.45, 0, r * 0.35); ctx.fill();
+  }
+  function clover(ctx, r, four) {
+    const leaves = four ? 4 : 3;
+    for (let i = 0; i < leaves; i++) { ctx.save(); ctx.rotate((i / leaves) * TAU - Math.PI / 2); ctx.translate(0, -r * 0.55); heart(ctx, r * 0.62); ctx.restore(); }
+    ctx.fillRect(-r * 0.06, 0, r * 0.12, r * 1.1);
+  }
+  function leaf(ctx, r) {  // a simple maple-ish leaf
+    ctx.beginPath();
+    for (let i = 0; i <= 10; i++) { const a = (i / 10) * TAU - Math.PI / 2, k = i % 2 ? 0.45 : 1; ctx.lineTo(Math.cos(a) * r * k, Math.sin(a) * r * k); }
+    ctx.closePath(); ctx.fill(); ctx.fillRect(-r * 0.05, 0, r * 0.1, r * 1.2);
+  }
+  function flame(ctx, x, y, w, hgt, k, inner) {  // a teardrop flame, k 0..1 flicker
+    const hh = hgt * (0.85 + k * 0.3), g = ctx.createRadialGradient(x, y - hh * 0.3, 1, x, y - hh * 0.3, hh);
+    g.addColorStop(0, inner || 'rgba(255,250,220,1)'); g.addColorStop(0.35, 'rgba(255,190,60,.95)'); g.addColorStop(1, 'rgba(255,70,0,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y - hh);
+    ctx.quadraticCurveTo(x + w, y - hh * 0.35, x, y); ctx.quadraticCurveTo(x - w, y - hh * 0.35, x, y - hh); ctx.fill();
+  }
+
+  // ---------------------------------------------------------------- Fireplace
+  V.register({ id: 'fireplace', name: 'Fireplace', author: 'Shantyman',
+    init(env) { env.state.sparks = []; },
+    frame(env) {
+      const { ctx, w, h, music, t } = env, s = env.state, base = h * 0.82, cx = w / 2, fw = Math.min(w * 0.7, h * 1.1);
+      ctx.fillStyle = '#140804'; ctx.fillRect(0, 0, w, h);
+      const glow = ctx.createRadialGradient(cx, base, 10, cx, base, fw * 0.9);
+      glow.addColorStop(0, `rgba(255,120,30,${0.35 + music.bass * 0.25})`); glow.addColorStop(1, 'rgba(255,80,0,0)');
+      ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
+      // logs
+      ctx.fillStyle = '#3a1d0c';
+      ctx.save(); ctx.translate(cx, base + 10); ctx.rotate(0.12); ctx.fillRect(-fw * 0.42, -14, fw * 0.84, 28); ctx.restore();
+      ctx.save(); ctx.translate(cx, base + 14); ctx.rotate(-0.15); ctx.fillRect(-fw * 0.4, -12, fw * 0.8, 24); ctx.restore();
+      ctx.globalCompositeOperation = 'lighter';
+      const n = 14;
+      for (let i = 0; i < n; i++) {
+        const x = cx - fw * 0.36 + (i / (n - 1)) * fw * 0.72, k = 0.5 + 0.5 * Math.sin(t * (3 + i % 4) + i * 1.7) * Math.sin(t * 1.3 + i);
+        const hgt = fw * (0.22 + 0.18 * Math.sin((i / (n - 1)) * Math.PI)) * (1 + music.level * 0.4);
+        flame(ctx, x, base, fw * 0.06, hgt, k);
+      }
+      if (Math.random() < 0.25 + music.bass * 0.5) s.sparks.push({ x: cx + rnd(-fw * 0.3, fw * 0.3), y: base - fw * 0.1, vx: rnd(-20, 20), vy: rnd(-140, -60), life: 1 });
+      for (const p of s.sparks) { p.x += p.vx * env.dt; p.y += p.vy * env.dt; p.life -= env.dt * 0.7; ctx.fillStyle = `rgba(255,${150 + 80 * p.life},60,${Math.max(0, p.life)})`; ctx.fillRect(p.x, p.y, 2, 2); }
+      s.sparks = s.sparks.filter(p => p.life > 0);
+      ctx.globalCompositeOperation = 'source-over';
+    } });
+
+  // ---------------------------------------------------------------- Christmas tree (twinkling lights, snow)
+  V.register({ id: 'xmas-tree', name: 'Christmas Tree', author: 'Shantyman',
+    init(env) {
+      const lights = [];
+      for (let i = 0; i < 70; i++) { const y = Math.random(), x = (Math.random() - 0.5) * y; lights.push({ x, y, hue: [0, 120, 45, 210, 300][i % 5], ph: Math.random() * TAU }); }
+      env.state.lights = lights;
+    },
+    frame(env) {
+      const { ctx, w, h, music, t } = env, cx = w / 2, top = h * 0.12, bot = h * 0.86, tw = (bot - top) * 0.72;
+      const sky = ctx.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#071328'); sky.addColorStop(1, '#122440');
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#e8eef7'; ctx.fillRect(0, bot, w, h - bot);  // snowy ground
+      // tree: three stacked triangles and a trunk
+      ctx.fillStyle = '#4a2a14'; ctx.fillRect(cx - tw * 0.05, bot - (bot - top) * 0.08, tw * 0.1, (bot - top) * 0.1);
+      ctx.fillStyle = '#0f5a2a';
+      for (let k = 0; k < 3; k++) {
+        const y0 = top + (bot - top) * k * 0.25, y1 = top + (bot - top) * (0.45 + k * 0.22), half = tw * (0.25 + k * 0.13);
+        ctx.beginPath(); ctx.moveTo(cx, y0); ctx.lineTo(cx + half, y1); ctx.lineTo(cx - half, y1); ctx.closePath(); ctx.fill();
+      }
+      // star
+      ctx.save(); ctx.translate(cx, top); ctx.fillStyle = '#ffd75a'; ctx.shadowColor = '#ffd75a'; ctx.shadowBlur = 20 + music.level * 30;
+      ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU - Math.PI / 2, r = i % 2 ? 9 : 22; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.fill(); ctx.restore();
+      // lights
+      for (const L of env.state.lights) {
+        const y = top + (bot - top) * (0.08 + L.y * 0.8), x = cx + L.x * tw * 0.9, on = 0.5 + 0.5 * Math.sin(t * 2.2 + L.ph + (music.beat ? 2 : 0));
+        ctx.fillStyle = `hsla(${L.hue},95%,${55 + on * 20}%,${0.4 + on * 0.6})`; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 10 * on;
+        ctx.beginPath(); ctx.arc(x, y, 3.5, 0, TAU); ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+      // snow
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      for (const f of drift(env, 120, (e, any) => ({ x: Math.random() * e.w, y: any ? Math.random() * e.h : -10, vy: rnd(20, 60), r: rnd(1, 3), ph: Math.random() * TAU }),
+        (e, f) => { f.y += f.vy * e.dt; f.x += Math.sin(e.t + f.ph) * 15 * e.dt; })) { ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, TAU); ctx.fill(); }
+    } });
+
+  // ---------------------------------------------------------------- Menorah (Hanukkah)
+  V.register({ id: 'menorah', name: 'Menorah', author: 'Shantyman',
+    frame(env) {
+      const { ctx, w, h, music, t } = env, cx = w / 2, base = h * 0.8, span = Math.min(w * 0.8, h * 1.2), step = span / 8;
+      const bg = ctx.createRadialGradient(cx, h * 0.45, 10, cx, h * 0.45, Math.max(w, h) * 0.7);
+      bg.addColorStop(0, '#16315f'); bg.addColorStop(1, '#060d1e'); ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#d9b44a'; ctx.lineWidth = Math.max(3, span * 0.012); ctx.lineCap = 'round';
+      const armTop = base - span * 0.32;
+      ctx.beginPath(); ctx.moveTo(cx, armTop); ctx.lineTo(cx, base); ctx.stroke();                   // stem
+      ctx.beginPath(); ctx.moveTo(cx - span * 0.12, base); ctx.lineTo(cx + span * 0.12, base); ctx.stroke();  // foot
+      for (let i = 1; i <= 4; i++) {  // the arms, as arcs
+        ctx.beginPath(); ctx.arc(cx, armTop, i * step, 0, Math.PI); ctx.stroke();
+      }
+      for (let i = -4; i <= 4; i++) {
+        const x = cx + i * step, shamash = i === 0, top = shamash ? armTop - span * 0.06 : armTop;
+        ctx.fillStyle = '#eaf2ff'; ctx.fillRect(x - span * 0.012, top - span * 0.1, span * 0.024, span * 0.1);  // candle
+        ctx.globalCompositeOperation = 'lighter';
+        flame(ctx, x, top - span * 0.1, span * 0.018, span * 0.07, 0.5 + 0.5 * Math.sin(t * 5 + i * 1.3) * (0.6 + music.level * 0.4));
+        ctx.globalCompositeOperation = 'source-over';
+      }
+    } });
+
+  // ---------------------------------------------------------------- Hearts (Valentine's Day)
+  V.register({ id: 'hearts', name: 'Hearts', author: 'Shantyman',
+    frame(env) {
+      const { ctx, w, h, music } = env;
+      const bg = ctx.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#2a0614'); bg.addColorStop(1, '#5a0e2a'); ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+      for (const it of drift(env, 40, (e, any) => ({ x: Math.random() * e.w, y: any ? Math.random() * e.h : e.h + 30, vy: rnd(-70, -25), r: rnd(8, 26), a: rnd(-0.3, 0.3), ph: Math.random() * TAU, hue: rnd(330, 360) }),
+        (e, it) => { it.y += it.vy * e.dt * (1 + music.level); it.x += Math.sin(e.t * 0.8 + it.ph) * 20 * e.dt; })) {
+        ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.a); const r = it.r * (1 + (music.beat ? 0.15 : 0));
+        ctx.fillStyle = `hsla(${it.hue},85%,62%,.85)`; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 12; heart(ctx, r); ctx.restore();
+      }
+    } });
+
+  // ---------------------------------------------------------------- Shamrocks (St. Patrick's Day)
+  V.register({ id: 'shamrocks', name: 'Shamrocks', author: 'Shantyman',
+    frame(env) {
+      const { ctx, w, h, music } = env;
+      const bg = ctx.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, Math.max(w, h) * 0.7); bg.addColorStop(0, '#0f4a22'); bg.addColorStop(1, '#03170a');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+      for (const it of drift(env, 36, (e, any) => ({ x: Math.random() * e.w, y: any ? Math.random() * e.h : -30, vy: rnd(25, 60), r: rnd(10, 26), a: Math.random() * TAU, va: rnd(-1, 1), four: Math.random() < 0.08, l: rnd(35, 55) }),
+        (e, it) => { it.y += it.vy * e.dt; it.a += it.va * e.dt * (1 + music.level * 2); })) {
+        ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.a); ctx.fillStyle = `hsl(${it.four ? 50 : 125},70%,${it.l}%)`; clover(ctx, it.r, it.four); ctx.restore();
+      }
+    } });
+
+  // ---------------------------------------------------------------- Fireworks in red, white and blue (Fourth of July)
+  V.register({ id: 'fireworks-usa', name: 'Fireworks (red, white & blue)', author: 'Shantyman',
+    init(env) { env.state.p = []; env.state.next = 0; },
+    frame(env) {
+      const { ctx, w, h, music, t } = env, s = env.state, cols = ['255,60,60', '255,255,255', '80,130,255'];
+      fade(env, 0.18, '4,6,20');
+      if (music.beat || t > s.next) {
+        s.next = t + 0.9 + Math.random();
+        const x = w * rnd(0.15, 0.85), y = h * rnd(0.15, 0.55), c = cols[Math.floor(Math.random() * 3)], n = 70 + music.level * 120;
+        for (let i = 0; i < n; i++) { const a = Math.random() * TAU, sp = rnd(0.3, 1.3) * Math.min(w, h) * (0.25 + music.bass * 0.4); s.p.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, c }); }
+      }
+      ctx.globalCompositeOperation = 'lighter';
+      for (const p of s.p) {
+        p.vy += h * 0.25 * env.dt; p.vx *= 0.985; p.vy *= 0.985; p.x += p.vx * env.dt; p.y += p.vy * env.dt; p.life -= env.dt * 0.6;
+        ctx.fillStyle = `rgba(${p.c},${Math.max(0, p.life)})`; ctx.fillRect(p.x, p.y, 2.5, 2.5);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      s.p = s.p.filter(p => p.life > 0);
+    } });
+
+  // ---------------------------------------------------------------- Jack-o'-lanterns (Halloween)
+  V.register({ id: 'pumpkins', name: "Jack-o'-lanterns", author: 'Shantyman',
+    init(env) { env.state.bats = Array.from({ length: 6 }, () => ({ x: Math.random(), y: rnd(0.1, 0.45), v: rnd(0.04, 0.1), ph: Math.random() * TAU })); },
+    frame(env) {
+      const { ctx, w, h, music, t } = env, ground = h * 0.84;
+      const sky = ctx.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#0b0518'); sky.addColorStop(1, '#2a0f3a'); ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#f3ecd0'; ctx.shadowColor = '#f3ecd0'; ctx.shadowBlur = 30; ctx.beginPath(); ctx.arc(w * 0.8, h * 0.2, Math.min(w, h) * 0.08, 0, TAU); ctx.fill(); ctx.shadowBlur = 0;  // moon
+      ctx.fillStyle = '#000'; for (const b of env.state.bats) {  // bats
+        b.x = (b.x + b.v * env.dt) % 1.1; const x = b.x * w, y = b.y * h + Math.sin(t * 2 + b.ph) * 10, f = Math.sin(t * 12 + b.ph) * 6;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x - 10, y - 8 - f, x - 20, y); ctx.quadraticCurveTo(x - 10, y - 2, x, y + 3); ctx.quadraticCurveTo(x + 10, y - 2, x + 20, y); ctx.quadraticCurveTo(x + 10, y - 8 - f, x, y); ctx.fill();
+      }
+      ctx.fillStyle = '#120818'; ctx.fillRect(0, ground, w, h - ground);
+      const n = 3, r = Math.min(w / (n * 3), h * 0.12);
+      for (let i = 0; i < n; i++) {
+        const x = w * (0.25 + i * 0.25), y = ground - r * 0.8, k = 0.6 + 0.4 * Math.sin(t * 6 + i * 2) * (0.7 + music.level * 0.6);
+        ctx.fillStyle = '#d8660f'; ctx.beginPath(); ctx.ellipse(x, y, r * 1.2, r, 0, 0, TAU); ctx.fill();               // pumpkin
+        ctx.strokeStyle = '#9c4508'; ctx.lineWidth = 2; for (const dx of [-0.5, 0, 0.5]) { ctx.beginPath(); ctx.ellipse(x + dx * r, y, r * 0.45, r, 0, 0, TAU); ctx.stroke(); }
+        ctx.fillStyle = '#3d6b1e'; ctx.fillRect(x - r * 0.08, y - r * 1.2, r * 0.16, r * 0.3);                          // stem
+        ctx.fillStyle = `rgba(255,${190 + 50 * k},60,${0.7 + 0.3 * k})`; ctx.shadowColor = '#ffb03a'; ctx.shadowBlur = 25 * k;  // carved face, lit
+        for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + sx * r * 0.45, y - r * 0.4); ctx.lineTo(x + sx * r * 0.2, y - r * 0.05); ctx.lineTo(x + sx * r * 0.7, y - r * 0.05); ctx.fill(); }
+        ctx.beginPath(); ctx.moveTo(x - r * 0.65, y + r * 0.25);
+        for (let j = 0; j <= 6; j++) ctx.lineTo(x - r * 0.65 + j * r * 0.217, y + r * (j % 2 ? 0.25 : 0.45));
+        ctx.lineTo(x + r * 0.65, y + r * 0.25); ctx.quadraticCurveTo(x, y + r * 0.75, x - r * 0.65, y + r * 0.25); ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+    } });
+
+  // ---------------------------------------------------------------- Falling leaves (Thanksgiving, autumn)
+  V.register({ id: 'leaves', name: 'Autumn Leaves', author: 'Shantyman',
+    frame(env) {
+      const { ctx, w, h, music } = env;
+      const bg = ctx.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#2b1607'); bg.addColorStop(1, '#5a2b0c'); ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+      for (const it of drift(env, 45, (e, any) => ({ x: Math.random() * e.w, y: any ? Math.random() * e.h : -30, vy: rnd(30, 70), r: rnd(9, 22), a: Math.random() * TAU, va: rnd(-1.5, 1.5), ph: Math.random() * TAU, hue: rnd(10, 48), l: rnd(38, 55) }),
+        (e, it) => { it.y += it.vy * e.dt; it.x += Math.sin(e.t * 0.9 + it.ph) * 40 * e.dt * (1 + music.level); it.a += it.va * e.dt; })) {
+        ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.a); ctx.fillStyle = `hsl(${it.hue},80%,${it.l}%)`; leaf(ctx, it.r); ctx.restore();
+      }
+    } });
 })();

@@ -590,6 +590,7 @@
       <label>Sound profile</label><select id="mdProfile"></select>
       <label>Volume</label>
       <div class="row"><select id="mdVolOn" style="flex:0 0 auto"><option value="keep">Keep</option><option value="set">Set to</option></select><input id="mdVol" type="range" min="0" max="100" style="flex:1"><span id="mdVolN" class="np" style="flex:0 0 2.5em;text-align:right"></span></div>
+      <label>Display visualizer <span class="np">(what the now-playing display shows full screen)</span></label><select id="mdVis"></select>
       <label>Sleep timer</label><select id="mdSleep"><option value="0">None</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="90">90 minutes</option></select>
       <label id="mdShareL" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="mdShare" style="width:auto"> Share with everyone on this radio</label>
       <p class="np" id="mdWhose" style="margin:2px 0 0"></p>
@@ -2287,6 +2288,11 @@ function nameClash(list, name, owner, shared, id) {
   return list.find(x => x.id !== id && nameKey(x.name) === k && (all || !x.owner || x.shared || x.owner === owner));
 }
 // ---------- moods
+// The display's visualizers (vis-plugins.js), for a mood to pick.
+const VIS_LIST = [['spectrum', 'Spectrum'], ['drop', 'Liquid Drop'], ['stars', 'Warp Drive'], ['fireworks', 'Fireworks'], ['sunburst', 'Sunburst'],
+  ['plasma', 'Plasma'], ['vu', 'Studio VU'], ['eye', 'Magic Eye'], ['ripples', 'Ripples'], ['artpulse', 'Cover Glow'], ['lava', 'Lava Lamp'],
+  ['scope', 'Oscilloscope'], ['tunnel', 'Neon Tunnel'], ['fireplace', 'Fireplace'], ['xmas-tree', 'Christmas Tree'], ['menorah', 'Menorah'],
+  ['hearts', 'Hearts'], ['shamrocks', 'Shamrocks'], ['fireworks-usa', 'Fireworks (red, white & blue)'], ['pumpkins', "Jack-o'-lanterns"], ['leaves', 'Autumn Leaves']];
 let mdEditing = false, mdForm = null;  // mdForm: the mood being edited ({…, id}) or a new one
 function renderMoods() {
   const md = S.moods; if (!md) return;
@@ -2319,6 +2325,7 @@ function mdOpen(m) {
   $('#mdVolOn').value = m.volume >= 0 ? 'set' : 'keep';
   $('#mdVol').value = m.volume >= 0 ? m.volume : (S.volume || 30);
   $('#mdSleep').value = String(m.sleep || 0);
+  $('#mdVis').innerHTML = '<option value="">Leave it as it is</option>' + VIS_LIST.map(([id, n]) => `<option value="${id}"${id === m.vis ? ' selected' : ''}>${esc(n)}</option>`).join('');
   // Built-in and radio-wide moods belong to everyone; a profile's own can be shared or kept to itself.
   const radioWide = m.id !== undefined && !m.owner;
   $('#mdShareL').hidden = radioWide || !myIds().length && !m.owner;
@@ -2359,7 +2366,7 @@ $('#mdSave').onclick = () => {
   const clash = nameClash(mdAll(), name, owner, shared, id);
   if (clash) { uiTell(`There's already a mood called ${clash.name}${clash.owner && !clash.shared ? ` (${profName(clash.owner)}'s)` : ''}. Pick another name.`); return; }
   const mood = { ...(id !== undefined ? { id } : {}), name, scene: $('#mdScene').value, music, value, profile: $('#mdProfile').value,
-    volume: $('#mdVolOn').value === 'set' ? +$('#mdVol').value : -1, sleep: +$('#mdSleep').value, shared };
+    volume: $('#mdVolOn').value === 'set' ? +$('#mdVol').value : -1, sleep: +$('#mdSleep').value, vis: $('#mdVis').value, shared };
   savePending = 'mood'; send({ cmd: 'moodSave', mood });
   $('#mdForm').hidden = true; mdForm = null;
   uiNote(`Saved ${name}`);
