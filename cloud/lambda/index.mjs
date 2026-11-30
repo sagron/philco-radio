@@ -8,6 +8,7 @@
 // request for a radio that isn't in its link is refused before anything is read or sent.
 // The radios are AWS IoT things "shantyman-<id>": we read a thing's shadow for its state and
 // publish commands to shantyman/<thing>/cmd.
+import crypto from 'node:crypto';
 import * as alexa from './alexa.mjs';
 import * as google from './google.mjs';
 import * as oauth from './oauth.mjs';
@@ -250,6 +251,22 @@ const parseForm = event => Object.fromEntries(new URLSearchParams(bodyOf(event))
 const parseJson = event => { try { return JSON.parse(bodyOf(event) || '{}'); } catch { return null; } };
 const json = (status, body) => ({ statusCode: status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }, body: JSON.stringify(body) });
 
+// The address a request really comes from. Straight to the function URL, AWS sets sourceIp from the
+// connection, so it can't be faked. Behind your own domain on CloudFront, sourceIp is CloudFront's;
+// then the viewer's address comes from CloudFront's CloudFront-Viewer-Address header, trusted only
+// when the request also carries the secret header CloudFront adds on its way to the origin
+// (ORIGIN_SECRET), so a request sent straight to the function URL can't claim another address.
+export function clientIp(event) {
+  const h = event.headers || {}, secret = process.env.ORIGIN_SECRET || '', direct = event.requestContext?.http?.sourceIp || '?';
+  const viewer = h['cloudfront-viewer-address'];
+  if (!secret || !viewer || !safeEqual(h['x-origin-verify'] || '', secret)) return direct;
+  return String(viewer).replace(/:\d+$/, '').replace(/^\[|\]$/g, '');  // "203.0.113.5:4433", "[2001:db8::1]:4433"
+}
+function safeEqual(a, b) {
+  const x = Buffer.from(String(a)), y = Buffer.from(String(b));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+
 export async function handler(event) {
   if (event.directive) {  // Alexa
     const out = await onAlexa(event);
@@ -258,7 +275,7 @@ export async function handler(event) {
   }
   const http = event.requestContext?.http;
   if (!http) return { error: 'unknown event' };
-  const path = event.rawPath || '/', method = http.method, h = event.headers || {}, ip = http.sourceIp || '?';
+  const path = event.rawPath || '/', method = http.method, h = event.headers || {}, ip = clientIp(event);
   if (path === '/google' && method === 'POST') {
     const body = parseJson(event);
     if (!body) return json(400, { error: 'bad_request' });

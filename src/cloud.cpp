@@ -443,14 +443,28 @@ static uint32_t findMeUntil = 0;
 static String findId;
 static void findMe(uint32_t now) {
   static uint32_t last = 0;
+  static bool listed = false;  // reported, and not taken off yet
   if (WiFi.status() != WL_CONNECTED || (uint32_t)WiFi.localIP() == 0) return;
-  bool fresh = accounts::needsSetup() || (findMeUntil && (int32_t)(findMeUntil - now) > 0);
-  if (!fresh || (last && now - last < 300000)) return;
+  bool fresh = netcfg::findMeAllowed() && (accounts::needsSetup() || (findMeUntil && (int32_t)(findMeUntil - now) > 0));
+  if (!fresh) {
+    if (listed) {  // the first account was made (or it was turned off): off the page now, not in an hour
+      JsonDocument b, r;
+      b["id"] = findId;
+      b["forget"] = true;
+      int code = post("/announce", b, r);
+      if (code == 200 || code == 400) listed = false;
+      else last = now;  // try again in a while
+      log_i("find-my-radio: taken off (%d)", code);
+    }
+    return;
+  }
+  if (last && now - last < 300000) return;
   last = now;
   JsonDocument b, r;
   b["ip"] = WiFi.localIP().toString();
   b["id"] = findId;
   int code = post("/announce", b, r);
+  if (code == 200) listed = true;
   log_i("find-my-radio: announced %s (%d)", WiFi.localIP().toString().c_str(), code);
 }
 

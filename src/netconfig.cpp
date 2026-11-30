@@ -122,6 +122,25 @@ void clearWifi() {
   s_pass = "";
 }
 
+static int8_t findOk = -1;  // cached "findMe" preference
+void setFindMe(bool on) {
+  Preferences p;
+  p.begin("net", false);
+  p.putBool("findMe", on);
+  if (!on) p.remove("fresh");
+  p.end();
+  findOk = on;
+}
+bool findMeAllowed() {
+  if (findOk < 0) {
+    Preferences p;
+    p.begin("net", true);
+    findOk = p.getBool("findMe", true);
+    p.end();
+  }
+  return findOk;
+}
+
 bool takeFreshSetup() {
   Preferences p;
   p.begin("net", false);
