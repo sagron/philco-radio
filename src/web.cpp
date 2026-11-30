@@ -48,7 +48,7 @@ namespace web {
 
 // The radio's own web server. On the ESP32-P4 nothing on any network reaches it: it listens
 // on the loopback address only, behind the HTTPS front end on 443, plus the Philco-Setup
-// network's address while that first-time setup network is up. On the S3 it is the web server.
+// network's address while that first-time setup network is up.
 class RadioWebServer : public AsyncWebServer {
  public:
   explicit RadioWebServer(uint16_t port) : AsyncWebServer(port), _port(port) {}
@@ -1187,28 +1187,18 @@ void begin(const char* password) {
       .setAuthentication("philco", uiPassword.c_str());
 
   server.onNotFound([](AsyncWebServerRequest* r) { r->send(404, "text/plain", "Not found"); });
-#if defined(PHILCO_SECURE)
   server.listenOn(IPAddress(127, 0, 0, 1));  // HTTPS front end only; port 80 stays closed
-#else
-  server.begin();
-#endif
 }
 
 String selfUrl(const String& path) {
-#if defined(PHILCO_SECURE)
   return "https://" + WiFi.localIP().toString() + path;
-#else
-  return "http://" + WiFi.localIP().toString() + path;
-#endif
 }
 
 void loop(uint32_t now) {
-#if defined(PHILCO_SECURE)
   // The first-time setup page (Philco-Setup Wi-Fi) is plain http on that network's own address,
   // and only while it is up: phones only pop up a setup page that way.
   if (netcfg::inSetupPortal() && !setupListener) setupListener = server.listenOn(WiFi.softAPIP());
   else if (!netcfg::inSetupPortal() && setupListener) { setupListener->end(); delete setupListener; setupListener = nullptr; }
-#endif
   WebCmd c;
   while (xQueueReceive(cmdQueue, &c, 0) == pdTRUE) handleCommand(c.json, (philco::Role)c.role);
 

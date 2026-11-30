@@ -1,6 +1,6 @@
 # Philco Radio Refit — Controller Firmware
 
-ESP32-P4 firmware (Waveshare ESP32-P4-WIFI6-DEV-KIT; the ESP32-S3 N16R8 still builds as a spare) for a 1946 Philco 46-1209 radio-phonograph console rebuilt with modern
+ESP32-P4 firmware (Waveshare ESP32-P4-WIFI6-DEV-KIT) for a 1946 Philco 46-1209 radio-phonograph console rebuilt with modern
 hardware: WiiM Amp Pro, Fosi TP-02 sub amp, AT-LP70X turntable, the original pushbuttons
 and knobs, a motor-driven dial pointer and RGBW dial lights.
 
@@ -32,34 +32,27 @@ stations at their real frequencies, international broadcasters on shortwave pick
 
 ## Hardware note: I/O expander
 
-The ESP32-S3 N16R8 doesn't have enough free pins for every encoder, button, switch, relay
+The board's 40-pin header doesn't have enough free pins for every button, switch, relay
 and the Stage 2 radio. **Add an MCP23017 I/O expander breakout** (I2C, about $8) for the
-5 pushbuttons, 4 encoder pushes, drawer switch and home switch. Encoders' A/B lines stay on
-ESP32 pins (interrupt-driven).
+5 pushbuttons, 4 knob pushes, drawer switch and home switch. The knobs themselves are the haptic
+knob controllers on the I2C bus (see *Haptic knobs*).
 
 ## Pin map (`include/config.h`)
 
-**ESP32-P4 (main board, env `philco`)**: I2C 7 / 8, MCP23017 INT 46, stepper STEP / DIR / EN
-20 / 21 / 22, LED data 23, I2S 3 / 4 / 5 / 6, IoT relay 32, sub relay 33, Si4732 reset 47, input
-relay 48. The encoders move to the MCP23017 side (their direct pins are off). **Every P4 pin is
-marked VERIFY** — check them against the Waveshare header pinout on the bench before wiring; pins
-14–19 and 54 belong to the onboard Wi-Fi chip and must stay free.
-
-The table below is the ESP32-S3 map (env `philco-s3`, spare board):
-
-| Function | Pin |
+| Function | GPIO |
 |---|---|
-| I2C SDA / SCL (MCP23017 0x20, INA219 0x40, AS5600 0x36) | GPIO 8 / 9 |
-| Encoder Volume A/B | 4 / 5 |
-| Encoder Treble A/B | 6 / 7 |
-| Encoder Bass A/B | 15 / 16 |
-| Encoder Tune A/B | 17 / 18 |
-| Stepper STEP / DIR / EN (TMC2209) | 39 / 40 / 41 |
-| LED data (via 74AHCT125) | 42 |
-| IoT Power Relay trigger | 11 |
-| Sub speaker relay | 12 |
-| Reserved: Si4732 reset / input relay (Stage 2) | 13 / 14 |
-| MCP23017 INT (optional) | 10 |
+| I2C SDA / SCL (MCP23017 0x20, INA219 0x40, knob controllers) | 7 / 8 |
+| MCP23017 INT | 46 |
+| Stepper STEP / DIR / EN (TMC2209) | 20 / 21 / 22 |
+| LED data (via 74AHCT125) | 23 |
+| I2S MCLK / BCK / LRCK / DIN (music levels for the lights) | 3 / 4 / 5 / 6 |
+| IoT Power Relay trigger | 32 |
+| Sub speaker relay | 33 |
+| Reserved: Si4732 reset / input relay (Stage 2) | 47 / 48 |
+| BOOT button (admin password recovery) | 35 |
+
+**Every pin is marked VERIFY** — check them against the Waveshare header pinout on the bench
+before wiring; GPIO 14–19 and 54 belong to the onboard Wi-Fi chip and must stay free.
 
 MCP23017: A0 Power, A1 AM, A2 SW, A3 FM, A4 Phono, B0–B3 encoder pushes (Vol, Treble, Bass,
 Tune), B4 drawer switch, B5 home switch. All wired switch-to-ground (internal pull-ups).
@@ -74,7 +67,7 @@ Tune), B4 drawer switch, B5 home switch. All wired switch-to-ground (internal pu
    Once the radio has been set up, the setup network (which has no password and can change the
    Wi-Fi) only opens again after the recovery hold (below) within 2 minutes of switching on — so someone nearby can't knock the radio off your Wi-Fi and point it at theirs.
    Use that after changing your router or Wi-Fi password.
-3. Plug the board into its **USB** port and flash both parts (`-e philco-s3` for the spare S3):
+3. Plug the board into its **USB** port and flash both parts:
    ```
    pio run -t upload        # firmware
    pio run -t uploadfs      # web app + data files
@@ -89,7 +82,7 @@ Tune), B4 drawer switch, B5 home switch. All wired switch-to-ground (internal pu
    `pio run -e philco-ota -t upload` (and `-t uploadfs` for the web files — your stations, accounts,
    profiles and certificates are kept). With the self-signed certificate, add
    `export PHILCO_CURL_OPTS="--cacert radio.pem"` (the radio's certificate saved from the browser);
-   with a Let's Encrypt certificate nothing extra is needed. The spare S3 uses `philco-s3-ota`.
+   with a Let's Encrypt certificate nothing extra is needed.
 
 ## Bench check before trusting the firmware (plan Phase 3.5)
 
@@ -239,7 +232,7 @@ itself up to date. It checks this repo's releases every 6 hours and, with *Updat
 on (the default; Setup → Firmware), installs a new one by itself between 3 and 5 am local time
 while the radio is off — your settings, stations, accounts and certificates stay. Turn it off to
 update only when you tap *Update*. A release that fails to install isn't retried automatically.
-Each board installs its own build (`firmware.bin` for the P4, `firmware-s3.bin` for the spare S3).
+The radio installs the release's `firmware.bin` and `littlefs.bin` (the web files).
 
 **If an update goes wrong** the radio goes back by itself: a new version runs on trial until it
 has been online for a minute; three failed starts (crashes, or 10 minutes without getting online)

@@ -55,12 +55,6 @@ jobs:
         run: pio run -e philco
       - name: Build web filesystem image
         run: pio run -e philco -t buildfs
-      - name: Build for the ESP32-S3 (spare board)
-        run: |
-          pio run -e philco-s3
-          pio run -e philco-s3 -t buildfs
-          cp .pio/build/philco-s3/firmware.bin firmware-s3.bin
-          cp .pio/build/philco-s3/littlefs.bin littlefs-s3.bin
       - name: Build haptic knob firmware
         run: pio run -e knob
       - uses: actions/upload-artifact@v7
@@ -78,12 +72,12 @@ jobs:
           cp .pio/build/philco/firmware.bin firmware.bin
           cp .pio/build/philco/littlefs.bin littlefs.bin
           # Checksums: the radio refuses any download that doesn't match these.
-          for f in firmware.bin littlefs.bin firmware-s3.bin littlefs-s3.bin; do
+          for f in firmware.bin littlefs.bin; do
             sha256sum "$f" > "$f.sha256"
           done
           if [ -n "$PHILCO_SIGNING_KEY" ]; then
             printf '%s\n' "$PHILCO_SIGNING_KEY" > /tmp/signing.pem
-            for f in firmware.bin littlefs.bin firmware-s3.bin littlefs-s3.bin; do
+            for f in firmware.bin littlefs.bin; do
               openssl dgst -sha256 -sign /tmp/signing.pem -out "$f.sig" "$f"
             done
             rm -f /tmp/signing.pem
@@ -99,5 +93,5 @@ jobs:
         run: |
           case "$PHILCO_VERSION" in v[0-9]*) ;; *) echo "Version must look like v0.2.0"; exit 1;; esac
           gh release create "$PHILCO_VERSION" \
-            firmware.bin littlefs.bin firmware-s3.bin littlefs-s3.bin *.sha256 $(ls *.sig 2>/dev/null) \
+            firmware.bin littlefs.bin *.sha256 $(ls *.sig 2>/dev/null) \
             --target "$GITHUB_SHA" --title "$PHILCO_VERSION" --generate-notes

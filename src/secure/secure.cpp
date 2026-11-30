@@ -1,21 +1,5 @@
 #include "secure.h"
 
-#if !defined(PHILCO_SECURE)
-
-namespace secure {
-void begin() {}
-bool running() { return false; }
-size_t clientCount() { return 0; }
-void broadcastState(const String&) {}
-void broadcastMusic(const char*) {}
-void reloadCertificate() {}
-void backupInto(JsonObject) {}
-bool restoreFrom(JsonVariantConst) { return true; }
-void addAlerts(JsonArray) {}
-void startRecovery() {}
-}  // namespace secure
-
-#else
 
 #include <ArduinoJson.h>
 #include <Update.h>
@@ -978,4 +962,3 @@ void begin() {
 
 }  // namespace secure
 
-#endif  // PHILCO_SECURE

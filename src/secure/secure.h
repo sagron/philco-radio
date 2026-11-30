@@ -7,7 +7,6 @@
 // (lib/core/link_proto.h), WebSocket commands are queued with the role, and every state push
 // goes out to each screen with its own profiles' favorites added.
 //
-// On builds without PHILCO_SECURE (the ESP32-S3) these are no-ops.
 #include <Arduino.h>
 #include <ArduinoJson.h>
 

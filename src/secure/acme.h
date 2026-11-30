@@ -9,7 +9,6 @@
 //     touches your main zone.
 //   - acme-dns: a CNAME from _acme-challenge.<name> to an acme-dns subdomain (the public
 //     auth.acme-dns.io or your own); the radio's acme-dns login can change only that one record.
-// ESP32-P4 build only (PHILCO_SECURE).
 #include <Arduino.h>
 #include <ArduinoJson.h>
 

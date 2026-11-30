@@ -1,4 +1,3 @@
-#if defined(PHILCO_SECURE)
 #define MBEDTLS_ALLOW_PRIVATE_ACCESS  // the account key's public point, for the JWK
 #include "acme.h"
 
@@ -819,4 +818,3 @@ void addAlerts(JsonArray out) {
 }
 
 }  // namespace acme
-#endif  // PHILCO_SECURE
