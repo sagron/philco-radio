@@ -632,6 +632,20 @@ bool toggleFavorite(const std::string& id, const char* band, uint32_t khz) {
   return now;
 }
 
+static void nameOwnersLocked(JsonVariant list) {
+  if (!list.is<JsonArray>()) return;
+  for (JsonObject x : list.as<JsonArray>()) {
+    const char* o = x["owner"] | "";
+    if (!*o) continue;
+    auto it = profs.find(o);
+    x["ownerName"] = it != profs.end() ? it->second.name.c_str() : "a removed profile";
+  }
+}
+void nameOwners(JsonVariant list) {
+  Lock l;
+  nameOwnersLocked(list);
+}
+
 String personalJson(const Session& s) {
   JsonDocument d;
   if (s.account.empty()) {
@@ -652,6 +666,8 @@ String personalJson(const Session& s) {
     // This screen's profiles' own scenes and modes (shared ones are in everyone's state).
     scenes::mineJson(s.profiles, d["scenes"].to<JsonArray>());
     modes::mineJson(s.profiles, d["modes"].to<JsonArray>());
+    nameOwnersLocked(d["scenes"]);
+    nameOwnersLocked(d["modes"]);
   }
   String out;
   serializeJson(d, out);

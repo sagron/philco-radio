@@ -88,5 +88,7 @@ bool toggleFavorite(const std::string& id, const char* band, uint32_t khz);  // 
 // What a screen's active profiles add to the state: names and merged favorites.
 // {"account":"Ryan","profiles":[{id,name,color}],"active":[ids],"fav":{"AM":[…],"FM":[…],"SW":[…]}}
 String personalJson(const Session& s);
+// Adds ownerName to each {owner} item in a scene or mode list, so screens can say whose it is.
+void nameOwners(JsonVariant list);
 
 }  // namespace accounts
