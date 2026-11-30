@@ -180,16 +180,13 @@ void begin() {
 
 int count() {
   Guard g;
-  Guard g;
   return list.size();
 }
 String name(int i) {
   Guard g;
-  Guard g;
   return i >= 0 && i < (int)list.size() ? list[i].name : String();
 }
 int current() {
-  Guard g;
   Guard g;
   return cur;
 }
