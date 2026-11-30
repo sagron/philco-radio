@@ -114,6 +114,21 @@
   #art .ph .freq { font-family: Georgia, serif; font-size: 9vmin; color: var(--glow); text-shadow: 0 0 3vmin rgba(var(--amber-rgb),.5); line-height: 1; }
   #art .ph .unit { font-size: 2.4vmin; letter-spacing: .3em; color: var(--dim); }
   #art .ph .icon { font-size: 12vmin; line-height: 1; filter: drop-shadow(0 0 2vmin rgba(var(--amber-rgb),.38)); }
+  /* Everything on the tile is sized from the tile itself, so the Stations label, frequency and
+     tuning buttons keep their proportions (and never overlap) however big the tile is drawn. */
+  #art { container-type: size; }
+  @supports (width: 1cqw) {
+    #tileBrowse { font-size: 4.4cqw; padding: 1.8cqw 4.4cqw; bottom: 4cqw; }
+    body.ctl.radio #tileBrowse, body.ctl.inet #tileBrowse { top: 4cqw; }
+    #tileCtl { gap: 2.2cqw; padding: 8cqw 3cqw 3cqw; }
+    #tileCtl button { max-width: 19cqw; height: 13cqw; font-size: 5.4cqw; }
+    #tileCtl #tDn, #tileCtl #tUp { font-size: 7cqw; }
+    #art .ph { gap: 2.6cqw; padding: 5cqw; }
+    body.ctl.radio #art .ph, body.ctl.inet #art .ph { padding-top: 16cqw; padding-bottom: 20cqw; }
+    #art .ph .freq { font-size: 21cqw; }
+    #art .ph .unit { font-size: 5.2cqw; }
+    #art .ph .icon { font-size: 26cqw; }
+  }
   .meta { min-width: 0; }
   #src { min-height: 1.3em; font-size: 2.2vmin; letter-spacing: .3em; color: var(--amber); text-transform: uppercase; margin-bottom: 1.5vmin; }
   #title { font-family: Georgia, "Times New Roman", serif; font-size: clamp(28px, 7vmin, 96px); line-height: 1.05; margin: 0;
