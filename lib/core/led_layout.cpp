@@ -1,6 +1,6 @@
 #include "led_layout.h"
 
-namespace philco {
+namespace shantyman {
 
 uint16_t LedLayout::total() const {
   uint16_t t = 0;
@@ -30,4 +30,4 @@ uint16_t LedLayout::phys(uint16_t i) const {
   return p + off;
 }
 
-}  // namespace philco
+}  // namespace shantyman

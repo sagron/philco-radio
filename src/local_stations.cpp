@@ -51,7 +51,7 @@ struct Here {
   String label, cc;
 };
 static Here here;
-static bool useHere() { return here.on && philco::validCoords(here.lat, here.lon); }
+static bool useHere() { return here.on && shantyman::validCoords(here.lat, here.lon); }
 
 // How far out local stations are looked for (FM; AM carries further, so a quarter more). A
 // setting: big for a strong antenna feel and more choice, small for only what's really local.
@@ -64,7 +64,7 @@ static std::vector<Here> prefetchQueue;
 static double lat = 0, lon = 0;
 static uint32_t updated = 0, retryAt = 0, rev = 0, ipChecked = 0, gen = 0;
 static bool requested = false;
-static philco::StationTable stations;
+static shantyman::StationTable stations;
 
 struct Job {
   String zip, place, error, country, listSource;
@@ -75,7 +75,7 @@ struct Job {
   bool listTried = false;    // a station list download was attempted (the US falls back to the FCC)
   bool resolveOnly = false;  // just pin down the radio's own location (while a content location is in use)
   uint32_t gen = 0;
-  std::vector<philco::FccRecord> recs;
+  std::vector<shantyman::FccRecord> recs;
   int fm = 0, am = 0;
 };
 static Job* job = nullptr;
@@ -114,8 +114,8 @@ static void loadTable() {
   JsonDocument doc;
   if (!deserializeJson(doc, f)) {
     for (JsonObject o : doc["stations"].as<JsonArray>()) {
-      philco::Station s;
-      if (!philco::bandFromName(o["band"] | "", s.band)) continue;
+      shantyman::Station s;
+      if (!shantyman::bandFromName(o["band"] | "", s.band)) continue;
       s.khz = o["khz"] | 0;
       JsonObject p = o["picks"][0];
       if (p.isNull()) continue;
@@ -150,7 +150,7 @@ static bool getText(const String& url, String& body) {
   tls.setInsecure();  // public, read-only data
   HTTPClient http;
   http.setTimeout(15000);
-  http.setUserAgent("PhilcoRadio/" FW_VERSION);
+  http.setUserAgent("ShantymanRadio/" FW_VERSION);
   if (!http.begin(tls, url)) return false;
   int code = http.GET();
   if (code == 200) body = http.getString();
@@ -181,13 +181,13 @@ static bool ipLookup(Job& j) {
     j.error = "Couldn't estimate the location from the internet connection; set a ZIP code or use your phone's location";
     return false;
   }
-  if (!philco::validCoords(j.lat, j.lon)) {
+  if (!shantyman::validCoords(j.lat, j.lon)) {
     j.error = "The location estimate came back empty; set a ZIP code or use your phone's location";
     return false;
   }
   country.toUpperCase();
   j.country = country;
-  if (j.place == ", ") j.place = philco::coordsLabel(j.lat, j.lon).c_str();
+  if (j.place == ", ") j.place = shantyman::coordsLabel(j.lat, j.lon).c_str();
   return true;
 }
 
@@ -203,7 +203,7 @@ static void reverseName(Job& j) {
   tls.setInsecure();
   HTTPClient http;
   http.setTimeout(15000);
-  http.setUserAgent("PhilcoRadio/" FW_VERSION " (github.com/sagron/philco-radio)");
+  http.setUserAgent("ShantymanRadio/" FW_VERSION " (github.com/sagron/shantyman-radio)");
   String body;
   if (http.begin(tls, url)) {
     if (http.GET() == 200) body = http.getString();
@@ -226,14 +226,14 @@ static void reverseName(Job& j) {
     if (cc.length() == 2) j.country = cc;
   }
   if (j.content && j.place.length()) return;  // the picked place keeps the name it was picked by
-  j.place = label.length() ? label : String(philco::coordsLabel(j.lat, j.lon).c_str());
+  j.place = label.length() ? label : String(shantyman::coordsLabel(j.lat, j.lon).c_str());
 }
 
 // Stream the FCC text output line by line into j.recs.
 static bool fetchFcc(Job& j, const char* base, int km, int& count) {
   int ld, lm, ls, od, om, os;
-  philco::toDms(j.lat, ld, lm, ls);
-  philco::toDms(j.lon, od, om, os);
+  shantyman::toDms(j.lat, ld, lm, ls);
+  shantyman::toDms(j.lon, od, om, os);
   String url = String(base) + "&NS=" + (j.lat >= 0 ? "N" : "S") + "&dlat2=" + ld + "&mlat2=" + lm + "&slat2=" + ls +
                "&EW=" + (j.lon < 0 ? "W" : "E") + "&dlon2=" + od + "&mlon2=" + om + "&slon2=" + os + "&radius=" + km;
   WiFiClientSecure tls;
@@ -241,7 +241,7 @@ static bool fetchFcc(Job& j, const char* base, int km, int& count) {
   HTTPClient http;
   http.useHTTP10(true);
   http.setTimeout(20000);
-  http.setUserAgent("PhilcoRadio/" FW_VERSION);
+  http.setUserAgent("ShantymanRadio/" FW_VERSION);
   if (!http.begin(tls, url)) return false;
   int code = http.GET();
   if (code != 200) {
@@ -266,8 +266,8 @@ static bool fetchFcc(Job& j, const char* base, int km, int& count) {
     for (int i = 0; i < n; i++) {
       char c = (char)buf[i];
       if (c == '\n') {
-        philco::FccRecord r;
-        if (j.recs.size() < MAX_RECORDS && philco::parseFccLine(line, r)) {
+        shantyman::FccRecord r;
+        if (j.recs.size() < MAX_RECORDS && shantyman::parseFccLine(line, r)) {
           j.recs.push_back(r);
           count++;
         }
@@ -286,7 +286,7 @@ static bool getVerified(const String& url, String& body) {
   tls.setCACertBundle(fwupdate::caBundle(), fwupdate::caBundleLen());
   HTTPClient http;
   http.setTimeout(15000);
-  http.setUserAgent("PhilcoRadio/" FW_VERSION);
+  http.setUserAgent("ShantymanRadio/" FW_VERSION);
   if (!http.begin(tls, url)) return false;
   int code = http.GET();
   if (code == 200) body = http.getString();
@@ -304,7 +304,7 @@ static bool fetchTile(Job& j, const String& url, size_t wantBytes, const uint8_t
   HTTPClient http;
   http.useHTTP10(true);
   http.setTimeout(20000);
-  http.setUserAgent("PhilcoRadio/" FW_VERSION);
+  http.setUserAgent("ShantymanRadio/" FW_VERSION);
   if (!http.begin(tls, url)) return false;
   if (http.GET() != 200) {
     http.end();
@@ -315,7 +315,7 @@ static bool fetchTile(Job& j, const String& url, size_t wantBytes, const uint8_t
   mbedtls_sha256_starts(&sha, 0);
   WiFiClient* st = http.getStreamPtr();
   std::string line;
-  std::vector<philco::FccRecord> got;
+  std::vector<shantyman::FccRecord> got;
   uint8_t buf[512];
   size_t total = 0;
   uint32_t lastData = millis();
@@ -334,9 +334,9 @@ static bool fetchTile(Job& j, const String& url, size_t wantBytes, const uint8_t
     for (int i = 0; i < n; i++) {
       char ch = (char)buf[i];
       if (ch == '\n') {
-        philco::FccRecord r;
-        if (j.recs.size() + got.size() < MAX_RECORDS && philco::parseListLine(line, r) &&
-            philco::distanceKm(j.lat, j.lon, r.lat, r.lon) <= reach)
+        shantyman::FccRecord r;
+        if (j.recs.size() + got.size() < MAX_RECORDS && shantyman::parseListLine(line, r) &&
+            shantyman::distanceKm(j.lat, j.lon, r.lat, r.lon) <= reach)
           got.push_back(r);
         line.clear();
       } else if (line.size() < 600) {
@@ -354,7 +354,7 @@ static bool fetchTile(Job& j, const String& url, size_t wantBytes, const uint8_t
     return false;
   }
   for (auto& r : got) {
-    (r.band == philco::Band::FM ? j.fm : j.am)++;
+    (r.band == shantyman::Band::FM ? j.fm : j.am)++;
     j.recs.push_back(std::move(r));
   }
   return true;
@@ -363,12 +363,12 @@ static bool fetchTile(Job& j, const String& url, size_t wantBytes, const uint8_t
 static bool fetchTiles(Job& j) {
   j.listTried = true;
   const float reach = (float)std::max(fmKm(), amKm());
-  auto tiles = philco::tilesAround(j.lat, j.lon, reach);
+  auto tiles = shantyman::tilesAround(j.lat, j.lon, reach);
   std::map<std::string, JsonDocument> blocks;  // block key → its index (null: none there)
   std::map<String, bool> credits;
   int found = 0;
   for (const auto& t : tiles) {
-    std::string bk = philco::blockKey(t);
+    std::string bk = shantyman::blockKey(t);
     if (!blocks.count(bk)) {
       String body;
       JsonDocument& d = blocks[bk];
@@ -378,7 +378,7 @@ static bool fetchTiles(Job& j) {
         tls.setCACertBundle(fwupdate::caBundle(), fwupdate::caBundleLen());
         HTTPClient http;
         http.setTimeout(15000);
-        http.setUserAgent("PhilcoRadio/" FW_VERSION);
+        http.setUserAgent("ShantymanRadio/" FW_VERSION);
         if (http.begin(tls, String(STATION_LIST_BASE) + "t/" + bk.c_str() + ".json")) {
           code = http.GET();
           if (code == 200) body = http.getString();
@@ -392,15 +392,15 @@ static bool fetchTiles(Job& j) {
       }
     }
     JsonDocument& d = blocks[bk];
-    JsonObject meta = d["tiles"][philco::tileKey(t)];
+    JsonObject meta = d["tiles"][shantyman::tileKey(t)];
     if (meta.isNull()) continue;  // no stations in that tile
     uint8_t want[32];
     size_t bytes = meta["bytes"] | 0;
-    if (!philco::parseSha256(meta["sha256"] | "", want) || !bytes || bytes > STATION_LIST_MAX_BYTES) {
+    if (!shantyman::parseSha256(meta["sha256"] | "", want) || !bytes || bytes > STATION_LIST_MAX_BYTES) {
       j.error = "The station index has no checksum for a tile";
       return false;
     }
-    String url = String(STATION_LIST_BASE) + "t/" + philco::tileKey(t).c_str() + ".txt";
+    String url = String(STATION_LIST_BASE) + "t/" + shantyman::tileKey(t).c_str() + ".txt";
     if (!fetchTile(j, url, bytes, want, reach)) {
       j.recs.clear();
       j.fm = j.am = 0;
@@ -463,7 +463,7 @@ static void task(void*) {
   vTaskDelete(nullptr);
 }
 
-static bool haveLocation() { return philco::validCoords(lat, lon); }
+static bool haveLocation() { return shantyman::validCoords(lat, lon); }
 
 static void startPrefetch(const Here& h) {
   job = new Job();
@@ -515,7 +515,7 @@ static void start(bool ipOnly = false, bool resolveOnly = false) {
   finished = false;
   running = true;
   if (job->content)
-    status = "Looking up stations near " + (here.label.length() ? here.label : String(philco::coordsLabel(here.lat, here.lon).c_str())) + "…";
+    status = "Looking up stations near " + (here.label.length() ? here.label : String(shantyman::coordsLabel(here.lat, here.lon).c_str())) + "…";
   else if (!ipOnly && !resolveOnly)
     status = haveLocation() || source == "zip"
                  ? "Looking up stations near " + (place.length() ? place : zip.length() ? zip : String("you")) + "…"
@@ -530,10 +530,10 @@ static void start(bool ipOnly = false, bool resolveOnly = false) {
   }
 }
 
-static void writeGroups(JsonArray arr, const std::vector<philco::LocalFrequency>& groups, const String& cc) {
+static void writeGroups(JsonArray arr, const std::vector<shantyman::LocalFrequency>& groups, const String& cc) {
   for (const auto& g : groups) {
     JsonObject o = arr.add<JsonObject>();
-    o["band"] = philco::bandInfo(g.band).name;
+    o["band"] = shantyman::bandInfo(g.band).name;
     o["khz"] = g.khz;
     JsonArray picks = o["picks"].to<JsonArray>();
     for (const auto& p : g.picks) {
@@ -599,7 +599,7 @@ static void finish() {
   uint32_t e = epoch();
   if (j->prefetch) {  // only fills the cache; what's playing is untouched
     if (j->error.isEmpty()) {
-      auto groups = philco::pickLocal(j->recs, j->lat, j->lon, fmKm(), amKm());
+      auto groups = shantyman::pickLocal(j->recs, j->lat, j->lon, fmKm(), amKm());
       JsonDocument doc;
       doc["place"] = j->place;
       doc["country"] = j->country;
@@ -627,7 +627,7 @@ static void finish() {
   if (j->needIp && j->error.isEmpty()) ipChecked = e;
   if (j->ipOnly) {  // weekly re-check of the automatic location
     if (!j->error.isEmpty()) retryAt = e + RETRY_AFTER;
-    else if (mode == Mode::Auto && philco::locationMoved(lat, lon, j->lat, j->lon)) {
+    else if (mode == Mode::Auto && shantyman::locationMoved(lat, lon, j->lat, j->lon)) {
       lat = j->lat;
       lon = j->lon;
       place = j->place;
@@ -669,7 +669,7 @@ static void finish() {
   } else {
     const String cc = j->country;
     listSource = j->listSource;
-    auto groups = philco::pickLocal(j->recs, j->lat, j->lon, fmKm(), amKm());
+    auto groups = shantyman::pickLocal(j->recs, j->lat, j->lon, fmKm(), amKm());
     JsonDocument doc;
     doc["zip"] = j->content ? String() : zip;
     doc["place"] = j->place;
@@ -715,7 +715,7 @@ void begin() {
   ipChecked = prefs.getUInt("ipChk", 0);
   place = prefs.getString("place", "");
   country = prefs.getString("cc", "");
-  rangeKm = philco::clampRangeKm(prefs.getUShort("rng", LOCAL_FM_KM));
+  rangeKm = shantyman::clampRangeKm(prefs.getUShort("rng", LOCAL_FM_KM));
   listSource = prefs.getString("lsrc", "");
   here.on = prefs.getBool("hOn", false);
   here.lat = prefs.getDouble("hLat", 0);
@@ -765,7 +765,7 @@ void setZip(const String& z) {
 }
 
 bool setCoords(double la, double lo, const char* from) {
-  if (!philco::validCoords(la, lo)) return false;
+  if (!shantyman::validCoords(la, lo)) return false;
   mode = Mode::Fixed;
   source = !strcmp(from ? from : "", "phone") ? "phone" : "coords";
   lat = la;
@@ -774,7 +774,7 @@ bool setCoords(double la, double lo, const char* from) {
   state.zip = "";
   place = "";  // named by the next search
   country = "";  // and its country found then
-  status = "Looking up stations near " + String(philco::coordsLabel(la, lo).c_str()) + "…";
+  status = "Looking up stations near " + String(shantyman::coordsLabel(la, lo).c_str()) + "…";
   relocate();
   return true;
 }
@@ -792,7 +792,7 @@ void setAutoLocation() {
 }
 
 bool setHere(double la, double lo, const String& label, const String& cc) {
-  if (!philco::validCoords(la, lo)) return false;
+  if (!shantyman::validCoords(la, lo)) return false;
   String l = label.substring(0, 60), c = cc.substring(0, 2);
   c.toUpperCase();
   if (c.length() != 2 || !isalpha((unsigned char)c[0]) || !isalpha((unsigned char)c[1])) c = "";
@@ -808,7 +808,7 @@ bool setHere(double la, double lo, const String& label, const String& cc) {
     rev++;
     retryAt = 0;
     requested = true;
-    status = "Looking up stations near " + (l.length() ? l : String(philco::coordsLabel(la, lo).c_str())) + "…";
+    status = "Looking up stations near " + (l.length() ? l : String(shantyman::coordsLabel(la, lo).c_str())) + "…";
   }
   savePrefs();
   touchState(false);
@@ -818,7 +818,7 @@ bool setHere(double la, double lo, const String& label, const String& cc) {
 // A favourite saved on a screen: look it up now if its cached stations are missing or old, so
 // picking it later is instant. Skipped for the place in use and for ones already queued.
 bool prefetch(double la, double lo, const String& label, const String& cc) {
-  if (!philco::validCoords(la, lo)) return false;
+  if (!shantyman::validCoords(la, lo)) return false;
   if (useHere() && fabs(here.lat - la) < 0.005 && fabs(here.lon - lo) < 0.005) return true;
   File f = LittleFS.open(cachePath(la, lo), "r");
   if (f) {
@@ -841,7 +841,7 @@ bool prefetch(double la, double lo, const String& label, const String& cc) {
 
 // A new range: what's saved per place no longer applies, so it's all looked up again.
 void setRange(int km) {
-  km = philco::clampRangeKm(km);
+  km = shantyman::clampRangeKm(km);
   if (km == rangeKm) return;
   rangeKm = km;
   File dir = LittleFS.open("/lc");
@@ -890,7 +890,7 @@ bool contentLocation(double& la, double& lo, String& label, String& cc) {
   if (!useHere()) return systemLocation(la, lo, label, cc);
   la = here.lat;
   lo = here.lon;
-  label = here.label.length() ? here.label : String(philco::coordsLabel(here.lat, here.lon).c_str());
+  label = here.label.length() ? here.label : String(shantyman::coordsLabel(here.lat, here.lon).c_str());
   cc = here.cc;
   return true;
 }
@@ -939,7 +939,7 @@ void setAuto(bool on) {
 }
 
 bool enabled() { return autoOn; }
-const philco::StationTable& table() { return stations; }
+const shantyman::StationTable& table() { return stations; }
 uint32_t revision() { return rev; }
 
 String json() {

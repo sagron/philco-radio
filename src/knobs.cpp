@@ -7,7 +7,7 @@
 #include "knob_proto.h"
 #include "panel.h"
 
-using namespace philco;
+using namespace shantyman;
 
 namespace knobs {
 

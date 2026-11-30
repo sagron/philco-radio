@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace philco {
+namespace shantyman {
 
 static const float BAND_HZ[MUSIC_BANDS] = {50, 100, 200, 400, 800, 1600, 3200, 6000};
 static constexpr float GATE = 3e-4f;  // about -70 dBFS: quieter than this counts as silence
@@ -80,4 +80,4 @@ void MusicAnalyzer::process(const int32_t* frames, size_t n) {
   bassAvg_ += (bassRaw - bassAvg_) * k;
 }
 
-}  // namespace philco
+}  // namespace shantyman

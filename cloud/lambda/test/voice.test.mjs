@@ -7,7 +7,7 @@ import * as oauth from '../oauth.mjs';
 
 const okPair = { pairCheck: async () => '' };  // the link code is tested on its own below
 const S = () => ({
-  name: 'Philco', power: true, volume: 30, muted: false, src: 'FM', khz: 97300, station: 'WXRT', playing: false,
+  name: 'Shantyman', power: true, volume: 30, muted: false, src: 'FM', khz: 97300, station: 'WXRT', playing: false,
   profile: 1, profiles: ['Vintage', 'Music', 'Voice', 'Late night'], treble: 0, bass: 2, subOn: true, sleepMin: 0, lights: 70,
   stations: [{ n: 'WXRT', b: 'FM', k: 93100, f: 1 }, { n: 'WBBM Newsradio', b: 'AM', k: 780, f: 1 }, { n: 'WFMT', b: 'FM', k: 98700 }],
   inet: ['BBC World Service', 'KEXP'],
@@ -133,7 +133,7 @@ test('dial lights by voice: on, off, brightness (both assistants)', async () => 
   assert.equal(g.body.payload.commands[1].states.on, false);
   const sync = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.SYNC' }] }, 'ok', d);
   assert.equal(sync.body.payload.devices[1].type, 'action.devices.types.LIGHT');
-  assert.equal(sync.body.payload.devices[1].name.name, 'Philco dial lights');
+  assert.equal(sync.body.payload.devices[1].name.name, 'Shantyman dial lights');
 });
 
 test('all lights: colors, temperature, effects, drawer, scenes', async () => {
@@ -158,8 +158,8 @@ test('all lights: colors, temperature, effects, drawer, scenes', async () => {
   assert.equal(sc.event.header.name, 'ActivationStarted');
   const disc = await alexa.handle({ directive: { header: { namespace: 'Alexa.Discovery', name: 'Discover', payloadVersion: '3', messageId: 'm' }, payload: { scope: { type: 'BearerToken', token: 'ok' } } } }, deps());
   const eps = disc.event.payload.endpoints;
-  assert.ok(eps.some(e => e.friendlyName === 'Philco drawer light'));
-  assert.ok(eps.some(e => e.friendlyName === 'Philco Night' && e.displayCategories[0] === 'SCENE_TRIGGER'));
+  assert.ok(eps.some(e => e.friendlyName === 'Shantyman drawer light'));
+  assert.ok(eps.some(e => e.friendlyName === 'Shantyman Night' && e.displayCategories[0] === 'SCENE_TRIGGER'));
   // Google
   d = deps();
   const g = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.EXECUTE', payload: { commands: [
@@ -198,7 +198,7 @@ test('google sync, query and execute', async () => {
   const sync = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.SYNC' }] }, 'ok', d);
   const dev = sync.body.payload.devices[0];
   assert.equal(dev.type, 'action.devices.types.SPEAKER');
-  assert.equal(dev.name.name, 'Philco');
+  assert.equal(dev.name.name, 'Shantyman');
   assert.ok(dev.attributes.availableChannels.some(c => c.number === '98.7'));
   const q = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.QUERY' }] }, 'ok', d);
   assert.equal(q.body.payload.devices[M.DEVICE_ID].currentVolume, 30);
@@ -256,7 +256,7 @@ test('oauth: link, token, refresh, and only Amazon/Google redirects', async () =
   assert.ok(oauth.redirectAllowed('https://layla.amazon.com/api/skill/link/M2X'));
   assert.ok(oauth.redirectAllowed('https://pitangui.amazon.com/api/skill/link/M2X'));
   assert.ok(oauth.redirectAllowed('https://alexa.amazon.co.jp/api/skill/link/M2X'));
-  assert.ok(oauth.redirectAllowed('https://oauth-redirect.googleusercontent.com/r/philco-123'));
+  assert.ok(oauth.redirectAllowed('https://oauth-redirect.googleusercontent.com/r/shantyman-123'));
   assert.ok(!oauth.redirectAllowed('https://www.amazon.com/gp/redirect?to=https://evil.example'));
   assert.ok(!oauth.redirectAllowed('https://layla.amazon.com/somewhere/else'));
   assert.ok(!oauth.redirectAllowed('https://evil@layla.amazon.com/api/skill/link/M2X'));
@@ -276,9 +276,9 @@ test('back-wall glow: offered only once fitted, then on/off, brightness, color b
   // fitted (30 LEDs), currently off as in Classic
   const fitted = () => ({ ...S(), backN: 30, backOn: false, backPct: 47, backHex: '#ffb060' });
   eps = (await alexa.handle(discover, deps(fitted()))).event.payload.endpoints;
-  assert.ok(eps.some(e => e.endpointId === M.BACK_ID && e.friendlyName === 'Philco back light' && e.displayCategories[0] === 'LIGHT'));
+  assert.ok(eps.some(e => e.endpointId === M.BACK_ID && e.friendlyName === 'Shantyman back light' && e.displayCategories[0] === 'LIGHT'));
   sync = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.SYNC' }] }, 'ok', deps(fitted()));
-  assert.equal(sync.body.payload.devices.find(x => x.id === M.BACK_ID).name.name, 'Philco back light');
+  assert.equal(sync.body.payload.devices.find(x => x.id === M.BACK_ID).name.name, 'Shantyman back light');
   let d = deps(fitted());
   const on = await alexa.handle(at(M.BACK_ID, 'Alexa.PowerController', 'TurnOn'), d);
   assert.deepEqual(d.sent, [{ cmd: 'backLight', on: true }]);
@@ -304,7 +304,7 @@ test('floor glow: offered only once fitted, then on/off, brightness, color by vo
   assert.ok(eps.some(e => e.endpointId === M.BACK_ID) && !eps.some(e => e.endpointId === M.FLOOR_ID));
   const fitted = () => ({ ...S(), floorN: 40, floorOn: true, floorPct: 35, floorHex: '#ff8000' });
   eps = (await alexa.handle(discover, deps(fitted()))).event.payload.endpoints;
-  assert.ok(eps.some(e => e.endpointId === M.FLOOR_ID && e.friendlyName === 'Philco floor light'));
+  assert.ok(eps.some(e => e.endpointId === M.FLOOR_ID && e.friendlyName === 'Shantyman floor light'));
   const sync = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.SYNC' }] }, 'ok', deps(fitted()));
   assert.ok(sync.body.payload.devices.some(x => x.id === M.FLOOR_ID));
   const at = (namespace, name, payload = {}) => { const x = directive(namespace, name, payload); x.directive.endpoint.endpointId = M.FLOOR_ID; return x; };

@@ -1,7 +1,7 @@
 {
-  "name": "philco-voice",
+  "name": "shantyman-voice",
   "private": true,
   "type": "module",
-  "description": "Alexa and Google Assistant bridge for the Philco radio (AWS Lambda; the AWS SDK comes with the Node.js runtime).",
+  "description": "Alexa and Google Assistant bridge for the radio (AWS Lambda; the AWS SDK comes with the Node.js runtime).",
   "scripts": { "test": "node --test test/*.test.mjs" }
 }

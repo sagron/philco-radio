@@ -5,7 +5,7 @@
 
 #include <vector>
 
-namespace philco {
+namespace shantyman {
 
 int dayOfWeek(int y, int m, int d) {
   static const int t[] = {0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4};  // Sakamoto
@@ -185,4 +185,4 @@ std::string formatHHMM(int minutes) {
   return buf;
 }
 
-}  // namespace philco
+}  // namespace shantyman

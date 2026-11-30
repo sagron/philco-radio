@@ -36,7 +36,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-UA = "PhilcoRadio-station-lists/1.0 (+https://github.com/sagron/philco-radio)"
+UA = "ShantymanRadio-station-lists/1.0 (+https://github.com/sagron/shantyman-radio)"
 
 
 def get(url, timeout=120, tries=2):

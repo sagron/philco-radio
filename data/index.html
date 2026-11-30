@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>/* Saved settings from before the rename to Shantyman: copied once. */try{for(const k of Object.keys(localStorage))if(k.startsWith('philco')){const n='shantyman'+k.slice(6);if(localStorage.getItem(n)===null)localStorage.setItem(n,localStorage.getItem(k));localStorage.removeItem(k)}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2a1a10">
 <link rel="manifest" href="manifest.json" crossorigin="use-credentials">
-<title>Philco</title>
+<title>Shantyman</title>
 <style>
   :root {
     --walnut: #2a1a10; --walnut2: #3b2617; --cream: #f2e6c9; --amber: #e8a33c;
@@ -101,7 +102,7 @@
 </head>
 <body>
 <header>
-  <h1>PHILCO</h1>
+  <h1>SHANTYMAN</h1>
   <div class="row" style="flex-wrap:nowrap">
     <button id="who" class="pill" hidden title="Profiles and sign-out"></button>
     <span id="conn" class="pill">connecting…</span>
@@ -219,12 +220,12 @@
 
   <section>
     <h2>Room audio system</h2>
-    <div class="list"><div class="item"><div>Play through a room system<small id="roomSum">Off — sound comes from the Philco's speakers</small></div><button id="roomOut">Off</button></div></div>
+    <div class="list"><div class="item"><div>Play through a room system<small id="roomSum">Off — sound comes from the radio's speakers</small></div><button id="roomOut">Off</button></div></div>
     <div id="roomOff" class="np" style="margin-top:6px">For a 5.1/7.1 receiver: connect the WiiM's USB audio out to a USB-to-optical adapter or USB DAC, then turn this on.</div>
     <div id="roomPanel" hidden>
       <div class="list"><div class="item"><div>Fixed volume<small>Sends full level and lets the receiver's volume control loudness</small></div><button id="fixedVol">Off</button></div></div>
       <p class="np" style="margin-top:6px">The WiiM sends stereo over USB; use the receiver's surround mode (Dolby Surround, DTS Neural:X…) to spread it to every speaker.
-        If the room system has its own subwoofer, switch the Philco's Subwoofer off and let the receiver handle bass.</p>
+        If the room system has its own subwoofer, switch the radio's Subwoofer off and let the receiver handle bass.</p>
     </div>
   </section>
 
@@ -232,7 +233,7 @@
     <h2>Synced speakers</h2>
     <div class="list" id="roomList"></div>
     <div class="row" style="margin-top:6px"><button id="roomScan">Find WiiM speakers</button></div>
-    <p class="np" style="margin-top:6px">Add WiiM speakers to play the Philco's radio, records and Bluetooth in sync with it.</p>
+    <p class="np" style="margin-top:6px">Add WiiM speakers to play the radio's radio, records and Bluetooth in sync with it.</p>
   </section>
 
   </div>
@@ -499,7 +500,7 @@
     <div class="row" style="margin-top:8px"><button id="fwInstall" class="on" hidden>Update</button></div>
     <div class="list" style="margin-top:8px"><div class="item"><div>Update automatically<small>New releases install by themselves between 3 and 5 am while the radio is off; your settings, stations and accounts stay</small></div><button id="fwAuto">On</button></div></div>
     <details id="upBox" style="margin-top:8px" hidden><summary class="np">Laptop uploads (for development)</summary>
-      <p class="np">The radio opens no port but 443, so a laptop uploads over HTTPS with a token: <code>export PHILCO_UPDATE_TOKEN=…</code> then <code>pio run -e philco-ota -t upload</code> (or <code>uploadfs</code> for the web files; your stations, accounts and certificates stay). Making a new token stops the old one.</p>
+      <p class="np">The radio opens no port but 443, so a laptop uploads over HTTPS with a token: <code>export SHANTYMAN_UPDATE_TOKEN=…</code> then <code>pio run -e shantyman-ota -t upload</code> (or <code>uploadfs</code> for the web files; your stations, accounts and certificates stay). Making a new token stops the old one.</p>
       <div class="row"><button id="upTok">Make upload token</button></div>
       <div class="np" id="upMsg"></div>
     </details>
@@ -511,11 +512,11 @@
     <p class="np">Control the radio by voice from Echo and Nest speakers. The radio connects out to your own AWS account (no open ports); <code>cloud/deploy.sh</code> sets it up and prints what goes in the boxes below — see the README for the few minutes of clicking in the Alexa and Google consoles.</p>
     <div class="np" id="vcStat"></div>
     <div class="list" id="vcLinks" style="margin-top:6px"></div>
-    <div class="row" style="margin-top:6px"><input id="vcName" placeholder="Name to say, e.g. Philco" maxlength="30" style="flex:1"><button id="vcRename" style="flex:0 0 auto">Rename</button></div>
+    <div class="row" style="margin-top:6px"><input id="vcName" placeholder="Name to say, e.g. Shantyman" maxlength="30" style="flex:1"><button id="vcRename" style="flex:0 0 auto">Rename</button></div>
     <p class="np" style="margin-top:4px">After renaming, say "Alexa, discover devices" and "Hey Google, sync my devices".</p>
     <details style="margin-top:6px"><summary class="np">Connection (from the deploy script)</summary>
       <div class="row" style="margin-top:6px"><input id="vcEndpoint" placeholder="AWS IoT endpoint (…-ats.iot.us-east-1.amazonaws.com)" autocapitalize="off" spellcheck="false" style="flex:1"></div>
-      <div class="row" style="margin-top:6px"><input id="vcThing" placeholder="Thing name (philco-radio)" autocapitalize="off" spellcheck="false" style="flex:1"></div>
+      <div class="row" style="margin-top:6px"><input id="vcThing" placeholder="Thing name (shantyman-radio)" autocapitalize="off" spellcheck="false" style="flex:1"></div>
       <textarea id="vcCert" rows="3" placeholder="-----BEGIN CERTIFICATE----- (radio-cert.pem)" style="width:100%;font:12px monospace;margin-top:6px"></textarea>
       <textarea id="vcKey" rows="3" placeholder="-----BEGIN RSA PRIVATE KEY----- (radio-key.pem)" style="width:100%;font:12px monospace;margin-top:6px"></textarea>
       <div class="row" style="margin-top:6px"><button id="vcOn">Save and connect</button><button id="vcOff">Turn off</button></div>
@@ -556,7 +557,7 @@
   <section>
     <h2>Lights</h2>
     <label>Lighting scenes</label>
-    <p class="np" style="margin-top:0">A look for all the lights at once — brightness, drawer light, back-wall and floor glows, and the color and effect for every mode. Also by voice: "Alexa, turn on Philco Night", "Hey Google, activate Philco Party".</p>
+    <p class="np" style="margin-top:0">A look for all the lights at once — brightness, drawer light, back-wall and floor glows, and the color and effect for every mode. Also by voice: "Alexa, turn on Shantyman Night", "Hey Google, activate Shantyman Party".</p>
     <div class="chips" id="scList"></div>
     <div class="row" style="margin-top:6px"><input id="scName" placeholder="Save the current look as…" maxlength="30" style="flex:1"><button id="scSave" style="flex:0 0 auto">Save</button></div>
     <div class="row" style="margin-top:6px"><button id="scEdit">Remove a scene…</button><button id="scReset">Built-in scenes</button></div>
@@ -712,9 +713,9 @@
 <script src="guestlinks.js"></script>
 <script>
 // This page runs on its own (a phone opening /index.html) or inside the now-playing page's
-// "All controls" panel, which loads this file and runs this script with PHILCO_HOST set: then
+// "All controls" panel, which loads this file and runs this script with SHANTYMAN_HOST set: then
 // lookups stay inside the panel and the panel shares the page's connection to the radio.
-const ROOT = window.PHILCO_HOST ? window.PHILCO_HOST.root : document;
+const ROOT = window.SHANTYMAN_HOST ? window.SHANTYMAN_HOST.root : document;
 const $ = s => ROOT.querySelector(s), $$ = s => [...ROOT.querySelectorAll(s)];
 let S = {}, ws, stations = { stations: [] }, stBand = 'FM', dragging = {}, fixIdx = -1;
 const RANGE = { AM: [550, 1700, 10], SW: [9300, 15500, 5], FM: [88000, 108000, 100] };
@@ -750,9 +751,9 @@ function uiNote(msg) {  // a short note at the bottom, for actions with no other
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// ---------- demo mode: no radio needed (?demo, or a page built with PHILCO_DEMO)
-const DEMO = !!window.PHILCO_DEMO || new URLSearchParams(location.search).has('demo');
-if (window.PhilcoLibrary && !window.PHILCO_HOST) PhilcoLibrary.init({ demo: DEMO, send: o => send(o),
+// ---------- demo mode: no radio needed (?demo, or a page built with SHANTYMAN_DEMO)
+const DEMO = !!window.SHANTYMAN_DEMO || new URLSearchParams(location.search).has('demo');
+if (window.ShantymanLibrary && !window.SHANTYMAN_HOST) ShantymanLibrary.init({ demo: DEMO, send: o => send(o),
   getStations: () => (typeof stations !== 'undefined' && stations && stations.internet ? stations : null),
   state: () => (S ? { source: S.source, band: S.band, khz: S.khz, favorites: S.favorites || [], internetIdx: S.internetIdx } : {}),
   onPlay: (src, t) => {
@@ -807,9 +808,9 @@ function startDemo() {
         sked: { auto: true, season: 'b26', checked: Math.round(Date.now() / 1000) - 3 * 3600, status: 'Schedule b26: 1 broadcaster updated, 1 no longer listed', running: false },
         streams: { auto: true, running: false, progress: 0, total: 0, checked: Math.round(Date.now() / 1000) - 2 * 86400, bad: 1, rev: 1 },
         scenes: { list: ['Classic', 'Warm glow', 'Night', 'Fireside', 'Party', 'Rainbow'], current: 0 },
-        cloud: { on: true, name: 'Philco', endpoint: 'a1b2c3d4e5-ats.iot.us-east-1.amazonaws.com', thing: 'philco-radio', certSet: true, keySet: true, connected: true, error: '',
+        cloud: { on: true, name: 'Shantyman', endpoint: 'a1b2c3d4e5-ats.iot.us-east-1.amazonaws.com', thing: 'shantyman-radio', certSet: true, keySet: true, connected: true, error: '',
           assistants: [{ id: 'alexa', name: 'Alexa', linkedAt: Math.floor(Date.now() / 1000) - 86400 * 12, usedAt: Math.floor(Date.now() / 1000) - 7300 }, { id: 'google', name: 'Google', linkedAt: 0, usedAt: 0 }] },
-        ha: { on: false, host: '', port: 1883, user: '', passSet: false, tls: false, connected: false, error: '', device: 'philco_a1b2c3' },
+        ha: { on: false, host: '', port: 1883, user: '', passSet: false, tls: false, connected: false, error: '', device: 'shantyman_a1b2c3' },
         alerts: [{ id: 'update', text: 'Update to v0.2.0 failed: the download stopped part way. The radio is still on v0.1.0. (demo)' }],
         fw: { auto: true, version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
         alarm: { on: false, minute: 420, days: 0x3E, band: 'FM', khz: 0, volume: 20, ramp: 60, tz: 'UTC0', tzName: 'UTC' },
@@ -955,12 +956,12 @@ function startDemo() {
     else if (c === 'setTz') { S.alarm.tz = m.tz; S.alarm.tzName = m.name; }
     else if (c === 'localRange') { S.local.range = m.km; }
     else if (c === 'setAlarm') { for (const k of ['on', 'minute', 'days', 'band', 'khz', 'volume', 'ramp']) if (m[k] !== undefined) S.alarm[k] = m[k]; }
-    else if (c === 'wifiReset') uiTell('On the real radio this restarts into the "Philco-Setup" WiFi network.');
+    else if (c === 'wifiReset') uiTell('On the real radio this restarts into the "Shantyman-Setup" WiFi network.');
     sync(); } };
   setInterval(() => { if (sleepAt && Date.now() >= sleepAt) { S.power = false; sleepAt = 0; } if (sleepAt) sync(); }, 15000);
   $('#conn').textContent = 'demo'; $('#conn').className = 'pill ok';
   lookup();
-  if (window.PHILCO_HOST) PHILCO_HOST.demoLink(o => ws.send(JSON.stringify(o)));
+  if (window.SHANTYMAN_HOST) SHANTYMAN_HOST.demoLink(o => ws.send(JSON.stringify(o)));
 }
 
 
@@ -968,11 +969,11 @@ function startDemo() {
 // (the spare S3 build) the browser's password prompt guards /api/token as before.
 let authMe = null;
 async function connect() {
-  if (DEMO) { if (window.PhilcoAuth) PhilcoAuth.check().then(m => { authMe = m; renderWho(); }); return startDemo(); }
+  if (DEMO) { if (window.ShantymanAuth) ShantymanAuth.check().then(m => { authMe = m; renderWho(); }); return startDemo(); }
   try {
-    if (window.PHILCO_HOST) { authMe = await PHILCO_HOST.auth(); renderWho(); ws = PHILCO_HOST.socket(); }
+    if (window.SHANTYMAN_HOST) { authMe = await SHANTYMAN_HOST.auth(); renderWho(); ws = SHANTYMAN_HOST.socket(); }
     else {
-      if (!authMe && window.PhilcoAuth) { authMe = await PhilcoAuth.check(); renderWho(); }
+      if (!authMe && window.ShantymanAuth) { authMe = await ShantymanAuth.check(); renderWho(); }
       const t = (await (await fetch('/api/token')).json()).token;
       ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?t=${t}`);
     }
@@ -999,7 +1000,7 @@ async function connect() {
 }
 
 function render() {
-  if (DEMO && window.PHILCO_HOST) PHILCO_HOST.demoState(S);  // keep the now-playing page's demo in step
+  if (DEMO && window.SHANTYMAN_HOST) SHANTYMAN_HOST.demoState(S);  // keep the now-playing page's demo in step
   try { renderAlerts(); renderHa(); renderVoice(); renderScenes(); } catch (e) {}
   try { renderGuests(); } catch (e) {}
   // A key was stored from the panel (or another phone saved): refresh the editor if it's untouched.
@@ -1602,18 +1603,18 @@ $('#fwInstall').onclick = async () => { if (await uiAsk(`Install ${S.fw.latest}?
 
 // Backup
 $('#bkDown').onclick = async () => {
-  if (DEMO) { $('#bkMsg').textContent = 'On the radio this downloads philco-backup-<date>.json (the demo page can\'t save files).'; return; }
-  const body = DEMO ? JSON.stringify({ app: 'philco-radio', format: 1, firmware: S.fw.version, created: Math.round(Date.now() / 1000), stations,
+  if (DEMO) { $('#bkMsg').textContent = 'On the radio this downloads shantyman-backup-<date>.json (the demo page can\'t save files).'; return; }
+  const body = DEMO ? JSON.stringify({ app: 'shantyman-radio', format: 1, firmware: S.fw.version, created: Math.round(Date.now() / 1000), stations,
     settings: { zip: S.zip || '', brightness: S.brightness, tz: S.alarm.tz, tzName: S.alarm.tzName } }, null, 1) : await (await fetch('/api/backup')).text();
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
-  a.download = `philco-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(a.href);
+  a.download = `shantyman-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(a.href);
   $('#bkMsg').textContent = 'Backup downloaded.';
 };
 $('#bkUp').onclick = () => $('#bkFile').click();
 $('#bkFile').onchange = async () => {
   const f = $('#bkFile').files[0]; if (!f) return;
   let j; try { j = JSON.parse(await f.text()); } catch (e) { $('#bkMsg').textContent = 'That file isn\'t a backup.'; return; }
-  if (j.app !== 'philco-radio') { $('#bkMsg').textContent = 'That file isn\'t a Philco backup.'; return; }
+  if (j.app !== 'shantyman-radio' && j.app !== 'philco-radio') {  /* older backups */ $('#bkMsg').textContent = 'That file isn\'t a Shantyman backup.'; return; }
   const when = j.created ? new Date(j.created * 1000).toLocaleString() : 'an unknown date';
   if (!await uiAsk(`Restore the backup from ${when}? It replaces the stations, calibration, sound profiles and settings on the radio.`, 'Restore', true)) return;
   if (DEMO) { if (j.stations) { demoStations.stations = j.stations.stations || []; demoStations.internet = j.stations.internet || []; loadStations(); } $('#bkMsg').textContent = 'Restored (demo).'; return; }
@@ -1650,7 +1651,7 @@ function renderSpeakers() {
   $('#bassMains').textContent = S.bassMains ? 'On' : 'Off'; $('#bassMains').classList.toggle('on', S.bassMains);
   $('#roomOut').textContent = S.roomOutput ? 'On' : 'Off'; $('#roomOut').classList.toggle('on', S.roomOutput);
   $('#roomPanel').hidden = !S.roomOutput; $('#roomOff').hidden = S.roomOutput;
-  $('#roomSum').textContent = S.roomOutput ? 'On — sound goes out the WiiM\'s USB audio out' + (S.fixedVolume ? ', fixed volume' : '') : 'Off — sound comes from the Philco\'s speakers';
+  $('#roomSum').textContent = S.roomOutput ? 'On — sound goes out the WiiM\'s USB audio out' + (S.fixedVolume ? ', fixed volume' : '') : 'Off — sound comes from Shantyman\'s speakers';
   $('#subSum').textContent = `· ${S.subCross} Hz${S.subPhase ? ', 180°' : ''}${S.subDelay ? `, ${S.subDelay > 0 ? '+' : ''}${S.subDelay} ms` : ''}`;
   $('#fixedVol').textContent = S.fixedVolume ? 'On' : 'Off'; $('#fixedVol').classList.toggle('on', S.fixedVolume);
   const fixed = S.roomOutput && S.fixedVolume;
@@ -1750,7 +1751,7 @@ $('#ctlOriginal').onclick = () => {
   // Keep any stations already stored on keys 2-6.
   const keep = controls ? controls.keys.slice(1, 6).map(k => k.tap.startsWith('station:') ? k.tap : 'none') : [];
   controls = originalControls(); keep.forEach((t, i) => { controls.keys[i + 1].tap = t; }); renderControls();
-  $('#ctlLayoutNote').textContent = 'As Philco built it: key 1 Radio ⇄ Phono (hold for Bluetooth); keys 2–6 are station presets — tune a station, then hold a key 1.5 s to store it there. Knobs as labelled on the set: upper left off-on-tone (turn all the way down and one more click to switch off, turn up to switch on; push also toggles power), lower left volume, upper right band selector (AM → SW → FM; push = Internet stations), lower right tuning.';
+  $('#ctlLayoutNote').textContent = 'As Shantyman built it: key 1 Radio ⇄ Phono (hold for Bluetooth); keys 2–6 are station presets — tune a station, then hold a key 1.5 s to store it there. Knobs as labelled on the set: upper left off-on-tone (turn all the way down and one more click to switch off, turn up to switch on; push also toggles power), lower left volume, upper right band selector (AM → SW → FM; push = Internet stations), lower right tuning.';
   $('#ctlMsg').textContent = 'Original layout loaded — tap Save to use it.'; };
 $('#ctlSave').onclick = async () => {
   const bad = [...controls.keys.slice(0, controls.keyCount).flatMap(k => [k.tap, k.hold]), ...controls.knobs.flatMap(k => [k.tap, k.hold])].find(a => /^station:[A-Z]+:$/.test(a));
@@ -1806,7 +1807,7 @@ function renderWho() {
   const on = authMe && !authMe.legacy && !authMe.guest;
   $('#who').hidden = !on; $('#peopleSec').hidden = !on;
   if (!on) return;
-  const lab = PhilcoAuth.label() || authMe.account;
+  const lab = ShantymanAuth.label() || authMe.account;
   $('#who').textContent = lab; $('#whoNow').textContent = lab + ' · signed in as ' + authMe.account + ' (' + authMe.role + ')';
   $('#adminBox').hidden = authMe.role !== 'admin';
   if (authMe.role === 'admin') { loadAccounts(); loadTls(); loadDiag(); }
@@ -1814,26 +1815,26 @@ function renderWho() {
   $$('.adminOnly').forEach(x => x.hidden = authMe.role !== 'admin');
   $('#upBox').hidden = authMe.role !== 'admin';
 }
-if (window.PhilcoAuth) { PhilcoAuth.init({ demo: DEMO }); PhilcoAuth.onChange(me => { authMe = me; renderWho(); }); }
-$('#who').onclick = () => PhilcoAuth.openMenu();
-$('#profBtn').onclick = () => PhilcoAuth.openMenu();
+if (window.ShantymanAuth) { ShantymanAuth.init({ demo: DEMO }); ShantymanAuth.onChange(me => { authMe = me; renderWho(); }); }
+$('#who').onclick = () => ShantymanAuth.openMenu();
+$('#profBtn').onclick = () => ShantymanAuth.openMenu();
 $('#pwBtn').onclick = () => { $('#pwBox').hidden = !$('#pwBox').hidden; };
 $('#pwSave').onclick = async () => {
-  try { await PhilcoAuth.api('/api/accounts', { action: 'password', old: $('#pwOld').value, password: $('#pwNew').value }); $('#pwMsg').textContent = 'Password changed.'; $('#pwBox').hidden = true; $('#pwOld').value = $('#pwNew').value = ''; }
+  try { await ShantymanAuth.api('/api/accounts', { action: 'password', old: $('#pwOld').value, password: $('#pwNew').value }); $('#pwMsg').textContent = 'Password changed.'; $('#pwBox').hidden = true; $('#pwOld').value = $('#pwNew').value = ''; }
   catch (e) { $('#pwMsg').textContent = e.message; }
 };
 async function loadAccounts() {
   let list = [];
-  try { list = DEMO ? [{ name: 'Demo', role: 'admin', profiles: 2 }, { name: 'Sam', role: 'member', profiles: 1 }] : await PhilcoAuth.api('/api/accounts'); } catch (e) { $('#acctMsg').textContent = e.message; return; }
+  try { list = DEMO ? [{ name: 'Demo', role: 'admin', profiles: 2 }, { name: 'Sam', role: 'member', profiles: 1 }] : await ShantymanAuth.api('/api/accounts'); } catch (e) { $('#acctMsg').textContent = e.message; return; }
   $('#acctList').innerHTML = list.map(a => `<div class="item"><div>${esc(a.name)}<small>${a.role === 'admin' ? 'Admin' : 'Member'} · ${a.profiles} profile${a.profiles === 1 ? '' : 's'}${a.name === authMe.account ? ' · you' : ''}</small></div>
     ${a.name === authMe.account ? '' : `<button data-arole="${esc(a.name)}" data-to="${a.role === 'admin' ? 'member' : 'admin'}">${a.role === 'admin' ? 'Make member' : 'Make admin'}</button><button data-apw="${esc(a.name)}">Password</button><button data-adel="${esc(a.name)}">✕</button>`}</div>`).join('');
-  const act = async (body, msg) => { try { await PhilcoAuth.api('/api/accounts', body); $('#acctMsg').textContent = msg; loadAccounts(); } catch (e) { $('#acctMsg').textContent = e.message; } };
+  const act = async (body, msg) => { try { await ShantymanAuth.api('/api/accounts', body); $('#acctMsg').textContent = msg; loadAccounts(); } catch (e) { $('#acctMsg').textContent = e.message; } };
   $$('[data-arole]').forEach(b => b.onclick = () => act({ action: 'role', name: b.dataset.arole, role: b.dataset.to }, 'Updated.'));
   $$('[data-adel]').forEach(b => b.onclick = () => { if (confirmInline(b, 'Remove? Tap again')) act({ action: 'remove', name: b.dataset.adel }, 'Removed.'); });
   $$('[data-apw]').forEach(b => b.onclick = async () => { const pw = await uiAskText('New password for ' + b.dataset.apw + ' (6+ characters)', 'password', 'Set password'); if (pw) act({ action: 'password', name: b.dataset.apw, password: pw }, 'Password set; their screens sign in again.'); });
 }
 $('#newAdd').onclick = async () => {
-  try { await PhilcoAuth.api('/api/accounts', { action: 'create', name: $('#newName').value.trim(), password: $('#newPw').value, role: $('#newRole').value }); $('#acctMsg').textContent = 'Account added.'; $('#newName').value = $('#newPw').value = ''; loadAccounts(); }
+  try { await ShantymanAuth.api('/api/accounts', { action: 'create', name: $('#newName').value.trim(), password: $('#newPw').value, role: $('#newRole').value }); $('#acctMsg').textContent = 'Account added.'; $('#newName').value = $('#newPw').value = ''; loadAccounts(); }
   catch (e) { $('#acctMsg').textContent = e.message; }
 };
 let AC = null, acPoll = 0, acStaging = false;
@@ -1842,7 +1843,7 @@ const DEMO_AC = { on: false, domain: '', email: '', provider: 'cloudflare', stag
 async function loadTls() {
   try {
     const t = DEMO ? { selfSigned: !(window.demoAc && demoAc.issued), subject: window.demoAc && demoAc.issued ? 'CN=' + demoAc.issued : 'CN=music.local', issuer: "C=US, O=Let's Encrypt, CN=R12",
-      expires: window.demoAc && demoAc.issued ? new Date(Date.now() + 89 * 864e5).toISOString().slice(0, 10) : '2036-01-01', acme: window.demoAc || (window.demoAc = { ...DEMO_AC, acmeDns: { ...DEMO_AC.acmeDns } }) } : await PhilcoAuth.api('/api/tls');
+      expires: window.demoAc && demoAc.issued ? new Date(Date.now() + 89 * 864e5).toISOString().slice(0, 10) : '2036-01-01', acme: window.demoAc || (window.demoAc = { ...DEMO_AC, acmeDns: { ...DEMO_AC.acmeDns } }) } : await ShantymanAuth.api('/api/tls');
     $('#tlsInfo').textContent = (t.selfSigned ? 'Self-signed (made by the radio) — browsers warn until each device trusts it. ' : 'Certificate for ' + (t.subject || '').replace(/^CN=/, '') + ', issued by ' + ((t.issuer || '?').match(/O=([^,]+)/) || [, t.issuer])[1] + '. ') + 'Expires ' + (t.expires || '?') + '.';
     if (t.acme) renderAc(t.acme);
   } catch (e) { $('#tlsInfo').textContent = e.message; }
@@ -1875,7 +1876,7 @@ const acCfg = on => ({ domain: $('#acDomain').value.trim(), provider: $('#acProv
 async function acAct(body, msg) {
   $('#acMsg').textContent = '';
   if (DEMO) return demoAcAct(body);
-  try { const a = await PhilcoAuth.api('/api/tls', body); if (a && a.domain !== undefined) renderAc(a); $('#acTok').value = ''; if (msg) $('#acMsg').textContent = msg; return a; }
+  try { const a = await ShantymanAuth.api('/api/tls', body); if (a && a.domain !== undefined) renderAc(a); $('#acTok').value = ''; if (msg) $('#acMsg').textContent = msg; return a; }
   catch (e) { $('#acMsg').textContent = e.message; }
 }
 $('#acOn').onclick = () => acAct({ action: 'acme-config', acme: acCfg(true) }, 'Saved — the radio is getting the certificate now (about a minute).').then(loadTls);
@@ -1927,10 +1928,10 @@ function demoAcRun() {
   tick();
 }
 $('#tlsUp').onclick = async () => {
-  try { await PhilcoAuth.api('/api/tls', { cert: $('#tlsCert').value.trim() + '\n', key: $('#tlsKey').value.trim() + '\n' }, 'PUT'); $('#tlsMsg').textContent = 'Installed — the HTTPS server is restarting; reload in a few seconds.'; }
+  try { await ShantymanAuth.api('/api/tls', { cert: $('#tlsCert').value.trim() + '\n', key: $('#tlsKey').value.trim() + '\n' }, 'PUT'); $('#tlsMsg').textContent = 'Installed — the HTTPS server is restarting; reload in a few seconds.'; }
   catch (e) { $('#tlsMsg').textContent = e.message; }
 };
-$('#tlsSelf').onclick = async () => { if (!confirmInline($('#tlsSelf'), 'Sure? Tap again')) return; try { await PhilcoAuth.api('/api/tls', null, 'DELETE'); $('#tlsMsg').textContent = 'Back to a self-signed certificate; reload in a few seconds.'; } catch (e) { $('#tlsMsg').textContent = e.message; } };
+$('#tlsSelf').onclick = async () => { if (!confirmInline($('#tlsSelf'), 'Sure? Tap again')) return; try { await ShantymanAuth.api('/api/tls', null, 'DELETE'); $('#tlsMsg').textContent = 'Back to a self-signed certificate; reload in a few seconds.'; } catch (e) { $('#tlsMsg').textContent = e.message; } };
 // ---------- alerts for admins (failed update, rolled-back version, certificate trouble)
 function renderAlerts() {
   const list = (authMe && authMe.role === 'admin' && S.alerts) || [];
@@ -1944,25 +1945,25 @@ async function loadDevices() {
   try { list = DEMO ? [{ id: 'a1', account: authMe.account, device: 'Safari on iPhone', seen: Date.now() / 1000 - 60, current: true },
                        { id: 'b2', account: authMe.account, device: 'Chrome on Android', seen: Date.now() / 1000 - 3 * 86400 },
                        { id: 'c3', account: 'Sam', device: 'Safari on iPad', seen: Date.now() / 1000 - 7200 }]
-                     : (await PhilcoAuth.api('/api/sessions')).sessions; } catch (e) { $('#devMsg').textContent = e.message; return; }
+                     : (await ShantymanAuth.api('/api/sessions')).sessions; } catch (e) { $('#devMsg').textContent = e.message; return; }
   const ago = t => { const s = Date.now() / 1000 - t; return !t ? '' : s < 120 ? 'just now' : s < 7200 ? Math.round(s / 60) + ' min ago' : s < 172800 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' days ago'; };
   list.sort((a, b) => (b.current - a.current) || (b.seen - a.seen));
   $('#devList').innerHTML = list.map(d => `<div class="item"><div>${esc(d.device)}${d.account !== authMe.account ? ' · ' + esc(d.account) : ''}<small>${d.current ? 'This device' : 'Last used ' + ago(d.seen)}</small></div>${d.current ? '' : `<button data-drev="${esc(d.id)}">Sign out</button>`}</div>`).join('') || '<div class="item"><div>Only this device</div></div>';
   $$('[data-drev]').forEach(b => b.onclick = async () => {
-    try { if (!DEMO) await PhilcoAuth.api('/api/sessions', { action: 'revoke', id: b.dataset.drev }); $('#devMsg').textContent = 'Signed out.'; if (DEMO) b.closest('.item').remove(); else loadDevices(); }
+    try { if (!DEMO) await ShantymanAuth.api('/api/sessions', { action: 'revoke', id: b.dataset.drev }); $('#devMsg').textContent = 'Signed out.'; if (DEMO) b.closest('.item').remove(); else loadDevices(); }
     catch (e) { $('#devMsg').textContent = e.message; }
   });
 }
 $('#devOthers').onclick = async () => {
   if (!confirmInline($('#devOthers'), 'Sure? Tap again')) return;
-  try { if (!DEMO) await PhilcoAuth.api('/api/sessions', { action: 'revokeOthers' }); $('#devMsg').textContent = 'Every other device is signed out.'; if (DEMO) $$('[data-drev]').forEach(b => b.closest('.item').remove()); else loadDevices(); }
+  try { if (!DEMO) await ShantymanAuth.api('/api/sessions', { action: 'revokeOthers' }); $('#devMsg').textContent = 'Every other device is signed out.'; if (DEMO) $$('[data-drev]').forEach(b => b.closest('.item').remove()); else loadDevices(); }
   catch (e) { $('#devMsg').textContent = e.message; }
 };
 // ---------- diagnostics
 async function loadDiag() {
   try {
     const d = DEMO ? { version: S.fw ? S.fw.version : 'demo', uptime: 3 * 86400 + 4000, reset: 'power on', heapFree: 214000, heapMin: 160000, psramFree: 29e6, psramSize: 32e6, rssi: -58, ssid: 'Home', ip: '192.168.1.50', chip: 'ESP32-P4',
-      log: ['11-28 03:12:01 I (1203) ARDUINO: fw: up to date', '11-28 07:40:15 I (1500) ARDUINO: acme: certificate is good for 61 days', '11-28 08:02:44 I (1600) ARDUINO: radio: tuned 97.3 FM'] } : await PhilcoAuth.api('/api/diag');
+      log: ['11-28 03:12:01 I (1203) ARDUINO: fw: up to date', '11-28 07:40:15 I (1500) ARDUINO: acme: certificate is good for 61 days', '11-28 08:02:44 I (1600) ARDUINO: radio: tuned 97.3 FM'] } : await ShantymanAuth.api('/api/diag');
     const up = d.uptime, dur = up > 86400 ? Math.floor(up / 86400) + ' d ' + Math.floor(up % 86400 / 3600) + ' h' : Math.floor(up / 3600) + ' h ' + Math.floor(up % 3600 / 60) + ' min';
     const sig = d.rssi ? (d.rssi > -60 ? 'strong' : d.rssi > -72 ? 'fair' : 'weak') + ` (${d.rssi} dBm)` : 'not connected';
     $('#diagStat').innerHTML = `${esc(d.chip || '')} · version ${esc(d.version)} · up ${dur} (last start: ${esc(d.reset)})<br>Memory free ${Math.round(d.heapFree / 1024)} KB (lowest ${Math.round(d.heapMin / 1024)} KB)${d.psramSize ? `, PSRAM ${Math.round(d.psramFree / 1048576)} of ${Math.round(d.psramSize / 1048576)} MB` : ''}<br>Wi-Fi ${esc(d.ssid || '')} ${sig}, ${esc(d.ip)}`;
@@ -1979,7 +1980,7 @@ function renderHa() {
   if (!haShown) { haShown = true; $('#haHost').value = h.host || ''; $('#haPort').value = h.port || ''; $('#haUser').value = h.user || ''; haTls = !!h.tls; }
   $('#haPass').placeholder = h.passSet ? 'Password saved — type to replace' : 'Password';
   $('#haTls').textContent = haTls ? 'On' : 'Off'; $('#haTls').classList.toggle('on', haTls);
-  $('#haStat').textContent = !h.on ? 'Off.' : h.connected ? `✓ Connected to ${h.host} — the radio is "Philco Radio" in Home Assistant (${h.device}).` : h.error ? '⚠ ' + h.error : 'Connecting…';
+  $('#haStat').textContent = !h.on ? 'Off.' : h.connected ? `✓ Connected to ${h.host} — the radio is "Shantyman Radio" in Home Assistant (${h.device}).` : h.error ? '⚠ ' + h.error : 'Connecting…';
 }
 $('#haTls').onclick = () => { haTls = !haTls; $('#haTls').textContent = haTls ? 'On' : 'Off'; $('#haTls').classList.toggle('on', haTls); if (!$('#haPort').value || $('#haPort').value === '1883' || $('#haPort').value === '8883') $('#haPort').value = haTls ? 8883 : 1883; };
 $('#haOn').onclick = () => { send({ cmd: 'haConfig', on: true, host: $('#haHost').value.trim(), port: +$('#haPort').value || (haTls ? 8883 : 1883), user: $('#haUser').value.trim(), pass: $('#haPass').value, tls: haTls }); $('#haPass').value = ''; };
@@ -1989,12 +1990,12 @@ $('#haOff').onclick = () => send({ cmd: 'haConfig', on: false });
 let vcShown = false;
 function renderVoice() {
   const v = S.cloud; if (!v) return;
-  if (!vcShown) { vcShown = true; $('#vcName').value = v.name || 'Philco'; $('#vcEndpoint').value = v.endpoint || ''; $('#vcThing').value = v.thing || 'philco-radio'; }
+  if (!vcShown) { vcShown = true; $('#vcName').value = v.name || 'Shantyman'; $('#vcEndpoint').value = v.endpoint || ''; $('#vcThing').value = v.thing || 'shantyman-radio'; }
   $('#vcCert').placeholder = v.certSet ? 'Certificate saved — paste a new one to replace it' : '-----BEGIN CERTIFICATE----- (radio-cert.pem)';
   $('#vcKey').placeholder = v.keySet ? 'Key saved — paste a new one to replace it' : '-----BEGIN RSA PRIVATE KEY----- (radio-key.pem)';
   $('#vcStat').textContent = !v.on ? 'Off.' : v.connected ? `✓ Connected — Alexa and Google know the radio as "${v.name}".` : v.error ? '⚠ ' + v.error : 'Connecting…';
   drawVoiceLinks(v);
-  const n = v.name || 'Philco';
+  const n = v.name || 'Shantyman';
   $('#vcSay').innerHTML = [
     `"Alexa, turn on the ${n}" · "turn off"`,
     `"Alexa, set the ${n} volume to 30" · "turn up the ${n}" · "mute the ${n}"`,
@@ -2082,13 +2083,13 @@ $('#scReset').onclick = () => { if (confirmInline($('#scReset'), 'Replace your s
 $('#fwAuto').onclick = () => send({ cmd: 'fwAuto', on: !(S.fw && S.fw.auto) });
 $('#upTok').onclick = async () => {
   try {
-    const t = DEMO ? { token: 'demo-0123456789abcdef0123456789abcdef0123456789ab' } : await PhilcoAuth.api('/api/tls', { action: 'update-token' });
+    const t = DEMO ? { token: 'demo-0123456789abcdef0123456789abcdef0123456789ab' } : await ShantymanAuth.api('/api/tls', { action: 'update-token' });
     $('#upMsg').innerHTML = `Upload token (shown once): <code style="word-break:break-all">${esc(t.token)}</code>`;
   } catch (e) { $('#upMsg').textContent = e.message; }
 };
 $('#tlsTok').onclick = async () => {
   try {
-    const t = await PhilcoAuth.api('/api/tls', { action: 'token' });
+    const t = await ShantymanAuth.api('/api/tls', { action: 'token' });
     $('#tlsMsg').innerHTML = `Push token (shown once): <code style="word-break:break-all">${esc(t.token)}</code><br>A renewal script can install new certificates with<br><code>curl -X PUT https://${location.host}/api/tls -H "Authorization: Bearer &lt;token&gt;" -H "Content-Type: application/json" -d '{"cert":"…","key":"…"}'</code>`;
   } catch (e) { $('#tlsMsg').textContent = e.message; }
 };
@@ -2107,7 +2108,7 @@ function renderGuests() {
   if (document.activeElement !== $('#gRotA')) $('#gRotA').value = String(g.rotate ?? 1);
   $('#gShortA').textContent = `${S.host || 'music.local'}/guest`;
   $('#gQr').style.opacity = g.on ? 1 : .3;
-  if (window.PhilcoGuestLinks && (DEMO || (authMe && authMe.role === 'admin'))) PhilcoGuestLinks.mount($('#gLinksA'), { demo: DEMO, base: () => guestLink().replace(/\/guest\?.*$/, '') });
+  if (window.ShantymanGuestLinks && (DEMO || (authMe && authMe.role === 'admin'))) ShantymanGuestLinks.mount($('#gLinksA'), { demo: DEMO, base: () => guestLink().replace(/\/guest\?.*$/, '') });
 }
 $('#gOnA').onclick = () => send({ cmd: 'guest', on: !S.guest.on });
 $('#gOpenA').onclick = () => send({ cmd: 'guest', open: !S.guest.open });
@@ -2124,10 +2125,10 @@ function confirmInline(btn, msg) {
 // A card to print and leave out (a new window with the code, big).
 $('#gPrint').onclick = () => {
   const w = window.open('', '_blank'); if (!w) return;
-  w.document.write(`<!doctype html><title>Philco — guest remote</title><style>body{font-family:Georgia,serif;text-align:center;padding:40px}
+  w.document.write(`<!doctype html><title>Shantyman — guest remote</title><style>body{font-family:Georgia,serif;text-align:center;padding:40px}
     .c{display:inline-block;border:2px solid #2a1a10;border-radius:18px;padding:28px 36px}h1{font-style:italic;color:#8a4b12;margin:0 0 6px}
     p{font-family:system-ui,sans-serif;color:#444;margin:6px 0}svg{width:220px;height:220px;margin:14px}</style>
-    <div class="c"><h1>Philco</h1><p>Scan to play the radio from your phone</p>${qrSvgA(guestLink())}<p style="font-size:12px">${guestLink().replace(/^http:\/\//, '')}</p></div>
+    <div class="c"><h1>Shantyman</h1><p>Scan to play the radio from your phone</p>${qrSvgA(guestLink())}<p style="font-size:12px">${guestLink().replace(/^http:\/\//, '')}</p></div>
     <script>setTimeout(()=>print(),300)<\/script>`);
   w.document.close();
 };
@@ -2167,7 +2168,7 @@ stepper('#tuneDown', -1); stepper('#tuneUp', 1);
 // Tap the frequency to type one (kHz for AM/SW, MHz for FM).
 $('#freq').onclick = () => {
   // USB and the network library: pick an album or song.
-  if (['USB', 'NET', 'INTERNET'].includes(S.source) && window.PhilcoLibrary) { PhilcoLibrary.open(S.source); return; }
+  if (['USB', 'NET', 'INTERNET'].includes(S.source) && window.ShantymanLibrary) { ShantymanLibrary.open(S.source); return; }
   if (S.source !== 'RADIO' || $('#freq input')) return;
   const cur = S.band === 'FM' ? (S.khz / 1000).toFixed(1) : S.khz;
   $('#freq').innerHTML = `<input type="number" inputmode="decimal" step="any" value="${cur}">`;
@@ -2280,7 +2281,7 @@ $('#saveHost').onclick = () => {
   send({ cmd: 'setHostName', name: n });
   $('#hostMsg').textContent = `Saved — open it as ${location.protocol === 'http:' ? 'http' : 'https'}://${n}.local from now on (the router may take a reconnect to learn the new name).`;
 };
-$('#wifiReset').onclick = async () => { if (await uiAsk('The radio will restart into its "Philco-Setup" WiFi network so you can pick a new network. Continue?', 'Restart', true)) send({ cmd: 'wifiReset' }); };
+$('#wifiReset').onclick = async () => { if (await uiAsk('The radio will restart into its "Shantyman-Setup" WiFi network so you can pick a new network. Continue?', 'Restart', true)) send({ cmd: 'wifiReset' }); };
 
 // ---------- Local stations (FCC list near your ZIP code, kept on the radio as /local.json)
 let localData = { stations: [] }, localRev = null;

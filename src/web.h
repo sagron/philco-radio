@@ -1,5 +1,5 @@
 #pragma once
-// Local web app at http://philco.local: static UI from LittleFS, a WebSocket for live
+// Local web app at http://shantyman.local: static UI from LittleFS, a WebSocket for live
 // two-way sync, and a small REST API for the station table and calibration.
 #include <Arduino.h>
 
@@ -10,7 +10,7 @@ void loop(uint32_t now);  // pushes state to all clients when it changes
 
 // For the HTTPS front end (secure/): queue a command with the sender's role, and the
 // credentials a proxied request uses on this radio's own (port 80) web server.
-void enqueueCommand(const char* json, uint8_t role);  // role: philco::Role as a number
+void enqueueCommand(const char* json, uint8_t role);  // role: shantyman::Role as a number
 String password();
 String guestToken();
 // The state for guests: the full state minus what only the household should see (the guest

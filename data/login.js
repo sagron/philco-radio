@@ -1,10 +1,10 @@
 // Sign-in and profiles for the HTTPS front end, shared by the app and the now-playing display.
 //
-//   await PhilcoAuth.check()   → {signedIn, account, role, profiles:[{id,name,color}], active:[ids]}
+//   await ShantymanAuth.check()   → {signedIn, account, role, profiles:[{id,name,color}], active:[ids]}
 //                                or {legacy:true} when the page isn't served over HTTPS (the older
 //                                password-prompt way on port 80 keeps working).
-//   PhilcoAuth.openMenu()      → "Who's listening?": switch profile, listen together, manage, sign out.
-//   PhilcoAuth.onChange(fn)    → called with the new "me" after profiles change.
+//   ShantymanAuth.openMenu()      → "Who's listening?": switch profile, listen together, manage, sign out.
+//   ShantymanAuth.onChange(fn)    → called with the new "me" after profiles change.
 // Like Netflix: an account signs in once per device and owns several profiles; each time the page
 // opens it asks "Who's listening?", and the name chip switches profile. Several can listen
 // together (favorites merge; display settings come from the first picked).
@@ -16,7 +16,7 @@
 
   // Demo: a pretend radio in the browser, so the sign-in, first-run and profile screens can be tried.
   // Any name and password work; signing out comes back to the sign-in screen.
-  const DKEY = 'philcoDemoAuth';
+  const DKEY = 'shantymanDemoAuth';
   const dget = () => { try { return JSON.parse(localStorage.getItem(DKEY) || '{}'); } catch (e) { return {}; } };
   const dset = o => { try { localStorage.setItem(DKEY, JSON.stringify(o)); } catch (e) {} };
   function demoMe(name) {
@@ -124,7 +124,7 @@
         : 'Sign in to use the radio.';
       const modes = [[false, 'sign-in'], [true, 'first-run'], ['recover', 'recovery']].filter(m => m[0] !== mode);
       root.innerHTML = `<form class="pa-box" autocomplete="on">
-        <h2>${recover ? 'Recovery' : 'Philco'}</h2>
+        <h2>${recover ? 'Recovery' : 'Shantyman'}</h2>
         <p>${intro}</p>
         <label>Name</label><input type="text" name="username" autocomplete="username" autocapitalize="off" required>
         <label>${recover ? 'New password' : 'Password'}</label><input type="password" name="password" autocomplete="${fresh ? 'new-password' : 'current-password'}" required>
@@ -179,7 +179,7 @@
   // together" picks several at once (favorites merge; settings come from the first picked).
   // At start-up a screen nobody touches carries on as its last profile after a few seconds,
   // so a wall display comes back by itself after a power cut.
-  const lastKey = () => 'philcoLast.' + (me && me.account);
+  const lastKey = () => 'shantymanLast.' + (me && me.account);
   function pickProfiles(first) {
     return new Promise(resolve => {
       if (!root) build();
@@ -290,7 +290,7 @@
     return names.length > 2 ? names[0] + ' + ' + (names.length - 1) : names.join(' + ');
   }
 
-  window.PhilcoAuth = {
+  window.ShantymanAuth = {
     init(o) { demo = !!(o && o.demo); },
     check, me: () => me, label,
     openMenu() { if (me && !me.legacy && !me.guest) pickProfiles(false); },

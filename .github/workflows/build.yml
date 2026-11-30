@@ -35,7 +35,7 @@ jobs:
     permissions:
       contents: write   # publish releases on version tags
     env:
-      PHILCO_VERSION: ${{ inputs.version || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '' }}
+      SHANTYMAN_VERSION: ${{ inputs.version || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '' }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -52,46 +52,46 @@ jobs:
       - name: Placeholder secrets
         run: cp include/secrets.example.h include/secrets.h
       - name: Build firmware
-        run: pio run -e philco
+        run: pio run -e shantyman
       - name: Build web filesystem image
-        run: pio run -e philco -t buildfs
+        run: pio run -e shantyman -t buildfs
       - name: Build haptic knob firmware
         run: pio run -e knob
       - uses: actions/upload-artifact@v7
         with:
-          name: philco-firmware
+          name: shantyman-firmware
           path: |
-            .pio/build/philco/firmware.bin
-            .pio/build/philco/littlefs.bin
+            .pio/build/shantyman/firmware.bin
+            .pio/build/shantyman/littlefs.bin
             .pio/build/knob/firmware.bin
       - name: Checksum and sign release files
-        if: env.PHILCO_VERSION != ''
+        if: env.SHANTYMAN_VERSION != ''
         env:
-          PHILCO_SIGNING_KEY: ${{ secrets.PHILCO_SIGNING_KEY }}
+          SHANTYMAN_SIGNING_KEY: ${{ secrets.SHANTYMAN_SIGNING_KEY }}
         run: |
-          cp .pio/build/philco/firmware.bin firmware.bin
-          cp .pio/build/philco/littlefs.bin littlefs.bin
+          cp .pio/build/shantyman/firmware.bin firmware.bin
+          cp .pio/build/shantyman/littlefs.bin littlefs.bin
           # Checksums: the radio refuses any download that doesn't match these.
           for f in firmware.bin littlefs.bin; do
             sha256sum "$f" > "$f.sha256"
           done
-          if [ -n "$PHILCO_SIGNING_KEY" ]; then
-            printf '%s\n' "$PHILCO_SIGNING_KEY" > /tmp/signing.pem
+          if [ -n "$SHANTYMAN_SIGNING_KEY" ]; then
+            printf '%s\n' "$SHANTYMAN_SIGNING_KEY" > /tmp/signing.pem
             for f in firmware.bin littlefs.bin; do
               openssl dgst -sha256 -sign /tmp/signing.pem -out "$f.sig" "$f"
             done
             rm -f /tmp/signing.pem
           elif grep -q 'BEGIN PUBLIC KEY' include/release_key.h; then
-            echo "include/release_key.h has a key but the PHILCO_SIGNING_KEY secret is missing"; exit 1
+            echo "include/release_key.h has a key but the SHANTYMAN_SIGNING_KEY secret is missing"; exit 1
           else
             echo "No signing key yet: releases are unsigned (see tools/make_signing_key.sh)"
           fi
       - name: Publish release
-        if: env.PHILCO_VERSION != ''
+        if: env.SHANTYMAN_VERSION != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          case "$PHILCO_VERSION" in v[0-9]*) ;; *) echo "Version must look like v0.2.0"; exit 1;; esac
-          gh release create "$PHILCO_VERSION" \
+          case "$SHANTYMAN_VERSION" in v[0-9]*) ;; *) echo "Version must look like v0.2.0"; exit 1;; esac
+          gh release create "$SHANTYMAN_VERSION" \
             firmware.bin littlefs.bin *.sha256 $(ls *.sig 2>/dev/null) \
-            --target "$GITHUB_SHA" --title "$PHILCO_VERSION" --generate-notes
+            --target "$GITHUB_SHA" --title "$SHANTYMAN_VERSION" --generate-notes

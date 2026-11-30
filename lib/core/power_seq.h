@@ -7,7 +7,7 @@
 //        has stopped (so the arm can return), or after a timeout.
 #include <stdint.h>
 
-namespace philco {
+namespace shantyman {
 
 struct PowerOutputs {
   bool outlet = false;    // IoT relay trigger
@@ -36,4 +36,4 @@ class PowerSequencer {
   uint32_t since_ = 0;
 };
 
-}  // namespace philco
+}  // namespace shantyman

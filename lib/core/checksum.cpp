@@ -2,7 +2,7 @@
 
 #include <cctype>
 
-namespace philco {
+namespace shantyman {
 
 static int nib(char c) {
   if (c >= '0' && c <= '9') return c - '0';
@@ -37,4 +37,4 @@ std::string hex32(const uint8_t h[32]) {
   return s;
 }
 
-}  // namespace philco
+}  // namespace shantyman

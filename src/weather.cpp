@@ -39,7 +39,7 @@ static bool fetch(double lat, double lon, Now& out) {
   tls.setCACertBundle(fwupdate::caBundle(), fwupdate::caBundleLen());
   HTTPClient http;
   http.setTimeout(10000);
-  http.setUserAgent("PhilcoRadio/" FW_VERSION);
+  http.setUserAgent("ShantymanRadio/" FW_VERSION);
   if (!http.begin(tls, url)) return false;
   bool ok = false;
   if (http.GET() == 200) {

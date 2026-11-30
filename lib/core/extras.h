@@ -5,7 +5,7 @@
 
 #include <string>
 
-namespace philco {
+namespace shantyman {
 
 // ---- firmware updates
 // True if release tag `latest` ("v0.3.0") is newer than the running version.
@@ -43,4 +43,4 @@ bool alarmDue(const Alarm& a, int localMinute, int localWday, int32_t localDay, 
 // Minutes until the next alarm from now (local), -1 if disabled or no days set.
 int minutesUntilAlarm(const Alarm& a, int localMinute, int localWday);
 
-}  // namespace philco
+}  // namespace shantyman

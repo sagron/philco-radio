@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-namespace philco {
+namespace shantyman {
 
 static uint32_t maskOf(int prefix) { return prefix <= 0 ? 0 : 0xFFFFFFFFu << (32 - prefix); }
 
@@ -85,4 +85,4 @@ Subnet ownSubnet(uint32_t ip, uint32_t mask) {
   return s;
 }
 
-}  // namespace philco
+}  // namespace shantyman

@@ -1,4 +1,4 @@
-# Philco Radio Refit — Controller Firmware
+# Shantyman — controller firmware for a Philco radio refit
 
 ESP32-P4 firmware (Waveshare ESP32-P4-WIFI6-DEV-KIT) for a 1946 Philco 46-1209 radio-phonograph console rebuilt with modern
 hardware: WiiM Amp Pro, Fosi TP-02 sub amp, AT-LP70X turntable, the original pushbuttons
@@ -25,7 +25,7 @@ stations at their real frequencies, international broadcasters on shortwave pick
 | `src/lights.*` | SK6812 dial lights per mode |
 | `src/power.*` | IoT relay, sub speaker relay sequencing, INA219 platter detection |
 | `src/web.*` | Web server, WebSocket live sync, REST API, setup portal |
-| `src/netconfig.*` | WiFi / WiiM / password settings saved in flash; "Philco-Setup" captive portal |
+| `src/netconfig.*` | WiFi / WiiM / password settings saved in flash; "Shantyman-Setup" captive portal |
 | `data/` | Phone web app (`index.html`), setup page, station table, static clip — flashed to LittleFS |
 | `docs/WIRING.md` | Pin-by-pin wiring, power budget, bring-up order |
 | `test/host/` | `make -C test/host` runs the core tests with g++ |
@@ -61,7 +61,7 @@ Tune), B4 drawer switch, B5 home switch. All wired switch-to-ground (internal pu
 
 1. Install [VS Code](https://code.visualstudio.com/) + the **PlatformIO** extension (or `pip install platformio`).
 2. Optional: `cp include/secrets.example.h include/secrets.h` and fill in first-boot defaults.
-   Without it, the radio starts its own WiFi network **Philco-Setup**: join it from your phone
+   Without it, the radio starts its own WiFi network **Shantyman-Setup**: join it from your phone
    and the setup page opens (WiFi, WiiM IP, app password). Give the WiiM a DHCP reservation in
    your router. If the saved WiFi never connects within 45 s of boot, the setup network opens again.
    Once the radio has been set up, the setup network (which has no password and can change the
@@ -75,13 +75,13 @@ Tune), B4 drawer switch, B5 home switch. All wired switch-to-ground (internal pu
 4. Open `https://music.local`. The first visit asks you to create the admin account (see
    *Accounts, profiles and HTTPS* below); the browser warns about the self-signed certificate
    until you trust it or install your own. The name is yours to change
-   in the app (Setup → Name on the network), e.g. `philco` for `http://philco.local`. On Android, use the IP from the
+   in the app (Setup → Name on the network), e.g. `shantyman` for `http://shantyman.local`. On Android, use the IP from the
    serial monitor if `.local` doesn't resolve. "Add to Home Screen" makes it an app.
 5. Later updates over Wi-Fi, over HTTPS (the P4 opens no port but 443): make a token in the app
-   (Setup → Firmware → *Laptop uploads*), `export PHILCO_UPDATE_TOKEN=…`, then
-   `pio run -e philco-ota -t upload` (and `-t uploadfs` for the web files — your stations, accounts,
+   (Setup → Firmware → *Laptop uploads*), `export SHANTYMAN_UPDATE_TOKEN=…`, then
+   `pio run -e shantyman-ota -t upload` (and `-t uploadfs` for the web files — your stations, accounts,
    profiles and certificates are kept). With the self-signed certificate, add
-   `export PHILCO_CURL_OPTS="--cacert radio.pem"` (the radio's certificate saved from the browser);
+   `export SHANTYMAN_CURL_OPTS="--cacert radio.pem"` (the radio's certificate saved from the browser);
    with a Let's Encrypt certificate nothing extra is needed.
 
 ## Bench check before trusting the firmware (plan Phase 3.5)
@@ -244,11 +244,11 @@ file next to it, plus GitHub's own asset digest). The radio downloads the whole 
 unless it matches (a cut-off or garbled download is never installed), and after writing reads the
 flash back and checks it again, trying once more before giving up and staying on the old version.
 To also sign them with your own key, run `tools/make_signing_key.sh` once (needs `openssl` and `gh`):
-it stores the private key as the GitHub secret `PHILCO_SIGNING_KEY` (keep the `.pem` it leaves
+it stores the private key as the GitHub secret `SHANTYMAN_SIGNING_KEY` (keep the `.pem` it leaves
 somewhere safe and offline) and writes the public key into `include/release_key.h` — commit that.
 From then on the release build signs every file and the radio refuses unsigned or wrongly signed
 ones, so even someone who got into the GitHub account couldn't push firmware to it.
-Laptop uploads (`pio run -e philco-ota -t upload`, over HTTPS with the upload token) are only for
+Laptop uploads (`pio run -e shantyman-ota -t upload`, over HTTPS with the upload token) are only for
 trying unreleased builds; the upload script sends the image's SHA-256 and the radio discards an
 upload that doesn't match it.
 
@@ -288,7 +288,7 @@ Sound tab:
   when switching back). "Fixed volume" holds the WiiM at full level so the receiver sets loudness.
   The receiver's surround mode spreads the stereo to all its speakers.
 - **Synced speakers**: finds WiiM/LinkPlay players on the network (mDNS `_linkplay._tcp`) and
-  groups them with the Philco (`ConnectMasterAp:JoinGroupMaster` / `multiroom:SlaveKickout`).
+  groups them with Shantyman (`ConnectMasterAp:JoinGroupMaster` / `multiroom:SlaveKickout`).
 
 These commands aren't in WiiM's published API (they come from the community's reverse-engineered
 lists) and are confirmed on other WiiM models: check them on the Amp Pro during the bench check.
@@ -484,7 +484,7 @@ of the open back where the amp and sub breathe. For more than about 40 LEDs, add
 feed at the far end, straight from the 5 V converter. It has its own color, effect and
 brightness, and fades in with the radio (or stays on as a lamp with *Also with the radio off*).
 It's **off in the Classic scene** and on in Warm glow, Night (very dim), Fireside (flicker),
-Party (color cycle) and Rainbow. By voice it's "Philco back light", offered once its LED count
+Party (color cycle) and Rainbow. By voice it's "Shantyman back light", offered once its LED count
 is set. Setup → Settings → Back-wall glow.
 
 It can be up to three pieces — **left side, top, right side** — each its own zone with its own
@@ -498,7 +498,7 @@ the right side. Leave a side at 0 if it isn't fitted (this build starts with the
 A strip under the cabinet's base, facing the floor, last on the chain (after the back wall). It
 works like the back-wall glow — its own on/off, color, effect, brightness and "also with the radio
 off" (a night light), off in Classic and on in the other scenes (a little dimmer than the back
-wall), and "Philco floor light" by voice — but stays hidden until its count is set in LED layout.
+wall), and "Shantyman floor light" by voice — but stays hidden until its count is set in LED layout.
 The back-wall and floor glows share one implementation (`src/ambient.h`).
 
 LED counts are set in the app (Setup → Settings → LED layout): shortwave scale, broadcast
@@ -582,7 +582,7 @@ Nothing is public: the app and the display need a sign-in, and guests need the p
 Everything is served over HTTPS on **port 443 only**; port 80 is closed. The radio's internal
 web server listens on its own loopback address, behind the HTTPS front end, and the WiiM fetches
 the static clip, announcements and library playlists over HTTPS too. The one exception is the
-first-time setup Wi-Fi (*Philco-Setup*): its page is plain http on that network's own address,
+first-time setup Wi-Fi (*Shantyman-Setup*): its page is plain http on that network's own address,
 only while it is up, because phones only pop up a setup page that way.
 **Bench check:** confirm the WiiM accepts the radio's certificate (static between stations,
 spoken announcements, playing an album from the library). If it won't take the self-signed one,
@@ -652,7 +652,7 @@ a real certificate for your own domain fixes it.
   token (*Push token…*, shown once):
   ```
   curl -X PUT https://music.yourdomain.com/api/tls \
-       -H "Authorization: Bearer $PHILCO_TLS_TOKEN" -H "Content-Type: application/json" \
+       -H "Authorization: Bearer $SHANTYMAN_TLS_TOKEN" -H "Content-Type: application/json" \
        -d "$(jq -n --rawfile cert fullchain.pem --rawfile key privkey.pem '{cert:$cert,key:$key}')"
   ```
   *Back to self-signed* undoes either.
@@ -673,16 +673,16 @@ Setup → Settings → **Lighting scenes**: one tap sets every light — dial br
 light, the back-wall and floor glows, and the color and effect for every mode. Built in: Classic, Warm glow, Night, Fireside,
 Party, Rainbow. Set the lights up the way you like and *Save the current look as…* a new scene
 (or over an old one), remove scenes, or bring the built-in ones back. Changing any light by hand
-leaves the scene. Scenes are in backups and work by voice ("Alexa, turn on Philco Night").
+leaves the scene. Scenes are in backups and work by voice ("Alexa, turn on Shantyman Night").
 
 ## Alexa and Google Assistant
 
 Voice control from Echo and Nest speakers through your own AWS account: "Alexa, turn on the
-Philco", "set the Philco volume to 30", "change the input to Phono on the Philco", "change the
-channel to 101.5", "next on the Philco", "set the Philco sleep timer to 30"; "Hey Google, play KEXP
-on the Philco"… The radio connects out to AWS IoT Core (no open ports) and one Lambda function
+Shantyman", "set Shantyman volume to 30", "change the input to Phono on Shantyman", "change the
+channel to 101.5", "next on Shantyman", "set Shantyman sleep timer to 30"; "Hey Google, play KEXP
+on Shantyman"… The radio connects out to AWS IoT Core (no open ports) and one Lambda function
 answers both assistants; it costs pennies a year. The name the assistants use is set in Setup →
-Alexa & Google (default **Philco**). The same page lists **Alexa** and **Google** separately —
+Alexa & Google (default **Shantyman**). The same page lists **Alexa** and **Google** separately —
 when each was linked and last used — with **Disconnect** for each: that assistant's sign-in stops
 working at once (the other keeps going) until you link it again in its own app. Linking codes work
 only once. Setup steps, everything you can say and the deploy script:
@@ -692,7 +692,7 @@ only once. Setup steps, everything you can say and the deploy script:
 
 **Setup → Home Assistant**: enter your MQTT broker (e.g. the Mosquitto add-on: host
 `homeassistant.local`, port 1883, a Home Assistant user) and *Save and connect*. The radio appears
-as **Philco Radio** (MQTT discovery) with Power, Volume, Mute and Source controls and Station / Now
+as **Shantyman Radio** (MQTT discovery) with Power, Volume, Mute and Source controls and Station / Now
 playing sensors, for dashboards and automations ("turn on the radio at 7", "pause when the doorbell
 rings"). The radio connects out to the broker, so it still opens no ports; *Encrypted (TLS)* is for
 a broker with a real certificate (port 8883).
@@ -804,7 +804,7 @@ button for it.
   on Internet radio it has just ⏮ ⏭ to step through your stations.
   Smaller previous / play-pause / next buttons sit centered under the track progress (tracks on Bluetooth, USB and the library). The header is one row in every layout: power and
   the source button at the left (it names the band too, "Radio · FM"; its menu lists Radio AM, FM
-  and SW with the other sources), "Philco" above the clock in the middle, then volume, guest QR
+  and SW with the other sources), "Shantyman" above the clock in the middle, then volume, guest QR
   and the profile at the right. The profile button's menu holds Settings and Notifications (a red dot on it when
   something needs attention) and switching profile; signed out or as a guest, ⚙ shows instead. On a
   phone in portrait the buttons are a little smaller and the profile shows as your initial; on the
@@ -822,7 +822,7 @@ button for it.
   Visualizer, Theme, Effects) and saved in that browser so each screen keeps its own: the page's visualizer, which full-screen effects are on (with ▶ to try each),
   auto-change and how often, the screensaver's delay and effect (random, last used or a set one),
   12/24-hour clock, the anti-burn-in drift, and a dim clock or a black screen when the radio is off.
-  **Theme**: eight presets (Philco walnut, Black Bakelite, Art Deco teal, Catalin red, Magic-eye
+  **Theme**: eight presets (Shantyman walnut, Black Bakelite, Art Deco teal, Catalin red, Magic-eye
   green, Midnight blue, Night dim red, Ivory light), and any of the eight colours (background,
   panels, raised panels, lines, text, quiet text, accent, glow) can be changed on top of a preset;
   the page, the library sheet and the visualizer all follow it.
@@ -833,7 +833,7 @@ button for it.
   `display.html` and register as many as you like:
 
   ```js
-  PhilcoVis.register({ id: 'pulse', name: 'Pulse', author: 'me',
+  ShantymanVis.register({ id: 'pulse', name: 'Pulse', author: 'me',
     init(env) { env.state.r = 0; },
     frame(env) {            // env: ctx, w, h, t, dt, music {level, bass, mid, treble, bands[8], beat}, np, hue
       const { ctx, w, h, music } = env;

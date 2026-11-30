@@ -21,7 +21,7 @@
 #include "haptic.h"
 #include "knob_proto.h"
 
-using namespace philco;
+using namespace shantyman;
 
 // ---- pins (ESP32-C3 SuperMini)
 constexpr int PIN_PWM_A = 0, PIN_PWM_B = 1, PIN_PWM_C = 3, PIN_EN = 10;

@@ -18,9 +18,9 @@
 #include "net_task.h"
 #include "stream_health.h"
 
-using philco::Band;
-using philco::Station;
-using philco::StationTable;
+using shantyman::Band;
+using shantyman::Station;
+using shantyman::StationTable;
 
 namespace radio {
 
@@ -48,7 +48,7 @@ int utcMinute() {
 
 int32_t utcDay() {
   time_t now = time(nullptr);
-  if (now < 1700000000) return philco::NO_DAY;
+  if (now < 1700000000) return shantyman::NO_DAY;
   return (int32_t)(now / 86400);  // UTC day number (EiBi days and dates are UTC)
 }
 
@@ -82,7 +82,7 @@ static long nearestOnAir() {
 }
 
 static void updateStaticLevel() {
-  fx::setStaticGain(philco::staticGain(nearestOnAir(), philco::bandInfo(state.band).snapKhz));
+  fx::setStaticGain(shantyman::staticGain(nearestOnAir(), shantyman::bandInfo(state.band).snapKhz));
 }
 
 static void parseStream(JsonObject o, Station& s) {
@@ -106,17 +106,17 @@ static bool parseStations(JsonDocument& doc, StationTable& out) {
   }
   for (JsonObject o : arr) {
     Station s;
-    if (!philco::bandFromName(o["band"] | "", s.band)) continue;
+    if (!shantyman::bandFromName(o["band"] | "", s.band)) continue;
     s.khz = o["khz"] | 0;
-    if (s.khz < philco::bandInfo(s.band).minKhz || s.khz > philco::bandInfo(s.band).maxKhz) continue;
+    if (s.khz < shantyman::bandInfo(s.band).minKhz || s.khz > shantyman::bandInfo(s.band).maxKhz) continue;
     parseStream(o, s);
     for (JsonObject w : o["windows"].as<JsonArray>()) {
-      int a = philco::parseHHMM(w["from"] | ""), b = philco::parseHHMM(w["to"] | "");
+      int a = shantyman::parseHHMM(w["from"] | ""), b = shantyman::parseHHMM(w["to"] | "");
       if (a < 0 || b < 0) continue;
-      philco::TimeWindow tw((uint16_t)a, (uint16_t)b, philco::parseDaySpec(w["days"] | ""));
-      if (tw.days.kind == philco::DaySpec::Never) continue;
-      tw.dateFrom = philco::parseIsoDate(w["dateFrom"] | "");
-      tw.dateTo = philco::parseIsoDate(w["dateTo"] | "");
+      shantyman::TimeWindow tw((uint16_t)a, (uint16_t)b, shantyman::parseDaySpec(w["days"] | ""));
+      if (tw.days.kind == shantyman::DaySpec::Never) continue;
+      tw.dateFrom = shantyman::parseIsoDate(w["dateFrom"] | "");
+      tw.dateTo = shantyman::parseIsoDate(w["dateTo"] | "");
       s.windows.push_back(tw);
     }
     if (!hasStream(s)) continue;
@@ -187,13 +187,13 @@ void tuneBy(int detents) {
   uint32_t now = millis();
   int mult = (now - lastDetentAt < 60) ? 5 : 1;
   lastDetentAt = now;
-  long khz = (long)state.currentKhz() + (long)detents * mult * philco::bandInfo(state.band).stepKhz;
-  state.khz[static_cast<int>(state.band)] = philco::clampToBand(state.band, khz);
+  long khz = (long)state.currentKhz() + (long)detents * mult * shantyman::bandInfo(state.band).stepKhz;
+  state.khz[static_cast<int>(state.band)] = shantyman::clampToBand(state.band, khz);
   markTuned();
 }
 
 void tuneTo(uint32_t khz) {
-  state.khz[static_cast<int>(state.band)] = philco::clampToBand(state.band, khz);
+  state.khz[static_cast<int>(state.band)] = shantyman::clampToBand(state.band, khz);
   markTuned();
 }
 
@@ -201,7 +201,7 @@ void nextStation(int dir) {
   const Station* s = stations.next(state.band, state.currentKhz(), utcMinute(), dir, utcDay());
   if (local::enabled() && state.band != Band::SW) {  // the nearer of your next station and the next local one
     const Station* l = local::table().next(state.band, state.currentKhz(), utcMinute(), dir, utcDay());
-    uint32_t cur = state.currentKhz(), span = philco::bandInfo(state.band).maxKhz - philco::bandInfo(state.band).minKhz + 1;
+    uint32_t cur = state.currentKhz(), span = shantyman::bandInfo(state.band).maxKhz - shantyman::bandInfo(state.band).minKhz + 1;
     auto ahead = [&](const Station* x) -> uint32_t {
       if (!x) return UINT32_MAX;
       uint32_t d = dir > 0 ? (x->khz > cur ? x->khz - cur : x->khz + span - cur) : (x->khz < cur ? cur - x->khz : cur + span - x->khz);

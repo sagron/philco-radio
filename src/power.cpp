@@ -9,12 +9,12 @@
 
 namespace power {
 
-static philco::PowerSequencer seq(FOSI_SETTLE_MS, TURNTABLE_OFF_TIMEOUT_MS);
+static shantyman::PowerSequencer seq(FOSI_SETTLE_MS, TURNTABLE_OFF_TIMEOUT_MS);
 static Adafruit_INA219 ina(INA219_ADDR);
 static bool inaOk = false;
 static bool spinning = false;
 static uint32_t lastIna = 0;
-static philco::PowerOutputs applied;
+static shantyman::PowerOutputs applied;
 static bool firstApply = true;
 
 static void writeSubRelay(bool closed) {
@@ -62,7 +62,7 @@ void update(uint32_t now) {
     digitalWrite(PIN_IOT_RELAY, testOutlet ? HIGH : LOW);
     return;
   }
-  philco::PowerOutputs o = seq.update(now, spinning, state.subOn);
+  shantyman::PowerOutputs o = seq.update(now, spinning, state.subOn);
 
   // Order matters: on the way down, mute and open the sub relay before the outlet drops;
   // on the way up the sequencer has already waited for the Fosi to settle.

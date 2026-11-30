@@ -34,7 +34,7 @@
 
 namespace secure {
 
-using philco::Role;
+using shantyman::Role;
 
 static httpd_handle_t srv = nullptr;
 static SemaphoreHandle_t cmu;  // clients
@@ -136,7 +136,7 @@ static std::string clientIp(httpd_req_t* r) {
   return buf;
 }
 
-static std::string tokenOf(httpd_req_t* r) { return philco::cookieValue(header(r, "Cookie"), "psess"); }
+static std::string tokenOf(httpd_req_t* r) { return shantyman::cookieValue(header(r, "Cookie"), "psess"); }
 
 static bool sessionOf(httpd_req_t* r, accounts::Session& s, std::string* tok = nullptr) {
   std::string t = tokenOf(r);
@@ -278,7 +278,7 @@ static esp_err_t hSessions(httpd_req_t* r) {
     JsonDocument d;
     JsonArray a = d["sessions"].to<JsonArray>();
     accounts::sessionsJson(s.account, admin, tok, a);
-    for (JsonObject o : a) o["device"] = philco::deviceName((const char*)(o["agent"] | ""));
+    for (JsonObject o : a) o["device"] = shantyman::deviceName((const char*)(o["agent"] | ""));
     String out;
     serializeJson(d, out);
     return sendJson(r, 200, out);
@@ -324,10 +324,10 @@ static esp_err_t hLogout(httpd_req_t* r) {
 // Guests: the QR code's link carries the passcode — the daily code (state.guestKey) or one of the
 // named guest links (guestlinks).
 static esp_err_t guestSession(httpd_req_t* r, bool redirect) {
-  std::string uri = r->uri, k = philco::queryParam(uri, "k");
+  std::string uri = r->uri, k = shantyman::queryParam(uri, "k");
   if (!state.guestOn) return sendErr(r, 403, "Guest access is off.");
   String link = k.empty() ? String() : guestlinks::match(k.c_str());
-  bool daily = !k.empty() && philco::sameSecret(k, state.guestKey.c_str());
+  bool daily = !k.empty() && shantyman::sameSecret(k, state.guestKey.c_str());
   if (link.isEmpty() && !daily && !state.guestOpen) return sendErr(r, 403, "This guest link has expired.");
   std::string tok;
   uint32_t maxAge;
@@ -401,7 +401,7 @@ static esp_err_t hAccounts(httpd_req_t* r) {
   }
   if (s.role != Role::Admin) return sendErr(r, 403, "Only an admin can manage accounts.");
   Role role = Role::Member;
-  philco::roleFromName(d["role"] | "member", role);
+  shantyman::roleFromName(d["role"] | "member", role);
   if (action == "create") ok = accounts::create(name, (const char*)(d["password"] | ""), role, err);
   else if (action == "role") ok = accounts::setRole(name, role, err);
   else if (action == "remove") ok = name != s.account ? accounts::remove(name, err) : (err = "You can't remove yourself.", false);
@@ -459,10 +459,10 @@ static std::string tlsTokenHash() { return tokenHash("tlstok"); }
 static std::string sha256Hex(const std::string& s) {
   uint8_t out[32];
   mbedtls_sha256((const unsigned char*)s.data(), s.size(), out, 0);
-  return philco::toHex(out, 32);
+  return shantyman::toHex(out, 32);
 }
 
-// Laptop uploads (pio run -e philco-ota -t upload / uploadfs): the firmware or the web files
+// Laptop uploads (pio run -e shantyman-ota -t upload / uploadfs): the firmware or the web files
 // image, streamed into flash over HTTPS. An admin session or the upload token (Bearer). The
 // web files image keeps your stations, accounts, profiles, certificates and clips. The sender
 // gives the image's SHA-256 (X-Image-SHA256, as tools/https_upload.py does); a body that doesn't
@@ -472,15 +472,15 @@ static esp_err_t hUpdate(httpd_req_t* r) {
   accounts::Session s;
   bool admin = sessionOf(r, s) && s.role == Role::Admin;
   std::string auth = header(r, "Authorization"), want = tokenHash("updtok");
-  bool bearer = auth.rfind("Bearer ", 0) == 0 && !want.empty() && philco::sameSecret(sha256Hex(auth.substr(7)), want);
+  bool bearer = auth.rfind("Bearer ", 0) == 0 && !want.empty() && shantyman::sameSecret(sha256Hex(auth.substr(7)), want);
   if (!admin && !bearer) return sendErr(r, 403, "Only an admin (or the upload token) can install firmware.");
   if (fwupdate::installing() || Update.isRunning()) return sendErr(r, 409, "An update is already running.");
   std::string q = r->uri;
-  bool fs = philco::queryParam(q, "part") == "fs";
+  bool fs = shantyman::queryParam(q, "part") == "fs";
   size_t total = r->content_len;
   if (total < 1024) return sendErr(r, 400, "Send the image as the request body.");
   uint8_t wantSum[32];
-  if (!philco::parseSha256(header(r, "X-Image-SHA256"), wantSum))
+  if (!shantyman::parseSha256(header(r, "X-Image-SHA256"), wantSum))
     return sendErr(r, 400, "Send the image's SHA-256 in an X-Image-SHA256 header (tools/https_upload.py does).");
   dial::park();
   fwupdate::Kept kept;
@@ -532,7 +532,7 @@ static esp_err_t hTls(httpd_req_t* r) {
   // A renewal script on another machine may push with "Authorization: Bearer <token>".
   std::string auth = header(r, "Authorization");
   bool bearer = auth.rfind("Bearer ", 0) == 0 && !tlsTokenHash().empty() &&
-                philco::sameSecret(sha256Hex(auth.substr(7)), tlsTokenHash());
+                shantyman::sameSecret(sha256Hex(auth.substr(7)), tlsTokenHash());
   if (!admin && !bearer) return sendErr(r, 403, "Only an admin can change the certificate.");
   if (r->method == HTTP_GET) {
     if (!admin) return sendJson(r, 200, tls::infoJson());
@@ -589,7 +589,7 @@ static esp_err_t hTls(httpd_req_t* r) {
     if (!admin) return sendErr(r, 403, "Only an admin can make an upload token.");
     uint8_t raw[24];
     esp_fill_random(raw, sizeof raw);
-    std::string tok = philco::toHex(raw, sizeof raw);
+    std::string tok = shantyman::toHex(raw, sizeof raw);
     Preferences p;
     p.begin("secure", false);
     p.putString("updtok", sha256Hex(tok).c_str());
@@ -600,7 +600,7 @@ static esp_err_t hTls(httpd_req_t* r) {
     if (!admin) return sendErr(r, 403, "Only an admin can make a push token.");
     uint8_t raw[24];
     esp_fill_random(raw, sizeof raw);
-    std::string tok = philco::toHex(raw, sizeof raw);
+    std::string tok = shantyman::toHex(raw, sizeof raw);
     Preferences p;
     p.begin("secure", false);
     p.putString("tlstok", sha256Hex(tok).c_str());
@@ -623,9 +623,9 @@ static esp_err_t proxyApi(httpd_req_t* r) {
   accounts::Session s;
   if (!sessionOf(r, s)) return sendJson(r, 401, "{\"login\":true}");
   const char* method = r->method == HTTP_GET ? "GET" : r->method == HTTP_POST ? "POST" : r->method == HTTP_PUT ? "PUT" : "DELETE";
-  std::string uri = r->uri, path = philco::pathOnly(uri);
-  if (!philco::requestAllowed(s.role, method, path.c_str())) return sendErr(r, 403, "Not allowed for your account.");
-  if (philco::crossSiteApiRequest(header(r, "Sec-Fetch-Site"), header(r, "Sec-Fetch-Mode")))
+  std::string uri = r->uri, path = shantyman::pathOnly(uri);
+  if (!shantyman::requestAllowed(s.role, method, path.c_str())) return sendErr(r, 403, "Not allowed for your account.");
+  if (shantyman::crossSiteApiRequest(header(r, "Sec-Fetch-Site"), header(r, "Sec-Fetch-Mode")))
     return sendErr(r, 403, "Not from this radio's page.");
   String body;
   // Announcement recordings can be up to 400 kB (the radio's own limit); everything else is small.
@@ -635,7 +635,7 @@ static esp_err_t proxyApi(httpd_req_t* r) {
   HTTPClient http;
   http.setTimeout(20000);
   http.begin(String("http://127.0.0.1") + uri.c_str());
-  if (s.role != Role::Guest) http.setAuthorization("philco", web::password().c_str());
+  if (s.role != Role::Guest) http.setAuthorization("shantyman", web::password().c_str());
   std::string ct = header(r, "Content-Type");
   if (!ct.empty()) http.addHeader("Content-Type", ct.c_str());
   const char* keep[] = {"Content-Type"};
@@ -661,11 +661,11 @@ static const char* mimeOf(const std::string& p) {
 }
 
 static esp_err_t serveFile(httpd_req_t* r) {
-  std::string path = philco::pathOnly(r->uri);
+  std::string path = shantyman::pathOnly(r->uri);
   if (path == "/") path = "/display.html";  // one page for every screen; it loads index.html into its panel
   // Only the app's own files, by a strict allowlist: the filesystem also holds the radio's
   // data (certificate key, accounts, sessions), and it treats "//x" or "/./x" as "/x".
-  if (!philco::publicAssetPath(path)) return sendErr(r, 404, "Not found.");
+  if (!shantyman::publicAssetPath(path)) return sendErr(r, 404, "Not found.");
   File f = LittleFS.open(path.c_str(), "r");
   if (!f || f.isDirectory()) return sendErr(r, 404, "Not found.");
   httpd_resp_set_type(r, mimeOf(path));
@@ -713,7 +713,7 @@ static esp_err_t proxyPublic(httpd_req_t* r) {
 }
 
 static esp_err_t hAny(httpd_req_t* r) {
-  std::string path = philco::pathOnly(r->uri);
+  std::string path = shantyman::pathOnly(r->uri);
   if (r->method == HTTP_GET && (path == "/api/lib/queue.m3u" || path.rfind("/announce/", 0) == 0)) return proxyPublic(r);
   if (path.rfind("/api/", 0) == 0) return proxyApi(r);
   if (r->method != HTTP_GET) return sendErr(r, 404, "Not found.");
@@ -728,7 +728,7 @@ static void handleWsCommand(const accounts::Session& s, const std::string& text)
   const char* c = d["cmd"] | "";
   // Favorites belong to the screen's first profile; guests and the house list use the radio's.
   if (!s.account.empty() && !s.profiles.empty() && (!strcmp(c, "favorite") || !strcmp(c, "favRemove"))) {
-    const char* band = philco::bandInfo(state.band).name;
+    const char* band = shantyman::bandInfo(state.band).name;
     uint32_t khz = !strcmp(c, "favRemove") ? (uint32_t)(d["khz"] | 0) : state.currentKhz();
     bool isFav = false;
     for (uint32_t k : accounts::favorites(s.profiles[0], band)) isFav |= k == khz;
@@ -845,7 +845,7 @@ static esp_err_t guarded(httpd_req_t* r) {
   bool handshakeOrChange = r->method != HTTP_GET || httpd_req_get_hdr_value_len(r, "Upgrade") > 0;
   if (r->method != HTTP_GET && r->method != HTTP_POST && r->method != HTTP_PUT && r->method != HTTP_DELETE)
     return fn(r);  // WebSocket frames (no headers to check; their handshake was)
-  if (handshakeOrChange && !philco::sameOrigin(header(r, "Origin"), header(r, "Host"))) {
+  if (handshakeOrChange && !shantyman::sameOrigin(header(r, "Origin"), header(r, "Host"))) {
     if (r->method == HTTP_GET) return ESP_FAIL;
     return sendErr(r, 403, "Not from this radio's page.");
   }

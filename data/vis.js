@@ -1,6 +1,6 @@
 // Full-screen visualizations for the now-playing display, Winamp style: effects are plug-ins.
 //
-//   PhilcoVis.register({ id: 'my-vis', name: 'My vis', author: 'me',
+//   ShantymanVis.register({ id: 'my-vis', name: 'My vis', author: 'me',
 //     init(env) {},     // once when shown (env.ctx is a 2D canvas context; set up buffers here)
 //     resize(env) {},   // the screen changed size (optional)
 //     frame(env) {},    // every animation frame: draw it
@@ -17,7 +17,7 @@
   'use strict';
   const plugins = [];
   let hooks = { music: () => null, np: () => ({}), playing: () => true };
-  const store = (k, v) => { try { if (v === undefined) return localStorage.getItem('philcoVis.' + k); localStorage.setItem('philcoVis.' + k, v); } catch (e) {} return null; };
+  const store = (k, v) => { try { if (v === undefined) return localStorage.getItem('shantymanVis.' + k); localStorage.setItem('shantymanVis.' + k, v); } catch (e) {} return null; };
 
   // ---------------------------------------------------------------- music: smoothing + beats
   const music = { present: false, active: false, level: 0, bass: 0, mid: 0, treble: 0, bands: new Array(8).fill(0),
@@ -232,9 +232,9 @@
     if (performance.now() - idleSince > saverMin * 60000) start('saver');
   }, 5000);
 
-  window.PhilcoVis = {
+  window.ShantymanVis = {
     register(p) {
-      if (!p || !p.id || typeof p.frame !== 'function') return console.warn('PhilcoVis: a plug-in needs an id and frame()');
+      if (!p || !p.id || typeof p.frame !== 'function') return console.warn('ShantymanVis: a plug-in needs an id and frame()');
       const i = plugins.findIndex(x => x.id === p.id);
       p.name = p.name || p.id;
       if (i >= 0) plugins[i] = p; else plugins.push(p);

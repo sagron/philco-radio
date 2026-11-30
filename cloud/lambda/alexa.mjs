@@ -1,6 +1,6 @@
 // Alexa smart home skill (payload version 3). Devices: the dial lights, the drawer light and (once fitted) the back-wall and floor glows (on/off,
 // brightness, color, color temperature; the dial also effect and scene), one scene device per
-// lighting scene ("Alexa, turn on Philco Night"), and the radio, as a speaker with power,
+// lighting scene ("Alexa, turn on Shantyman Night"), and the radio, as a speaker with power,
 // volume/mute, inputs (sources), play/pause/next/previous, channels (stations by frequency,
 // name or favorite number), sound profile, bass, treble, sleep timer and subwoofer.
 import { randomUUID } from 'node:crypto';

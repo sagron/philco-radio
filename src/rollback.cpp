@@ -19,7 +19,7 @@ void begin() {
   if (trial) {
     int starts = p.getUChar("starts", 0) + 1;
     p.putUChar("starts", starts);
-    if (philco::shouldRollBack(true, starts)) {
+    if (shantyman::shouldRollBack(true, starts)) {
       String prev = p.getString("prev", ""), ver = p.getString("ver", "");
       const esp_partition_t* part =
           prev.length() ? esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_ANY, prev.c_str()) : nullptr;

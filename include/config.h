@@ -8,7 +8,7 @@
 #include <sdkconfig.h>
 
 #if !defined(CONFIG_IDF_TARGET_ESP32P4)
-#error "This firmware is for the ESP32-P4 (env philco); the ESP32-S3 build was removed."
+#error "This firmware is for the ESP32-P4 (env shantyman); the ESP32-S3 build was removed."
 #endif
 // ---------- ESP32-P4 board (Waveshare ESP32-P4-WIFI6-DEV-KIT): the one board for everything.
 // Wi-Fi comes through the onboard ESP32-C6 (SDIO, GPIO 14-19 + 54: leave alone), and the board's
@@ -105,7 +105,7 @@ constexpr const char* RADIO_BROWSER_HOST = "de1.api.radio-browser.info";
 // Shortwave schedule files (sked-b26.csv etc.), checked daily by sked_update.
 constexpr const char* EIBI_BASE_URL = "http://www.eibispace.de/dx/";
 // Firmware updates: latest GitHub release of this repo (assets firmware.bin, littlefs.bin).
-constexpr const char* FW_RELEASES_API = "https://api.github.com/repos/sagron/philco-radio/releases/latest";
+constexpr const char* FW_RELEASES_API = "https://api.github.com/repos/sagron/shantyman-radio/releases/latest";
 // Local AM/FM stations (US): ZIP -> coordinates, then the FCC's radius queries (text output).
 // VERIFY on the bench: the query parameters and that list=4 gives the pipe-delimited text.
 constexpr const char* ZIP_GEOCODE_URL = "https://api.zippopotam.us/us/";
@@ -117,7 +117,7 @@ constexpr int LOCAL_AM_KM = 150;
 // Wikidata and Radio Browser, as 2° map tiles: only the tiles around the place are downloaded,
 // and each must match the size and SHA-256 in its block index. (US: the FCC live search is the
 // fallback.) LOCAL_FM_KM is the default range; it's a setting (AM a quarter further).
-constexpr const char* STATION_LIST_BASE = "https://raw.githubusercontent.com/sagron/philco-radio/station-data/";
+constexpr const char* STATION_LIST_BASE = "https://raw.githubusercontent.com/sagron/shantyman-radio/station-data/";
 constexpr size_t STATION_LIST_MAX_BYTES = 2u << 20;  // one tile
 // Internet check (a tiny "204 No Content" page). WiFi can be up while the internet is down.
 constexpr const char* INTERNET_CHECK_URL = "http://connectivitycheck.gstatic.com/generate_204";

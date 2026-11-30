@@ -14,7 +14,7 @@ bool saveStations(const String& json);   // validate + write, then reload
 String stationsJson();
 uint32_t revision();                     // bumps on every save (app reloads its copy)
 
-void selectBand(philco::Band band);      // switch to AM/SW/FM (also selects the radio source)
+void selectBand(shantyman::Band band);      // switch to AM/SW/FM (also selects the radio source)
 void tuneBy(int detents);                // tuning knob
 void tuneTo(uint32_t khz);               // app slider
 void nextStation(int dir);               // tune knob press / app buttons
@@ -26,8 +26,8 @@ void playInternet(int idx);              // Internet tab: play that entry (selec
 void stepInternet(int dir, bool now);    // next/previous Internet entry (now = skip the settle wait)
 void resume();                           // replay current station (after power-on / source change)
 
-const philco::StationTable& table();
+const shantyman::StationTable& table();
 int utcMinute();                         // -1 until NTP has set the clock
-int32_t utcDay();                        // UTC days since 1970, philco::NO_DAY until NTP
+int32_t utcDay();                        // UTC days since 1970, shantyman::NO_DAY until NTP
 
 }  // namespace radio

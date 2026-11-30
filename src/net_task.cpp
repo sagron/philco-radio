@@ -53,7 +53,7 @@ static uint32_t ampBadSince = 0, lastAmpFind = 0;
 
 static bool isIp(const String& h) {
   uint32_t ip;
-  return philco::parseIPv4(h.c_str(), ip);
+  return shantyman::parseIPv4(h.c_str(), ip);
 }
 
 // getStatusEx -> uuid (MAC as a fallback) and DeviceName. VERIFY field names on the Amp Pro.
@@ -95,7 +95,7 @@ static void mdnsFind(std::vector<AmpCandidate>& out) {
 
 // Which hosts in `s` accept a TCP connection on 443? Non-blocking connects, a few at a time
 // (the socket pool is small), ~200 ms each round: about 7 s for a /24.
-static void sweep(const philco::Subnet& s, std::vector<String>& open) {
+static void sweep(const shantyman::Subnet& s, std::vector<String>& open) {
   constexpr int BATCH = 6;
   uint32_t self = (uint32_t)WiFi.localIP();  // network byte order
   for (uint32_t a = s.first(); a <= s.last() && a >= s.first();) {
@@ -140,17 +140,17 @@ static void sweep(const philco::Subnet& s, std::vector<String>& open) {
           int err = 1;
           socklen_t len = sizeof err;
           getsockopt(fds[i], SOL_SOCKET, SO_ERROR, &err, &len);
-          if (!err) open.push_back(philco::formatIPv4(addrs[i]).c_str());
+          if (!err) open.push_back(shantyman::formatIPv4(addrs[i]).c_str());
         }
     }
     for (int i = 0; i < n; i++) close(fds[i]);
   }
 }
 
-static std::vector<philco::Subnet> searchList() {
-  std::vector<philco::Subnet> list;
-  philco::parseSubnets(netcfg::wiimSubnets().c_str(), list);  // checked when saved
-  list.push_back(philco::ownSubnet(ntohl((uint32_t)WiFi.localIP()), ntohl((uint32_t)WiFi.subnetMask())));
+static std::vector<shantyman::Subnet> searchList() {
+  std::vector<shantyman::Subnet> list;
+  shantyman::parseSubnets(netcfg::wiimSubnets().c_str(), list);  // checked when saved
+  list.push_back(shantyman::ownSubnet(ntohl((uint32_t)WiFi.localIP()), ntohl((uint32_t)WiFi.subnetMask())));
   return list;
 }
 
@@ -349,7 +349,7 @@ static void runPlay(PlayRequest r) {
   inetCheckSoon = true;  // was it the stream, or the internet?
 }
 
-// The Philco's WiiM as an IP address (multiroom commands need one).
+// The radio's WiiM as an IP address (multiroom commands need one).
 static String wiimIp() {
   String h = wiim.host();
   IPAddress ip;

@@ -37,7 +37,7 @@ static const int NSRC = 8;
 
 static String currentLabel() {
   if (state.source == Source::Radio) {
-    const char* b = philco::bandInfo(state.band).name;
+    const char* b = shantyman::bandInfo(state.band).name;
     for (int i = 0; i < 3; i++)
       if (!strcmp(NAMES[i], b)) return LABELS[i];
   }
@@ -72,7 +72,7 @@ static void save() {
   p.end();
 }
 
-static void sendCommand(const char* json) { web::enqueueCommand(json, (uint8_t)philco::Role::Admin); }
+static void sendCommand(const char* json) { web::enqueueCommand(json, (uint8_t)shantyman::Role::Admin); }
 
 static void onMessage(char* topic, byte* payload, unsigned int len) {
   String t = topic, v;
@@ -106,8 +106,8 @@ static void announce(const String& prefix) {
   auto dev = [](JsonObject o) {
     JsonObject dv = o["dev"].to<JsonObject>();
     dv["ids"][0] = devId;
-    dv["name"] = "Philco Radio";
-    dv["mf"] = "Philco (refit)";
+    dv["name"] = "Shantyman Radio";
+    dv["mf"] = "Shantyman";
     dv["mdl"] = "46-1209";
     dv["sw"] = FW_VERSION;
     o["avty_t"] = base + "/availability";
@@ -116,7 +116,7 @@ static void announce(const String& prefix) {
     JsonDocument d;
     JsonObject o = d.to<JsonObject>();
     o["uniq_id"] = devId + "_" + key;
-    o["obj_id"] = String("philco_") + key;
+    o["obj_id"] = String("shantyman_") + key;
     fill(o);
     dev(o);
     String js;
@@ -200,9 +200,9 @@ void begin() {
   uint8_t mac[6];
   WiFi.macAddress(mac);
   char id[20];
-  snprintf(id, sizeof id, "philco_%02x%02x%02x", mac[3], mac[4], mac[5]);
+  snprintf(id, sizeof id, "shantyman_%02x%02x%02x", mac[3], mac[4], mac[5]);
   devId = id;
-  base = String("philco/") + id;
+  base = String("shantyman/") + id;
   mqtt.setBufferSize(1024);
   mqtt.setCallback(onMessage);
   secureClient.setCACertBundle(fwupdate::caBundle(), fwupdate::caBundleLen());

@@ -2,7 +2,7 @@
 // Radio bands on the original dial. All frequencies are integer kHz (FM 101.1 MHz = 101100).
 #include <stdint.h>
 
-namespace philco {
+namespace shantyman {
 
 enum class Band : uint8_t { AM = 0, SW = 1, FM = 2 };
 constexpr int BAND_COUNT = 3;
@@ -45,4 +45,4 @@ inline bool bandFromName(const char* s, Band& out) {
   return false;
 }
 
-}  // namespace philco
+}  // namespace shantyman

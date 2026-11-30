@@ -126,11 +126,11 @@ void startSetupPortal() {
   portal = true;
   // AP+STA: keep trying the saved network in the background, and allow a WiFi scan.
   WiFi.mode(WIFI_AP_STA);
-  WiFi.softAP("Philco-Setup");
+  WiFi.softAP("Shantyman-Setup");
   if (hasWifi()) WiFi.begin(s_ssid.c_str(), s_pass.c_str());
   WiFi.scanNetworks(true);  // async; results served at /api/scan
   dns.start(53, "*", WiFi.softAPIP());  // every name resolves to us -> phone shows the page
-  log_w("Setup network 'Philco-Setup' at %s", WiFi.softAPIP().toString().c_str());
+  log_w("Setup network 'Shantyman-Setup' at %s", WiFi.softAPIP().toString().c_str());
 }
 
 void stopSetupPortal() {

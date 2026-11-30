@@ -5,7 +5,7 @@
 
 #include "music_vis.h"
 
-namespace philco {
+namespace shantyman {
 
 enum class LightFx : uint8_t {
   Steady, Breathe, Flicker, Drift, Rainbow, ColorCycle, Wave, Scanner, Chase, Twinkle,  // need nothing extra
@@ -42,4 +42,4 @@ void hueColor(float deg, uint8_t& r, uint8_t& g, uint8_t& b);
 // Shift the hue of an RGB color by `deg` (white channel untouched by the caller).
 void hueRotate(uint8_t& r, uint8_t& g, uint8_t& b, float deg);
 
-}  // namespace philco
+}  // namespace shantyman

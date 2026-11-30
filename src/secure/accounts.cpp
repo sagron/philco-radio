@@ -20,7 +20,7 @@ constexpr int MAX_PROFILES = 8;
 
 struct Account {
   std::string name, salt, hash;
-  philco::Role role = philco::Role::Member;
+  shantyman::Role role = shantyman::Role::Member;
   std::vector<std::string> profiles;
 };
 struct Profile {
@@ -39,18 +39,18 @@ static std::map<std::string, Session> sessions;  // token hash → session
 static std::string randomHex(size_t bytes) {
   std::vector<uint8_t> b(bytes);
   esp_fill_random(b.data(), bytes);
-  return philco::toHex(b.data(), bytes);
+  return shantyman::toHex(b.data(), bytes);
 }
 static std::string sha256Hex(const std::string& s) {
   uint8_t out[32];
   mbedtls_sha256((const unsigned char*)s.data(), s.size(), out, 0);
-  return philco::toHex(out, 32);
+  return shantyman::toHex(out, 32);
 }
 static std::string hashPassword(const std::string& pw, const std::string& salt) {
   uint8_t out[32];
   mbedtls_pkcs5_pbkdf2_hmac_ext(MBEDTLS_MD_SHA256, (const unsigned char*)pw.data(), pw.size(),
                                 (const unsigned char*)salt.data(), salt.size(), ROUNDS, sizeof out, out);
-  return philco::toHex(out, sizeof out);
+  return shantyman::toHex(out, sizeof out);
 }
 static uint32_t nowEpoch() {
   time_t t = time(nullptr);
@@ -81,7 +81,7 @@ static void saveAccounts() {
   for (auto& x : accts) {
     JsonObject o = a.add<JsonObject>();
     o["name"] = x.name;
-    o["role"] = philco::roleName(x.role);
+    o["role"] = shantyman::roleName(x.role);
     o["salt"] = x.salt;
     o["hash"] = x.hash;
     JsonArray p = o["profiles"].to<JsonArray>();
@@ -135,20 +135,20 @@ void load() {
       for (JsonObject o : d["accounts"].as<JsonArray>()) {
         Account a;
         a.name = (const char*)(o["name"] | "");
-        philco::roleFromName(o["role"] | "member", a.role);
+        shantyman::roleFromName(o["role"] | "member", a.role);
         a.salt = (const char*)(o["salt"] | "");
         a.hash = (const char*)(o["hash"] | "");
         // Profile ids name files: only ones the radio could have made (a restored backup is data).
         for (JsonVariant v : o["profiles"].as<JsonArray>()) {
           std::string id = (const char*)(v | "");
-          if (philco::validProfileId(id)) a.profiles.push_back(id);
+          if (shantyman::validProfileId(id)) a.profiles.push_back(id);
         }
-        if (philco::validName(a.name) && a.salt.size() && a.hash.size()) accts.push_back(a);
+        if (shantyman::validName(a.name) && a.salt.size() && a.hash.size()) accts.push_back(a);
       }
       for (JsonPair kv : d["profiles"].as<JsonObject>()) {
         std::string id = kv.key().c_str(), color = (const char*)(kv.value()["color"] | "#e8a33c");
-        if (!philco::validProfileId(id)) continue;
-        profs[id] = {(const char*)(kv.value()["name"] | ""), philco::validHexColor(color) ? color : "#e8a33c"};
+        if (!shantyman::validProfileId(id)) continue;
+        profs[id] = {(const char*)(kv.value()["name"] | ""), shantyman::validHexColor(color) ? color : "#e8a33c"};
       }
     }
     f.close();
@@ -166,7 +166,7 @@ void load() {
           x.role = a->role;
         } else if (!link.empty() && guestlinks::exists(link.c_str())) {
           x.link = link;  // a guest from a named link that's still there
-          x.role = philco::Role::Guest;
+          x.role = shantyman::Role::Guest;
         } else {
           continue;
         }
@@ -176,7 +176,7 @@ void load() {
         x.seen = o["s"] | 0;
         for (JsonVariant v : o["p"].as<JsonArray>()) {
           std::string id = (const char*)(v | "");
-          if (philco::validProfileId(id)) x.profiles.push_back(id);
+          if (shantyman::validProfileId(id)) x.profiles.push_back(id);
         }
         std::string h = (const char*)(o["h"] | "");
         if (h.size() == 64) sessions[h] = x;
@@ -198,12 +198,12 @@ static std::string newProfileLocked(const std::string& name) {
   return id;
 }
 
-bool create(const std::string& name, const std::string& pw, philco::Role role, std::string& err) {
-  if (!philco::validName(name)) return err = "Names are 1–32 characters, no quotes.", false;
-  if (!philco::validPassword(pw)) return err = "Passwords need at least 6 characters.", false;
+bool create(const std::string& name, const std::string& pw, shantyman::Role role, std::string& err) {
+  if (!shantyman::validName(name)) return err = "Names are 1–32 characters, no quotes.", false;
+  if (!shantyman::validPassword(pw)) return err = "Passwords need at least 6 characters.", false;
   Lock l;
   if (find(name)) return err = "There's already an account with that name.", false;
-  if (accts.empty()) role = philco::Role::Admin;  // the first account runs the place
+  if (accts.empty()) role = shantyman::Role::Admin;  // the first account runs the place
   Account a;
   a.name = name;
   a.role = role;
@@ -227,11 +227,11 @@ bool checkPassword(const std::string& name, const std::string& pw) {
     salt = a->salt;
     hash = a->hash;
   }
-  return philco::sameSecret(hashPassword(pw, salt), hash);
+  return shantyman::sameSecret(hashPassword(pw, salt), hash);
 }
 
 bool setPassword(const std::string& name, const std::string& pw, std::string& err) {
-  if (!philco::validPassword(pw)) return err = "Passwords need at least 6 characters.", false;
+  if (!shantyman::validPassword(pw)) return err = "Passwords need at least 6 characters.", false;
   std::string salt = randomHex(16), h = hashPassword(pw, salt);
   Lock l;
   Account* a = find(name);
@@ -244,16 +244,16 @@ bool setPassword(const std::string& name, const std::string& pw, std::string& er
 
 static int adminCount() {
   int n = 0;
-  for (auto& a : accts) n += a.role == philco::Role::Admin;
+  for (auto& a : accts) n += a.role == shantyman::Role::Admin;
   return n;
 }
 
-bool setRole(const std::string& name, philco::Role role, std::string& err) {
-  if (role == philco::Role::Guest) return err = "Accounts are admins or members.", false;
+bool setRole(const std::string& name, shantyman::Role role, std::string& err) {
+  if (role == shantyman::Role::Guest) return err = "Accounts are admins or members.", false;
   Lock l;
   Account* a = find(name);
   if (!a) return err = "No such account.", false;
-  if (a->role == philco::Role::Admin && role != philco::Role::Admin && adminCount() == 1)
+  if (a->role == shantyman::Role::Admin && role != shantyman::Role::Admin && adminCount() == 1)
     return err = "Keep at least one admin.", false;
   a->role = role;
   for (auto& kv : sessions)
@@ -266,7 +266,7 @@ bool remove(const std::string& name, std::string& err) {
   Lock l;
   Account* a = find(name);
   if (!a) return err = "No such account.", false;
-  if (a->role == philco::Role::Admin && adminCount() == 1) return err = "Keep at least one admin.", false;
+  if (a->role == shantyman::Role::Admin && adminCount() == 1) return err = "Keep at least one admin.", false;
   for (auto& id : a->profiles) {
     profs.erase(id);
     LittleFS.remove(("/profiles/" + id + ".json").c_str());
@@ -278,10 +278,10 @@ bool remove(const std::string& name, std::string& err) {
   return true;
 }
 
-philco::Role roleOf(const std::string& name) {
+shantyman::Role roleOf(const std::string& name) {
   Lock l;
   Account* a = find(name);
-  return a ? a->role : philco::Role::Guest;
+  return a ? a->role : shantyman::Role::Guest;
 }
 
 void listJson(JsonArray out) {
@@ -289,12 +289,12 @@ void listJson(JsonArray out) {
   for (auto& a : accts) {
     JsonObject o = out.add<JsonObject>();
     o["name"] = a.name;
-    o["role"] = philco::roleName(a.role);
+    o["role"] = shantyman::roleName(a.role);
     o["profiles"] = (int)a.profiles.size();
   }
 }
 
-std::string startSession(const std::string& account, philco::Role role, uint32_t hours, const std::string& agent,
+std::string startSession(const std::string& account, shantyman::Role role, uint32_t hours, const std::string& agent,
                          const std::string& link, uint32_t expiresAt) {
   std::string tok = randomHex(32);
   Session s;
@@ -449,7 +449,7 @@ void profilesJson(const std::string& account, JsonArray out) {
 }
 
 bool addProfile(const std::string& account, const std::string& name, std::string& id, std::string& err) {
-  if (!philco::validName(name)) return err = "Names are 1–32 characters, no quotes.", false;
+  if (!shantyman::validName(name)) return err = "Names are 1–32 characters, no quotes.", false;
   Lock l;
   Account* a = find(account);
   if (!a) return err = "No such account.", false;
@@ -468,12 +468,12 @@ static bool owns(Account* a, const std::string& id) {
 
 bool renameProfile(const std::string& account, const std::string& id, const std::string& name, const std::string& color,
                    std::string& err) {
-  if (!philco::validName(name)) return err = "Names are 1–32 characters, no quotes.", false;
+  if (!shantyman::validName(name)) return err = "Names are 1–32 characters, no quotes.", false;
   Lock l;
   Account* a = find(account);
   if (!a || !owns(a, id)) return err = "Not one of your profiles.", false;
   profs[id].name = name;
-  if (philco::validHexColor(color)) profs[id].color = color;
+  if (shantyman::validHexColor(color)) profs[id].color = color;
   saveAccounts();
   return true;
 }
@@ -555,7 +555,7 @@ bool toggleFavorite(const std::string& id, const char* band, uint32_t khz) {
   readProfile(id, d);
   std::vector<uint32_t> v;
   for (JsonVariant k : d["fav"][band].as<JsonArray>()) v.push_back(k | 0u);
-  bool now = philco::toggleFavorite(v, khz);
+  bool now = shantyman::toggleFavorite(v, khz);
   JsonArray a = d["fav"][band].to<JsonArray>();
   for (uint32_t k : v) a.add(k);
   writeProfile(id, d);
@@ -568,7 +568,7 @@ String personalJson(const Session& s) {
     d["guest"] = true;
   } else {
     d["account"] = s.account;
-    d["role"] = philco::roleName(s.role);
+    d["role"] = shantyman::roleName(s.role);
     profilesJson(s.account, d["profiles"].to<JsonArray>());
     JsonArray act = d["active"].to<JsonArray>();
     for (auto& id : s.profiles) act.add(id);
@@ -577,7 +577,7 @@ String personalJson(const Session& s) {
       std::vector<std::vector<uint32_t>> lists;
       for (auto& id : s.profiles) lists.push_back(favLocked(id, band));
       JsonArray a = d["fav"][band].to<JsonArray>();
-      for (uint32_t k : philco::mergeFavorites(lists)) a.add(k);
+      for (uint32_t k : shantyman::mergeFavorites(lists)) a.add(k);
     }
   }
   String out;
@@ -586,8 +586,8 @@ String personalJson(const Session& s) {
 }
 
 bool recoverAdmin(const std::string& name, const std::string& pw, std::string& err) {
-  if (!philco::validName(name)) return err = "Names are 1–32 characters, no quotes.", false;
-  if (!philco::validPassword(pw)) return err = "Passwords need at least 6 characters.", false;
+  if (!shantyman::validName(name)) return err = "Names are 1–32 characters, no quotes.", false;
+  if (!shantyman::validPassword(pw)) return err = "Passwords need at least 6 characters.", false;
   std::string salt = randomHex(16), h = hashPassword(pw, salt);
   Lock l;
   Account* a = find(name);
@@ -598,7 +598,7 @@ bool recoverAdmin(const std::string& name, const std::string& pw, std::string& e
     accts.push_back(n);
     a = &accts.back();
   }
-  a->role = philco::Role::Admin;
+  a->role = shantyman::Role::Admin;
   a->salt = salt;
   a->hash = h;
   for (auto it = sessions.begin(); it != sessions.end();) it = it->second.account == name ? sessions.erase(it) : ++it;
@@ -636,7 +636,7 @@ bool importJson(JsonVariantConst in) {
     LittleFS.mkdir("/profiles");
     for (JsonPairConst kv : in["profileData"].as<JsonObjectConst>()) {
       std::string id = kv.key().c_str();
-      if (!philco::validProfileId(id)) continue;
+      if (!shantyman::validProfileId(id)) continue;
       File p = LittleFS.open(("/profiles/" + id + ".json").c_str(), "w");
       if (!p) continue;
       serializeJson(kv.value(), p);

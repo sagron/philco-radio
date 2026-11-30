@@ -1,11 +1,11 @@
-# Alexa and Google Assistant for the Philco
+# Alexa and Google Assistant for Shantyman
 
 Voice control through your own AWS account. The radio keeps one **outgoing** MQTT connection to
 AWS IoT Core (TLS, port 8883, its own certificate), so it still accepts no connections. One Lambda
 function answers Alexa and Google, sends commands to the radio and handles account linking.
 
 ```
-Echo / Nest ─► Amazon / Google ─► Lambda (philco-voice) ─► AWS IoT Core ◄── radio (outgoing)
+Echo / Nest ─► Amazon / Google ─► Lambda (shantyman-voice) ─► AWS IoT Core ◄── radio (outgoing)
                                      reads the radio's state from its shadow
 ```
 
@@ -16,27 +16,27 @@ $1 budget alert (Billing → Budgets).
 
 ## What you can say
 
-The radio's name is set in the app (Setup → Alexa & Google, default **Philco**); the lights and
-scenes follow it ("Philco dial lights", "Philco drawer light", "Philco Night"). Adding or renaming
+The radio's name is set in the app (Setup → Alexa & Google, default **Shantyman**); the lights and
+scenes follow it ("Shantyman dial lights", "Shantyman drawer light", "Shantyman Night"). Adding or renaming
 a lighting scene works the same way: discover / sync again. After renaming, say "Alexa, discover devices" and "Hey Google,
 sync my devices".
 
 | | Alexa | Google |
 |---|---|---|
-| Power | "turn on / off the Philco" | same |
-| Volume | "set the Philco volume to 30", "turn up the Philco", "mute the Philco" | same |
-| Source | "change the input to FM / AM / Shortwave / Phono / Bluetooth / USB / Music library / Internet radio on the Philco" | "switch the Philco to Bluetooth" |
-| Stations | "change the channel to 101.5 on the Philco", "…to WXRT", "…to channel 3" (favorite #3) | "play KEXP on the Philco", "channel 98.7 on the Philco" |
-| Next / previous | "next on the Philco" (stations on the radio bands and internet radio, tracks on Bluetooth / USB / library) | same |
-| Pause / resume | "pause the Philco" (mutes live radio and records) | same |
-| Sound profile | "set the Philco sound profile to Late night" | same |
-| Bass / treble / sub | "set the Philco bass to 4", "turn up the Philco treble", "turn off the Philco subwoofer" | "turn off the Philco subwoofer" |
-| Sleep timer | "set the Philco sleep timer to 30" | "set a 30-minute timer on the Philco" |
-| Dial lights ("Philco dial lights") | "turn off the Philco dial lights", "set the Philco dial lights to 50 percent", "make the Philco dial lights blue", "set them to warm white", "set the Philco dial lights effect to flicker" | same ("…effect to twinkle") |
-| Drawer light ("Philco drawer light") | "turn off the Philco drawer light", "set it to 40 percent", "make it warm white" | same |
-| Back-wall glow ("Philco back light", once its LED count is set) | "turn on the Philco back light", "set the Philco back light to 30 percent", "make the Philco back light purple" | same |
-| Floor glow ("Philco floor light", once its LED count is set) | "turn on the Philco floor light", "set it to 20 percent", "make it warm white" | same |
-| Lighting scenes (one scene device each, e.g. "Philco Night") | "turn on Philco Night", "set the Philco dial lights scene to Fireside" | "activate Philco Party" |
+| Power | "turn on / off Shantyman" | same |
+| Volume | "set Shantyman volume to 30", "turn up Shantyman", "mute Shantyman" | same |
+| Source | "change the input to FM / AM / Shortwave / Phono / Bluetooth / USB / Music library / Internet radio on Shantyman" | "switch Shantyman to Bluetooth" |
+| Stations | "change the channel to 101.5 on Shantyman", "…to WXRT", "…to channel 3" (favorite #3) | "play KEXP on Shantyman", "channel 98.7 on Shantyman" |
+| Next / previous | "next on Shantyman" (stations on the radio bands and internet radio, tracks on Bluetooth / USB / library) | same |
+| Pause / resume | "pause Shantyman" (mutes live radio and records) | same |
+| Sound profile | "set Shantyman sound profile to Late night" | same |
+| Bass / treble / sub | "set Shantyman bass to 4", "turn up Shantyman treble", "turn off Shantyman subwoofer" | "turn off Shantyman subwoofer" |
+| Sleep timer | "set Shantyman sleep timer to 30" | "set a 30-minute timer on Shantyman" |
+| Dial lights ("Shantyman dial lights") | "turn off Shantyman dial lights", "set Shantyman dial lights to 50 percent", "make Shantyman dial lights blue", "set them to warm white", "set Shantyman dial lights effect to flicker" | same ("…effect to twinkle") |
+| Drawer light ("Shantyman drawer light") | "turn off Shantyman drawer light", "set it to 40 percent", "make it warm white" | same |
+| Back-wall glow ("Shantyman back light", once its LED count is set) | "turn on Shantyman back light", "set Shantyman back light to 30 percent", "make Shantyman back light purple" | same |
+| Floor glow ("Shantyman floor light", once its LED count is set) | "turn on Shantyman floor light", "set it to 20 percent", "make it warm white" | same |
+| Lighting scenes (one scene device each, e.g. "Shantyman Night") | "turn on Shantyman Night", "set Shantyman dial lights scene to Fireside" | "activate Shantyman Party" |
 
 Stations by name come from your favorites and the named stations in the station list, plus the
 Internet tab. Settings, accounts, the network, firmware and guests can't be changed by voice.
@@ -57,7 +57,7 @@ Internet tab. Settings, accounts, the network, firmware and guests can't be chan
    (private: keep `cloud/out/` safe; it's ignored by git).
 3. **Radio** — Setup → Alexa & Google → Connection: paste the endpoint, thing name, certificate
    and key, then *Save and connect*. The status turns ✓.
-4. **Alexa** — at developer.amazon.com → Alexa → *Create skill*: name "Philco", *Smart Home*,
+4. **Alexa** — at developer.amazon.com → Alexa → *Create skill*: name "Shantyman", *Smart Home*,
    your own model.
    - *Smart Home service endpoint*: the Lambda ARN from SETUP.txt.
    - *Account linking*: Auth Code Grant, with the URIs, client ID and secret from SETUP.txt,
@@ -65,7 +65,7 @@ Internet tab. Settings, accounts, the network, firmware and guests can't be chan
    - Copy the skill ID and run `ALEXA_SKILL_ID=<id> ./cloud/deploy.sh`.
    - On the radio: Settings → Smart home → Alexa & Google → **Get a link code** (admins only; good
      for 10 minutes, once).
-   - In the Alexa app: More → Skills & Games → Your Skills → **Dev** → Philco → *Enable to use*,
+   - In the Alexa app: More → Skills & Games → Your Skills → **Dev** → Shantyman → *Enable to use*,
      enter the link password from SETUP.txt **and** the link code, then "Alexa, discover devices".
    The skill stays in development: only your Amazon account (and anyone you add as a beta
    tester) can use it. No certification needed.
@@ -85,15 +85,15 @@ Internet tab. Settings, accounts, the network, firmware and guests can't be chan
   reconnect. The same list shows when each was linked and last used.
 - **Sign both assistants out:** raise `TOKEN_GEN` in `cloud/out/secrets.env` and re-run; link again.
 - **Linking codes work once.** The deploy script makes a small DynamoDB table
-  (`philco-voice-codes`, on-demand, rows delete themselves) that remembers used codes; a code
+  (`shantyman-voice-codes`, on-demand, rows delete themselves) that remembers used codes; a code
   presented a second time is refused.
 - **Linking needs a link code from the radio, not just the password.** The radio puts only the
   code's SHA-256 in its shadow; the link page checks it there. A code works once, five tries
   (right or wrong) use it up, and it expires after 10 minutes. So a leaked password or a forwarded
   link page can't connect anyone who isn't signed in to the radio as an admin.
 - **Publishing the skill** (so family members can use it without the 90-day beta): a published
-  skill can't be called Philco, and Amazon's reviewers need a device to test. Run
-  `BRAND="Multimedia Control Center" REVIEW=1 ./cloud/deploy.sh`: BRAND names the link page and
+  skill needs a name of its own (Shantyman by default), and Amazon's reviewers need a device to
+  test. Run `REVIEW=1 ./cloud/deploy.sh` (add `BRAND="…"` to use another name): BRAND names the link page and
   the devices' maker; REVIEW=1 adds a review password (in SETUP.txt) that links only a pretend
   demo radio (`lambda/demo.mjs`, no link code needed), never yours. Put it in the skill's
   Testing Instructions. After approval, `REVIEW=0 ./cloud/deploy.sh` ends every demo link.

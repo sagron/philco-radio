@@ -14,7 +14,7 @@
 // against its logical direction.
 #include <cstdint>
 
-namespace philco {
+namespace shantyman {
 
 constexpr int LED_ZONES = 7;
 enum LedZone : uint8_t { ZoneSw, ZoneAm, ZoneDrawer, ZoneBackLeft, ZoneBackTop, ZoneBackRight, ZoneFloor };
@@ -35,4 +35,4 @@ struct LedLayout {
   uint16_t phys(uint16_t i) const;
 };
 
-}  // namespace philco
+}  // namespace shantyman

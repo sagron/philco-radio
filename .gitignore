@@ -3,5 +3,6 @@
 include/secrets.h
 test/host/build/
 *.o
-philco-signing-key.pem
+shantyman-signing-key.pem
 cloud/out/
+__pycache__/

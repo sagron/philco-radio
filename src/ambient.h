@@ -24,7 +24,7 @@ struct AmbientLight {
     if (withAlways) o["always"] = always;
     o["bright"] = bright;
     o["color"] = color;
-    o["fx"] = philco::lightFxName((philco::LightFx)fx);
+    o["fx"] = shantyman::lightFxName((shantyman::LightFx)fx);
     o["amt"] = amt;
     o["spd"] = spd;
   }
@@ -33,8 +33,8 @@ struct AmbientLight {
     always = o["always"] | always;
     bright = constrain((int)(o["bright"] | (int)bright), 5, 255);
     color = o["color"] | color;
-    philco::LightFx f;
-    if (philco::lightFxFromName(o["fx"] | "", f)) fx = (uint8_t)f;
+    shantyman::LightFx f;
+    if (shantyman::lightFxFromName(o["fx"] | "", f)) fx = (uint8_t)f;
     amt = constrain((int)(o["amt"] | (int)amt), 0, 100);
     spd = constrain((int)(o["spd"] | (int)spd), 0, 100);
   }

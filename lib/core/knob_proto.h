@@ -8,7 +8,7 @@
 
 #include "haptic.h"
 
-namespace philco {
+namespace shantyman {
 
 constexpr uint8_t KNOB_ADDR_BASE = 0x30;
 constexpr uint8_t KNOB_PROTO_VERSION = 1;
@@ -41,4 +41,4 @@ bool decodeStatus(const uint8_t* in, size_t len, KnobStatus& s);    // checks ma
 // Detents moved since the last read, from two positions (int16 wrap-safe).
 inline int positionDelta(int16_t now, int16_t before) { return (int16_t)(now - before); }
 
-}  // namespace philco
+}  // namespace shantyman

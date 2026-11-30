@@ -7,7 +7,7 @@
 #include "controls.h"
 #include "haptic.h"
 
-namespace philco {
+namespace shantyman {
 
 // Feel: 0 = no clicks (free), 1 = light, 2 = medium (default), 3 = firm.
 HapticConfig hapticFor(KnobTurn turn, bool offAtMin, uint8_t feel, Band band);
@@ -26,4 +26,4 @@ struct KnobValues {
 // show (tuning on another source, or a knob with no turn action).
 bool positionFor(KnobTurn turn, bool offAtMin, const KnobValues& v, int16_t& pos);
 
-}  // namespace philco
+}  // namespace shantyman

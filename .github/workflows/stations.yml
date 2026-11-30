@@ -51,7 +51,7 @@ jobs:
           cp -r out/c pub/c
           cp -r out/w pub/w 2>/dev/null || true   # Wikidata answers, refreshed a few countries at a time
           cat > pub/README.md <<'EOF'
-          Local-station data for the Philco radio, rebuilt weekly by `.github/workflows/stations.yml`.
+          Local-station data for the radio, rebuilt weekly by `.github/workflows/stations.yml`.
           `t/<lat>_<lon>.txt`: the stations in each 2° map tile (south-west corner), one per line,
           `band|khz|call|name|city|region|lat|lon|kw|hours|stream|types`; `t/<lat>_<lon>.json`: per
           10° block, each tile's size and SHA-256 and the sources used. `c/`: per-country lists the

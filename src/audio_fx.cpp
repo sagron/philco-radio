@@ -24,11 +24,11 @@ static float fadeFactor(uint32_t now) {
     case Fade::None: return 1.0f;
     case Fade::Hold: return START_LEVEL;
     case Fade::In: {
-      float k = philco::easeRamp(now - fadeAt, fadeMs);
+      float k = shantyman::easeRamp(now - fadeAt, fadeMs);
       if (k >= 1.0f) fade = Fade::None;
       return START_LEVEL + (1.0f - START_LEVEL) * k;
     }
-    case Fade::Dip: return 1.0f - (1.0f - START_LEVEL) * philco::easeRamp(now - fadeAt, DIP_MS);
+    case Fade::Dip: return 1.0f - (1.0f - START_LEVEL) * shantyman::easeRamp(now - fadeAt, DIP_MS);
   }
   return 1.0f;
 }
@@ -40,7 +40,7 @@ void loop(uint32_t now) {
   }
   float k = staticGain * fadeFactor(now);
   if (ramping) {
-    float r = philco::easeRamp(now - rampAt, rampMs);
+    float r = shantyman::easeRamp(now - rampAt, rampMs);
     if (r >= 1.0f) ramping = false;
     k *= r;
   }

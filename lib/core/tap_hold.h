@@ -7,7 +7,7 @@
 // set for things like "hold 10 s = restart".
 #include <stdint.h>
 
-namespace philco {
+namespace shantyman {
 
 enum class ButtonEvent : uint8_t { None, Tap, Hold, Hold2 };
 
@@ -27,4 +27,4 @@ class TapHold {
   bool holdFired_ = false, hold2Fired_ = false;
 };
 
-}  // namespace philco
+}  // namespace shantyman

@@ -2,7 +2,7 @@
 
 #include <stdlib.h>
 
-namespace philco {
+namespace shantyman {
 
 static const char* const ACTION_NAMES[] = {
     "none",     "power",        "restart",     "am",          "sw",   "fm",    "amfm",
@@ -135,4 +135,4 @@ bool actionWakes(Action a) {
   }
 }
 
-}  // namespace philco
+}  // namespace shantyman

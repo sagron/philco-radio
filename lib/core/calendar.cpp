@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-namespace philco {
+namespace shantyman {
 
 // Howard Hinnant's algorithms (public domain).
 int32_t daysFromCivil(int y, int m, int d) {
@@ -237,4 +237,4 @@ bool DaySpec::matches(int32_t z) const {
   return true;
 }
 
-}  // namespace philco
+}  // namespace shantyman

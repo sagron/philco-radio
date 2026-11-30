@@ -2,7 +2,7 @@
 
 #include <math.h>
 
-namespace philco {
+namespace shantyman {
 
 static void put16(uint8_t* p, int v) {
   p[0] = (uint8_t)(v & 0xFF);
@@ -65,4 +65,4 @@ bool decodeStatus(const uint8_t* in, size_t len, KnobStatus& s) {
   return true;
 }
 
-}  // namespace philco
+}  // namespace shantyman

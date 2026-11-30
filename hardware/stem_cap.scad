@@ -1,5 +1,5 @@
 // Stem adapter cap: presses onto a Kailh Box / MX cross stem and gives the original
-// Philco key something to push on. Its skirt is the hard stop: at full press it lands on
+// Shantyman key something to push on. Its skirt is the hard stop: at full press it lands on
 // the switch housing, so the original key travels about 3 mm and stays proud of the panel.
 // Print upright in PETG, 0.12-0.16 mm layers. Print one first and test the fit.
 //

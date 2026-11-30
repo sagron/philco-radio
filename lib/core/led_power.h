@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace philco {
+namespace shantyman {
 
 // Estimated strip current for raw channel bytes (any order, `channels` per LED).
 uint32_t ledCurrentMa(const uint8_t* bytes, size_t leds, int channels = 4);
@@ -12,4 +12,4 @@ uint32_t ledCurrentMa(const uint8_t* bytes, size_t leds, int channels = 4);
 // Factor (0..1] to scale every channel by so the strip stays within budgetMa.
 float ledPowerScale(const uint8_t* bytes, size_t leds, uint32_t budgetMa, int channels = 4);
 
-}  // namespace philco
+}  // namespace shantyman

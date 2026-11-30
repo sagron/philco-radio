@@ -16,7 +16,7 @@
 
 namespace library {
 
-using philco::LibEntry;
+using shantyman::LibEntry;
 
 enum class Op : uint8_t { Discover, Browse, UsbList, PlayDlna, PlayUsb };
 struct Req {
@@ -138,7 +138,7 @@ static void doDiscover() {
   }
   WiFiUDP udp;
   if (udp.begin(50000 + (esp_random() % 1000))) {
-    std::string msg = philco::ssdpSearch();
+    std::string msg = shantyman::ssdpSearch();
     for (int k = 0; k < 2; k++) {  // twice: UDP gets lost
       udp.beginPacket(IPAddress(239, 255, 255, 250), 1900);
       udp.write((const uint8_t*)msg.data(), msg.size());
@@ -161,7 +161,7 @@ static void doDiscover() {
       n = udp.read(buf, sizeof buf - 1);
       if (n <= 0) continue;
       buf[n] = 0;
-      String loc = philco::ssdpLocation(buf).c_str();
+      String loc = shantyman::ssdpLocation(buf).c_str();
       if (loc.isEmpty()) continue;
       bool dup = false;
       for (auto& l : locations) dup |= l == loc;
@@ -193,8 +193,8 @@ static void doDiscover() {
     if (!http.begin(loc)) continue;
     String body;
     if (http.GET() == 200 && bodyCapped(http, 64 * 1024, body)) {
-      philco::MediaServer ms;
-      if (philco::parseMediaServer(body.c_str(), loc.c_str(), ms) && philco::libraryUrlsSafe(loc.c_str(), ms.controlUrl)) {
+      shantyman::MediaServer ms;
+      if (shantyman::parseMediaServer(body.c_str(), loc.c_str(), ms) && shantyman::libraryUrlsSafe(loc.c_str(), ms.controlUrl)) {
         bool dup = false;
         for (auto& s : found) dup |= s.controlUrl == ms.controlUrl.c_str();
         if (!dup) found.push_back({ms.name.c_str(), "dlna", ms.controlUrl.c_str()});
@@ -210,15 +210,15 @@ static void doDiscover() {
                           "If the server is on another network (VLAN), add it by address below." : "";
 }
 
-static bool browseOnce(const String& controlUrl, const String& id, uint32_t start, uint32_t count, philco::BrowseResult& out) {
+static bool browseOnce(const String& controlUrl, const String& id, uint32_t start, uint32_t count, shantyman::BrowseResult& out) {
   HTTPClient http;
   http.setTimeout(8000);
   if (!http.begin(controlUrl)) return false;
   http.addHeader("Content-Type", "text/xml; charset=\"utf-8\"");
-  http.addHeader("SOAPACTION", philco::BROWSE_ACTION);
-  int code = http.POST(String(philco::browseRequest(id.c_str(), start, count).c_str()));
+  http.addHeader("SOAPACTION", shantyman::BROWSE_ACTION);
+  int code = http.POST(String(shantyman::browseRequest(id.c_str(), start, count).c_str()));
   String body;
-  if (code == 200 && bodyCapped(http, 768 * 1024, body)) out = philco::parseBrowse(body.c_str());
+  if (code == 200 && bodyCapped(http, 768 * 1024, body)) out = shantyman::parseBrowse(body.c_str());
   else if (code == 200) log_w("library: browse %s answer too big", id.c_str());
   else log_w("library: browse %s -> HTTP %d", id.c_str(), code);
   http.end();
@@ -232,7 +232,7 @@ static Server serverAt(int i) {
 
 static void doBrowse(const Req& r) {
   Server s = serverAt(r.server);
-  philco::BrowseResult b;
+  shantyman::BrowseResult b;
   bool ok = !s.controlUrl.isEmpty() && browseOnce(s.controlUrl, r.id, r.start, 50, b);
   Guard g;
   view = "browse";
@@ -249,7 +249,7 @@ static void doPlayDlna(const Req& r) {
   std::vector<LibEntry> all;
   uint32_t total = 1;
   for (uint32_t start = 0; start < total && start < 500;) {  // the whole album/folder (up to 500)
-    philco::BrowseResult b;
+    shantyman::BrowseResult b;
     if (s.controlUrl.isEmpty() || !browseOnce(s.controlUrl, r.id, start, 100, b)) break;
     total = b.total;
     if (b.entries.empty()) break;
@@ -264,7 +264,7 @@ static void doPlayDlna(const Req& r) {
   if (ok) {
     // From the chosen track to the end (setPlayerCmd:playindex would allow going back to earlier
     // tracks, but needs newer LinkPlay firmware; VERIFY on the bench and switch if it works).
-    String list = philco::makeM3u(tracks, r.start).c_str();
+    String list = shantyman::makeM3u(tracks, r.start).c_str();
     char tok[17];
     snprintf(tok, sizeof tok, "%08lx%08lx", (unsigned long)esp_random(), (unsigned long)esp_random());
     {
@@ -273,7 +273,7 @@ static void doPlayDlna(const Req& r) {
       m3uToken = tok;
     }
     String url = web::selfUrl("/api/lib/queue.m3u?q=" + String(tok));
-    net::post(net::JobType::Raw, (String("setPlayerCmd:m3u:play:") + philco::urlEncode(url.c_str()).c_str()).c_str());
+    net::post(net::JobType::Raw, (String("setPlayerCmd:m3u:play:") + shantyman::urlEncode(url.c_str()).c_str()).c_str());
     pendingSource = (int8_t)Source::Network;
   }
   Guard g;
@@ -285,12 +285,12 @@ static void doPlayDlna(const Req& r) {
 static String hexOr(JsonVariantConst v) {
   String s = v | "";
   if (s.isEmpty() || s.equalsIgnoreCase("unknown")) return "";
-  String d = philco::hexDecode(s.c_str()).c_str();
+  String d = shantyman::hexDecode(s.c_str()).c_str();
   return d.equalsIgnoreCase("unknown") ? "" : d;
 }
 
 static uint32_t parseLen(const String& s) {
-  if (s.indexOf(':') >= 0) return philco::parseDuration(s.c_str());
+  if (s.indexOf(':') >= 0) return shantyman::parseDuration(s.c_str());
   return (uint32_t)s.toInt();  // documented as ms
 }
 
@@ -306,7 +306,7 @@ static void doUsbList() {
     else {
       for (JsonVariantConst f : doc["locallist"].as<JsonArrayConst>()) {
         UsbTrack t;
-        t.file = philco::hexDecode((const char*)(f["file"] | "")).c_str();
+        t.file = shantyman::hexDecode((const char*)(f["file"] | "")).c_str();
         list.push_back(t);
       }
       // Titles in batches of 10. VERIFY: getFileInfo field names on the Amp Pro.

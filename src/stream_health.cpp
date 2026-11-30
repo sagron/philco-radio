@@ -45,7 +45,7 @@ static uint32_t epoch() {
   return t < 1700000000 ? 0 : (uint32_t)t;
 }
 
-std::string key(const philco::Station& s) {
+std::string key(const shantyman::Station& s) {
   if (s.preset > 0) return "";
   if (!s.rbUuid.empty()) return s.rbUuid;
   if (!s.rbName.empty()) return "name:" + s.rbName;
@@ -145,7 +145,7 @@ static Health probe(const String& url) {
   http.setTimeout(6000);
   http.setConnectTimeout(6000);
   http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
-  http.setUserAgent("PhilcoRadio/" FW_VERSION);
+  http.setUserAgent("ShantymanRadio/" FW_VERSION);
   const char* hdrs[] = {"Content-Type"};
   http.collectHeaders(hdrs, 1);
   bool ok = url.startsWith("https:") ? http.begin(tls, url) : http.begin(plain, url);
@@ -154,7 +154,7 @@ static Health probe(const String& url) {
   Health h;
   if (code == HTTPC_ERROR_CONNECTION_REFUSED || code == HTTPC_ERROR_NOT_CONNECTED) h = Bad;
   else if (code >= 400) h = Bad;
-  else if (code >= 200 && code < 300) h = philco::isStreamContentType(http.header("Content-Type").c_str()) ? Ok : Bad;
+  else if (code >= 200 && code < 300) h = shantyman::isStreamContentType(http.header("Content-Type").c_str()) ? Ok : Bad;
   else h = Unknown;
   http.end();
   return h;
@@ -193,14 +193,14 @@ static void start(int band) {
   runningBand = band;
   job = new std::vector<Probe>();
   std::map<std::string, bool> seen;
-  std::vector<const philco::Station*> pick;
+  std::vector<const shantyman::Station*> pick;
   for (const auto& s : radio::table().stations)
     if (band < 0 || static_cast<int>(s.band) == band) pick.push_back(&s);
   for (const auto& s : radio::table().internet)
     if (band < 0 || band == INTERNET) pick.push_back(&s);
   for (const auto& s : local::table().stations)
     if (band < 0 || band == LOCAL) pick.push_back(&s);
-  for (const philco::Station* sp : pick) {
+  for (const shantyman::Station* sp : pick) {
     const auto& s = *sp;
     std::string k = key(s);
     if (k.empty() || seen[k]) continue;
@@ -302,7 +302,7 @@ void addStatus(JsonObject o) {
   o["total"] = running && job ? (int)job->size() : 0;
   if (running && runningBand == INTERNET) o["band"] = "INTERNET";
   else if (running && runningBand == LOCAL) o["band"] = "LOCAL";
-  else if (running && runningBand >= 0) o["band"] = philco::bandInfo(static_cast<philco::Band>(runningBand)).name;
+  else if (running && runningBand >= 0) o["band"] = shantyman::bandInfo(static_cast<shantyman::Band>(runningBand)).name;
   o["checked"] = lastRun;
   int bad = 0;
   for (const auto* list : {&radio::table().stations, &radio::table().internet})

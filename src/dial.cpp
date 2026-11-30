@@ -7,9 +7,9 @@
 #include "config.h"
 #include "inputs.h"
 
-using philco::Band;
-using philco::CalPoint;
-using philco::DialMap;
+using shantyman::Band;
+using shantyman::CalPoint;
+using shantyman::DialMap;
 
 namespace dial {
 
@@ -128,8 +128,8 @@ void loadCalibration() {
   if (!f) return;
   JsonDocument doc;
   if (!deserializeJson(doc, f)) {
-    for (int b = 0; b < philco::BAND_COUNT; b++) {
-      JsonArray arr = doc[philco::BANDS[b].name];
+    for (int b = 0; b < shantyman::BAND_COUNT; b++) {
+      JsonArray arr = doc[shantyman::BANDS[b].name];
       if (arr.isNull() || arr.size() < 2) continue;
       std::vector<CalPoint> pts;
       for (JsonArray p : arr) pts.push_back({p[0].as<uint32_t>(), p[1].as<long>()});
@@ -141,8 +141,8 @@ void loadCalibration() {
 
 bool saveCalibration() {
   JsonDocument doc;
-  for (int b = 0; b < philco::BAND_COUNT; b++) {
-    JsonArray arr = doc[philco::BANDS[b].name].to<JsonArray>();
+  for (int b = 0; b < shantyman::BAND_COUNT; b++) {
+    JsonArray arr = doc[shantyman::BANDS[b].name].to<JsonArray>();
     for (const auto& p : calibration.points(static_cast<Band>(b))) {
       JsonArray pt = arr.add<JsonArray>();
       pt.add(p.khz);

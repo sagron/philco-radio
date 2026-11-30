@@ -24,7 +24,7 @@
 
 namespace acme {
 
-using philco::b64url;
+using shantyman::b64url;
 
 static const char* LE_PROD = "https://acme-v02.api.letsencrypt.org/directory";
 static const char* LE_STAGING = "https://acme-staging-v02.api.letsencrypt.org/directory";
@@ -107,7 +107,7 @@ static Resp request(const char* method, const String& url, const String& body = 
   tls.setCACertBundle(fwupdate::caBundle(), fwupdate::caBundleLen());
   tls.setTimeout(20);
   HTTPClient h;
-  h.setUserAgent("PhilcoRadio/" FW_VERSION);
+  h.setUserAgent("ShantymanRadio/" FW_VERSION);
   h.setTimeout(20000);
   if (!h.begin(tls, url)) {
     r.body = "can't open " + url;
@@ -146,7 +146,7 @@ struct Rng {
   Rng() {
     mbedtls_entropy_init(&ent);
     mbedtls_ctr_drbg_init(&drbg);
-    mbedtls_ctr_drbg_seed(&drbg, mbedtls_entropy_func, &ent, (const unsigned char*)"philco-acme", 11);
+    mbedtls_ctr_drbg_seed(&drbg, mbedtls_entropy_func, &ent, (const unsigned char*)"shantyman-acme", 14);
   }
   ~Rng() {
     mbedtls_ctr_drbg_free(&drbg);
@@ -233,7 +233,7 @@ struct Acme {
     p["alg"] = "ES256";
     p["nonce"] = nonce;
     p["url"] = url;
-    std::string jwk = philco::ecJwk(acct.x, acct.y);
+    std::string jwk = shantyman::ecJwk(acct.x, acct.y);
     if (useJwk) {
       JsonDocument j;
       deserializeJson(j, jwk.c_str());
@@ -243,10 +243,10 @@ struct Acme {
     serializeJson(p, prot);
     std::string input = b64url(std::string(prot.c_str())) + "." + b64url(std::string(payload.c_str()));
     uint8_t hash[32], der[80], raw[64];
-    philco::sha256((const uint8_t*)input.data(), input.size(), hash);
+    shantyman::sha256((const uint8_t*)input.data(), input.size(), hash);
     size_t dl = 0;
     if (mbedtls_pk_sign(&acct.pk, MBEDTLS_MD_SHA256, hash, 32, der, sizeof der, &dl, mbedtls_ctr_drbg_random, &rng.drbg) ||
-        !philco::derSigToRaw(der, dl, raw))
+        !shantyman::derSigToRaw(der, dl, raw))
       return "";
     JsonDocument b;
     b["protected"] = b64url(std::string(prot.c_str())).c_str();
@@ -307,7 +307,7 @@ static Resp cf(const char* method, const String& path, const String& body = "") 
 }
 
 static bool cfZone(const String& name, String& zoneId, String& zoneName, String& err) {
-  for (auto& cand : philco::zoneCandidates(name.c_str())) {
+  for (auto& cand : shantyman::zoneCandidates(name.c_str())) {
     Resp r = cf("GET", String("/zones?name=") + cand.c_str());
     JsonDocument d;
     if (r.code == 200 && !deserializeJson(d, r.body) && d["result"][0]["id"].is<const char*>()) {
@@ -324,7 +324,7 @@ static bool cfZone(const String& name, String& zoneId, String& zoneName, String&
   return false;
 }
 
-static String cfWriteName() { return cfg.writeName.length() ? cfg.writeName : String(philco::challengeName(cfg.domain.c_str()).c_str()); }
+static String cfWriteName() { return cfg.writeName.length() ? cfg.writeName : String(shantyman::challengeName(cfg.domain.c_str()).c_str()); }
 
 struct Written {
   String zone, id;
@@ -363,7 +363,7 @@ static bool writeTxt(const String& value, Written& w, String& err) {
   b["name"] = name;
   b["content"] = String("\"") + value + "\"";
   b["ttl"] = 60;
-  b["comment"] = "Philco radio certificate check; removed automatically";
+  b["comment"] = "Shantyman radio certificate check; removed automatically";
   String body;
   serializeJson(b, body);
   Resp r = cf("POST", "/zones/" + w.zone + "/dns_records", body);
@@ -425,7 +425,7 @@ static bool attempt(String& err) {
     err = "The clock isn't set yet (no internet time).";
     return false;
   }
-  if (!philco::validCertDomain(c.domain.c_str())) {
+  if (!shantyman::validCertDomain(c.domain.c_str())) {
     err = "Set the name first, e.g. music.yourdomain.com.";
     return false;
   }
@@ -447,7 +447,7 @@ static bool attempt(String& err) {
     return false;
   }
   String orderUrl = r.location, finalizeUrl = order["finalize"] | "";
-  std::string thumb = philco::jwkThumbprint(a.acct.x, a.acct.y);
+  std::string thumb = shantyman::jwkThumbprint(a.acct.x, a.acct.y);
 
   for (JsonVariant az : order["authorizations"].as<JsonArray>()) {
     String azUrl = az.as<const char*>();
@@ -468,12 +468,12 @@ static bool attempt(String& err) {
       err = "Let's Encrypt offered no DNS check.";
       return false;
     }
-    String value = philco::dns01Value(token.c_str(), thumb).c_str();
+    String value = shantyman::dns01Value(token.c_str(), thumb).c_str();
     setStep(c.provider == "acmedns" ? "Writing the check record to acme-dns" : "Writing the check record in Cloudflare");
     Written w;
     if (!writeTxt(value, w, err)) return false;
     setStep("Waiting for DNS to show the check record");
-    String lookName = philco::challengeName(c.domain.c_str()).c_str();
+    String lookName = shantyman::challengeName(c.domain.c_str()).c_str();
     if (!visible(lookName, value, 120000))
       log_w("acme: %s not visible yet; asking anyway", lookName.c_str());
     vTaskDelay(pdMS_TO_TICKS(5000));
@@ -559,7 +559,7 @@ static void run(bool forced) {
   {
     Lock l;
     domain = cfg.domain;
-    due = forced || philco::renewDue(cfg.issued == cfg.domain && !tls::selfSigned() && tls::daysLeft() > -9999, tls::daysLeft());
+    due = forced || shantyman::renewDue(cfg.issued == cfg.domain && !tls::selfSigned() && tls::daysLeft() > -9999, tls::daysLeft());
   }
   time_t now = time(nullptr);
   if (!due) {
@@ -584,7 +584,7 @@ static void run(bool forced) {
       failures++;
       lastError = err;
       step = "";
-      nextAt = time(nullptr) + philco::retryHours(failures) * 3600;
+      nextAt = time(nullptr) + shantyman::retryHours(failures) * 3600;
       log_w("acme: %s", err.c_str());
     }
     save();
@@ -637,7 +637,7 @@ String statusJson() {
   d["email"] = cfg.email;
   d["provider"] = cfg.provider;
   d["staging"] = cfg.staging;
-  d["challenge"] = philco::challengeName(cfg.domain.c_str()).c_str();
+  d["challenge"] = shantyman::challengeName(cfg.domain.c_str()).c_str();
   d["writeName"] = cfg.writeName;
   d["cfTokenSet"] = cfg.cfToken.length() > 0;
   d["acmeDns"]["server"] = cfg.adServer;
@@ -682,11 +682,11 @@ bool configure(JsonVariantConst d, String& err) {
     }
   }
   if (d["on"].is<bool>()) n.on = d["on"];
-  if (n.domain.length() && !philco::validCertDomain(n.domain.c_str())) {
+  if (n.domain.length() && !shantyman::validCertDomain(n.domain.c_str())) {
     err = "That name won't work — use a name on your own domain, like music.yourdomain.com.";
     return false;
   }
-  if (n.writeName.length() && !philco::validCertDomain(n.writeName.c_str())) {
+  if (n.writeName.length() && !shantyman::validCertDomain(n.writeName.c_str())) {
     err = "The \"write to\" name isn't a valid DNS name.";
     return false;
   }
@@ -724,7 +724,7 @@ bool registerAcmeDns(const String& server, String& out, String& err) {
   save();
   JsonDocument o;
   o["fulldomain"] = cfg.adFull;
-  o["cname"] = philco::challengeName(cfg.domain.length() ? cfg.domain.c_str() : "music.yourdomain.com").c_str();
+  o["cname"] = shantyman::challengeName(cfg.domain.length() ? cfg.domain.c_str() : "music.yourdomain.com").c_str();
   serializeJson(o, out);
   return true;
 }
@@ -735,11 +735,11 @@ bool test(String& msg) {
     Lock l;
     c = cfg;
   }
-  if (!philco::validCertDomain(c.domain.c_str())) {
+  if (!shantyman::validCertDomain(c.domain.c_str())) {
     msg = "Set the name first.";
     return false;
   }
-  String look = philco::challengeName(c.domain.c_str()).c_str();
+  String look = shantyman::challengeName(c.domain.c_str()).c_str();
   if (c.provider == "acmedns") {
     if (!c.adFull.length()) {
       msg = "Register with acme-dns first.";

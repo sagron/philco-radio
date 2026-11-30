@@ -12,7 +12,7 @@
 #include "music_in.h"
 #include "selftest.h"
 
-using philco::Band;
+using shantyman::Band;
 
 namespace lights {
 
@@ -22,8 +22,8 @@ static Adafruit_NeoPixel strip(LED_COUNT, PIN_LED_DATA, NEO_GRBW + NEO_KHZ800);
 // Zones, in the order they're drawn (see lib/core/led_layout.h): shortwave scale, broadcast
 // (AM) scale, phono drawer, then the back-wall glow's left side, top and right side. Each has
 // its own count and direction, and the back wall may be wired from either side.
-static philco::LedLayout layout;
-static uint16_t &swN = layout.n[philco::ZoneSw], &amN = layout.n[philco::ZoneAm], &drN = layout.n[philco::ZoneDrawer];
+static shantyman::LedLayout layout;
+static uint16_t &swN = layout.n[shantyman::ZoneSw], &amN = layout.n[shantyman::ZoneAm], &drN = layout.n[shantyman::ZoneDrawer];
 static uint16_t totalN() { return layout.total(); }
 static uint16_t phys(uint16_t i) { return layout.phys(i); }
 
@@ -54,19 +54,19 @@ static RgbwColor scale(const RgbwColor& c, float k);
 static void fill(uint16_t first, uint16_t count, const RgbwColor& c);
 
 // One scale of the dial in the mode's color and effect; k is the overall brightness.
-static philco::FxPixel fxPx[LED_MAX];
-static void drawScale(uint16_t first, uint16_t count, int mode, float k, philco::FxState& st, uint32_t now,
-                      const philco::MusicFeatures& m) {
+static shantyman::FxPixel fxPx[LED_MAX];
+static void drawScale(uint16_t first, uint16_t count, int mode, float k, shantyman::FxState& st, uint32_t now,
+                      const shantyman::MusicFeatures& m) {
   if (count > LED_MAX) count = LED_MAX;
   float amount = state.ledFxAmt[mode] / 100.0f;
-  philco::renderFx((philco::LightFx)state.ledFx[mode], amount, state.ledFxSpeed[mode] / 100.0f, now, m, st,
+  shantyman::renderFx((shantyman::LightFx)state.ledFx[mode], amount, state.ledFxSpeed[mode] / 100.0f, now, m, st,
                    count, fxPx);
   for (uint16_t i = 0; i < count; i++) {
     RgbwColor c = unpack(state.ledColor[mode][0]);
-    philco::hueRotate(c.R, c.G, c.B, fxPx[i].hueShift);
+    shantyman::hueRotate(c.R, c.G, c.B, fxPx[i].hueShift);
     if (fxPx[i].hue >= 0) {  // rainbows: strength blends from the mode's color to full color
       uint8_t r, g, b;
-      philco::hueColor(fxPx[i].hue, r, g, b);
+      shantyman::hueColor(fxPx[i].hue, r, g, b);
       c = RgbwColor(c.R + (r - c.R) * amount, c.G + (g - c.G) * amount, c.B + (b - c.B) * amount, c.W * (1 - amount));
     }
     fill(first + i, 1, scale(c, k * fxPx[i].k));
@@ -75,9 +75,9 @@ static void drawScale(uint16_t first, uint16_t count, int mode, float k, philco:
 
 // The dial for the current mode: AM and shortwave light their own scale, the rest both.
 // Each scale runs the effect on its own, so a VU meter or spectrum spans each scale.
-static philco::FxState fxSw, fxAm;
+static shantyman::FxState fxSw, fxAm;
 static void drawDial(float k, uint32_t now) {
-  philco::MusicFeatures m = music::features();
+  shantyman::MusicFeatures m = music::features();
   int mode = colorMode();
   bool radio = state.power && state.source == Source::Radio;
   if (!radio || state.band != Band::AM) drawScale(0, swN, mode, k, fxSw, now, m);
@@ -97,7 +97,7 @@ static float pulse(uint32_t now, uint32_t periodMs) {
 // Show the frame, dimmed evenly if it would draw more than the strip's share of the supply.
 static void showLimited() {
   uint8_t* px = strip.getPixels();
-  float k = philco::ledPowerScale(px, strip.numPixels(), LED_BUDGET_MA);
+  float k = shantyman::ledPowerScale(px, strip.numPixels(), LED_BUDGET_MA);
   if (k < 1.0f)
     for (uint32_t i = 0; i < strip.numPixels() * 4u; i++) px[i] = uint8_t(px[i] * k);
   strip.show();
@@ -111,13 +111,13 @@ static void fill(uint16_t first, uint16_t count, const RgbwColor& c) {
 void setLayout(uint16_t sw, uint16_t am, uint16_t drawer, uint16_t backL, uint16_t backTop, uint16_t backR,
                uint16_t floor, uint8_t reversed) {
   layout.rev = reversed;
-  layout.n[philco::ZoneFloor] = floor;
-  layout.n[philco::ZoneSw] = sw;
-  layout.n[philco::ZoneAm] = am;
-  layout.n[philco::ZoneDrawer] = drawer;
-  layout.n[philco::ZoneBackLeft] = backL;
-  layout.n[philco::ZoneBackTop] = backTop;
-  layout.n[philco::ZoneBackRight] = backR;
+  layout.n[shantyman::ZoneFloor] = floor;
+  layout.n[shantyman::ZoneSw] = sw;
+  layout.n[shantyman::ZoneAm] = am;
+  layout.n[shantyman::ZoneDrawer] = drawer;
+  layout.n[shantyman::ZoneBackLeft] = backL;
+  layout.n[shantyman::ZoneBackTop] = backTop;
+  layout.n[shantyman::ZoneBackRight] = backR;
   strip.clear();
   strip.show();                      // blank the old length first
   strip.updateLength(totalN() ? totalN() : 1);
@@ -156,13 +156,13 @@ static void drawDrawer(uint32_t now) {
 // in the Classic scene, on in most of the others. The back wall's three zones (left side, top,
 // right side) are drawn as one run, so effects climb the left side, cross the top and come
 // down the right.
-static philco::FxState fxAmb[AMB_COUNT];
+static shantyman::FxState fxAmb[AMB_COUNT];
 static void drawAmbient(int a, uint32_t now) {
   static float level[AMB_COUNT] = {};
   static uint32_t last[AMB_COUNT] = {};
   const AmbientLight& L = state.amb[a];
-  uint16_t n = a == AMB_FLOOR ? layout.n[philco::ZoneFloor] : layout.backCount();
-  uint16_t first = layout.start(a == AMB_FLOOR ? philco::ZoneFloor : philco::ZoneBackLeft);
+  uint16_t n = a == AMB_FLOOR ? layout.n[shantyman::ZoneFloor] : layout.backCount();
+  uint16_t first = layout.start(a == AMB_FLOOR ? shantyman::ZoneFloor : shantyman::ZoneBackLeft);
   bool want = n && L.on && (state.power || L.always);
   float dt = (now - last[a]) / 1000.0f;
   last[a] = now;
@@ -171,14 +171,14 @@ static void drawAmbient(int a, uint32_t now) {
   if (level[a] <= 0) return;
   if (n > LED_MAX) n = LED_MAX;
   float amount = L.amt / 100.0f;
-  philco::renderFx((philco::LightFx)L.fx, amount, L.spd / 100.0f, now, music::features(), fxAmb[a], n, fxPx);
+  shantyman::renderFx((shantyman::LightFx)L.fx, amount, L.spd / 100.0f, now, music::features(), fxAmb[a], n, fxPx);
   float k = level[a] * L.bright / 255.0f;
   for (uint16_t i = 0; i < n; i++) {
     RgbwColor c = unpack(L.color);
-    philco::hueRotate(c.R, c.G, c.B, fxPx[i].hueShift);
+    shantyman::hueRotate(c.R, c.G, c.B, fxPx[i].hueShift);
     if (fxPx[i].hue >= 0) {
       uint8_t r, g, b;
-      philco::hueColor(fxPx[i].hue, r, g, b);
+      shantyman::hueColor(fxPx[i].hue, r, g, b);
       c = RgbwColor(c.R + (r - c.R) * amount, c.G + (g - c.G) * amount, c.B + (b - c.B) * amount, c.W * (1 - amount));
     }
     fill(first + i, 1, scale(c, k * fxPx[i].k));

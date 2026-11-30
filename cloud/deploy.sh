@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Voice control for the Philco radio: sets up (or updates) everything on AWS in one go.
+# Voice control for the radio: sets up (or updates) everything on AWS in one go.
 #
 #   ./cloud/deploy.sh                       first run: makes the thing, its certificate, the
 #                                           Lambda function and the secrets
@@ -18,8 +18,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 REGION="${AWS_REGION:-us-east-1}"            # the radio's connection (IoT Core) and the codes table
 LAMBDA_REGION="${LAMBDA_REGION:-$REGION}"     # the function: must be one Alexa accepts (see below)
-THING="${THING_NAME:-philco-radio}"
-FN="${FUNCTION_NAME:-philco-voice}"
+THING="${THING_NAME:-shantyman-radio}"
+FN="${FUNCTION_NAME:-shantyman-voice}"
 ROLE="${FN}-role"
 POLICY="${THING}-policy"
 OUT=out
@@ -39,8 +39,8 @@ P="arn:aws:iot:$REGION:$ACCOUNT"
 cat > "$OUT/iot-policy.json" <<JSON
 {"Version":"2012-10-17","Statement":[
  {"Effect":"Allow","Action":"iot:Connect","Resource":"$P:client/$THING"},
- {"Effect":"Allow","Action":"iot:Subscribe","Resource":"$P:topicfilter/philco/$THING/cmd"},
- {"Effect":"Allow","Action":"iot:Receive","Resource":"$P:topic/philco/$THING/cmd"},
+ {"Effect":"Allow","Action":"iot:Subscribe","Resource":"$P:topicfilter/shantyman/$THING/cmd"},
+ {"Effect":"Allow","Action":"iot:Receive","Resource":"$P:topic/shantyman/$THING/cmd"},
  {"Effect":"Allow","Action":"iot:Publish","Resource":"$P:topic/\$aws/things/$THING/shadow/update"}]}
 JSON
 if aws iot get-policy --policy-name "$POLICY" >/dev/null 2>&1; then
@@ -67,9 +67,9 @@ if [ ! -s "$OUT/secrets.env" ]; then
   cat > "$OUT/secrets.env" <<ENV
 TOKEN_SECRET=$(r 48 48)
 LINK_PASSWORD=$(r 24 20)
-ALEXA_CLIENT_ID=philco-alexa
+ALEXA_CLIENT_ID=shantyman-alexa
 ALEXA_CLIENT_SECRET=$(r 36 32)
-GOOGLE_CLIENT_ID=philco-google
+GOOGLE_CLIENT_ID=shantyman-google
 GOOGLE_CLIENT_SECRET=$(r 36 32)
 TOKEN_GEN=1
 ENV
@@ -86,8 +86,7 @@ fi
 # shellcheck disable=SC1091
 . "$OUT/secrets.env"
 REVIEW_PASSWORD=${REVIEW_PASSWORD:-}
-# BRAND names the service on the link page and as the devices' maker (a published skill can't
-# use the Philco name), e.g. BRAND="Multimedia Control Center".
+# BRAND names the service on the link page and as the devices' maker (default: Shantyman).
 BRAND=${BRAND:-}
 
 # ---- 3. The Lambda function's role: logs, reading the radio's shadow, sending it commands
@@ -109,7 +108,7 @@ if ! aws dynamodb describe-table --table-name "$CODES_TABLE" >/dev/null 2>&1; th
 fi
 CODES_ARN="arn:aws:dynamodb:$REGION:$ACCOUNT:table/$CODES_TABLE"
 aws iam put-role-policy --role-name "$ROLE" --policy-name radio-access --policy-document \
-  "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":\"iot:Publish\",\"Resource\":\"$P:topic/philco/$THING/cmd\"},{\"Effect\":\"Allow\",\"Action\":\"iot:GetThingShadow\",\"Resource\":\"$P:thing/$THING\"},{\"Effect\":\"Allow\",\"Action\":[\"dynamodb:PutItem\",\"dynamodb:GetItem\",\"dynamodb:UpdateItem\"],\"Resource\":\"$CODES_ARN\"}]}"
+  "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":\"iot:Publish\",\"Resource\":\"$P:topic/shantyman/$THING/cmd\"},{\"Effect\":\"Allow\",\"Action\":\"iot:GetThingShadow\",\"Resource\":\"$P:thing/$THING\"},{\"Effect\":\"Allow\",\"Action\":[\"dynamodb:PutItem\",\"dynamodb:GetItem\",\"dynamodb:UpdateItem\"],\"Resource\":\"$CODES_ARN\"}]}"
 ROLE_ARN=$(aws iam get-role --role-name "$ROLE" --query Role.Arn)
 
 # ---- 4. The function itself
@@ -152,7 +151,7 @@ fi
 
 # ---- 5. What to paste where
 {
-  echo "PHILCO VOICE CONTROL — $(date)"
+  echo "SHANTYMAN VOICE CONTROL — $(date)"
   echo
   echo "== Radio: Setup → Alexa & Google =="
   echo "  AWS IoT endpoint : $IOT_ENDPOINT"

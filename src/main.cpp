@@ -1,4 +1,4 @@
-// Philco Radio Refit — ESP32-P4 controller
+// Shantyman — ESP32-P4 controller
 // See README.md and the project plan for the overall design.
 #include <Arduino.h>
 #include <ESPmDNS.h>
@@ -41,7 +41,7 @@
 
 static bool everConnected = false;
 static uint32_t offlineSince = 0;
-// Open the "Philco-Setup" network after this long without the home network. Shorter if we
+// Open the "Shantyman-Setup" network after this long without the home network. Shorter if we
 // haven't connected since power-up (wrong password, new router); longer after a dropout, so
 // a router reboot doesn't put the radio into setup mode.
 constexpr uint32_t SETUP_AFTER_BOOT_MS = 45UL * 1000;

@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
-namespace philco {
+namespace shantyman {
 
 uint8_t crc8(const char* data, size_t len) {
   uint8_t c = 0;
@@ -94,4 +94,4 @@ bool requestAllowed(Role r, const char* method, const char* path) {
   return true;
 }
 
-}  // namespace philco
+}  // namespace shantyman

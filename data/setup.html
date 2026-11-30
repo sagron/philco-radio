@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>/* Saved settings from before the rename to Shantyman: copied once. */try{for(const k of Object.keys(localStorage))if(k.startsWith('philco')){const n='shantyman'+k.slice(6);if(localStorage.getItem(n)===null)localStorage.setItem(n,localStorage.getItem(k));localStorage.removeItem(k)}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Philco setup</title>
+<title>Shantyman setup</title>
 <style>
   body { margin: 0; font: 16px/1.4 Georgia, serif; background: #2a1a10; color: #f2e6c9; }
   main { max-width: 420px; margin: 0 auto; padding: 24px 18px; }
@@ -18,7 +19,7 @@
 </head>
 <body>
 <main>
-  <h1>PHILCO</h1>
+  <h1>SHANTYMAN</h1>
   <p>Connect the radio to your home WiFi.</p>
   <form method="post" action="/api/setup">
     <label>WiFi network</label>
@@ -28,7 +29,7 @@
     <input name="pass" type="password">
     <label>WiiM Amp Pro IP address (optional, can change later)</label>
     <input name="wiim" inputmode="decimal" placeholder="192.168.1.50">
-    <label>App password (user "philco")</label>
+    <label>App password (user "shantyman")</label>
     <input name="ui" type="password" placeholder="leave blank to keep current">
     <button>Save and restart</button>
   </form>

@@ -14,7 +14,7 @@
 
 #include "bands.h"
 
-namespace philco {
+namespace shantyman {
 
 struct FccRecord {
   Band band = Band::FM;
@@ -64,4 +64,4 @@ bool usCallSign(const std::string& s, std::string* base = nullptr);
 // Degrees -> degrees / minutes / seconds (seconds rounded), for the FCC query URL.
 void toDms(double deg, int& d, int& m, int& s);
 
-}  // namespace philco
+}  // namespace shantyman

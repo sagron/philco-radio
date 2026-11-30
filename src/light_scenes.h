@@ -1,6 +1,6 @@
 #pragma once
 // Lighting scenes: named looks for all the lights — dial brightness, the drawer light, the
-// back-wall glow, and the color and effect for every mode — picked in the app or by voice ("Alexa, turn on Philco
+// back-wall glow, and the color and effect for every mode — picked in the app or by voice ("Alexa, turn on Shantyman
 // Night"). Six come built in; save the current look as a new one or over an old one.
 #include <Arduino.h>
 #include <ArduinoJson.h>

@@ -14,13 +14,13 @@ namespace streams {
 
 enum Health : uint8_t { Unknown = 0, Ok = 1, Bad = 2 };
 
-std::string key(const philco::Station& s);  // "" for WiiM presets (not checked)
+std::string key(const shantyman::Station& s);  // "" for WiiM presets (not checked)
 
 void begin();
 void loop(uint32_t now);
 constexpr int INTERNET = 3;       // checkNow(): the Internet tab's stations
 constexpr int LOCAL = 4;          // checkNow(): the local stations found for the current place
-void checkNow(int band = -1);    // one band (philco::Band), INTERNET, or -1 for every station
+void checkNow(int band = -1);    // one band (shantyman::Band), INTERNET, or -1 for every station
 void setAuto(bool on);
 
 String lastGood(const std::string& key);

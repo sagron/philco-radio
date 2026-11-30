@@ -26,7 +26,7 @@ bool WiimClient::command(const String& cmd, String* response) { return commandTo
 
 bool WiimClient::playUrl(const String& url) {
   // The stream URL sits inside our own query string, so it must be percent-encoded.
-  std::string enc = philco::urlEncode(url.c_str());
+  std::string enc = shantyman::urlEncode(url.c_str());
   return command(String("setPlayerCmd:play:") + enc.c_str());
 }
 
@@ -58,8 +58,8 @@ bool WiimClient::getStatus(WiimStatus& out) {
   out.muted = num(doc["mute"]) != 0;
   out.mode = num(doc["mode"]);
   out.status = (const char*)(doc["status"] | "");
-  out.title = philco::hexDecode(doc["Title"] | "").c_str();
-  out.artist = philco::hexDecode(doc["Artist"] | "").c_str();
+  out.title = shantyman::hexDecode(doc["Title"] | "").c_str();
+  out.artist = shantyman::hexDecode(doc["Artist"] | "").c_str();
   out.posMs = (uint32_t)max(0, num(doc["curpos"]));
   out.durMs = (uint32_t)max(0, num(doc["totlen"]));
   out.valid = true;

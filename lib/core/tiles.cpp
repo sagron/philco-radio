@@ -2,7 +2,7 @@
 
 #include <math.h>
 
-namespace philco {
+namespace shantyman {
 
 static int floorTo(double v, int step) { return (int)floor(v / step) * step; }
 
@@ -38,4 +38,4 @@ std::string blockKey(const TileRef& t) {
   return std::to_string(floorTo(t.lat, TILE_BLOCK_DEG)) + "_" + std::to_string(floorTo(t.lon, TILE_BLOCK_DEG));
 }
 
-}  // namespace philco
+}  // namespace shantyman

@@ -25,7 +25,7 @@
 #include "tap_hold.h"
 #include "url_util.h"
 
-using namespace philco;
+using namespace shantyman;
 
 static int failures = 0;
 #define CHECK(cond)                                                    \
@@ -801,7 +801,7 @@ static void testLedPower() {
 
 #include "upnp.h"
 static void testUpnp() {
-  using namespace philco;
+  using namespace shantyman;
   CHECK(xmlUnescape("a &amp; b &lt;c&gt; &#233; &#x263A;") == "a & b <c> \xC3\xA9 \xE2\x98\xBA");
   CHECK(ssdpLocation("HTTP/1.1 200 OK\r\nST: x\r\nLocation: http://192.168.1.5:32469/DeviceDescription.xml\r\n\r\n") ==
         "http://192.168.1.5:32469/DeviceDescription.xml");
@@ -851,7 +851,7 @@ static void testUpnp() {
 
 #include "link_proto.h"
 static void testLinkProto() {
-  using namespace philco;
+  using namespace shantyman;
   std::string line = linkEncode("{\"t\":\"hello\",\"v\":\"1\"}");
   CHECK(line.back() == '\n');
   std::string j;
@@ -883,7 +883,7 @@ static void testLinkProto() {
 
 #include "hub_logic.h"
 static void testHubLogic() {
-  using namespace philco;
+  using namespace shantyman;
   CHECK(cookieValue("a=1; psess=abc123; b=2", "psess") == "abc123");
   CHECK(cookieValue("psess=x", "psess") == "x" && cookieValue("xpsess=1", "psess") == "" && cookieValue("", "psess") == "");
   CHECK(validName("Ryan") && validName("Kids room") && !validName("") && !validName(" x") && !validName("a\"b"));
@@ -1042,8 +1042,8 @@ static void testVoice() {
         voiceCommandAllowed("floorBright") && !voiceCommandAllowed("floorLook") && !voiceCommandAllowed("backLook") && !voiceCommandAllowed("ledLayout"));
   CHECK(!voiceCommandAllowed("wifiReset") && !voiceCommandAllowed("fwInstall") && !voiceCommandAllowed("guest") &&
         !voiceCommandAllowed("setHostName") && !voiceCommandAllowed("") && !voiceCommandAllowed(nullptr));
-  CHECK(validVoiceName("Philco") && validVoiceName("Living room radio") && validVoiceName("Ryan's Philco"));
-  CHECK(!validVoiceName("") && !validVoiceName(" Philco") && !validVoiceName("Phil<co>") && !validVoiceName("   ") &&
+  CHECK(validVoiceName("Shantyman") && validVoiceName("Living room radio") && validVoiceName("Ryan's Shantyman"));
+  CHECK(!validVoiceName("") && !validVoiceName(" Shantyman") && !validVoiceName("Phil<co>") && !validVoiceName("   ") &&
         !validVoiceName(std::string(31, 'a')));
 }
 
@@ -1098,85 +1098,85 @@ static void testAcme() {
 static void testChecksum() {
   const std::string hex = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";  // sha256("test")
   uint8_t h[32], want[32];
-  philco::sha256((const uint8_t*)"test", 4, want);
-  CHECK(philco::parseSha256(hex + "  firmware.bin\n", h) && !memcmp(h, want, 32));
-  CHECK(philco::parseSha256("sha256:" + hex, h) && !memcmp(h, want, 32));
-  CHECK(philco::hex32(want) == hex);
+  shantyman::sha256((const uint8_t*)"test", 4, want);
+  CHECK(shantyman::parseSha256(hex + "  firmware.bin\n", h) && !memcmp(h, want, 32));
+  CHECK(shantyman::parseSha256("sha256:" + hex, h) && !memcmp(h, want, 32));
+  CHECK(shantyman::hex32(want) == hex);
   std::string upper = hex;
   for (char& c : upper) c = (char)toupper(c);
-  CHECK(philco::parseSha256(upper, h) && !memcmp(h, want, 32));
-  CHECK(!philco::parseSha256("", h));
-  CHECK(!philco::parseSha256(hex.substr(0, 63), h));              // too short
-  CHECK(!philco::parseSha256(hex + "0", h));                       // too long
-  CHECK(!philco::parseSha256("<html>Not Found</html>", h));
+  CHECK(shantyman::parseSha256(upper, h) && !memcmp(h, want, 32));
+  CHECK(!shantyman::parseSha256("", h));
+  CHECK(!shantyman::parseSha256(hex.substr(0, 63), h));              // too short
+  CHECK(!shantyman::parseSha256(hex + "0", h));                       // too long
+  CHECK(!shantyman::parseSha256("<html>Not Found</html>", h));
 }
 
 static void testListLine() {
-  philco::FccRecord r;
-  CHECK(philco::parseListLine("FM|97700|BBC R2|BBC Radio 2|Wrotham|UK|51.31830|0.30690|250|Unlimited", r));
-  CHECK(r.band == philco::Band::FM && r.khz == 97700 && r.call == "BBC R2" && r.name == "BBC Radio 2");
+  shantyman::FccRecord r;
+  CHECK(shantyman::parseListLine("FM|97700|BBC R2|BBC Radio 2|Wrotham|UK|51.31830|0.30690|250|Unlimited", r));
+  CHECK(r.band == shantyman::Band::FM && r.khz == 97700 && r.call == "BBC R2" && r.name == "BBC Radio 2");
   CHECK(r.status == "LIC" && r.service == "FM" && r.hasPos && r.kw == 250.0f && r.city == "Wrotham");
-  CHECK(philco::parseListLine("AM|1010|CFRB||Toronto|ON|43.50472|-79.63028|50|Unlimited\r", r));
-  CHECK(r.band == philco::Band::AM && r.call == "CFRB" && r.name.empty() && r.hours == "Unlimited");
-  CHECK(philco::parseListLine("AM|1550|CJBC||Toronto|ON|43.5|-79.6|0.25|Daytime", r) && r.hours == "Daytime");
-  CHECK(philco::parseListLine("FM|101100||Radio X|London|GB|51.5|-0.1|0|Unlimited", r) && r.call == "Radio X");
-  CHECK(!philco::parseListLine("FM|80000|JOAK|NHK|Tokyo|JP|35.6|139.7|10|Unlimited", r));  // off the dial
-  CHECK(!philco::parseListLine("SW|9500|X|X|X|X|1|1|1|Unlimited", r));
-  CHECK(!philco::parseListLine("FM|97700|X|X|X|X|0|0|1|Unlimited", r));                    // no position
-  CHECK(!philco::parseListLine("FM|97700|X|X|X|X|91|0|1|Unlimited", r));
-  CHECK(!philco::parseListLine("FM|977x0|X|X|X|X|51|0|1|Unlimited", r));
-  CHECK(!philco::parseListLine("FM|97700|X|X|X|X|51|0|1", r));                              // short
-  CHECK(philco::parseListLine("FM|97700|X|X|X|X|51|0|1|Unlimited|960e57c5-0601-11e8-ae97-52543be04c81", r) &&
+  CHECK(shantyman::parseListLine("AM|1010|CFRB||Toronto|ON|43.50472|-79.63028|50|Unlimited\r", r));
+  CHECK(r.band == shantyman::Band::AM && r.call == "CFRB" && r.name.empty() && r.hours == "Unlimited");
+  CHECK(shantyman::parseListLine("AM|1550|CJBC||Toronto|ON|43.5|-79.6|0.25|Daytime", r) && r.hours == "Daytime");
+  CHECK(shantyman::parseListLine("FM|101100||Radio X|London|GB|51.5|-0.1|0|Unlimited", r) && r.call == "Radio X");
+  CHECK(!shantyman::parseListLine("FM|80000|JOAK|NHK|Tokyo|JP|35.6|139.7|10|Unlimited", r));  // off the dial
+  CHECK(!shantyman::parseListLine("SW|9500|X|X|X|X|1|1|1|Unlimited", r));
+  CHECK(!shantyman::parseListLine("FM|97700|X|X|X|X|0|0|1|Unlimited", r));                    // no position
+  CHECK(!shantyman::parseListLine("FM|97700|X|X|X|X|91|0|1|Unlimited", r));
+  CHECK(!shantyman::parseListLine("FM|977x0|X|X|X|X|51|0|1|Unlimited", r));
+  CHECK(!shantyman::parseListLine("FM|97700|X|X|X|X|51|0|1", r));                              // short
+  CHECK(shantyman::parseListLine("FM|97700|X|X|X|X|51|0|1|Unlimited|960e57c5-0601-11e8-ae97-52543be04c81", r) &&
         r.rb == "960e57c5-0601-11e8-ae97-52543be04c81");
-  CHECK(philco::parseListLine("FM|97700|X|X|X|X|51|0|1|Unlimited|not-an-id", r) && r.rb.empty());
-  CHECK(philco::parseListLine("FM|97700|X|X|X|X|51|0|1|Unlimited||news,talk", r) && r.rb.empty() && r.types == "news,talk");
-  CHECK(philco::parseListLine("FM|97700|X|X|X|X|51|0|1|Unlimited||<b>", r) && r.types.empty());
-  CHECK(!philco::parseListLine("FM|97700|X|X|X|X|51|0|1|Unlimited|a|b|c", r));
-  CHECK(!philco::parseListLine("FM|97700|||X|X|51|0|1|Unlimited", r));                      // no name at all
-  CHECK(!philco::parseListLine("<html>", r) && !philco::parseListLine("", r));
+  CHECK(shantyman::parseListLine("FM|97700|X|X|X|X|51|0|1|Unlimited|not-an-id", r) && r.rb.empty());
+  CHECK(shantyman::parseListLine("FM|97700|X|X|X|X|51|0|1|Unlimited||news,talk", r) && r.rb.empty() && r.types == "news,talk");
+  CHECK(shantyman::parseListLine("FM|97700|X|X|X|X|51|0|1|Unlimited||<b>", r) && r.types.empty());
+  CHECK(!shantyman::parseListLine("FM|97700|X|X|X|X|51|0|1|Unlimited|a|b|c", r));
+  CHECK(!shantyman::parseListLine("FM|97700|||X|X|51|0|1|Unlimited", r));                      // no name at all
+  CHECK(!shantyman::parseListLine("<html>", r) && !shantyman::parseListLine("", r));
   // Ranked like FCC records.
-  std::vector<philco::FccRecord> recs(2);
-  CHECK(philco::parseListLine("FM|97700|A|Station A|X|X|51.0|0.0|50|Unlimited", recs[0]));
-  CHECK(philco::parseListLine("FM|97700|B|Station B|X|X|51.5|0.0|50|Unlimited", recs[1]));
-  auto g = philco::pickLocal(recs, 51.0, 0.0, 120, 150);
+  std::vector<shantyman::FccRecord> recs(2);
+  CHECK(shantyman::parseListLine("FM|97700|A|Station A|X|X|51.0|0.0|50|Unlimited", recs[0]));
+  CHECK(shantyman::parseListLine("FM|97700|B|Station B|X|X|51.5|0.0|50|Unlimited", recs[1]));
+  auto g = shantyman::pickLocal(recs, 51.0, 0.0, 120, 150);
   CHECK(g.size() == 1 && g[0].picks.size() == 2 && g[0].picks[0].call == "A" && g[0].picks[0].name == "Station A");
   // A station whose stream is known plays before a stronger one without.
-  CHECK(philco::parseListLine("FM|97700|B|Station B|X|X|51.5|0.0|50|Unlimited|960e57c5-0601-11e8-ae97-52543be04c81", recs[1]));
-  g = philco::pickLocal(recs, 51.0, 0.0, 120, 150);
+  CHECK(shantyman::parseListLine("FM|97700|B|Station B|X|X|51.5|0.0|50|Unlimited|960e57c5-0601-11e8-ae97-52543be04c81", recs[1]));
+  g = shantyman::pickLocal(recs, 51.0, 0.0, 120, 150);
   CHECK(g[0].picks[0].call == "B" && !g[0].picks[0].rb.empty());
 }
 
 #include "tiles.h"
 static void testTiles() {
-  using philco::TileRef;
+  using shantyman::TileRef;
   auto has = [](const std::vector<TileRef>& v, int la, int lo) {
     for (const auto& t : v)
       if (t.lat == la && t.lon == lo) return true;
     return false;
   };
   // Southern Oklahoma with 150 km: its own tile and the neighbours it reaches, nothing far away.
-  auto v = philco::tilesAround(34.33, -96.47, 150);
+  auto v = shantyman::tilesAround(34.33, -96.47, 150);
   CHECK(has(v, 34, -98) && has(v, 32, -98) && has(v, 34, -96) && has(v, 32, -96));
   CHECK(!has(v, 30, -98) && !has(v, 38, -98) && v.size() <= 9);
-  CHECK(philco::tileKey({34, -88}) == "34_-88" && philco::blockKey({34, -88}) == "30_-90");
-  CHECK(philco::blockKey({-34, 150}) == "-40_150" && philco::tileKey({-34, 150}) == "-34_150");
+  CHECK(shantyman::tileKey({34, -88}) == "34_-88" && shantyman::blockKey({34, -88}) == "30_-90");
+  CHECK(shantyman::blockKey({-34, 150}) == "-40_150" && shantyman::tileKey({-34, 150}) == "-34_150");
   // Negative coordinates round down, as Python's math.floor does.
-  v = philco::tilesAround(-33.87, 151.21, 10);  // Sydney
+  v = shantyman::tilesAround(-33.87, 151.21, 10);  // Sydney
   CHECK(v.size() == 1 && v[0].lat == -34 && v[0].lon == 150);
   // A small range in the middle of a tile needs only that tile; a big one needs more.
-  CHECK(philco::tilesAround(35.0, -87.0, 20).size() == 1);
-  CHECK(philco::tilesAround(35.0, -87.0, 300).size() >= 9);
+  CHECK(shantyman::tilesAround(35.0, -87.0, 20).size() == 1);
+  CHECK(shantyman::tilesAround(35.0, -87.0, 300).size() >= 9);
   // Across the date line (Fiji) and near the pole: wrapped, no duplicates, no crash.
-  v = philco::tilesAround(-17.7, 179.5, 150);
+  v = shantyman::tilesAround(-17.7, 179.5, 150);
   CHECK(has(v, -18, 178) && has(v, -18, -180));
-  CHECK(philco::clampRangeKm(0) == 120 && philco::clampRangeKm(5) == 30 && philco::clampRangeKm(999) == 300 &&
-        philco::clampRangeKm(80) == 80);
-  v = philco::tilesAround(89.5, 0, 100);
+  CHECK(shantyman::clampRangeKm(0) == 120 && shantyman::clampRangeKm(5) == 30 && shantyman::clampRangeKm(999) == 300 &&
+        shantyman::clampRangeKm(80) == 80);
+  v = shantyman::tilesAround(89.5, 0, 100);
   CHECK(!v.empty() && v.size() <= 180);
 }
 
 static void testLibraryUrls() {
-  using namespace philco;
+  using namespace shantyman;
   CHECK(urlHost("http://192.168.1.20:32469/desc.xml") == "192.168.1.20");
   CHECK(urlHost("HTTP://User:pw@NAS.local:8200/x") == "nas.local" && urlHost("ftp://x/y").empty() && urlHost("nope").empty());
   CHECK(libraryUrlsSafe("http://192.168.1.20:32469/d.xml", "http://192.168.1.20:32469/ContentDirectory/control"));

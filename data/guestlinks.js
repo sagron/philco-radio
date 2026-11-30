@@ -1,7 +1,7 @@
 // Saved guest links: named links ("Grandma", "Kitchen card") that keep working past the daily
 // guest code, each with its own expiry, QR code and Remove. Admins only (/api/guestlinks).
 // Used by the remote (index.html) and the now-playing display's Settings → Guests.
-//   PhilcoGuestLinks.mount(el, { base: () => 'https://192.168.1.50', demo: false })
+//   ShantymanGuestLinks.mount(el, { base: () => 'https://192.168.1.50', demo: false })
 (function () {
   const CSS = `
   .gl { margin-top: 14px; }
@@ -113,5 +113,5 @@
     el.glRefresh = refresh;
     refresh();
   }
-  window.PhilcoGuestLinks = { mount };
+  window.ShantymanGuestLinks = { mount };
 })();

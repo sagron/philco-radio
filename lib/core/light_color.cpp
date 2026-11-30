@@ -4,7 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-namespace philco {
+namespace shantyman {
 
 bool rgbHexToRgbw(const std::string& hex, uint32_t& out) {
   std::string h = !hex.empty() && hex[0] == '#' ? hex.substr(1) : hex;
@@ -39,4 +39,4 @@ uint32_t kelvinToRgbw(int k) {
   return (uint32_t)r << 24 | (uint32_t)g << 16 | (uint32_t)b << 8 | 255u;
 }
 
-}  // namespace philco
+}  // namespace shantyman

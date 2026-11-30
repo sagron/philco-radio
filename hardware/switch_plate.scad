@@ -1,4 +1,4 @@
-// Philco pushbutton switch plate — holds 5 Kailh Box switches (MX footprint) behind the
+// Shantyman pushbutton switch plate — holds 5 Kailh Box switches (MX footprint) behind the
 // original key bank. Print in PETG, 100% infill near the cutouts, cutouts facing up.
 //
 // MEASURE FIRST (plan Phase 2.4) and replace these placeholders:

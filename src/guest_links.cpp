@@ -77,7 +77,7 @@ String match(const char* key) {
   Guard g;
   uint32_t t = now();
   for (auto& l : links)
-    if (philco::sameSecret(key, l.key.c_str()) && live(l, t)) return l.id;
+    if (shantyman::sameSecret(key, l.key.c_str()) && live(l, t)) return l.id;
   return "";
 }
 

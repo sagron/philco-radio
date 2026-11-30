@@ -20,7 +20,7 @@ namespace accounts {
 struct Session {
   std::string account;                // "" for a guest
   std::string link;                   // guests: the named guest link they came in with ("" = the daily code)
-  philco::Role role = philco::Role::Guest;
+  shantyman::Role role = shantyman::Role::Guest;
   std::vector<std::string> profiles;  // active profile ids, first = primary
   uint32_t expires = 0;               // epoch seconds (0 = until the clock is set)
   std::string agent;                  // the browser it was made in (User-Agent, shortened)
@@ -31,16 +31,16 @@ void load();
 bool needsSetup();  // no accounts yet: the first one made becomes the admin
 
 // Accounts
-bool create(const std::string& name, const std::string& password, philco::Role role, std::string& err);
+bool create(const std::string& name, const std::string& password, shantyman::Role role, std::string& err);
 bool checkPassword(const std::string& name, const std::string& password);
 bool setPassword(const std::string& name, const std::string& password, std::string& err);
-bool setRole(const std::string& name, philco::Role role, std::string& err);
+bool setRole(const std::string& name, shantyman::Role role, std::string& err);
 bool remove(const std::string& name, std::string& err);  // the last admin can't be removed
-philco::Role roleOf(const std::string& name);
+shantyman::Role roleOf(const std::string& name);
 void listJson(JsonArray out);
 
 // Sessions (raw token goes in the cookie; only its hash is kept)
-std::string startSession(const std::string& account, philco::Role role, uint32_t hours, const std::string& agent = "",
+std::string startSession(const std::string& account, shantyman::Role role, uint32_t hours, const std::string& agent = "",
                          const std::string& link = "", uint32_t expiresAt = 0);  // expiresAt: if sooner than hours
 void endGuestSessions(bool namedLinksToo);  // the daily code's guests, and optionally every guest
 void endLinkSessions(const std::string& link);  // guests who came in through one named link

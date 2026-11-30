@@ -7,29 +7,29 @@
 #include "knobs.h"
 #include "radio.h"
 
-using philco::Action;
-using philco::Band;
-using philco::Binding;
-using philco::ButtonEvent;
-using philco::ControlMap;
-using philco::HeldTurn;
-using philco::KnobTurn;
+using shantyman::Action;
+using shantyman::Band;
+using shantyman::Binding;
+using shantyman::ButtonEvent;
+using shantyman::ControlMap;
+using shantyman::HeldTurn;
+using shantyman::KnobTurn;
 
 namespace panel {
 
-static ControlMap cm = philco::defaultControls();
+static ControlMap cm = shantyman::defaultControls();
 static bool turnedWhileHeld[KNOB_COUNT] = {false};
 
 const ControlMap& map() { return cm; }
 
 static void applyHolds() {
   for (int k = 0; k < KEY_COUNT; k++)
-    inputs::setHoldMs(keyBtn(k), cm.keyHold[k].action == Action::None ? 0 : philco::holdMsFor(cm.keyHold[k].action));
+    inputs::setHoldMs(keyBtn(k), cm.keyHold[k].action == Action::None ? 0 : shantyman::holdMsFor(cm.keyHold[k].action));
   for (int i = 0; i < KNOB_COUNT; i++) {
     Action h = cm.knob[i].hold.action;
     // A knob used for "push and turn" has no hold, so a slow turn never fires one.
     bool none = h == Action::None || cm.knob[i].heldTurn != HeldTurn::None;
-    inputs::setHoldMs(pushBtn(i), none ? 0 : philco::holdMsFor(h));
+    inputs::setHoldMs(pushBtn(i), none ? 0 : shantyman::holdMsFor(h));
   }
 }
 
@@ -60,7 +60,7 @@ void run(const Binding& b) { run(b, -1); }
 
 void run(const Binding& b, int key) {
   if (b.action == Action::None) return;
-  if (!state.power && !philco::actionWakes(b.action)) return;  // e.g. mute while off: nothing
+  if (!state.power && !shantyman::actionWakes(b.action)) return;  // e.g. mute while off: nothing
   bool wasOn = state.power;
   auto wake = [&] {
     if (!state.power) cmd::setPower(true);
@@ -151,10 +151,10 @@ static bool offAtMinTurn(int i, KnobTurn t, int d) {
     return true;
   }
   // A haptic knob's off notch is one firm click of its own; an encoder needs two past the end.
-  switch (philco::minTurn(value, minimum, d, clicksPast[i], knobs::present(i) ? 1 : 2)) {
-    case philco::MinTurn::Adjust: return false;
-    case philco::MinTurn::Wait: return true;
-    case philco::MinTurn::Off: cmd::setPower(false); return true;
+  switch (shantyman::minTurn(value, minimum, d, clicksPast[i], knobs::present(i) ? 1 : 2)) {
+    case shantyman::MinTurn::Adjust: return false;
+    case shantyman::MinTurn::Wait: return true;
+    case shantyman::MinTurn::Off: cmd::setPower(false); return true;
   }
   return false;
 }
@@ -235,16 +235,16 @@ void toJson(JsonObject o) {
   JsonArray keys = o["keys"].to<JsonArray>();
   for (int k = 0; k < KEY_COUNT; k++) {
     JsonObject x = keys.add<JsonObject>();
-    x["tap"] = philco::formatBinding(cm.keyTap[k]);
-    x["hold"] = philco::formatBinding(cm.keyHold[k]);
+    x["tap"] = shantyman::formatBinding(cm.keyTap[k]);
+    x["hold"] = shantyman::formatBinding(cm.keyHold[k]);
   }
   JsonArray knobs = o["knobs"].to<JsonArray>();
   for (int i = 0; i < KNOB_COUNT; i++) {
     JsonObject x = knobs.add<JsonObject>();
-    x["turn"] = philco::knobTurnName(cm.knob[i].turn);
-    x["tap"] = philco::formatBinding(cm.knob[i].tap);
-    x["hold"] = philco::formatBinding(cm.knob[i].hold);
-    x["heldTurn"] = philco::heldTurnName(cm.knob[i].heldTurn);
+    x["turn"] = shantyman::knobTurnName(cm.knob[i].turn);
+    x["tap"] = shantyman::formatBinding(cm.knob[i].tap);
+    x["hold"] = shantyman::formatBinding(cm.knob[i].hold);
+    x["heldTurn"] = shantyman::heldTurnName(cm.knob[i].heldTurn);
     if (cm.knob[i].offAtMin) x["offAtMin"] = true;
     x["feel"] = cm.knob[i].feel;
   }
@@ -252,7 +252,7 @@ void toJson(JsonObject o) {
 }
 
 static bool parse(JsonVariantConst v, ControlMap& out) {
-  out = philco::defaultControls();
+  out = shantyman::defaultControls();
   int n = v["keyCount"] | -1;
   if (n < 1 || n > KEY_COUNT) return false;
   out.keyCount = (uint8_t)n;
@@ -260,17 +260,17 @@ static bool parse(JsonVariantConst v, ControlMap& out) {
   for (int k = 0; k < KEY_COUNT; k++) {
     out.keyTap[k] = out.keyHold[k] = Binding();
     if (k >= (int)keys.size()) continue;
-    if (!philco::parseBinding((const char*)(keys[k]["tap"] | "none"), out.keyTap[k])) return false;
-    if (!philco::parseBinding((const char*)(keys[k]["hold"] | "none"), out.keyHold[k])) return false;
+    if (!shantyman::parseBinding((const char*)(keys[k]["tap"] | "none"), out.keyTap[k])) return false;
+    if (!shantyman::parseBinding((const char*)(keys[k]["hold"] | "none"), out.keyHold[k])) return false;
   }
   JsonArrayConst knobs = v["knobs"];
   if (knobs.size() != KNOB_COUNT) return false;
   for (int i = 0; i < KNOB_COUNT; i++) {
     auto& kc = out.knob[i];
-    if (!philco::parseKnobTurn((const char*)(knobs[i]["turn"] | "none"), kc.turn)) return false;
-    if (!philco::parseBinding((const char*)(knobs[i]["tap"] | "none"), kc.tap)) return false;
-    if (!philco::parseBinding((const char*)(knobs[i]["hold"] | "none"), kc.hold)) return false;
-    if (!philco::parseHeldTurn((const char*)(knobs[i]["heldTurn"] | "none"), kc.heldTurn)) return false;
+    if (!shantyman::parseKnobTurn((const char*)(knobs[i]["turn"] | "none"), kc.turn)) return false;
+    if (!shantyman::parseBinding((const char*)(knobs[i]["tap"] | "none"), kc.tap)) return false;
+    if (!shantyman::parseBinding((const char*)(knobs[i]["hold"] | "none"), kc.hold)) return false;
+    if (!shantyman::parseHeldTurn((const char*)(knobs[i]["heldTurn"] | "none"), kc.heldTurn)) return false;
     kc.offAtMin = knobs[i]["offAtMin"] | false;
     kc.feel = (uint8_t)constrain((int)(knobs[i]["feel"] | 2), 0, 3);
   }
@@ -313,7 +313,7 @@ bool fromJson(JsonVariantConst v) {
 }
 
 void reset() {
-  cm = philco::defaultControls();
+  cm = shantyman::defaultControls();
   rev++;
   applyHolds();
   LittleFS.remove("/controls.json");

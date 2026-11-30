@@ -2,7 +2,7 @@
 
 #include <math.h>
 
-namespace philco {
+namespace shantyman {
 
 static constexpr float DEG = (float)M_PI / 180.0f;
 static constexpr float SWEEP = 300.0f;  // the original pots turned about 300 degrees
@@ -75,4 +75,4 @@ bool positionFor(KnobTurn turn, bool offAtMin, const KnobValues& v, int16_t& pos
   }
 }
 
-}  // namespace philco
+}  // namespace shantyman

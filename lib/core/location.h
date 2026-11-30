@@ -3,7 +3,7 @@
 // (automatic), or fixed — a ZIP code, coordinates typed in, or the phone's location.
 #include <string>
 
-namespace philco {
+namespace shantyman {
 
 // Latitude -90..90 and longitude -180..180, and not the 0,0 "unknown" point.
 bool validCoords(double lat, double lon);
@@ -20,4 +20,4 @@ bool locationMoved(double lat, double lon, double newLat, double newLon, double 
 // "41.88, -87.63": a place label for coordinates with no name.
 std::string coordsLabel(double lat, double lon);
 
-}  // namespace philco
+}  // namespace shantyman

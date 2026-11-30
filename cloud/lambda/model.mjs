@@ -6,16 +6,16 @@
 //    treble, bass, subOn, sleepMin, lights, dialHex, fx, drawerOn/Pct/Hex, backN/On/Pct/Hex, floorN/On/Pct/Hex,
 //    scenes[], scene, stations:[{n,b,k,f}], inet:[names]}
 
-export const DEVICE_ID = 'philco-radio';
-export const LIGHTS_ID = 'philco-dial-lights';  // the dial lights, as their own light device
-export const DRAWER_ID = 'philco-drawer-light';  // the phono drawer light, also a light device
-export const BACK_ID = 'philco-back-light';      // the back-wall glow, offered once it's fitted (backN > 0)
-export const FLOOR_ID = 'philco-floor-light';    // the floor glow under the base, once fitted (floorN > 0)
+export const DEVICE_ID = 'shantyman-radio';
+export const LIGHTS_ID = 'shantyman-dial-lights';  // the dial lights, as their own light device
+export const DRAWER_ID = 'shantyman-drawer-light';  // the phono drawer light, also a light device
+export const BACK_ID = 'shantyman-back-light';      // the back-wall glow, offered once it's fitted (backN > 0)
+export const FLOOR_ID = 'shantyman-floor-light';    // the floor glow under the base, once fitted (floorN > 0)
 export const hasBack = s => (s?.backN || 0) > 0;
 export const hasFloor = s => (s?.floorN || 0) > 0;
-export const SCENE_PREFIX = 'philco-scene-';       // one scene device per lighting scene
+export const SCENE_PREFIX = 'shantyman-scene-';       // one scene device per lighting scene
 // Scene devices are known by the scene's name (not its place in the list), so removing or
-// reordering scenes on the radio can never make "Philco Night" switch on a different scene.
+// reordering scenes on the radio can never make "Shantyman Night" switch on a different scene.
 export const sceneId = (s, i) => SCENE_PREFIX + Buffer.from(String((s.scenes || [])[i] ?? i)).toString('base64url');
 export const isScene = id => String(id).startsWith(SCENE_PREFIX);
 export function sceneIndexOf(s, id) {
@@ -33,7 +33,7 @@ export const EFFECTS = [
 ];
 
 // Sources. Alexa only accepts names from its own list for inputs, so each gets one of those
-// plus friendly names people actually say ("change the input to Bluetooth on the Philco").
+// plus friendly names people actually say ("change the input to Bluetooth on Shantyman").
 export const SOURCES = [
   { code: 'FM', label: 'FM', alexa: 'TUNER', names: ['FM', 'FM radio', 'Radio'] },
   { code: 'AM', label: 'AM', alexa: 'LINE 1', names: ['AM', 'AM radio'] },
@@ -115,7 +115,7 @@ export function transportCmds(s, action) {
   }
 }
 
-// "Tune the Philco to 97.3" / "change the channel to WXRT" / "channel 3" (favorite #3) /
+// "Tune Shantyman to 97.3" / "change the channel to WXRT" / "channel 3" (favorite #3) /
 // "put on BBC World Service" (internet radio by name).
 export function channelCmds(s, { number, name } = {}) {
   const stations = s.stations || [], inet = s.inet || [];
@@ -194,9 +194,9 @@ export function predict(s, cmds) {
   return n;
 }
 
-// Who the devices say made them (BRAND, for a published skill that can't use the Philco name).
-export const maker = () => process.env.BRAND || 'Philco (refit)';
-export const displayName = s => (s && s.name) || process.env.DEFAULT_NAME || 'Philco';
+// Who the devices say made them (BRAND to use another name).
+export const maker = () => process.env.BRAND || 'Shantyman';
+export const displayName = s => (s && s.name) || process.env.DEFAULT_NAME || 'Shantyman';
 export const lightsName = s => `${displayName(s)} dial lights`;
 export const drawerName = s => `${displayName(s)} drawer light`;
 export const backName = s => `${displayName(s)} back light`;
