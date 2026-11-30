@@ -393,8 +393,9 @@
       <div class="item"><div>Guest access</div><button id="gOnA">On</button></div>
       <div class="item"><div>Loudest guests can set<small>Volume 0–100</small></div><select id="gMaxA" style="flex:0 0 80px"><option>30</option><option>40</option><option>50</option><option>60</option><option>70</option><option>80</option><option>90</option><option>100</option></select></div>
       <div class="item"><div>Anyone on the Wi-Fi<small>On: anyone on your Wi-Fi can open <span id="gShortA">music.local/guest</span>. Off: QR code only</small></div><button id="gOpenA">Off</button></div>
-      <div class="item"><div>New guest link<small>At 4 am: old links and printed cards stop working and guests are signed out. The code on the display updates by itself.</small></div><select id="gRotA" style="flex:0 0 auto"><option value="1">Every day</option><option value="7">Every week</option><option value="30">Every month</option><option value="0">Only when I tap New link</option></select></div>
+      <div class="item"><div>New guest link<small>At 4 am: old links and printed cards stop working and guests are signed out. The code on the display updates by itself.</small></div><select id="gRotA" style="flex:0 0 auto;width:auto;max-width:48%"><option value="1">Every day</option><option value="7">Every week</option><option value="30">Every month</option><option value="0">Only when I tap New link</option></select></div>
     </div>
+    <div class="adminOnly" id="gLinksA"></div>
   </section>
   <section>
     <h2>Sleep timer</h2>
@@ -702,6 +703,7 @@
 <script src="login.js"></script>
 <script src="qrcode.js"></script>
 <script src="library.js"></script>
+<script src="guestlinks.js"></script>
 <script>
 // This page runs on its own (a phone opening /index.html) or inside the now-playing page's
 // "All controls" panel, which loads this file and runs this script with PHILCO_HOST set: then
@@ -2065,6 +2067,7 @@ function renderGuests() {
   if (document.activeElement !== $('#gRotA')) $('#gRotA').value = String(g.rotate ?? 1);
   $('#gShortA').textContent = `${S.host || 'music.local'}/guest`;
   $('#gQr').style.opacity = g.on ? 1 : .3;
+  if (window.PhilcoGuestLinks && (DEMO || (authMe && authMe.role === 'admin'))) PhilcoGuestLinks.mount($('#gLinksA'), { demo: DEMO, base: () => guestLink().replace(/\/guest\?.*$/, '') });
 }
 $('#gOnA').onclick = () => send({ cmd: 'guest', on: !S.guest.on });
 $('#gOpenA').onclick = () => send({ cmd: 'guest', open: !S.guest.open });
