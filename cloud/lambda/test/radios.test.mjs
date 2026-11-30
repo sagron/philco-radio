@@ -184,3 +184,28 @@ test('a link can move to another profile on its radio without linking again', as
   const b = await newRadio();
   assert.equal((await reg.radioApi({ op: 'reprofile', radio: b.radio, secret: b.secret, link: t.linkId, prof: 'p-x', name: 'X' })).status, 404, 'only the radio the link is on');
 });
+
+test('same-named radios on one link are numbered for Alexa and Google', async () => {
+  const { voiceNames } = await import('../index.mjs');
+  assert.deepEqual(voiceNames(['a', 'b', 'c'], { a: 'Shantyman', b: 'shantyman', c: 'Den' }), { a: 'Shantyman', b: 'shantyman 2', c: 'Den' });
+  assert.deepEqual(voiceNames(['a', 'b', 'c'], { a: 'Shantyman', b: 'Shantyman 2', c: 'Shantyman' }), { a: 'Shantyman', b: 'Shantyman 2', c: 'Shantyman 3' });
+  assert.deepEqual(voiceNames(['a', 'b'], { a: 'Kitchen', b: 'Den' }), { a: 'Kitchen', b: 'Den' });
+});
+
+test('two radios both called Shantyman on one link: Alexa hears "Shantyman" and "Shantyman 2", and it sticks', async () => {
+  const a = await newRadio(), b = await newRadio();
+  states[`shantyman-${a.radio}`] = { name: 'Shantyman', power: true, volume: 20, src: 'FM', stations: [], moods: [{ id: 'party', name: 'Party' }] };
+  states[`shantyman-${b.radio}`] = { name: 'Shantyman', power: true, volume: 20, src: 'FM', stations: [], moods: [{ id: 'party', name: 'Party' }] };
+  const t = await link([await codeFor(a), await codeFor(b)]);
+  const scope = { type: 'BearerToken', token: t.access_token };
+  const disc = await handler({ directive: { header: { namespace: 'Alexa.Discovery', name: 'Discover', messageId: 'm', payloadVersion: '3' }, payload: { scope } } });
+  const names = disc.event.payload.endpoints.map(e => e.friendlyName);
+  for (const n of ['Shantyman', 'Shantyman 2', 'Shantyman Party', 'Shantyman 2 Party']) assert.ok(names.includes(n), n);
+  assert.equal(new Set(names).size, names.length, 'no two devices share a name');
+  // Later requests (no rediscovery) keep the number, from the link.
+  const st = await handler({ directive: { header: { namespace: 'Alexa', name: 'ReportState', messageId: 'm', payloadVersion: '3', correlationToken: 'c' },
+    endpoint: { endpointId: `${b.radio}:${M.DEVICE_ID}`, scope }, payload: {} } });
+  assert.equal(st.event.header.name, 'StateReport');
+  assert.equal((await reg.liveLink(t.linkId)).radios[b.radio].voice, 'Shantyman 2');
+  assert.equal((await reg.liveLink(t.linkId)).radios[a.radio].voice, undefined);
+});

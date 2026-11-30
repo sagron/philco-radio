@@ -13,6 +13,8 @@ import * as google from './google.mjs';
 import * as oauth from './oauth.mjs';
 import * as reg from './registry.mjs';
 import * as demo from './demo.mjs';
+import * as M from './model.mjs';
+import { store } from './store.mjs';
 
 const ONLINE_SEC = 11 * 60;  // radios report at least every 5 minutes
 const SEP = ':';
@@ -85,7 +87,51 @@ function radioDeps(rid, entry) {
   };
 }
 const demoDeps = demo.deps(async () => true);
-const depsFor = (link, rid) => (rid === 'demo' ? demoDeps : radioDeps(rid, link.radios[rid]));
+// A radio as this link's assistant knows it: under its voice name (numbered if two share a name).
+const named = (d, voice) => !voice ? d : { ...d, getState: async () => { const r = await d.getState(); return { ...r, state: { ...r.state, name: voice } }; } };
+const depsFor = (link, rid) => named(rid === 'demo' ? demoDeps : radioDeps(rid, link.radios[rid]), link.radios[rid]?.voice);
+
+// Two radios on one link with the same name would give Alexa/Google two "Shantyman Party"s, so the
+// second is "Shantyman 2", the third "Shantyman 3"…, in the order they were linked (names compared
+// ignoring case and spacing, skipping a number another radio really is called).
+export function voiceNames(order, names) {
+  const key = n => String(n).toLowerCase().replace(/\s+/g, ' ').trim();
+  const taken = new Set(order.map(r => key(names[r])));
+  const used = new Set(), out = {};
+  for (const rid of order) {
+    let name = names[rid], n = 1;
+    while (used.has(key(name)) || (n > 1 && taken.has(key(name)))) name = `${names[rid]} ${++n}`;
+    used.add(key(name));
+    out[rid] = name;
+  }
+  return out;
+}
+// At discovery (Alexa) or SYNC (Google): read each radio once, number clashing names, and remember
+// the result on the link so later requests use the same names.
+async function namedDeps(link) {
+  const rids = Object.keys(link.radios), raw = {}, names = {};
+  for (const rid of rids) {
+    const base = rid === 'demo' ? demoDeps : radioDeps(rid, link.radios[rid]);
+    let p; raw[rid] = { ...base, getState: () => (p ||= base.getState()) };  // one read per radio
+    names[rid] = M.displayName((await raw[rid].getState().catch(() => ({}))).state);
+  }
+  const voice = voiceNames(rids, names), out = {};
+  let changed = false;
+  for (const rid of rids) {
+    const v = voice[rid] === names[rid] ? undefined : voice[rid];
+    if (link.id && (link.radios[rid].voice || undefined) !== v) {
+      changed = true;
+      await store().setIn(`link#${link.id}`, 'radios', rid, { ...link.radios[rid], voice: v }).catch(() => {});
+      // The radio's link list shows it ("Alexa calls this radio Shantyman 2").
+      const r = await store().get(`radio#${rid}`).catch(() => null), cur = r?.links?.[link.id];
+      if (cur) await store().setIn(`radio#${rid}`, 'links', link.id, { ...cur, voice: v }).catch(() => {});
+      publish(reg.thingOf(rid), { cmd: 'voiceName', link: link.id, voice: v || '' }).catch(() => {});
+    }
+    out[rid] = named(raw[rid], v);
+  }
+  if (changed) reg.forgetCache();
+  return out;
+}
 
 // "Used" notes for each radio's link list: at most hourly per link and radio.
 const lastUsed = new Map();
@@ -123,9 +169,9 @@ async function onAlexa(event) {
   noteUse(link);
   if (ns === 'Alexa.Discovery') {
     let out = null;
-    const endpoints = [];
+    const endpoints = [], deps = await namedDeps(link);
     for (const rid of Object.keys(link.radios)) {
-      const r = await alexa.handle(event, depsFor(link, rid));
+      const r = await alexa.handle(event, deps[rid]);
       out ||= r;
       for (const e of r.event?.payload?.endpoints || []) endpoints.push({ ...e, endpointId: rid + SEP + e.endpointId });
     }
@@ -148,12 +194,12 @@ async function onGoogle(body, bearer) {
   if (!link) return { status: 401, body: { error: 'invalid_token' } };
   noteUse(link);
   const requestId = body.requestId, input = (body.inputs || [])[0] || {};
-  const sub = (rid, payload) => google.handle({ requestId, inputs: [{ intent: input.intent, payload }] }, bearer, depsFor(link, rid));
+  const sub = (rid, payload, deps) => google.handle({ requestId, inputs: [{ intent: input.intent, payload }] }, bearer, deps || depsFor(link, rid));
   switch (input.intent) {
     case 'action.devices.SYNC': {
-      const devices = [];
+      const devices = [], deps = await namedDeps(link);
       for (const rid of Object.keys(link.radios)) {
-        const r = await sub(rid, input.payload);
+        const r = await sub(rid, input.payload, deps[rid]);
         for (const dv of r.body?.payload?.devices || []) devices.push({ ...dv, id: rid + SEP + dv.id });
       }
       return { status: 200, body: { requestId, payload: { agentUserId: link.id || 'demo', devices } } };
