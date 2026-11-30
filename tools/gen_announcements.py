@@ -17,6 +17,33 @@ CLIPS = [  # id, words as the announcer says them
     ("bluetooth", "Bluetooth"), ("usb", "Music from U.S.B."), ("network", "Music library"),
     ("internet", "Internet radio"),
 ]
+# Spelled out phonetically (the model's own phoneme set, misaki) so every voice says each word
+# the same way. The main fix: the model reads the last "o" of "radio" unstressed and cuts it
+# short ("radi'"); a secondary stress (ˌO, British ˌQ) gives it its full length. Same idea for
+# "-wave", "-graph" and "-tooth". a = American voices, b = British voices.
+PHONEMES = {
+    "a": {"am": [("A.M.", "ˌAˈɛm"), ("Radio", "ɹˈAdiˌO")], "sw": [("Shortwave", "ʃˈɔɹtwˌAv")],
+          "fm": [("F.M.", "ˌɛfˈɛm"), ("Radio", "ɹˈAdiˌO")], "phono": [("Phonograph", "fˈOnəɡɹˌæf")],
+          "bluetooth": [("Bluetooth", "blˈutˌuθ")],
+          "usb": [("Music", "mjˈuzɪk"), ("from", "fɹʌm"), ("U.S.B.", "jˌuˌɛsbˈi")],
+          "network": [("Music", "mjˈuzɪk"), ("library", "lˈIbɹˌɛɹi")],
+          "internet": [("Internet", "ˈɪntəɹnˌɛt"), ("radio", "ɹˈAdiˌO")]},
+    "b": {"am": [("A.M.", "ˌAˈɛm"), ("Radio", "ɹˈAdiˌQ")], "sw": [("Shortwave", "ʃˈɔːtwˌAv")],
+          "fm": [("F.M.", "ˌɛfˈɛm"), ("Radio", "ɹˈAdiˌQ")], "phono": [("Phonograph", "fˈQnəɡɹˌɑːf")],
+          "bluetooth": [("Bluetooth", "blˈuːtˌuːθ")],
+          "usb": [("Music", "mjˈuːzɪk"), ("from", "fɹɒm"), ("U.S.B.", "jˌuːˌɛsbˈiː")],
+          "network": [("Music", "mjˈuːzɪk"), ("library", "lˈIbɹəɹi")],
+          "internet": [("Internet", "ˈɪntənˌɛt"), ("radio", "ɹˈAdiˌQ")]},
+}
+
+
+def spelled(lang, cid, text, end):
+    words = PHONEMES.get(lang, {}).get(cid)
+    if not words:
+        return text.rstrip(".") + end
+    return " ".join(f"[{w}](/{p}/)" for w, p in words) + end
+
+
 FILTER = ("adelay=120,highpass=f=110,lowpass=f=8000,"
           "acompressor=threshold=-20dB:ratio=3:attack=8:release=150,"
           "loudnorm=I=-15:TP=-1.5:LRA=7,apad=pad_dur=0.25")
@@ -45,6 +72,7 @@ def main():
     # Ending punctuation: without it the model clips the last vowel ("radi-"); a full stop or
     # an ellipsis makes it finish the word. --ends ".,..." renders one folder per ending to compare.
     ap.add_argument("--end", default=".")
+    ap.add_argument("--plain", action="store_true", help="let the model guess the pronunciation")
     ap.add_argument("--ends", help="compare endings, e.g. '.|...|!' (folders <voice>_<n>)")
     a = ap.parse_args()
     from kokoro import KPipeline
@@ -60,7 +88,7 @@ def main():
             os.makedirs(out, exist_ok=True)
             for cid, text in CLIPS:
                 wav = os.path.join(tmp, f"{v}_{cid}.wav")
-                ph = render(pipe, v, text.rstrip(".") + end, wav, a.speed)
+                ph = render(pipe, v, text if a.plain else spelled(lang, cid, text, end), wav, a.speed)
                 with open(os.path.join(a.out, "phonemes.txt"), "a") as log:
                     log.write(f"{os.path.basename(out)}\t{cid}\t{text}\t{ph}\n")
                 encode(wav, os.path.join(out, cid + ".mp3"))
