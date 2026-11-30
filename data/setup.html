@@ -83,9 +83,19 @@ $('f').onsubmit = async e => {
   show(2);
   poll();
 };
+let rid = '', svc = '';
 async function poll() {
   let j = {};
   try { j = await (await fetch('/api/setupStatus')).json(); } catch (e) {}
+  if (j.id) rid = j.id;
+  if (j.service) svc = j.service;
+  // Dropped off the setup network onto the home Wi-Fi? Ask Find my radio where this radio is and go.
+  if (!j.state && rid && /^https:\/\//.test(svc) && misses % 5 === 4) {  // every ~5 s while unreachable
+    try {
+      const w = await (await fetch(svc.replace(/\/+$/, '') + '/find/where?id=' + rid, { cache: 'no-store' })).json();
+      if (w.ip) { location.href = 'https://' + w.ip + '/'; return; }
+    } catch (e) {}
+  }
   if (j.state === 'connected') {
     url = 'https://' + j.ip;
     $('addr').textContent = url;

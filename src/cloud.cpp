@@ -567,6 +567,12 @@ void loop(uint32_t now) {
   xSemaphoreGive(mu);
 }
 
+String radioId() { return findId; }
+String serviceUrl() {
+  Lock l;
+  return cfg.service;
+}
+
 void begin() {
   mu = xSemaphoreCreateMutex();
   load();
@@ -574,9 +580,10 @@ void begin() {
     Preferences p;
     p.begin("cloud", false);
     findId = p.getString("findId", "");
-    if (findId.length() != 16) {
-      char h[17];
-      snprintf(h, sizeof h, "%08lx%08lx", (unsigned long)esp_random(), (unsigned long)esp_random());
+    if (findId.length() != 32) {  // the radio's own id: 128 random bits, made once
+      char h[33];
+      snprintf(h, sizeof h, "%08lx%08lx%08lx%08lx", (unsigned long)esp_random(), (unsigned long)esp_random(),
+               (unsigned long)esp_random(), (unsigned long)esp_random());
       findId = h;
       p.putString("findId", findId);
     }
