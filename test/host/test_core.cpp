@@ -865,6 +865,11 @@ static void testLinkProto() {
   // The content location is anyone's; the radio's own location stays the admin's.
   CHECK(commandAllowed(Role::Guest, "setPlace") && commandAllowed(Role::Member, "setPlace"));
   CHECK(commandAllowed(Role::Guest, "prefetchPlace"));
+  // Guests use the radio's features (lights, sound, modes, sleep) but change nothing that's kept.
+  CHECK(commandAllowed(Role::Guest, "mode") && commandAllowed(Role::Guest, "lightScene") && commandAllowed(Role::Guest, "sleep") &&
+        commandAllowed(Role::Guest, "profile") && commandAllowed(Role::Guest, "lightFx") && commandAllowed(Role::Guest, "bass"));
+  CHECK(!commandAllowed(Role::Guest, "modeSave") && !commandAllowed(Role::Guest, "modeDelete") && !commandAllowed(Role::Guest, "lightSceneSave") &&
+        !commandAllowed(Role::Guest, "favoriteN") && commandAllowed(Role::Member, "modeSave"));
   CHECK(!commandAllowed(Role::Guest, "localRange") && commandAllowed(Role::Member, "localRange"));
   CHECK(!commandAllowed(Role::Guest, "setLocation") && !commandAllowed(Role::Member, "setLocation"));
   CHECK(!commandAllowed(Role::Member, "setTz") && commandAllowed(Role::Admin, "setTz"));

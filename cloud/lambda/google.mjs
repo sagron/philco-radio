@@ -76,7 +76,7 @@ export const lightsDevice = s => lightDevice(s, M.LIGHTS_ID);
 export const drawerDevice = s => lightDevice(s, M.DRAWER_ID);
 export const backDevices = s => [...(M.hasBack(s) ? [lightDevice(s, M.BACK_ID)] : []),
   ...(M.hasFloor(s) ? [lightDevice(s, M.FLOOR_ID)] : [])];
-export const sceneDevices = s => (s.scenes || []).map((n, i) => ({
+export const sceneDevices = s => M.allScenes(s).map((n, i) => ({
   id: M.sceneId(s, i), type: 'action.devices.types.SCENE', traits: [T('Scene')],
   name: { name: M.sceneName(s, i), defaultNames: [`Shantyman ${n}`] }, willReportState: false,
   attributes: { sceneReversible: false },
@@ -110,7 +110,7 @@ export function lightsCommandsFor(c, s, id = M.LIGHTS_ID) {
   if (dial && n === 'SetModes') {
     const m = p.updateModeSettings || {};
     if (m.effect) return M.effectCmds(m.effect);
-    if (m.scene) return M.sceneCmds(s, parseInt(m.scene.slice(1), 10));
+    if (m.scene) return M.lightSceneCmds(s, parseInt(m.scene.slice(1), 10));
   }
   return null;
 }

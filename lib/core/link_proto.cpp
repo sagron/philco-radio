@@ -59,8 +59,13 @@ static bool inList(const char* c, const char* const* list) {
 
 bool commandAllowed(Role r, const char* cmd) {
   if (!cmd || !*cmd) return false;
+  // Guests use the radio's features (stations, lights, sound, modes, the sleep timer) but change
+  // nothing that's kept: no favorites, saved scenes or modes, stations lists or settings.
   static const char* const guestOk[] = {"power", "volume", "mute", "source", "tune", "step", "next", "track",
-                                        "playPause", "playInternet", "seek", "musicWanted", "setPlace", "prefetchPlace", nullptr};
+                                        "playPause", "playInternet", "seek", "musicWanted", "setPlace", "prefetchPlace",
+                                        "profile", "treble", "bass", "sub", "sleep", "brightness", "lightScene", "lightColor",
+                                        "lightFx", "drawerLight", "drawerBright", "backLight", "backBright", "floorLight",
+                                        "floorBright", "mode", nullptr};
   static const char* const adminOnly[] = {"wifiReset", "setWiim", "ampFind", "setHostName", "setSubnets", "guest",
                                           "guestNewKey", "fwCheck", "fwInstall", "fwAuto", "controlsReset", "knobZero", "test",
                                           "setTz", "setZip", "setLocation", "locationAuto",

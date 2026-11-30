@@ -101,11 +101,11 @@ export function discovery(s) {
     description: 'The glow on the floor under the radio',
     displayCategories: ['LIGHT'],
     capabilities: lightCapabilities(s, false),
-  }] : []), ...(s.scenes || []).map((n, i) => ({
+  }] : []), ...M.allScenes(s).map((n, i) => ({
     endpointId: M.sceneId(s, i),
     manufacturerName: M.maker(),
     friendlyName: M.sceneName(s, i),
-    description: `Radio lighting scene: ${n}`,
+    description: M.isMode(s, n) ? `Radio mode: ${n}` : `Radio lighting scene: ${n}`,
     displayCategories: ['SCENE_TRIGGER'],
     capabilities: [{ type: 'AlexaInterface', interface: 'Alexa', version: '3' },
       { type: 'AlexaInterface', interface: 'Alexa.SceneController', version: '3', supportsDeactivation: false }],
@@ -173,7 +173,7 @@ export function commandsFor(d, s) {
     if (dial && ns === 'Alexa.ModeController' && name === 'SetMode') {
       const [kind, v] = String(p.mode).split('.');
       if (inst === 'Lights.Effect' && kind === 'Effect') return M.effectCmds(v);
-      if (inst === 'Lights.Scene' && kind === 'Scene') return M.sceneCmds(s, parseInt(v, 10));
+      if (inst === 'Lights.Scene' && kind === 'Scene') return M.lightSceneCmds(s, parseInt(v, 10));
     }
     return null;
   }

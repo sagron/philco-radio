@@ -222,6 +222,17 @@
     align-items: center; gap: 1.2vmin; padding: 1.4vmin; background: rgba(var(--bg-rgb),.96); border: 1px solid var(--line); border-radius: 99px;
     box-shadow: 0 2vmin 5vmin #000a; }
   #volPop.open { display: flex; }
+  /* Modes button: a sheet of modes, light scenes, sound profiles and the sleep timer (guests too). */
+  #modeCtl { position: relative; }
+  #modePop { position: absolute; top: calc(100% + 1.2vmin); right: 0; z-index: 6; display: none; width: min(88vw, 64vmin); min-width: 260px; max-height: 70vh;
+    overflow-y: auto; padding: 1.6vmin 1.8vmin; background: rgba(var(--bg-rgb),.97); border: 1px solid var(--line); border-radius: 2vmin; box-shadow: 0 2vmin 5vmin #000a; text-align: left; }
+  #modePop.open { display: block; }
+  #modePop .mpH { color: var(--dim); font-size: max(12px, 2vmin); margin: 1.2vmin 0 .8vmin; }
+  #modePop .mpH:first-child { margin-top: 0; }
+  #modePop .mpChips { display: flex; flex-wrap: wrap; gap: 1vmin; }
+  #modePop .mpChips button { width: auto; min-width: 0; height: auto; min-height: 40px; padding: .8vmin 1.8vmin; border-radius: 99px; font-size: max(14px, 2.2vmin); }
+  #modePop .mpChips button.on { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
+  #modePop .mpNote { color: var(--dim); font-size: max(12px, 1.9vmin); margin-top: 1vmin; }
   #volTrack { position: relative; width: 6vmin; min-width: 30px; height: 34vmin; min-height: 150px; border-radius: 99px; background: #ffffff14; cursor: pointer;
     touch-action: none; outline: none; }
   #volFill { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 99px; background: var(--amber); }
@@ -477,6 +488,13 @@
         <div id="volTrack" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" tabindex="0"><div id="volFill"></div><div id="volKnob"></div></div>
         <div id="volNum"></div><button id="bVolDn" title="Quieter">−</button><button id="bMute" title="Mute"></button></div></span>
     <button id="bShare" title="Guest access: scan to control the radio" aria-label="Guest QR code"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 18.5v2M18.5 14h2" stroke-linecap="round"/></svg></button>
+    <span id="modeCtl"><button id="bMode" title="Modes, lights, sound and sleep timer" aria-label="Modes" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></button>
+      <div id="modePop" role="dialog" aria-label="Modes">
+        <div class="mpH">Modes</div><div class="mpChips" id="mpModes"></div><div class="mpNote" id="mpGenre" hidden>Playing a genre: ⏭ picks another station in it.</div>
+        <div class="mpH">Lights</div><div class="mpChips" id="mpScenes"></div>
+        <div class="mpH">Sound</div><div class="mpChips" id="mpProfiles"></div>
+        <div class="mpH">Sleep timer</div><div class="mpChips" id="mpSleep"></div>
+      </div></span>
     <button id="bAlert" hidden title="Something needs attention"></button>
     <button id="bWho" hidden title="Profiles"></button>
     <button id="bGear" title="Display settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -801,6 +819,7 @@ function render() {
   document.body.classList.toggle('guestoff', !!(S.guest && S.guest.on === false));  // guest access off: no QR anywhere
   try { prefetchAll(); renderPlace(); if (!render.ticked && S.wx && S.wx.sys) { render.ticked = true; tick(); } } catch (e) {}
   try { renderAlertChip(); } catch (e) {}
+  try { drawModes(); } catch (e) {}
   document.body.classList.toggle('off', !S.power);
   if (!S.power && window.ShantymanVis) ShantymanVis.stop();
   document.body.classList.toggle('radio', S.source === 'RADIO');
@@ -918,6 +937,23 @@ function volSet(v) {  // while dragging: show at once, send at most ten times a 
   S.volume = v; drawVol(v); volPending = v; volPoke();
   if (!volSendT) volSendT = setTimeout(function flush() { volSendT = 0; if (volPending != null) { send({ cmd: 'volume', value: volPending }); volPending = null; } }, 100);
 }
+// ---------- Modes sheet (everyone, guests too): modes, light scenes, sound profiles, sleep timer
+function drawModes() {
+  const md = S.modes || { list: [], current: -1 }, sc = S.scenes || { list: [], current: -1 }, pr = S.profiles || [];
+  const chips = (el, items) => { $(el).innerHTML = items.map(([label, on, cmd]) => `<button class="${on ? 'on' : ''}" data-cmd='${esc(JSON.stringify(cmd))}'>${esc(label)}</button>`).join(''); };
+  chips('#mpModes', md.list.map((m, i) => [m.name, i === md.current, { cmd: 'mode', index: i }]));
+  chips('#mpScenes', sc.list.map((n, i) => [n, i === sc.current, { cmd: 'lightScene', index: i }]));
+  chips('#mpProfiles', pr.map((n, i) => [n, i === S.profile, { cmd: 'profile', index: i }]));
+  const left = S.sleepMin || 0;
+  chips('#mpSleep', [[left ? `Off (${left} min left)` : 'Off', !left, { cmd: 'sleep', minutes: 0 }], ...[15, 30, 60, 90].map(n => [n < 60 ? `${n} min` : n === 60 ? '1 hour' : '90 min', false, { cmd: 'sleep', minutes: n }])]);
+  $('#mpGenre').hidden = !S.genre;
+  $('#bMode').hidden = !md.list.length && !sc.list.length;
+  $$('#modePop [data-cmd]').forEach(b => b.onclick = e => { e.stopPropagation(); send(JSON.parse(b.dataset.cmd)); });
+}
+function openModes(on) { $('#modePop').classList.toggle('open', on); $('#bMode').setAttribute('aria-expanded', on); if (on) { openVol(false); drawModes(); } }
+$('#bMode').onclick = e => { e.stopPropagation(); openModes(!$('#modePop').classList.contains('open')); };
+$('#modePop').onclick = e => e.stopPropagation();
+document.addEventListener('pointerdown', e => { if (!$('#modeCtl').contains(e.target)) openModes(false); }, true);
 $('#bVol').onclick = e => { e.stopPropagation(); openVol(!$('#volPop').classList.contains('open')); };
 $('#volPop').onclick = e => e.stopPropagation();
 $('#volPop').onpointerdown = e => e.stopPropagation();
@@ -1412,7 +1448,7 @@ const RADIO_TABS = {
   sound: { go: 'sound' },
   stations: { go: 'stations' },
   schedules: { go: 'setup', h2: ['Sleep timer', 'Wake to radio'] },
-  lights: { go: 'setup', h2: ['Lights'] },
+  lights: { go: 'setup', h2: ['Modes', 'Lights'] },
   smarthome: { go: 'setup', h2: ['Alexa & Google', 'Home Assistant'] },
   people: { go: 'setup', h2: ['People', 'Signed-in devices', 'Accounts', 'HTTPS certificate'] },
   hardware: { go: 'setup', h2: ['Controls', 'Dial calibration', 'Hardware test'] },
@@ -1521,13 +1557,22 @@ function startDemo() {
         place: { picked: false, lat: 35.47, lon: -97.52, label: 'Oklahoma City, OK', cc: 'US', sys: 'Oklahoma City, OK', sysCc: 'US', range: 120 },
         wx: { sys: { t: 18.5, code: 1, day: true, off: -21600, tz: 'CST' }, here: { t: 18.5, code: 1, day: true, off: -21600, tz: 'CST' } },
         ip: '192.168.1.50', host: 'music.local', guest: { on: true, open: false, maxVol: 70, key: 'k7m2xq9pa4', count: 0, rotate: 1 },
-        netOk: true, noInternet: false, pairing: false, np: { ...tracks[0], art: '' } };
+        netOk: true, noInternet: false, pairing: false, np: { ...tracks[0], art: '' },
+        profiles: ['Vintage', 'Music', 'Voice', 'Late night'], profile: 1, sleepMin: 0,
+        scenes: { list: ['Classic', 'Warm glow', 'Night', 'Fireside', 'Party', 'Rainbow', 'Velvet'], current: 0 },
+        modes: { current: -1, list: [{ name: 'Party', scene: 'Rainbow', value: 'dance', volume: 60 }, { name: 'Dinner', scene: 'Warm glow', value: 'jazz', volume: 30 },
+          { name: 'Bedtime', scene: 'Night', value: 'ambient', volume: 18, sleep: 30 }, { name: 'Sexy time', scene: 'Velvet', value: 'rnb', volume: 28, sleep: 60 }] } };
   window.demoCmdLocal = window.demoCmd = o => {
     if (o.cmd === 'setPlace') {
       if (o.follow) { S.place = { ...S.place, picked: false, lat: 35.47, lon: -97.52, label: S.place.sys, cc: 'US' }; S.wx.here = { ...S.wx.sys }; }
       else { S.place = { ...S.place, picked: true, lat: o.lat, lon: o.lon, label: o.label || `${(+o.lat).toFixed(2)}, ${(+o.lon).toFixed(2)}`, cc: o.cc };
         S.wx.here = { t: Math.round(10 + 20 * Math.abs(Math.sin(o.lat))), code: [0, 2, 3, 61, 71][Math.abs(Math.round(o.lon)) % 5], day: true, off: Math.round(o.lon / 15) * 3600, tz: 'GMT' + (Math.round(o.lon / 15) >= 0 ? '+' : '') + Math.round(o.lon / 15) }; }
     } else if (o.cmd === 'power') S.power = o.on;
+    else if (o.cmd === 'mode') { const m = S.modes.list[o.index]; if (m) { S.modes.current = o.index; S.power = true; S.scenes.current = S.scenes.list.indexOf(m.scene); S.volume = m.volume; if (m.sleep) S.sleepMin = m.sleep;
+      const g = m.value[0].toUpperCase() + m.value.slice(1); S.source = 'INTERNET'; S.genre = true; S.station = g + ' · Demo FM'; S.np = { title: g + ' radio', artist: 'Demo FM', art: '' }; } }
+    else if (o.cmd === 'lightScene') { S.scenes.current = o.index; S.modes.current = -1; }
+    else if (o.cmd === 'profile') S.profile = o.index;
+    else if (o.cmd === 'sleep') S.sleepMin = o.minutes;
     else if (o.cmd === 'volume') S.volume = o.value;
     else if (o.cmd === 'playPause') { if (S.np.dur) { S.np.pos = trackPos(); S.np.playing = !S.np.playing; } }
     else if (o.cmd === 'seek') { S.np.pos = o.sec * 1000; }

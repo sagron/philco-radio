@@ -24,6 +24,8 @@ void nextFavorite();                     // band button tap while that band is a
 void update(uint32_t now);               // settle timer, stream switching, result handling
 void playInternet(int idx);              // Internet tab: play that entry (selects the source)
 void stepInternet(int dir, bool now);    // next/previous Internet entry (now = skip the settle wait)
+void playGenre(const String& tag, const String& label);  // a genre on the Internet source (next = another station)
+bool playingGenre();
 void resume();                           // replay current station (after power-on / source change)
 
 const shantyman::StationTable& table();

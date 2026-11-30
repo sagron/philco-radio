@@ -295,3 +295,17 @@ test('bad input is refused cleanly, and the link page cannot be framed', async (
 });
 
 
+
+test('modes are scenes too: a mode wins over a lighting scene with its name', async () => {
+  const s = { ...S(), modes: ['Party', 'Sexy time'], scenes: ['Classic', 'Party', 'Night'] };
+  assert.deepEqual(M.allScenes(s), ['Party', 'Sexy time', 'Classic', 'Night']);
+  assert.deepEqual(M.sceneCmds(s, M.sceneIndexOf(s, M.sceneId(s, 0))), [{ cmd: 'mode', name: 'Party' }]);
+  assert.deepEqual(M.sceneCmds(s, 'sexy time'), [{ cmd: 'mode', name: 'Sexy time' }]);
+  assert.deepEqual(M.sceneCmds(s, 'Night'), [{ cmd: 'lightScene', index: 2 }]);
+  assert.deepEqual(M.lightSceneCmds(s, 1), [{ cmd: 'lightScene', index: 1 }], 'the dial lights\' own setting still picks lighting scenes');
+  const disc = await alexa.handle({ directive: { header: { namespace: 'Alexa.Discovery', name: 'Discover', messageId: 'm', payloadVersion: '3' },
+    payload: { scope: { type: 'BearerToken', token: 't' } } } }, { verify: async () => true, getState: async () => ({ state: s, online: true }), send: async () => {} });
+  const names = disc.event.payload.endpoints.map(e => e.friendlyName);
+  assert.ok(names.some(n => n.endsWith('Sexy time')));
+  assert.equal(names.filter(n => n.endsWith(' Party')).length, 1, 'one Party device, the mode');
+});

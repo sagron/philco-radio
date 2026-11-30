@@ -12,6 +12,10 @@ bool resolve(const String& uuid, String& urlOut, String& nameOut, bool& lastChec
 // Search by name: up to `max` working results, most-clicked first. Returns how many.
 int search(const String& name, String* urlsOut, int max, String* firstNameOut = nullptr);
 
+// Search by genre tag ("jazz", "dance"): the most-listened working stations, skipping the first
+// `skip` (for "another one"). Returns how many.
+int searchTag(const String& tag, String* urlsOut, int max, String* firstNameOut = nullptr, int skip = 0);
+
 // First search result (kept for callers that want one).
 bool searchByName(const String& name, String& urlOut, String& nameOut, bool& lastCheckOk);
 
