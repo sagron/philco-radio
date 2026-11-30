@@ -618,6 +618,11 @@ a real certificate for your own domain fixes it.
   for a new admin). It needs someone at the radio, so nobody can do it over the network.
 - Sign-ins last 60 days per device (*Sign out* in the profile sheet ends it). Five wrong passwords
   pause sign-in for 30 s. Passwords are stored salted and hashed (PBKDF2-SHA256).
+- **Other sites can't use your sign-in.** Requests that change something must come from the
+  radio's own page (the Origin check), and the API refuses anything the browser marks as coming
+  from another site or as a page navigation, so a link elsewhere to, say,
+  `/api/lib/addserver?addr=…` does nothing even while you're signed in. Home Assistant settings
+  and dismissing notifications are admin-only, like the pages they're on.
 - **Certificate**: out of the box the radio makes its own (self-signed, for `music.local`, the
   short name and its IP). Browsers warn once per device until you trust it.
 - **Automatic certificate (Let's Encrypt)** — no warnings, renewed by the radio itself about 30

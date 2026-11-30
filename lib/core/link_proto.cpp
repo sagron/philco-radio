@@ -63,7 +63,8 @@ bool commandAllowed(Role r, const char* cmd) {
                                         "playPause", "playInternet", "seek", "musicWanted", "setPlace", "prefetchPlace", nullptr};
   static const char* const adminOnly[] = {"wifiReset", "setWiim", "ampFind", "setHostName", "setSubnets", "guest",
                                           "guestNewKey", "fwCheck", "fwInstall", "fwAuto", "controlsReset", "knobZero", "test",
-                                          "setTz", "setZip", "setLocation", "locationAuto", nullptr};
+                                          "setTz", "setZip", "setLocation", "locationAuto",
+                                          "haConfig", "alertDismiss", nullptr};  // Home Assistant and notifications are admin pages
   switch (r) {
     case Role::Admin: return true;
     case Role::Member: return !inList(cmd, adminOnly);
@@ -82,7 +83,8 @@ bool requestAllowed(Role r, const char* method, const char* path) {
   if (r == Role::Admin) return true;
   bool get = !strcmp(method, "GET");
   if (r == Role::Guest)
-    return get && (startsWith(path, "/api/lib/") || !strcmp(path, "/api/lib") || startsWith(path, "/api/guest/stations"));
+    return get && !startsWith(path, "/api/lib/addserver") && !startsWith(path, "/api/lib/rmserver") &&
+           (startsWith(path, "/api/lib/") || !strcmp(path, "/api/lib") || startsWith(path, "/api/guest/stations"));
   // Members: everything but backups/restore, restart, Wi-Fi setup and adding library servers.
   static const char* const adminPaths[] = {"/api/backup", "/api/restore", "/api/restart", "/api/setup",
                                            "/api/scan", "/api/lib/addserver", "/api/lib/rmserver", "/api/cloud", nullptr};

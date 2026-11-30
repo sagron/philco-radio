@@ -46,6 +46,10 @@ bool validHexColor(const std::string& c);
 // Cross-site check for state-changing requests and WebSocket handshakes: an Origin header,
 // when there is one, must be this host over https ("https://" + Host).
 bool sameOrigin(const std::string& origin, const std::string& host);
+// True when the browser says an /api request came from another site, or is a page navigation
+// (a link or a redirect, which the SameSite=Lax cookie still rides along on). The app only
+// fetches its API from its own pages. Empty headers (older browsers, scripts) pass.
+bool crossSiteApiRequest(const std::string& fetchSite, const std::string& fetchMode);
 
 }  // namespace philco
 

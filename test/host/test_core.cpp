@@ -868,6 +868,8 @@ static void testLinkProto() {
   CHECK(!commandAllowed(Role::Guest, "localRange") && commandAllowed(Role::Member, "localRange"));
   CHECK(!commandAllowed(Role::Guest, "setLocation") && !commandAllowed(Role::Member, "setLocation"));
   CHECK(!commandAllowed(Role::Member, "setTz") && commandAllowed(Role::Admin, "setTz"));
+  CHECK(!commandAllowed(Role::Member, "haConfig") && commandAllowed(Role::Admin, "haConfig"));
+  CHECK(!commandAllowed(Role::Member, "alertDismiss") && commandAllowed(Role::Admin, "alertDismiss"));
   CHECK(commandAllowed(Role::Member, "favorite") && !commandAllowed(Role::Member, "wifiReset"));
   CHECK(commandAllowed(Role::Admin, "wifiReset"));
   CHECK(requestAllowed(Role::Guest, "GET", "/api/lib/browse") && !requestAllowed(Role::Guest, "GET", "/api/stations"));
@@ -999,6 +1001,14 @@ static void testPathSafety() {
         sameOrigin("https://MUSIC.local", "music.local") && sameOrigin("https://192.168.1.20", "192.168.1.20"));
   CHECK(!sameOrigin("https://evil.example", "music.local") && !sameOrigin("http://music.local", "music.local") &&
         !sameOrigin("https://music.local.evil", "music.local") && !sameOrigin("https://music.local", ""));
+  // A link on another site to /api/lib/addserver?addr=... must not run with the owner's cookie.
+  CHECK(crossSiteApiRequest("cross-site", "navigate") && crossSiteApiRequest("same-site", "cors") &&
+        crossSiteApiRequest("none", "navigate") && crossSiteApiRequest("", "navigate"));
+  CHECK(!crossSiteApiRequest("same-origin", "cors") && !crossSiteApiRequest("same-origin", "same-origin") &&
+        !crossSiteApiRequest("", ""));
+  // Guests: the library and station list, never adding or removing library servers.
+  CHECK(requestAllowed(Role::Guest, "GET", "/api/lib/browse") && !requestAllowed(Role::Guest, "GET", "/api/lib/addserver") &&
+        !requestAllowed(Role::Guest, "GET", "/api/lib/rmserver") && !requestAllowed(Role::Member, "GET", "/api/lib/addserver"));
 }
 
 static void testUpnpHostile() {
