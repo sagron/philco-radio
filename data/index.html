@@ -231,7 +231,7 @@
     <div class="tabs" id="stTabs">
       <button data-b="AM">AM</button><button data-b="SW">SW</button><button data-b="FM">FM</button><button data-b="INTERNET">Internet</button>
     </div>
-    <div class="list"><div class="item"><div>Streams<small id="strStatus">Not checked yet</small></div><button id="strNow">Check</button></div></div>
+    <div class="list"><div class="item"><div>Streams<small id="strStatus">Not checked yet</small></div><button id="strNow">Check</button></div><div class="item"><div>Weekly stream check<small>While the radio is off; dead streams are flagged in the station list</small></div><button id="strAuto">On</button></div></div>
     <div class="list" id="stList"></div>
     <details style="margin-top:10px" id="localBox">
       <summary>Local stations (near you)</summary>
@@ -533,9 +533,7 @@
   </section>
 
   <section>
-    <h2>Settings</h2>
-    <div class="list"><div class="item"><div>Weekly stream check<small>While the radio is off; dead streams are flagged in the station list</small></div><button id="strAuto">On</button></div></div>
-    <div class="list"><div class="item"><div>Now-playing display<small>Open this on a tablet, old phone or TV browser on the same Wi-Fi: artwork, track, a visualizer, and controls on touch screens. Add it to the home screen for full screen.</small></div><a href="display.html" target="_blank"><button>Open</button></a></div></div>
+    <h2>Lights</h2>
     <label>Lighting scenes</label>
     <p class="np" style="margin-top:0">A look for all the lights at once — brightness, drawer light, back-wall and floor glows, and the color and effect for every mode. Also by voice: "Alexa, turn on Philco Night", "Hey Google, activate Philco Party".</p>
     <div class="chips" id="scList"></div>
@@ -645,7 +643,12 @@
       <label>Cabinet warm white</label><input id="lcCabW" type="range" min="0" max="255">
       <div class="row" style="margin-top:8px"><button id="lcReset">Reset all colors</button></div>
     </details>
-    <div class="list" style="margin-top:12px"><div class="item"><div>Amp (WiiM)<small id="ampInfo">—</small></div><button class="wiimApp" hidden>Open WiiM Home</button><button id="ampFind">Find</button></div></div>
+  </section>
+
+  <section>
+    <h2>Network</h2>
+    <div class="list"><div class="item"><div>Now-playing display<small>Open this on a tablet, old phone or TV browser on the same Wi-Fi: artwork, track, a visualizer, and controls on touch screens. Add it to the home screen for full screen.</small></div><a href="display.html" target="_blank"><button>Open</button></a></div></div>
+    <div class="list" style="margin-top:8px"><div class="item"><div>Amp (WiiM)<small id="ampInfo">—</small></div><button class="wiimApp" hidden>Open WiiM Home</button><button id="ampFind">Find</button></div></div>
     <div class="list" id="ampList" hidden></div>
     <details style="margin-top:8px">
       <summary>Address and other networks</summary>
@@ -660,7 +663,10 @@
     <div class="row"><input id="hostName" type="text" autocapitalize="off" spellcheck="false" placeholder="music" style="flex:1"><span class="np" style="flex:0 0 auto;align-self:center">.local</span><button id="saveHost" style="flex:0 0 auto">Save</button></div>
     <div class="np" id="hostMsg">Letters, numbers and dashes. Phones and computers on your network can then open http://<i>name</i>.local — the QR codes use the IP, which works everywhere.</div>
     <div class="row" style="margin-top:10px"><button id="wifiReset">Change WiFi network…</button></div>
-    <h2 style="margin-top:18px">Accessibility</h2>
+  </section>
+
+  <section>
+    <h2>Accessibility</h2>
     <div class="list">
       <div class="item"><div>Announce mode changes<small>Says "A.M. Radio", "Phonograph"… before the new mode plays</small></div><button id="anncOn">Off</button></div>
       <div class="item" id="anncPwrRow"><div>Also when switching on</div><button id="anncPwr">Off</button></div>
