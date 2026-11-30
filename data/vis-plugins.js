@@ -468,7 +468,10 @@
   });
   function fuelPoints(s) {  // where flames come up: along the tops of the logs, a few hot spots
     const f = s.fire, pts = [];
-    for (let i = 0; i < 14; i++) { const u = (i + 0.5) / 14; pts.push({ x: f.x + f.w * (0.12 + u * 0.76), y: f.y + f.h * rnd(0.86, 0.94), heat: 0.4 + 0.6 * Math.sin(u * Math.PI), ph: Math.random() * TAU }); }
+    for (let i = 0; i < 14; i++) {
+      const u = (i + 0.5) / 14, band = Math.min(7, Math.floor(Math.abs(u - 0.5) * 2 * 8));  // bass in the middle, treble at the ends
+      pts.push({ x: f.x + f.w * (0.12 + u * 0.76), y: f.y + f.h * rnd(0.86, 0.94), heat: 0.4 + 0.6 * Math.sin(u * Math.PI), band, ph: Math.random() * TAU });
+    }
     s.fuel = pts;
   }
   V.register({ id: 'fireplace', name: 'Fireplace', author: 'Shantyman',
@@ -477,11 +480,17 @@
     frame(env) {
       const { ctx, w, h, music, t, dt } = env, s = env.state, f = s.fire, b = s.box, scale = f.w / 700;
       // emit: each hot spot breathes on its own, more with the music's bass
+      // The music drives it: each hot spot follows one frequency band (bass in the middle, treble at
+      // the ends), so louder means more, taller, hotter flame there; a beat throws up a flare.
+      if (music.beat) s.flare = 1;
+      s.flare = Math.max(0, (s.flare || 0) - dt * 2.2);
       for (const q of s.fuel) {
-        const breathe = 0.55 + 0.45 * Math.sin(t * (1.3 + q.ph * 0.2) + q.ph) * Math.sin(t * 0.47 + q.ph * 3);
-        const n = (q.heat * breathe * (1 + music.bass * 0.8)) * 150 * dt;
-        for (let k = 0; k < n; k++) s.p.push({ x: q.x + rnd(-14, 14) * scale, y: q.y + rnd(-4, 4) * scale, vx: rnd(-12, 12) * scale, vy: -rnd(120, 210) * scale * (0.7 + q.heat * 0.5),
-          life: 0, max: rnd(0.55, 1.05) * (0.6 + q.heat * 0.5), r: rnd(11, 22) * scale * (0.7 + q.heat * 0.5), ph: Math.random() * TAU });
+        const breathe = 0.75 + 0.25 * Math.sin(t * (1.3 + q.ph * 0.2) + q.ph);
+        const band = music.bands[q.band] || 0, drive = 0.25 + band * 1.5 + music.level * 0.5 + s.flare * 0.8;
+        const n = q.heat * breathe * drive * 120 * dt;
+        const lift = 0.7 + band * 0.9 + s.flare * 0.6;  // taller flames when that band is loud
+        for (let k = 0; k < n; k++) s.p.push({ x: q.x + rnd(-14, 14) * scale, y: q.y + rnd(-4, 4) * scale, vx: rnd(-12, 12) * scale, vy: -rnd(120, 210) * scale * (0.6 + q.heat * 0.4) * lift,
+          life: 0, max: rnd(0.55, 1.05) * (0.6 + q.heat * 0.5) * (0.8 + band * 0.5), r: rnd(11, 22) * scale * (0.7 + q.heat * 0.5) * (0.85 + band * 0.4), hot: music.treble, ph: Math.random() * TAU });
       }
       if (s.p.length > 1400) s.p.splice(0, s.p.length - 1400);
       const lit = Math.min(1.4, 0.6 + s.p.length / 1400 + Math.sin(t * 9) * 0.04);
@@ -499,7 +508,7 @@
       fx.globalCompositeOperation = 'lighter';
       for (const p of s.p) {
         const a = p.life / p.max; if (a >= 1) continue;
-        const tint = Math.min(4, Math.floor(Math.pow(a, 0.7) * 5.2)), r = p.r * (1 - a * 0.6) / Q, al = (a < 0.08 ? a / 0.08 : 1 - Math.pow(a, 1.6)) * (0.2 + a * 0.12);
+        const tint = Math.min(4, Math.floor(Math.pow(a, 0.7 + (p.hot || 0) * 0.8) * 5.2)), r = p.r * (1 - a * 0.6) / Q, al = (a < 0.08 ? a / 0.08 : 1 - Math.pow(a, 1.6)) * (0.2 + a * 0.12);
         fx.globalAlpha = Math.max(0, al); fx.drawImage(flameSprites[tint], (p.x - b.x) / Q - r, (p.y - b.y) / Q - r * 1.25, r * 2, r * 2.5);
       }
       const drawFlames = (alpha, grow, clipH) => {
@@ -532,7 +541,8 @@
       ctx.save(); ctx.beginPath(); ctx.rect(b.x, b.y, b.w, s.fuel[0].y - b.y + 6 * scale); ctx.clip();  // flames licking up in front of the top log
       drawFlames(0.5, 1);
       ctx.restore();
-      if (Math.random() < 0.06 + music.bass * 0.3) s.sparks.push({ x: f.x + f.w * rnd(0.3, 0.7), y: s.fuel[0].y - f.h * 0.2, vx: rnd(-20, 20), vy: rnd(-140, -60), life: 1 });
+      for (let k = music.beat ? 6 : 0; k > 0; k--) s.sparks.push({ x: f.x + f.w * rnd(0.35, 0.65), y: s.fuel[0].y - f.h * 0.15, vx: rnd(-40, 40), vy: rnd(-220, -110), life: 1 });  // a beat cracks the fire
+      if (Math.random() < 0.04 + music.bass * 0.2) s.sparks.push({ x: f.x + f.w * rnd(0.3, 0.7), y: s.fuel[0].y - f.h * 0.2, vx: rnd(-20, 20), vy: rnd(-140, -60), life: 1 });
       ctx.globalAlpha = 1;
       for (const p of s.sparks) { p.vx += rnd(-40, 40) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 0.7; ctx.fillStyle = `rgba(255,${170 + 60 * p.life},90,${Math.max(0, p.life)})`; ctx.fillRect(p.x, p.y, 1.6, 1.6); }
       s.sparks = s.sparks.filter(p => p.life > 0 && p.y > b.y);
@@ -597,25 +607,40 @@
     s.lights = [];
     for (let i = 0; i < 110; i++) {
       const k = Math.pow(Math.random(), 0.8), y = top + H * (0.06 + k * 0.86), spread = half * (0.08 + k * 0.95);
-      s.lights.push({ x: cx + (Math.random() - 0.5) * 2 * spread * 0.9, y, ph: Math.random() * TAU, sp: rnd(0.4, 1.1), warm: Math.random() < 0.7 });
+      s.lights.push({ x: cx + (Math.random() - 0.5) * 2 * spread * 0.9, y, ph: Math.random() * TAU, sp: rnd(0.4, 1.1), warm: Math.random() < 0.7,
+        band: Math.min(7, Math.floor((1 - k) * 8)), hk: k });  // bass at the bottom, treble at the top
     }
   }
   V.register({ id: 'xmas-tree', name: 'Christmas Tree', author: 'Shantyman',
-    init(env) { paintTree(env); },
+    init(env) { paintTree(env); env.state.waves = []; env.state.sparkles = []; },
     resize(env) { paintTree(env); },
     frame(env) {
-      const { ctx, w, h, music, t } = env, s = env.state, T = s.tree;
+      const { ctx, w, h, music, t, dt } = env, s = env.state, T = s.tree;
       ctx.drawImage(s.bg, 0, 0, w, h);
       ctx.globalCompositeOperation = 'lighter';
-      for (const L of s.lights) {  // each light: a small hot core and a soft glow, slowly breathing
-        const k = 0.65 + 0.35 * Math.sin(t * L.sp + L.ph) + (music.beat ? 0.1 : 0), col = L.warm ? '255,190,110' : ['255,70,60', '80,170,255', '90,255,140'][(L.ph * 10 | 0) % 3];
+      // The music drives the lights: each one follows the band for its height (bass low, treble high),
+      // and every beat sends a wave of sparkle running up the tree.
+      if (music.beat) (s.waves = s.waves || []).push(0);
+      s.waves = (s.waves || []).map(y => y + dt * 1.6).filter(y => y < 1.3);
+      if (!s.sparkles) s.sparkles = [];
+      for (const L of s.lights) {  // each light: a small hot core and a soft glow
+        const band = music.bands[L.band] || 0, wave = s.waves.reduce((m, y) => Math.max(m, 1 - Math.abs((1 - L.hk) - y) * 6), 0);
+        const k = 0.35 + 0.2 * Math.sin(t * L.sp + L.ph) + band * 0.9 + Math.max(0, wave) * 0.8;
+        if (wave > 0.6 && Math.random() < 0.15) s.sparkles.push({ x: L.x, y: L.y, life: 1 });
+        const col = L.warm ? '255,190,110' : ['255,70,60', '80,170,255', '90,255,140'][(L.ph * 10 | 0) % 3];
         const r = 14 * k, gl = ctx.createRadialGradient(L.x, L.y, 0, L.x, L.y, r);
         gl.addColorStop(0, `rgba(${col},${0.55 * k})`); gl.addColorStop(1, `rgba(${col},0)`);
         ctx.fillStyle = gl; ctx.fillRect(L.x - r, L.y - r, r * 2, r * 2);
         ctx.fillStyle = `rgba(255,250,235,${0.8 * k})`; ctx.beginPath(); ctx.arc(L.x, L.y, 1.6, 0, TAU); ctx.fill();
       }
-      // star on top
-      const sk = 0.8 + 0.2 * Math.sin(t * 1.3) + music.level * 0.3, sg = ctx.createRadialGradient(T.cx, T.top, 0, T.cx, T.top, 60 * sk);
+      for (const p of s.sparkles) {  // little star glints where the wave passed
+        p.life -= dt * 1.8; const r = 9 * p.life;
+        ctx.strokeStyle = `rgba(255,255,240,${Math.max(0, p.life)})`; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(p.x - r, p.y); ctx.lineTo(p.x + r, p.y); ctx.moveTo(p.x, p.y - r); ctx.lineTo(p.x, p.y + r); ctx.stroke();
+      }
+      s.sparkles = s.sparkles.filter(p => p.life > 0);
+      // star on top: swells with the music
+      const sk = 0.6 + 0.15 * Math.sin(t * 1.3) + music.level * 0.9 + (s.waves.length ? 0.2 : 0), sg = ctx.createRadialGradient(T.cx, T.top, 0, T.cx, T.top, 60 * sk);
       sg.addColorStop(0, 'rgba(255,230,150,.9)'); sg.addColorStop(1, 'rgba(255,200,90,0)'); ctx.fillStyle = sg; ctx.fillRect(T.cx - 70, T.top - 70, 140, 140);
       ctx.globalCompositeOperation = 'source-over';
       ctx.save(); ctx.translate(T.cx, T.top); const st = ctx.createLinearGradient(-18, -18, 18, 18); st.addColorStop(0, '#fff3c0'); st.addColorStop(0.5, '#e8b83a'); st.addColorStop(1, '#8a6414');
@@ -656,13 +681,13 @@
     g.fillStyle = brass(cx - span * 0.13, cx + span * 0.13);  // base
     g.beginPath(); g.moveTo(cx - span * 0.05, table - span * 0.06); g.lineTo(cx + span * 0.05, table - span * 0.06); g.lineTo(cx + span * 0.13, table); g.lineTo(cx - span * 0.13, table); g.closePath(); g.fill();
     // cups and candles
-    const wax = ['#e9eef8', '#2f6fd6', '#f2f2f2', '#3d82e8', '#e9eef8', '#2f6fd6', '#f2f2f2', '#3d82e8', '#e9eef8'];
+    const wax = '#efe6d2';  // ivory, the same for every candle
     s.candles = [];
     for (let i = -4; i <= 4; i++) {
       const x = cx + i * step, shamash = i === 0, cupY = shamash ? arm - span * 0.06 : arm, cw = span * 0.03, ch = span * 0.12;
       g.fillStyle = brass(x - cw, x + cw); g.beginPath(); g.ellipse(x, cupY, cw * 1.1, cw * 0.45, 0, 0, TAU); g.fill();
       const wg = g.createLinearGradient(x - cw / 2, 0, x + cw / 2, 0); wg.addColorStop(0, 'rgba(0,0,0,.35)'); wg.addColorStop(0.35, 'rgba(255,255,255,.25)'); wg.addColorStop(1, 'rgba(0,0,0,.4)');
-      g.fillStyle = wax[i + 4]; g.fillRect(x - cw / 2, cupY - ch, cw, ch); g.fillStyle = wg; g.fillRect(x - cw / 2, cupY - ch, cw, ch);
+      g.fillStyle = wax; g.fillRect(x - cw / 2, cupY - ch, cw, ch); g.fillStyle = wg; g.fillRect(x - cw / 2, cupY - ch, cw, ch);
       g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.ellipse(x, cupY - ch, cw / 2, cw * 0.18, 0, 0, TAU); g.fill();
       g.strokeStyle = '#1a1208'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, cupY - ch); g.lineTo(x + 0.5, cupY - ch - span * 0.012); g.stroke();
       s.candles.push({ x, y: cupY - ch - span * 0.012, i, shamash, size: span * 0.05, ph: Math.random() * TAU });
@@ -679,11 +704,16 @@
       const order = [4, 3, 2, 1, -1, -2, -3, -4], lit = s.candles.filter(c => c.shamash || order.indexOf(c.i) < s.night);
       ctx.globalCompositeOperation = 'lighter';
       for (const c of lit) {  // the warm light each flame throws on the metal and table
-        const k = 0.85 + 0.15 * Math.sin(t * 7 + c.ph), r = s.span * 0.22 * k, gl = ctx.createRadialGradient(c.x, c.y - c.size * 0.4, 0, c.x, c.y - c.size * 0.4, r);
+        const v = c.shamash ? music.level : music.bands[order.length - 1 - order.indexOf(c.i)] || 0, k = 0.7 + v * 0.7 + (s.jump || 0) * 0.3, r = s.span * 0.22 * k, gl = ctx.createRadialGradient(c.x, c.y - c.size * 0.4, 0, c.x, c.y - c.size * 0.4, r);
         gl.addColorStop(0, 'rgba(255,170,70,.28)'); gl.addColorStop(1, 'rgba(255,140,40,0)'); ctx.fillStyle = gl; ctx.fillRect(c.x - r, c.y - r, r * 2, r * 2);
       }
+      // The music drives the flames: the eight candles are the eight bands (low on the left), the
+      // shamash follows the overall level; louder = taller and brighter, a beat makes them all jump.
+      if (music.beat) s.jump = 1;
+      s.jump = Math.max(0, (s.jump || 0) - env.dt * 3);
       for (const c of lit) {
-        const sway = Math.sin(t * 2.3 + c.ph) * 0.12 + Math.sin(t * 7.1 + c.ph * 2) * 0.05, hh = c.size * (1 + 0.08 * Math.sin(t * 11 + c.ph) + music.level * 0.1), ww = c.size * 0.26;
+        const v = c.shamash ? music.level : music.bands[order.length - 1 - order.indexOf(c.i)] || 0, lift = 0.75 + v * 0.8 + s.jump * 0.25;
+        const sway = Math.sin(t * 2.3 + c.ph) * (0.06 + v * 0.12) + Math.sin(t * 7.1 + c.ph * 2) * 0.05, hh = c.size * lift * (1 + 0.06 * Math.sin(t * 11 + c.ph)), ww = c.size * 0.26 * (0.9 + v * 0.3);
         ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(sway);
         const body = ctx.createRadialGradient(0, -hh * 0.3, 0, 0, -hh * 0.35, hh * 0.8);
         body.addColorStop(0, 'rgba(255,255,240,1)'); body.addColorStop(0.35, 'rgba(255,214,120,.95)'); body.addColorStop(0.8, 'rgba(255,120,30,.4)'); body.addColorStop(1, 'rgba(255,80,0,0)');
