@@ -22,18 +22,18 @@ CLIPS = [  # id, words as the announcer says them
 # short ("radi'"); a secondary stress (ˌO, British ˌQ) gives it its full length. Same idea for
 # "-wave", "-graph" and "-tooth". a = American voices, b = British voices.
 PHONEMES = {
-    "a": {"am": [("A.M.", "ˌAˈɛm"), ("Radio", "ɹˈAdiˌO")], "sw": [("Shortwave", "ʃˈɔɹtwˌAv")],
-          "fm": [("F.M.", "ˌɛfˈɛm"), ("Radio", "ɹˈAdiˌO")], "phono": [("Phonograph", "fˈOnəɡɹˌæf")],
+    "a": {"am": [("A.M.", "ˌAˈɛm"), ("Radio", "ɹˈAdiˌOːː")], "sw": [("Shortwave", "ʃˈɔɹtwˌAv")],
+          "fm": [("F.M.", "ˌɛfˈɛm"), ("Radio", "ɹˈAdiˌOːː")], "phono": [("Phonograph", "fˈOnəɡɹˌæf")],
           "bluetooth": [("Bluetooth", "blˈutˌuθ")],
-          "usb": [("Music", "mjˈuzɪk"), ("from", "fɹʌm"), ("U.S.B.", "jˌuˌɛsbˈi")],
-          "network": [("Music", "mjˈuzɪk"), ("library", "lˈIbɹˌɛɹi")],
-          "internet": [("Internet", "ˈɪntəɹnˌɛt"), ("radio", "ɹˈAdiˌO")]},
-    "b": {"am": [("A.M.", "ˌAˈɛm"), ("Radio", "ɹˈAdiˌQ")], "sw": [("Shortwave", "ʃˈɔːtwˌAv")],
-          "fm": [("F.M.", "ˌɛfˈɛm"), ("Radio", "ɹˈAdiˌQ")], "phono": [("Phonograph", "fˈQnəɡɹˌɑːf")],
+          "usb": [("Music", "mjˈuzɪk"), ("from", "fɹʌm"), ("U.S.B.", "jˌuˌɛsbˈiː")],
+          "network": [("Music", "mjˈuzɪk"), ("library", "lˈIbɹˌɛɹiː")],
+          "internet": [("Internet", "ˈɪntəɹnˌɛt"), ("radio", "ɹˈAdiˌOːː")]},
+    "b": {"am": [("A.M.", "ˌAˈɛm"), ("Radio", "ɹˈAdiˌQːː")], "sw": [("Shortwave", "ʃˈɔːtwˌAv")],
+          "fm": [("F.M.", "ˌɛfˈɛm"), ("Radio", "ɹˈAdiˌQːː")], "phono": [("Phonograph", "fˈQnəɡɹˌɑːf")],
           "bluetooth": [("Bluetooth", "blˈuːtˌuːθ")],
-          "usb": [("Music", "mjˈuːzɪk"), ("from", "fɹɒm"), ("U.S.B.", "jˌuːˌɛsbˈiː")],
-          "network": [("Music", "mjˈuːzɪk"), ("library", "lˈIbɹəɹi")],
-          "internet": [("Internet", "ˈɪntənˌɛt"), ("radio", "ɹˈAdiˌQ")]},
+          "usb": [("Music", "mjˈuːzɪk"), ("from", "fɹɒm"), ("U.S.B.", "jˌuːˌɛsbˈiːː")],
+          "network": [("Music", "mjˈuːzɪk"), ("library", "lˈIbɹəɹiː")],
+          "internet": [("Internet", "ˈɪntənˌɛt"), ("radio", "ɹˈAdiˌQːː")]},
 }
 
 
@@ -42,7 +42,7 @@ def spelled(lang, cid, text, end, oh=None):
     if not words:
         return text.rstrip(".") + end
     if oh:  # try another ending for the "o" of radio (--oh)
-        words = [(w, p[:-2] + oh.replace("O", "Q" if lang == "b" else "O")) if w.lower() == "radio" else (w, p) for w, p in words]
+        words = [(w, p.rsplit("ˌ", 1)[0] + oh.replace("O", "Q" if lang == "b" else "O")) if w.lower() == "radio" else (w, p) for w, p in words]
     return " ".join(f"[{w}](/{p}/)" for w, p in words) + end
 
 
