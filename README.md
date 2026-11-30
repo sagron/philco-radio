@@ -753,7 +753,7 @@ computers. **Settings** (in the profile menu, or ⚙ when not signed in) is one 
 of tabs: **This screen** (screen, screensaver, visualizer, theme, effects) and, for members and
 admins, **Radio** (sound, stations, guests, schedules, lights & more, people & access, system).
 Each radio tab shows just that part of the remote, inside the same sheet, and nothing appears in
-two places; notifications sit at the top of System. The panel is the remote page itself
+two places; Notifications has its own page (first in the Radio row, also opened from the profile menu), where each alert has a Dismiss button and a button to the setting that fixes it. The panel is the remote page itself
 (`index.html`), loaded into the now-playing page and sharing its connection to the radio, so
 there is one set of features to maintain; `/index.html` still opens it on its own. Guests get the
 same page with guest controls and no ☰.

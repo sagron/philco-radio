@@ -273,7 +273,14 @@
   #set .tabs button { flex: 0 0 auto !important; }
   #setRadio #premote { overflow: visible; font-size: .95em; }
   #setRadio #premote .tabbar, #setRadio #premote > header, #setRadio #premote #alertBar { display: none !important; }
-  #setRadio[data-tab="system"] #premote #alertBar:not([hidden]) { display: block !important; }  /* notifications sit atop System */
+  /* Notifications have their own page. */
+  #alertList .al { display: flex; gap: .9em; align-items: flex-start; padding: 1em 0; border-bottom: 1px solid #ffffff10; }
+  #alertList .al .ic { color: #e8603c; font-size: 1.3em; line-height: 1.1; }
+  #alertList .al .tx { flex: 1; line-height: 1.45; }
+  #alertList .al .tx small { display: block; color: var(--dim); font-size: .82em; margin-top: .2em; }
+  #alertList .al .acts { display: flex; gap: .5em; flex-wrap: wrap; justify-content: flex-end; }
+  #alertList .none { color: var(--dim); padding: 1.6em 0; text-align: center; }
+  #tabAlerts b { margin-left: .45em; background: #e8603c; color: #fff; border-radius: 99px; padding: 0 .5em; font-size: .85em; }
   #setRadio #premote section.rg-off, #setRadio #premote .item.rg-off { display: none !important; }
   #setRadio[data-tab="lights"] #premote section > h2:first-child { display: none; }  /* the tab is its title */
   #setRadio #premote section { background: none; border: 0; border-top: 1px solid #ffffff10; border-radius: 0; padding: .9em 0; margin: 0; }
@@ -491,7 +498,7 @@
 <div id="set" role="dialog" aria-modal="true" aria-label="Display settings"><div class="sheet">
   <div class="hd"><h3>Settings</h3><button id="setClose" title="Close">✕</button></div>
   <div class="tabs" role="tablist"><span class="tgrp">This screen</span><button data-pg="screen" class="on">Screen</button><button data-pg="saver">Screensaver</button><button data-pg="viz">Visualizer</button><button data-pg="theme">Theme</button><button data-pg="fx">Effects</button>
-    <span class="tbrk ownerOnly"></span><span class="tgrp ownerOnly">Radio</span><button class="ownerOnly" data-radio="sound">Sound</button><button class="ownerOnly" data-radio="stations">Stations</button><button class="ownerOnly" data-pg="guests">Guests</button><button class="ownerOnly" data-radio="schedules">Schedules</button><button class="ownerOnly" data-radio="lights">Lights &amp; more</button><button class="ownerOnly" data-radio="people">People &amp; access</button><button class="ownerOnly" data-radio="system">System</button></div>
+    <span class="tbrk ownerOnly"></span><span class="tgrp ownerOnly">Radio</span><button class="ownerOnly" data-pg="alerts" id="tabAlerts">Notifications</button><button class="ownerOnly" data-radio="sound">Sound</button><button class="ownerOnly" data-radio="stations">Stations</button><button class="ownerOnly" data-pg="guests">Guests</button><button class="ownerOnly" data-radio="schedules">Schedules</button><button class="ownerOnly" data-radio="lights">Lights &amp; more</button><button class="ownerOnly" data-radio="people">People &amp; access</button><button class="ownerOnly" data-radio="system">System</button></div>
   <section data-pg="screen">
     <div class="it"><span>24-hour clock</span><button class="sw" id="s24"></button></div>
     <div class="it"><span>Temperature</span><select id="sUnits"><option value="auto">Automatic (°F in the US)</option><option value="F">°F</option><option value="C">°C</option></select></div>
@@ -512,6 +519,7 @@
     <div class="it"><span>Change every</span>
       <select id="sCycleSecs"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select></div>
   </section>
+  <section data-pg="alerts" hidden><div id="alertList"></div></section>
   <section data-pg="radio" hidden><div id="setRadio"></div></section>
   <section data-pg="guests" hidden>
     <div class="ownerOnly">
@@ -1273,7 +1281,7 @@ $('#bWho').onclick = e => { e.stopPropagation(); openWho(!$('#whoMenu').classLis
 $('#whoMenu').onclick = e => e.stopPropagation();
 document.addEventListener('pointerdown', e => { if (!$('#whoMenu').contains(e.target) && e.target !== $('#bWho')) openWho(false); }, true);
 $('#wmSettings').onclick = () => { openWho(false); openSettings(true); };
-$('#wmAlerts').onclick = () => { openWho(false); openAll('setup'); };
+$('#wmAlerts').onclick = () => { openWho(false); openAlerts(); };
 $('#wmWho').onclick = () => { openWho(false); PhilcoAuth.openMenu(); };
 $('#wmShare').onclick = () => { openWho(false); openShare(true); };
 // Admins see a ⚠ chip when something needs attention (failed update, certificate trouble…);
@@ -1284,9 +1292,10 @@ function renderAlertChip() {
   $('#bWho').classList.toggle('dot', !!n);
   $('#wmAlerts').hidden = !n;
   $('#wmCount').textContent = n ? String(n) : '';
+  try { drawAlerts(); } catch (e) {}
   if (n) { $('#bAlert').textContent = '⚠ ' + n; $('#bAlert').title = S.alerts.map(a => a.text).join('\n'); }
 }
-$('#bAlert').onclick = () => openAll('setup');
+$('#bAlert').onclick = () => openAlerts();
 
 // ---------- All controls: the full remote (sound, stations, schedules, setup, people, guests)
 // lives in this page. It is the phone app's own page (index.html), loaded once and run here with
@@ -1362,6 +1371,26 @@ const RADIO_TABS = {
   people: { go: 'setup', h2: ['People', 'Signed-in devices', 'Accounts', 'HTTPS certificate'] },
   system: { go: 'setup', h2: ['Firmware', 'Controls', 'Dial calibration', 'Hardware test', 'Alexa & Google', 'Home Assistant', 'Diagnostics', 'Backup', 'Accessibility'] },
 };
+// Notifications page: what the radio wants an admin to know (a failed or rolled-back update, a
+// certificate expiring or failing to renew), each with a way to the setting and, where it can be,
+// dismissed.
+const ALERT_INFO = {
+  update: { what: 'Firmware update', go: 'system', goLabel: 'Firmware' },
+  rollback: { what: 'Firmware update', go: 'system', goLabel: 'Firmware' },
+  cert: { what: 'HTTPS certificate', go: 'people', goLabel: 'Certificate' },
+};
+function drawAlerts() {
+  const list = (S && S.alerts) || [];
+  $('#tabAlerts').innerHTML = 'Notifications' + (list.length ? `<b>${list.length}</b>` : '');
+  $('#alertList').innerHTML = list.length ? list.map(a => {
+    const info = ALERT_INFO[a.id] || ALERT_INFO[String(a.id).split(/[-_:]/)[0]] || {};
+    return `<div class="al"><span class="ic">⚠</span><div class="tx">${esc(a.text)}${info.what ? `<small>${esc(info.what)}</small>` : ''}</div><div class="acts">` +
+      (info.go ? `<button data-ago="${info.go}">${esc(info.goLabel)}</button>` : '') +
+      (a.id === 'cert' ? '' : `<button data-adis="${esc(a.id)}">Dismiss</button>`) + '</div></div>';
+  }).join('') : '<div class="none">No notifications — everything is working.</div>';
+  $$('#alertList [data-adis]').forEach(b => b.onclick = () => { send({ cmd: 'alertDismiss', id: b.dataset.adis }); if (DEMO) { S.alerts = S.alerts.filter(x => x.id !== b.dataset.adis); render(); } });
+  $$('#alertList [data-ago]').forEach(b => b.onclick = () => showRadio(b.dataset.ago));
+}
 function filterRadio(tab) {
   const t = RADIO_TABS[tab] || {};
   $$(`#premote .tab[data-tab="${t.go}"] section`).forEach(sec => {
@@ -1388,6 +1417,7 @@ function showRadio(tab) {
   });
 }
 function openAll(tab) { openSettings(true); showRadio(tab || 'system'); }
+function openAlerts() { openSettings(true); showPage('alerts'); drawAlerts(); }
 $$('[data-radio]').forEach(b => b.onclick = () => showRadio(b.dataset.radio));
 function closeAll() { $('#all').classList.remove('on'); }
 $('#allBack').onclick = () => { closeAll(); openSettings(true); };
