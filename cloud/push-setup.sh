@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Live updates to Alexa and Google (cloud/lambda/push.mjs). Run in AWS CloudShell, us-east-1:
-#   bash push-setup.sh            set up (asks for each assistant's credentials; skip either)
+# Alexa skill access and live updates to Alexa and Google (cloud/lambda/push.mjs). Run in AWS
+# CloudShell, us-east-1:
+#   bash push-setup.sh            set up (asks for the skill ID and each assistant's credentials;
+#                                 Enter skips any of them, so it can be run again later)
 #   bash push-setup.sh --remove   undo everything this script did
 # If ~/shantyman-voice.zip is there, the function's code is updated first.
 #
@@ -39,6 +41,7 @@ if [[ "${1:-}" == "--remove" ]]; then
   say "Removing live updates"
   aws iot delete-topic-rule --region "$REGION" --rule-name "$RULE" 2>/dev/null && echo "  rule removed" || echo "  no rule"
   aws lambda remove-permission --region "$REGION" --function-name "$FN" --statement-id iot-push 2>/dev/null && echo "  permission removed" || true
+  echo "  (the Alexa skill's permission stays; remove it with: aws lambda remove-permission --function-name $FN --statement-id alexa-skill)"
   for p in /shantyman/alexa-events /shantyman/google-homegraph; do
     aws ssm delete-parameter --region "$SSM_REGION" --name "$p" 2>/dev/null && echo "  $p removed" || true
   done
@@ -50,6 +53,18 @@ fi
 if [[ -f "$HOME/shantyman-voice.zip" ]]; then
   say "Updating the voice service code (~/shantyman-voice.zip)"
   aws lambda update-function-code --region "$REGION" --function-name "$FN" --zip-file "fileb://$HOME/shantyman-voice.zip" --query CodeSha256 --output text
+fi
+
+say "Alexa skill (Enter to skip if it's already allowed or not made yet)"
+echo "In the Alexa developer console, the Skill ID is at the top of your skill's page (amzn1.ask.skill.…)."
+read -rp "Skill ID: " SKILL
+SKILL=$(printf '%s' "$SKILL" | tr -d '[:space:]')
+if [[ -n "$SKILL" ]]; then
+  [[ "$SKILL" == amzn1.ask.skill.* ]] || die "That doesn't look like a Skill ID."
+  aws lambda remove-permission --region "$REGION" --function-name "$FN" --statement-id alexa-skill >/dev/null 2>&1 || true
+  aws lambda add-permission --region "$REGION" --function-name "$FN" --statement-id alexa-skill --action lambda:InvokeFunction \
+    --principal alexa-connectedhome.amazon.com --event-source-token "$SKILL" >/dev/null
+  echo "  allowed. Now paste this as the skill's Default endpoint: $FN_ARN"
 fi
 
 say "IoT rule: each radio's shadow change → $FN"
