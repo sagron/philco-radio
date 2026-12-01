@@ -277,6 +277,10 @@ static String stateJson() {
   d["roomOutput"] = state.roomOutput;
   d["fixedVolume"] = state.fixedVolume;
   d["tvInput"] = state.tvInput;
+  d["hasPhono"] = state.hasPhono;
+  d["hasSub"] = state.hasSub;
+  d["usbDrive"] = state.usbDrive;
+  d["mediaServers"] = state.mediaServers;
   d["roomsBusy"] = net::roomsBusy();
   d["presetsBusy"] = net::presetsBusy();
   JsonArray wp = d["wiimPresets"].to<JsonArray>();
@@ -616,6 +620,9 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   else if (!strcmp(c, "roomOutput")) cmd::setRoomOutput(d["on"] | false);
   else if (!strcmp(c, "fixedVolume")) cmd::setFixedVolume(d["on"] | false);
   else if (!strcmp(c, "tvInput")) cmd::setTvInput(d["value"] | 0);
+  else if (!strcmp(c, "hasPhono")) cmd::setHasPhono(d["on"] | true);
+  else if (!strcmp(c, "hasSub")) cmd::setHasSub(d["on"] | true);
+  else if (!strcmp(c, "checkUsb")) library::checkUsb(false);
   else if (!strcmp(c, "castConfig")) cmd::setCastWake(d["wake"] | state.castWake, d["offMin"] | 0);  // admins
   else if (!strcmp(c, "wiimName")) {  // admins: what Google Home and Alexa call the WiiM as a speaker
     String n = d["name"] | "", enc;
@@ -992,6 +999,8 @@ static String backupJson() {
   sp["roomOutput"] = state.roomOutput;
   sp["fixedVolume"] = state.fixedVolume;
   sp["tvInput"] = state.tvInput;
+  sp["hasPhono"] = state.hasPhono;
+  sp["hasSub"] = state.hasSub;
   st["castWake"] = state.castWake;
   st["castOffMin"] = state.castOffMin;
   st["volStep"] = state.volStep;
@@ -1122,6 +1131,8 @@ static bool applyRestore(const String& body) {
       state.roomOutput = sp["roomOutput"] | false;
       state.fixedVolume = sp["fixedVolume"] | false;
       state.tvInput = constrain((int)(sp["tvInput"] | 0), 0, 4);
+      state.hasPhono = sp["hasPhono"] | true;
+      state.hasSub = sp["hasSub"] | true;
       if (st["castWake"].is<bool>()) state.castWake = st["castWake"];
       if (st["castOffMin"].is<int>()) state.castOffMin = constrain((int)st["castOffMin"], 1, 240);
       if (st["volStep"].is<int>()) state.volStep = constrain((int)st["volStep"], 1, 10);

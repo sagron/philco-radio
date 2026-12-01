@@ -191,6 +191,9 @@ void stateLoad() {
   state.fixedVolume = prefs.getBool("fixVol", false);
   state.tvInput = min<uint8_t>(prefs.getUChar("tvIn", 0), 4);
   if (state.source == Source::Tv && !state.tvInput) state.source = Source::Radio;
+  state.hasPhono = prefs.getBool("hasPhono", true);
+  state.hasSub = prefs.getBool("hasSub", true);
+  if (state.source == Source::Phono && !state.hasPhono) state.source = Source::Radio;
   state.castWake = prefs.getBool("castWake", true);
   state.castOffMin = constrain(prefs.getUChar("castOff", 15), 1, 240);
   state.wiimName = prefs.getString("wiimName", "");
@@ -285,6 +288,8 @@ static void stateSave() {
   prefs.putBool("roomOut", state.roomOutput);
   prefs.putBool("fixVol", state.fixedVolume);
   prefs.putUChar("tvIn", state.tvInput);
+  prefs.putBool("hasPhono", state.hasPhono);
+  prefs.putBool("hasSub", state.hasSub);
   prefs.putBool("castWake", state.castWake);
   prefs.putUChar("castOff", state.castOffMin);
   prefs.putString("wiimName", state.wiimName);

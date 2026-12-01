@@ -3,6 +3,7 @@
 #include "announce.h"
 #include "audio_fx.h"
 #include "dial.h"
+#include "library.h"
 #include "net_task.h"
 #include "power.h"
 #include "radio.h"
@@ -104,7 +105,12 @@ void setCastWake(bool on, int offMin) {
 }
 
 void selectSource(Source s) {
-  if (s == Source::Tv && !state.tvInput) return;  // no TV input wired
+  if (s == Source::Tv && !state.tvInput) return;      // no TV input wired
+  if (s == Source::Phono && !state.hasPhono) return;  // no turntable connected
+  if (s == Source::Usb && state.usbDrive == 1) {      // looked missing: look again, and play it if it's there now
+    library::checkUsb(true);
+    return;
+  }
   if (!state.power) setPower(true);
   state.castFrom = "";  // picking a source takes over from whatever was cast
   state.castWoke = false;
@@ -132,7 +138,7 @@ void setBass(int v) {
 void setSub(bool on) {
   state.subOn = on;  // power::update opens/closes the sub relay from this
   state.profileModified = true;
-  net::post(net::JobType::Sub, "", on ? 1 : 0);
+  net::post(net::JobType::Sub, "", on && state.hasSub ? 1 : 0);
   touchState();
 }
 
@@ -140,7 +146,7 @@ void selectProfile(int index) {
   applyProfile((uint8_t)index);
   net::post(net::JobType::Treble, "", state.treble);
   net::post(net::JobType::Bass, "", state.bass);
-  net::post(net::JobType::Sub, "", state.subOn ? 1 : 0);
+  net::post(net::JobType::Sub, "", state.subOn && state.hasSub ? 1 : 0);
   fx::applyNow();
 }
 
@@ -212,7 +218,8 @@ void setSubDelay(int ms) {
 void setBassToMains(bool on) {
   state.bassToMains = on;
   // The amp's flag is inverted: main_filter 1 = low-cut on the mains (bass only to the sub).
-  raw(String("setSubLPF:main_filter:") + (on ? "0" : "1"));
+  // No sub connected: the mains always get the full range.
+  raw(String("setSubLPF:main_filter:") + (on || !state.hasSub ? "0" : "1"));
   touchState();
 }
 
@@ -227,6 +234,19 @@ void setTvInput(int which) {
   state.tvInput = constrain(which, 0, 4);
   if (!state.tvInput && state.source == Source::Tv) selectSource(Source::Radio);
   else if (state.source == Source::Tv && state.power) applySourceToAmp();
+  touchState();
+}
+
+void setHasPhono(bool on) {
+  state.hasPhono = on;
+  if (!on && state.source == Source::Phono) selectSource(Source::Radio);
+  touchState();
+}
+
+void setHasSub(bool on) {
+  state.hasSub = on;
+  net::post(net::JobType::Sub, "", state.subOn && on ? 1 : 0);
+  setBassToMains(state.bassToMains);  // full range to the mains without a sub
   touchState();
 }
 

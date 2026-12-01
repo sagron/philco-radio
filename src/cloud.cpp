@@ -592,7 +592,11 @@ void loop(uint32_t now) {
   d["volume"] = state.volume;
   d["muted"] = state.muted;
   d["src"] = sourceCode();
-  if (state.tvInput) d["tv"] = true;  // a TV input is wired: Alexa and Google offer a TV source
+  // What's connected, always sent (the shadow keeps old fields, so a missing one wouldn't clear):
+  d["tv"] = state.tvInput != 0;            // a TV input is wired: Alexa and Google offer a TV source
+  d["phono"] = state.hasPhono;             // no turntable: Alexa and Google leave Phono out
+  d["usb"] = state.usbDrive != 1;          // false: no USB drive right now
+  d["lib"] = state.mediaServers != 0;      // false: no media server found
   d["khz"] = state.currentKhz();
   d["station"] = state.castFrom.length() ? state.castFrom : state.stationName;  // "Google Cast" while one plays
   d["playing"] = state.npPlaying;

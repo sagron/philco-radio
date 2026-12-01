@@ -26,6 +26,9 @@ uint32_t browse(int server, const String& id, uint32_t start);  // "0" = the ser
 uint32_t usbList();                                             // tracks on the WiiM's USB drive
 uint32_t playDlna(int server, const String& containerId, uint32_t index);  // play from track `index`
 uint32_t playUsb(uint32_t index);                                          // 1-based
+// Quiet background checks; results land in state.usbDrive and state.mediaServers.
+void checkUsb(bool thenPlay = false);  // thenPlay: switch to USB if a drive is there
+void checkServers();
 
 // The latest result (servers, the last browse or USB list), for /api/lib.
 void toJson(JsonObject out);

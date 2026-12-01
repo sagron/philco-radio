@@ -71,6 +71,10 @@ struct AppState {
   bool bassToMains = false;  // also send bass to the main speakers (no low-cut on them)
   // Room audio system
   bool roomOutput = false;   // audio out the WiiM's USB audio out (to a receiver) instead of the speakers
+  bool hasPhono = true;      // a turntable is connected (no: Phono is hidden everywhere)
+  bool hasSub = true;        // a subwoofer is connected (no: sub controls hidden, full range to the mains)
+  uint8_t usbDrive = 0;      // not saved: 0 not checked yet, 1 no drive (or no music on it), 2 a drive with music
+  int16_t mediaServers = -1; // not saved: media servers found on the network, -1 not looked yet
   uint8_t tvInput = 0;       // where a TV comes in: 0 none (no TV source), 1 optical, 2 HDMI ARC, 3 coaxial, 4 second line in
   bool fixedVolume = false;  // while on the room system: full level, the receiver sets loudness
   // Music played straight to the WiiM ("Hey Google, play jazz on Shantyman", AirPlay, Spotify…)
