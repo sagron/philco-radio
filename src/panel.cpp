@@ -1,5 +1,7 @@
 #include "panel.h"
 
+#include "ir_decode.h"
+
 #include <LittleFS.h>
 
 #include "app_state.h"
@@ -340,6 +342,14 @@ void toJson(JsonObject o) {
     x["tap"] = shantyman::formatBinding(cm.touchTap[t]);
     x["hold"] = shantyman::formatBinding(cm.touchHold[t]);
   }
+  if (cm.irPin >= 0) o["irPin"] = cm.irPin;
+  JsonArray ir = o["ir"].to<JsonArray>();
+  for (int i = 0; i < cm.irCount && i < shantyman::MAX_IR; i++) {
+    JsonObject x = ir.add<JsonObject>();
+    x["code"] = cm.irCode[i];
+    if (!cm.irName[i].empty()) x["name"] = cm.irName[i];
+    x["tap"] = shantyman::formatBinding(cm.irTap[i]);
+  }
   JsonArray ov = o["overrides"].to<JsonArray>();
   for (int v = 0; v < cm.overrideCount && v < shantyman::MAX_OVERRIDES; v++) {
     const auto& r = cm.overrides[v];
@@ -407,6 +417,24 @@ static bool parse(JsonVariantConst v, ControlMap& out) {
     if (!shantyman::parseBinding((const char*)(x["hold"] | "none"), out.touchHold[t])) return false;
     out.touchCount++;
   }
+  out.irPin = (int8_t)constrain((int)(v["irPin"] | -1), -1, 54);
+  if (out.irPin >= 0) {  // the receiver's pin can't also be a button or a knob
+    for (int k = 0; k < KEY_COUNT; k++) if (out.keyWire[k].src == WireSrc::Gpio && out.keyWire[k].pin == out.irPin) return false;
+    for (int i = 0; i < KNOB_COUNT; i++) {
+      const auto& w = out.knobWire[i];
+      if (w.a == out.irPin || w.b == out.irPin || (w.push == WireSrc::Gpio && w.pushPin == out.irPin)) return false;
+    }
+  }
+  out.irCount = 0;
+  for (JsonVariantConst x : v["ir"].as<JsonArrayConst>()) {
+    if (out.irCount >= shantyman::MAX_IR) break;
+    int i = out.irCount;
+    out.irCode[i] = (const char*)(x["code"] | "");
+    if (!shantyman::irCodeValid(out.irCode[i])) return false;
+    out.irName[i] = cleanName(x["name"] | "", 16);
+    if (!shantyman::parseBinding((const char*)(x["tap"] | "none"), out.irTap[i])) return false;
+    out.irCount++;
+  }
   out.overrideCount = 0;
   for (JsonVariantConst x : v["overrides"].as<JsonArrayConst>()) {
     if (out.overrideCount >= shantyman::MAX_OVERRIDES) break;
@@ -415,8 +443,8 @@ static bool parse(JsonVariantConst v, ControlMap& out) {
     r.mood = cleanName(x["mood"] | "", 32);
     const char* tg = x["target"] | "k";
     r.target = tg[0];
-    r.idx = (uint8_t)constrain((int)(x["idx"] | 0), 0, 15);
-    if (r.mood.empty() || (r.target != 'k' && r.target != 'n' && r.target != 't')) return false;
+    r.idx = (uint8_t)constrain((int)(x["idx"] | 0), 0, 31);
+    if (r.mood.empty() || (r.target != 'k' && r.target != 'n' && r.target != 't' && r.target != 'r')) return false;
     if (x["tap"].is<const char*>()) { if (!shantyman::parseBinding(x["tap"].as<const char*>(), r.tap)) return false; r.hasTap = true; }
     if (x["hold"].is<const char*>()) { if (!shantyman::parseBinding(x["hold"].as<const char*>(), r.hold)) return false; r.hasHold = true; }
     if (x["turn"].is<const char*>()) { if (!shantyman::parseKnobTurn(x["turn"].as<const char*>(), r.turn)) return false; r.hasTurn = true; }
@@ -426,6 +454,7 @@ static bool parse(JsonVariantConst v, ControlMap& out) {
 }
 
 static bool sameWiring(const ControlMap& a, const ControlMap& b) {
+  if (a.irPin != b.irPin) return false;
   for (int k = 0; k < KEY_COUNT; k++)
     if (a.keyWire[k].src != b.keyWire[k].src || a.keyWire[k].pin != b.keyWire[k].pin) return false;
   for (int i = 0; i < KNOB_COUNT; i++) {

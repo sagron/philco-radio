@@ -39,6 +39,7 @@
 #include "wake.h"
 #include "cast.h"
 #include "web.h"
+#include "ir.h"
 
 
 static bool everConnected = false;
@@ -218,6 +219,7 @@ void setup() {
   knobs::begin();
   panel::begin();
   inputs::configure(panel::map());  // where each control is wired (from the app)
+  ir::begin(panel::map().irPin);    // an IR remote's receiver, if one is fitted
   scenes::begin();
   moods::begin();
   lights::begin();
@@ -298,7 +300,10 @@ void loop() {
   InputEvents ev;
   inputs::poll(now, ev);
   if (selftest::active()) selftest::loop(now, ev);  // bench test: report, don't act
-  else if (!fwupdate::installing()) panel::handle(ev);
+  else if (!fwupdate::installing()) {
+    panel::handle(ev);
+    ir::poll(now);
+  }
 
   if (state.pairing && now - state.pairingSince > PAIRING_TIMEOUT_MS) cmd::cancelPairing();
   if (state.sleepAt && (int32_t)(now - state.sleepAt) >= 0) cmd::setPower(false);

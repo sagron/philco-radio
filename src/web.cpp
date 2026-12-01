@@ -42,6 +42,7 @@
 #include "announce.h"
 #include "fw_update.h"
 #include "inputs.h"
+#include "ir.h"
 #include "selftest.h"
 #include "sked_update.h"
 #include "hub_logic.h"
@@ -678,6 +679,10 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   else if (!strcmp(c, "localNow")) local::updateNow();
   else if (!strcmp(c, "localAuto")) local::setAuto(d["on"] | true);
   else if (!strcmp(c, "wifiReset")) pendingWifiReset = true;
+  else if (!strcmp(c, "irLearn")) {  // {on}: report the next remote button pressed ({type: irCode, code})
+    if (!ir::fitted()) broadcast("{\"type\":\"irLearnEnd\",\"error\":\"No IR receiver is set up: enter its pin and save first.\"}");
+    else ir::learn(d["on"] | true);
+  }
   else if (!strcmp(c, "ledLayout")) {
     // {sw, am, drawer, rev, zones?: [{id?, name, leds, rev, out: strip|lamp, pin, dataPin, rgb}]}:
     // the dial and drawer LED counts, and (if given) the whole list of light zones, in order along
@@ -1546,6 +1551,11 @@ void begin(const char* password) {
 
   server.onNotFound([](AsyncWebServerRequest* r) { r->send(404, "text/plain", "Not found"); });
   server.listenOn(IPAddress(127, 0, 0, 1));  // HTTPS front end only; port 80 stays closed
+}
+
+void broadcast(const String& js) {
+  ws.textAll(js);
+  secure::broadcastMusic(js.c_str());
 }
 
 String selfUrl(const String& path) {

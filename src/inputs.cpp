@@ -54,6 +54,7 @@ static bool reserved(int p) {
 }
 
 static int encPins[KNOB_COUNT][2] = {{-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}};
+static int irPin = -1;  // the remote's receiver (ir.cpp reads it)
 
 bool begin() {
   for (int i = 0; i < BTN_COUNT; i++) { src[i] = WireSrc::Expander; pin[i] = i < KEY_COUNT ? MCP_KEY_FIRST + i : PUSH_PINS[i - KEY_COUNT]; }
@@ -67,6 +68,7 @@ bool begin() {
 }
 
 void configure(const shantyman::ControlMap& m) {
+  irPin = reserved(m.irPin) ? -1 : m.irPin;
   for (int k = 0; k < KEY_COUNT; k++) {
     const auto& w = m.keyWire[k];
     src[k] = w.src;
@@ -100,7 +102,7 @@ void configure(const shantyman::ControlMap& m) {
 }
 
 bool pinBusy(int p) {
-  if (reserved(p)) return true;
+  if (reserved(p) || p == irPin) return true;
   for (int i = 0; i < KNOB_COUNT; i++)
     if (potPin[i] == p || (encOn[i] && (encPins[i][0] == p || encPins[i][1] == p))) return true;
   for (int i = 0; i < BTN_COUNT; i++)

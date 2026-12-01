@@ -1,4 +1,6 @@
 // Host-side unit tests for lib/core. Build and run: make -C test/host
+#include "ir_decode.h"
+#include <vector>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -907,6 +909,14 @@ static void testControlsMore() {
   CHECK(tapFor(m, 'k', 2, "party").action == Action::NextMood && tapFor(m, 'k', 2, "dinner").action == Action::BandSW);
   CHECK(holdFor(m, 'k', 2, "party").action == Action::Favorite);  // only the tap was overridden
   CHECK(tapFor(m, 't', 0, "").action == Action::None && tapFor(m, 'x', 0, "").action == Action::None);
+  // remote buttons: found by code; a mood can give one another job
+  m.irCount = 2; m.irCode[0] = "NEF10DF20"; m.irCode[1] = "R3010";
+  parseBinding("volUp", m.irTap[0]); parseBinding("power", m.irTap[1]);
+  CHECK(irButton(m, "R3010") == 1 && irButton(m, "N00000000") == -1 && irButton(m, "") == -1);
+  m.overrides[2].mood = "party"; m.overrides[2].target = 'r'; m.overrides[2].idx = 1; m.overrides[2].hasTap = true; parseBinding("nextMood", m.overrides[2].tap);
+  m.overrideCount = 3;
+  CHECK(tapFor(m, 'r', 1, "").action == Action::Power && tapFor(m, 'r', 1, "party").action == Action::NextMood);
+  CHECK(actionSteps(m.irTap[0].action) && !actionSteps(Action::Power));
   // pot: steady readings don't repeat; a real move reports; the ends snap
   PotFilter p;
   CHECK(p.update(2048) == 500);
@@ -999,6 +1009,73 @@ static void testLedLayout() {
   // Every LED lands on exactly one spot.
   bool seen[LED_CHAINS][200] = {};
   for (uint16_t i = 0; i < M.total(); i++) { CHECK(M.place(i, c, pos) && !seen[c][pos]); seen[c][pos] = true; }
+}
+
+// IR frames, built the way a receiver sees them (mark, space, mark, ...), with some timing slop.
+static std::vector<uint16_t> irPulseDistance(uint16_t hm, uint16_t hs, uint32_t v, int jitter) {
+  std::vector<uint16_t> d{uint16_t(hm + jitter), uint16_t(hs - jitter)};
+  for (int b = 0; b < 32; b++) { d.push_back(uint16_t(560 + jitter)); d.push_back(uint16_t((v >> b & 1 ? 1690 : 560) - jitter)); }
+  d.push_back(560);
+  return d;
+}
+static std::vector<uint16_t> irRc5(uint32_t bits14) {
+  std::vector<uint8_t> half;  // 1 = mark
+  for (int b = 13; b >= 0; b--) { bool one = bits14 >> b & 1; half.push_back(one ? 0 : 1); half.push_back(one ? 1 : 0); }
+  std::vector<uint16_t> d;
+  size_t i = 1;  // the first half (a space) isn't seen
+  while (i < half.size()) {
+    size_t j = i;
+    while (j < half.size() && half[j] == half[i]) j++;
+    if (j == half.size() && half[i] == 0) break;  // trailing space: no edge after it
+    d.push_back(uint16_t((j - i) * 889));
+    i = j;
+  }
+  return d;
+}
+static void testIr() {
+  auto nec = irPulseDistance(9000, 4500, 0xEF10DF20, 0);
+  CHECK(irDecode(nec.data(), nec.size()).code == "NEF10DF20");
+  auto necSlop = irPulseDistance(9000, 4500, 0xEF10DF20, 90);
+  CHECK(irDecode(necSlop.data(), necSlop.size()).code == "NEF10DF20");
+  uint16_t rep[] = {9050, 2230, 570};
+  IrResult r = irDecode(rep, 3);
+  CHECK(r.repeat && r.code.empty());
+  auto sam = irPulseDistance(4500, 4500, 0xBF40E0E0, -40);
+  CHECK(irDecode(sam.data(), sam.size()).code == "SBF40E0E0");
+  // Sony, 12 bits: command 21 (volume up), device 1 -> 0x095
+  std::vector<uint16_t> sony{2400};
+  for (int b = 0; b < 12; b++) { sony.push_back(600); sony.push_back(0x095 >> b & 1 ? 1200 : 600); }
+  CHECK(irDecode(sony.data(), sony.size()).code == "Y0C00095");
+  // RC5: the same button with the toggle bit both ways reads the same.
+  uint32_t a = 0b11000000010000 | 0, b = a | (1u << 11);
+  auto f1 = irRc5(a), f2 = irRc5(b);
+  std::string c1 = irDecode(f1.data(), f1.size()).code, c2 = irDecode(f2.data(), f2.size()).code;
+  CHECK(c1 == "R3010" && c2 == c1);
+  auto f3 = irRc5(0b11000000010001);  // a different command
+  CHECK(irDecode(f3.data(), f3.size()).code != c1);
+  // Anything else: a stable hash, the same despite small timing differences.
+  std::vector<uint16_t> odd1, odd2;
+  for (int k = 0; k < 20; k++) { odd1.push_back(k % 3 ? 400 : 1200); odd2.push_back(k % 3 ? 430 : 1150); }
+  std::string h1 = irDecode(odd1.data(), odd1.size()).code;
+  CHECK(h1.size() == 9 && h1[0] == 'H' && h1 == irDecode(odd2.data(), odd2.size()).code);
+  uint16_t noise[] = {300, 200};
+  CHECK(irDecode(noise, 2).code.empty());
+  CHECK(irCodeValid("NEF10DF20") && irCodeValid("R3010") && !irCodeValid("X12") && !irCodeValid("Nef") && !irCodeValid("N"));
+
+  // Press and hold: volume steps repeat after the delay; a plain action fires once.
+  IrPresses p;
+  IrResult press; press.code = "NEF10DF20";
+  IrResult held; held.repeat = true;
+  CHECK(p.feed(press, 1000, true) == IrPresses::Press);
+  uint32_t t = 1000; int fired = 0;
+  for (int k = 0; k < 10; k++) { t += 108; if (p.feed(held, t, true) == IrPresses::Repeat) fired++; }  // ~1.1 s held
+  CHECK(fired >= 3 && fired <= 5);
+  IrPresses q;
+  CHECK(q.feed(press, 0, false) == IrPresses::Press);
+  for (int k = 1; k < 10; k++) CHECK(q.feed(press, k * 100, false) == IrPresses::Nothing);  // same frame again: held, no repeat
+  CHECK(q.feed(press, 2000, false) == IrPresses::Press);  // let go, pressed again
+  IrPresses z;
+  CHECK(z.feed(held, 0, true) == IrPresses::Nothing);  // a repeat with no press before it
 }
 
 static void testLocation() {
@@ -1260,6 +1337,7 @@ int main() {
   testDevicesAndRollback();
   testVoice();
   testLedLayout();
+  testIr();
   testLocation();
   testChecksum();
   testListLine();

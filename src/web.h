@@ -21,5 +21,7 @@ String guestStateJson(const String& full);
 // Address the WiiM uses to fetch files from this radio (static clip, announcements, the
 // library queue): https://<ip><path> (port 443 only).
 String selfUrl(const String& path);
+// Send a message to every open app (local and through the HTTPS front end).
+void broadcast(const String& js);
 
 }  // namespace web

@@ -97,6 +97,7 @@ const Binding& tapFor(const ControlMap& m, char target, int idx, const std::stri
   if (target == 'k' && idx >= 0 && idx < MAX_KEYS) return m.keyTap[idx];
   if (target == 'n' && idx >= 0 && idx < KNOBS) return m.knob[idx].tap;
   if (target == 't' && idx >= 0 && idx < MAX_TOUCH) return m.touchTap[idx];
+  if (target == 'r' && idx >= 0 && idx < MAX_IR) return m.irTap[idx];
   return NONE_BINDING;
 }
 const Binding& holdFor(const ControlMap& m, char target, int idx, const std::string& mood) {
@@ -106,6 +107,14 @@ const Binding& holdFor(const ControlMap& m, char target, int idx, const std::str
   if (target == 'n' && idx >= 0 && idx < KNOBS) return m.knob[idx].hold;
   if (target == 't' && idx >= 0 && idx < MAX_TOUCH) return m.touchHold[idx];
   return NONE_BINDING;
+}
+int irButton(const ControlMap& m, const std::string& code) {
+  if (code.empty()) return -1;
+  for (int i = 0; i < m.irCount && i < MAX_IR; i++) if (m.irCode[i] == code) return i;
+  return -1;
+}
+bool actionSteps(Action a) {
+  return a == Action::VolumeUp || a == Action::VolumeDown || a == Action::NextStation || a == Action::PrevStation;
 }
 KnobTurn turnFor(const ControlMap& m, int knob, const std::string& mood) {
   const Override* o = findOverride(m, 'n', knob, mood);
