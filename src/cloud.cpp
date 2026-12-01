@@ -691,8 +691,9 @@ void begin() {
 
 // ---- from the app (admin, POST /api/cloud): {on, name, service, setup, forget}
 bool configure(JsonVariantConst d, String& err) {
-  Lock l;
   if (d["forget"] | false) {  // this radio stops being set up; it can be set up again as a new radio
+    { JsonDocument b, r; String e; radioCall("dns-forget", b, r, e); }  // best effort: its internet name goes too
+    Lock l;
     cfg = Cfg();
     save();
     links.clear();
@@ -702,6 +703,7 @@ bool configure(JsonVariantConst d, String& err) {
     reconnect = true;
     return true;
   }
+  Lock l;
   if (d["name"].is<const char*>()) {
     String v = d["name"].as<const char*>();
     v.trim();

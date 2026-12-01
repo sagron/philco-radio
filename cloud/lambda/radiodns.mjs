@@ -37,6 +37,10 @@ export async function radioDns(id, body) {
       case 'dns-untxt':
         await cf.removeRecords('TXT', challenge);
         return { status: 200, body: { ok: true } };
+      case 'dns-forget':  // the radio is being reset or given away: its name goes
+        await cf.removeRecords('A', name);
+        await cf.removeRecords('TXT', challenge);
+        return { status: 200, body: { ok: true } };
     }
   } catch (e) {
     console.log('radio dns failed:', e.message);
