@@ -729,6 +729,15 @@ look; with no plate they use the painted scenes. Plates are looked for beside th
 (a display app can bundle them on the tablet), then on the radio. See
 [docs/photo-plates.md](docs/photo-plates.md) for the format, licensing and a shortlist.
 
+**Scenes** (Scapes) are scenic video for the full screen (coastlines, mountains, water, forest, desert,
+Earth from space, real fireplaces), public-domain footage made into seamless 1080p/4K loops that
+cross-fade on track changes and warm with the music. They're hosted as packs on a website; each
+display downloads the packs it wants into browser storage (Settings › Scenes), so they play offline
+and use none of the radio's flash. The display also installs as an app (it has a service worker and its
+own manifest) when opened on the radio's secure address. Build and publish the packs from a computer
+with [tools/scapes](tools/scapes/README.md); hosting is `cloud/scapes-deploy.sh` (S3 + CloudFront) or
+any static host with CORS.
+
 **Hidden surprises**, every few minutes at random: Santa's sleigh across the moon in the window by
 the tree, a log settling with a burst of sparks (and in December, Santa's boots coming down the
 chimney), a dreidel spinning across the table and falling, a witch crossing the Halloween moon or a

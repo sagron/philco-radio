@@ -1,0 +1,11 @@
+{
+  "name": "Shantyman Display",
+  "short_name": "Shantyman",
+  "start_url": "display.html",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#000000",
+  "theme_color": "#2a1a10",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
