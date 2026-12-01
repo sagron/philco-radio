@@ -214,6 +214,15 @@ void begin() {
   applyLayout();
 }
 
+void linesJson(JsonArray a) {
+  for (int c = 0; c < chainCount; c++) {
+    JsonObject o = a.add<JsonObject>();
+    o["pin"] = chainPin[c];
+    o["leds"] = layout.chainLength(c);
+    if (chainRgb[c]) o["rgb"] = true;
+  }
+}
+
 // Phono drawer light, like the original's lamp switched by the compartment door: fades up
 // when the drawer opens (radio on or off), down when it closes. Left open with the radio
 // off, it goes out after 10 minutes.

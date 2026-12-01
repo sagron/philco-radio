@@ -1,4 +1,6 @@
 #include "selftest.h"
+#include "lights.h"
+#include "ir.h"
 
 #include <WiFi.h>
 #include <esp_system.h>
@@ -183,6 +185,8 @@ void addStatus(JsonObject o) {
   o["outlet"] = outlet;
   o["sub"] = sub;
   o["event"] = lastEvent;
+  if (ir::fitted()) { o["irPin"] = ir::pin(); o["irCode"] = ir::lastCode(); }
+  lights::linesJson(o["lines"].to<JsonArray>());
 }
 
 }  // namespace selftest

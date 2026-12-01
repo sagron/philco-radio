@@ -7,7 +7,9 @@
 namespace ir {
 
 void begin(int pin);         // at start-up, from the control map (-1: none fitted)
-void poll(uint32_t now);     // main loop: decode finished frames, act on them
+void poll(uint32_t now, bool act = true);  // main loop: decode finished frames, act on them (not in the hardware test)
+String lastCode();           // the last code seen, for the hardware test ("" none yet)
+int pin();
 // Learning: the next button pressed is reported to the app ({type: "irCode", code}) instead of
 // doing anything; ends after one button or 30 s.
 void learn(bool on);

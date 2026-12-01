@@ -966,7 +966,7 @@ function startDemo() {
     else if (c === 'skedAuto') S.sked.auto = m.on;
     else if (c === 'skedNow') { S.sked.running = true; setTimeout(() => { Object.assign(S.sked, { running: false, checked: Math.round(Date.now() / 1000), status: 'Schedule b26 unchanged' }); sync(); }, 2500); }
     else if (c === 'test') {
-      if (m.action === 'start') { S.power = false; S.test = { keyCount: (window.demoControls || defaultControls()).keyCount, active: true, fw: S.fw.version, mcp: true, ina: true, mA: 4, spinning: false, rssi: -58, ip: '192.168.1.60', heap: 182, psram: 7900,
+      if (m.action === 'start') { S.power = false; S.test = { keyCount: (window.demoControls || defaultControls()).keyCount, active: true, lines: [{ pin: 23, leds: 144 }, { pin: 9, leds: 24, rgb: true }], irPin: 26, irCode: 'N20DF10EF', fw: S.fw.version, mcp: true, ina: true, mA: 4, spinning: false, rssi: -58, ip: '192.168.1.60', heap: 182, psram: 7900,
         uptime: 5400, reset: 'power on', amp: true, internet: true, knobs: counts.knobs, buttons: Array(12).fill(false), presses: counts.presses, drawer: false,
         drawerChanges: 0, home: false, homed: true, dialPos: 6000, dialMoving: false, leds: 0, outlet: false, sub: false, event: 'Test started (demo: simulated knob and button events)' };
         const names = KNOB_NAMES;
@@ -1710,7 +1710,9 @@ function renderExtras() {
       chip('Turntable sensor', t.ina ? `${t.mA} mA${t.spinning ? ' · spinning' : ''}` : 'not found', t.ina ? 'good' : 'warn'),
       chip('Amp (WiiM)', t.amp ? 'answering' : 'no answer', t.amp ? 'good' : 'warn'), chip('Internet', t.internet ? 'ok' : 'down', t.internet ? 'good' : 'warn'),
       chip('WiFi', `${t.rssi} dBm`, t.rssi > -70 ? 'good' : 'warn'), chip('IP', esc(t.ip)), chip('Memory free', `${t.heap} kB · ${Math.round(t.psram / 1024)} MB`),
-      chip('Up', durText(Math.floor(t.uptime / 60))), chip('Last restart', esc(t.reset), /crash|watchdog|brownout/.test(t.reset) ? 'warn' : '')].join('');
+      chip('Up', durText(Math.floor(t.uptime / 60))), chip('Last restart', esc(t.reset), /crash|watchdog|brownout/.test(t.reset) ? 'warn' : ''),
+      ...(t.lines || []).map((l, i) => chip(i ? `LED line ${i + 1}` : 'Main LED line', `pin ${l.pin} · ${l.leds} LEDs${l.rgb ? ' · RGB' : ''}`, l.leds ? 'good' : '')),
+      ...(t.irPin !== undefined ? [chip('Remote receiver', `pin ${t.irPin} · ${t.irCode ? 'last code ' + esc(t.irCode) : 'press a remote button'}`, t.irCode ? 'good' : '')] : [])].join('');
     const kn = KNOB_NAMES.map((n, i) => n + (controls ? ' · ' + TURN_LABELS[controls.knobs[i].turn] : ''));
     $('#testKnobs').innerHTML = kn.map((n, i) => { const pv = (t.pots || [])[i];
       if (pv !== null && pv !== undefined) return chip(n, pv < 0 ? 'slider: move it' : `slider at ${pv} of 1000`, pv >= 0 ? 'good' : '');
