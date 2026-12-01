@@ -3,7 +3,7 @@ name = "shantyman-edge"
 main = "worker.mjs"
 compatibility_date = "2025-06-01"
 workers_dev = false
-rules = [{ type = "Text", globs = ["**/*.html", "assets/*.js"], fallthrough = true }]
+rules = [{ type = "Text", globs = ["**/*.html", "**/*.txt"] }]
 routes = [
   { pattern = "shantyman.app", custom_domain = true },
   { pattern = "www.shantyman.app", custom_domain = true },

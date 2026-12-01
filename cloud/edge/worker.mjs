@@ -7,8 +7,8 @@
 // which Find my radio needs, with a shared secret (EDGE_SECRET) so nobody else can claim an address.
 // Deployed by cloud/cf-setup.sh.
 import home from './home.html';
-import homeJs from './assets/home.js';
-import visJs from './assets/vis-plugins.js';  // the display's own visualizers, for the jukebox (copied from data/ by bundle.py)
+import homeJs from './assets/home.js.txt';   // served as files, not run here (.txt = text to Wrangler)
+import visJs from './assets/vis-plugins.js.txt';  // the display's own visualizers, for the jukebox (copied from data/ by bundle.py)
 
 const HOP = ['host', 'cf-connecting-ip', 'cf-ipcountry', 'cf-ray', 'cf-visitor', 'x-forwarded-for', 'x-forwarded-proto', 'x-real-ip', 'x-shantyman-edge', 'x-shantyman-client-ip'];
 

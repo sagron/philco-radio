@@ -3,9 +3,9 @@
 import base64, os
 here = os.path.dirname(os.path.abspath(__file__))
 import shutil
-shutil.copy(os.path.join(here, '..', '..', 'data', 'vis-plugins.js'), os.path.join(here, 'assets', 'vis-plugins.js'))  # the display's visualizers
+shutil.copy(os.path.join(here, '..', '..', 'data', 'vis-plugins.js'), os.path.join(here, 'assets', 'vis-plugins.js.txt'))  # the display's visualizers
 parts = ["mkdir -p \"$WORK/assets\""]
-for name in ['worker.mjs', 'home.html', 'wrangler.toml', 'r2-cors.json', 'assets/home.js', 'assets/vis-plugins.js']:
+for name in ['worker.mjs', 'home.html', 'wrangler.toml', 'r2-cors.json', 'assets/home.js.txt', 'assets/vis-plugins.js.txt']:
     b = base64.encodebytes(open(os.path.join(here, name), 'rb').read()).decode()
     parts.append(f"unpack {name} <<'B64'\n{b}B64")
 src = open(os.path.join(here, 'setup.sh.in')).read().replace('@@FILES@@', '\n'.join(parts))
