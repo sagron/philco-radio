@@ -67,7 +67,7 @@ test('alexa discovery uses the radio\'s name and lists every control', async () 
   assert.equal(ep.friendlyName, 'Living room radio');
   const ifs = ep.capabilities.map(c => c.interface + (c.instance ? ':' + c.instance : ''));
   for (const want of ['Alexa.PowerController', 'Alexa.Speaker', 'Alexa.InputController', 'Alexa.PlaybackController', 'Alexa.ChannelController',
-    'Alexa.ModeController:Radio.SoundProfile', 'Alexa.RangeController:Radio.Bass', 'Alexa.RangeController:Radio.Treble',
+    'Alexa.ModeController:Radio.SoundProfile', 'Alexa.EqualizerController',
     'Alexa.RangeController:Radio.SleepTimer', 'Alexa.ToggleController:Radio.Subwoofer'])
     assert.ok(ifs.includes(want), want);
   const lights = r.event.payload.endpoints.find(e => e.endpointId === M.LIGHTS_ID);
@@ -96,8 +96,15 @@ test('alexa directives send the right commands', async () => {
   await alexa.handle(directive('Alexa.RangeController', 'SetRangeValue', { rangeValue: 30 }, 'Radio.SleepTimer'), d);
   assert.deepEqual(d.sent, [{ cmd: 'sleep', minutes: 30 }]);
   d = deps();
-  await alexa.handle(directive('Alexa.RangeController', 'AdjustRangeValue', { rangeValueDelta: 1, rangeValueDeltaDefault: true }, 'Radio.Bass'), d);
+  await alexa.handle(directive('Alexa.EqualizerController', 'AdjustBands', { bands: [{ name: 'BASS', levelDirection: 'UP' }] }), d);
   assert.deepEqual(d.sent, [{ cmd: 'bass', value: 4 }]);
+  d = deps();
+  const eq = await alexa.handle(directive('Alexa.EqualizerController', 'SetBands', { bands: [{ name: 'TREBLE', value: -3 }] }), d);
+  assert.deepEqual(d.sent, [{ cmd: 'treble', value: -3 }]);
+  assert.deepEqual(eq.context.properties.find(p => p.name === 'bands').value.find(b => b.name === 'TREBLE'), { name: 'TREBLE', value: -3 });
+  d = deps();
+  await alexa.handle(directive('Alexa.EqualizerController', 'ResetBands', { bands: [{ name: 'BASS' }, { name: 'TREBLE' }] }), d);
+  assert.deepEqual(d.sent, [{ cmd: 'bass', value: 0 }, { cmd: 'treble', value: 0 }]);
   d = deps();
   await alexa.handle(directive('Alexa.ToggleController', 'TurnOff', {}, 'Radio.Subwoofer'), d);
   assert.deepEqual(d.sent, [{ cmd: 'sub', on: false }]);
@@ -363,4 +370,18 @@ test('scenes and moods by id, with the link profile’s own', async () => {
   assert.deepEqual(M.allScenes(b), ['Party', 'Classic']);
   assert.equal(b.scene, -1);
   assert.notEqual(M.sceneId(a, 1), M.sceneId(b, 1)); // ids, not positions
+});
+
+test('alexa never hands over a reserved word as a name (it would drop the whole radio)', async () => {
+  const d = deps({ ...S(), profiles: ['Vintage', 'Music', 'Voice'], scenes: ['Classic', 'Time'] });
+  const r = await alexa.handle({ directive: { header: { namespace: 'Alexa.Discovery', name: 'Discover', payloadVersion: '3', messageId: 'm' }, payload: { scope: { type: 'BearerToken', token: 'ok' } } } }, d);
+  const said = [];
+  const walk = v => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (v['@type'] === 'text') said.push(v.value.text); Object.values(v).forEach(walk); } };
+  walk(r.event.payload.endpoints);
+  for (const ep of r.event.payload.endpoints) for (const c of ep.capabilities) for (const i of c.inputs || []) said.push(...i.friendlyNames);
+  assert.ok(said.length > 20);
+  for (const t of said) assert.ok(!alexa.reserved(t), t);
+  assert.ok(said.includes('Music profile'));
+  assert.ok(said.includes('Time scene'));
+  assert.equal(alexa.spoken('Vintage', 'profile'), 'Vintage');
 });
