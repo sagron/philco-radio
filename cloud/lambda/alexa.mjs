@@ -12,7 +12,7 @@ const names = (...list) => ({ friendlyNames: list.map(t => text(t)) });
 function capabilities(s) {
   const iface = (name, props, extra = {}) => ({
     type: 'AlexaInterface', interface: name, version: '3',
-    ...(props ? { properties: { supported: props.map(p => ({ name: p })), proactivelyReported: false, retrievable: true } } : {}),
+    ...(props ? { properties: { supported: props.map(p => ({ name: p })), proactivelyReported: proactive(), retrievable: true } } : {}),
     ...extra,
   });
   const range = (instance, label, min, max, step, words, unit) => iface('Alexa.RangeController', ['rangeValue'], {
@@ -48,7 +48,7 @@ function capabilities(s) {
 
 function lightCapabilities(s, dial) {
   const iface = (name, props, extra = {}) => ({ type: 'AlexaInterface', interface: name, version: '3',
-    ...(props ? { properties: { supported: props.map(p => ({ name: p })), proactivelyReported: false, retrievable: true } } : {}), ...extra });
+    ...(props ? { properties: { supported: props.map(p => ({ name: p })), proactivelyReported: proactive(), retrievable: true } } : {}), ...extra });
   const caps = [iface('Alexa'), iface('Alexa.PowerController', ['powerState']), iface('Alexa.BrightnessController', ['brightness']),
     iface('Alexa.ColorController', ['color']), iface('Alexa.ColorTemperatureController', ['colorTemperatureInKelvin']), iface('Alexa.EndpointHealth', ['connectivity'])];
   if (dial) {
@@ -64,6 +64,9 @@ function lightCapabilities(s, dial) {
   }
   return caps;
 }
+
+// Values are pushed to Alexa as they change (push.mjs) once Send Alexa Events is set up.
+const proactive = () => process.env.ALEXA_PROACTIVE === '1';
 
 export function discovery(s) {
   return [{
@@ -105,7 +108,7 @@ export function discovery(s) {
   }))];
 }
 
-function properties(s, online, endpointId = M.DEVICE_ID) {
+export function properties(s, online, endpointId = M.DEVICE_ID) {
   const t = new Date().toISOString(), p = (namespace, name, value, instance) => ({
     namespace, name, value, timeOfSample: t, uncertaintyInMilliseconds: 500, ...(instance ? { instance } : {}),
   });

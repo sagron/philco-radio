@@ -95,6 +95,27 @@ Until the skill is published it works for your Amazon account and anyone you add
 (Distribution → Beta test); the Google integration works for people added to its Google Cloud
 project (Viewer). Publishing removes both limits.
 
+## Live updates (optional)
+
+Without this, Alexa and Google ask the radio for its state when they need it, so their apps can
+show a knob turned on the radio a few minutes late, and Google needs "sync my devices" after you
+add or rename a light. With it, the voice service tells them at once (`lambda/push.mjs`): Alexa
+ChangeReports and device-list updates, Google Report State and Request Sync. An AWS IoT rule passes
+each radio's shadow change to the function; the demo radio's changes are passed on after each
+command.
+
+1. **Alexa**: in the developer console, your skill → Permissions → turn on **Send Alexa Events**,
+   and note the Alexa Skill Messaging client ID and secret it shows.
+2. **Google**: in the Google Cloud console for the integration's project, enable the **HomeGraph
+   API**, then IAM → Service accounts → Create (no roles needed) → Keys → Add key → JSON. Upload the
+   file to CloudShell.
+3. In CloudShell: `bash push-setup.sh`. It asks for each (Enter skips one), stores them in AWS's
+   encrypted settings, deletes the key file, and turns the updates on. `bash push-setup.sh --remove`
+   undoes all of it.
+
+Alexa links made before step 1 need linking again (disable and enable the skill): the event token
+arrives only at linking. Google links work straight away.
+
 ## Each radio's own name and certificate (no browser warning)
 
 With a device domain on Cloudflare (ours is `shantyman.dev`), every set-up radio gets its own name,

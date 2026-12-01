@@ -8,6 +8,11 @@ import * as M from './model.mjs';
 const T = t => `action.devices.traits.${t}`;
 const syn = (...list) => [{ lang: 'en', name_synonym: list }];
 
+// States are pushed to Google as they change (push.mjs) once HomeGraph is set up.
+const reports = () => process.env.GOOGLE_REPORT_STATE === '1';
+// Every device of one radio, as SYNC lists them.
+export const syncDevices = (s, version = '') => [syncDevice(s, version), lightsDevice(s), drawerDevice(s), ...zoneDevices(s), ...sceneDevices(s)];
+
 export function syncDevice(s, swVersion = '') {
   const name = M.displayName(s);
   const profiles = s.profiles?.length ? s.profiles : ['Vintage', 'Music', 'Voice', 'Late night'];
@@ -23,7 +28,7 @@ export function syncDevice(s, swVersion = '') {
     type: 'action.devices.types.SPEAKER',
     traits: [T('OnOff'), T('Volume'), T('InputSelector'), T('TransportControl'), T('Channel'), T('Modes'), T('Toggles'), T('Timer')],
     name: { name, defaultNames: ['Shantyman radio'], nicknames: [name, 'radio'] },
-    willReportState: false,
+    willReportState: reports(),
     deviceInfo: { manufacturer: M.maker(), model: '46-1209', swVersion: String(swVersion || '') },
     attributes: {
       volumeMaxLevel: 100, volumeCanMuteAndUnmute: true, levelStepSize: 5, commandOnlyVolume: false,
@@ -58,7 +63,7 @@ function lightDevice(s, id) {
     type: 'action.devices.types.LIGHT',
     traits: [T('OnOff'), T('Brightness'), T('ColorSetting'), ...(dial ? [T('Modes')] : [])],
     name: { name, defaultNames: [info.def], nicknames: [name, info.nick || M.zoneNick(s, z)] },
-    willReportState: false,
+    willReportState: reports(),
     deviceInfo: { manufacturer: M.maker(), model: info.model },
     attributes: {
       commandOnlyBrightness: false,
@@ -78,7 +83,7 @@ export const zoneDevices = s => M.fittedZones(s).map(z => lightDevice(s, M.zoneI
 export const backDevices = zoneDevices;
 export const sceneDevices = s => M.allScenes(s).map((n, i) => ({
   id: M.sceneId(s, i), type: 'action.devices.types.SCENE', traits: [T('Scene')],
-  name: { name: M.sceneName(s, i), defaultNames: [`Shantyman ${n}`] }, willReportState: false,
+  name: { name: M.sceneName(s, i), defaultNames: [`Shantyman ${n}`] }, willReportState: reports(),
   attributes: { sceneReversible: false },
 }));
 
@@ -171,7 +176,7 @@ export function commandsFor(c, s) {
 }
 
 const known = id => [M.DEVICE_ID, M.LIGHTS_ID, M.DRAWER_ID].includes(id) || !!M.zoneOf(id) || M.isScene(id);
-function stateFor(id, s, online) {
+export function stateFor(id, s, online) {
   if (id === M.LIGHTS_ID) return lightsStates(s, online);
   if (M.plainLight(id)) return plainStates(id, s, online);
   if (M.isScene(id)) return { online: !!online && M.sceneIndexOf(s, id) >= 0 };
@@ -190,7 +195,7 @@ export async function handle(body, bearer, deps) {
   const { state: s, online } = await deps.getState();
   switch (input.intent) {
     case 'action.devices.SYNC':
-      return { status: 200, body: { requestId, payload: { agentUserId: 'shantyman-owner', devices: [syncDevice(s, deps.version), lightsDevice(s), drawerDevice(s), ...zoneDevices(s), ...sceneDevices(s)] } } };
+      return { status: 200, body: { requestId, payload: { agentUserId: 'shantyman-owner', devices: syncDevices(s, deps.version) } } };
     case 'action.devices.QUERY':
       return { status: 200, body: { requestId, payload: { devices: Object.fromEntries((input.payload?.devices || [{ id: M.DEVICE_ID }]).map(x => [x.id, stateFor(x.id, s, online)])) } } };
     case 'action.devices.DISCONNECT':
