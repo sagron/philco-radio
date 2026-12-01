@@ -40,6 +40,7 @@
 #include "cast.h"
 #include "web.h"
 #include "ir.h"
+#include "tuner.h"
 
 
 static bool everConnected = false;
@@ -216,6 +217,7 @@ void setup() {
   stateLoad();
   profilesLoad();
   inputs::begin();
+  tuner::begin();  // Stage 2 receiver, if fitted (sets the input relay to the turntable either way)
   knobs::begin();
   panel::begin();
   inputs::configure(panel::map());  // where each control is wired (from the app)

@@ -17,6 +17,8 @@
 #include "extras.h"
 #include "net_task.h"
 #include "stream_health.h"
+#include "tuner.h"
+#include "tuner_logic.h"
 
 using shantyman::Band;
 using shantyman::Station;
@@ -35,6 +37,14 @@ static uint32_t rev = 0;
 static std::string playingKey;
 static bool netPending = false;  // Internet source: play state.internetIdx once netAt passes
 static uint32_t netAt = 0;  // stream_health key of the station sent to the WiiM
+// Stage 2: playing over the air (the receiver into the WiiM's line in) rather than a stream.
+static bool onAir = false;
+bool overTheAir() { return onAir; }
+static bool wantAir() {
+  if (!tuner::fitted() || !state.power || state.source != Source::Radio) return false;
+  bool bandAir = state.tunerBands >> static_cast<int>(state.band) & 1;
+  return shantyman::radioPath(true, bandAir, !state.noInternet) == shantyman::RadioPath::Receiver;
+}
 
 uint32_t revision() { return rev; }
 
@@ -163,6 +173,7 @@ String stationsJson() {
 void begin() { loadStations(); }
 
 static void markTuned() {
+  if (onAir) tuner::tune(state.band, state.currentKhz());  // real radio answers the knob at once
   if (playing) fx::dip();                    // drifting off the station
   else if (staticPlaying) updateStaticLevel();  // static follows the pointer
   lastTuneAt = millis();
@@ -258,6 +269,7 @@ static String staticUrl() { return web::selfUrl("/static.wav"); }
 
 static void play(const Station* s);
 static void handlePlayResult();
+static void airUpdate(uint32_t now);
 
 // ---- A genre (from a mood, e.g. Party → dance): a Radio Browser tag search, played on the
 // Internet source. Next / previous step through that genre's stations instead of the list.
@@ -374,6 +386,27 @@ void update(uint32_t now) {
     touchState(false);
     if (!inetDown && state.power && (state.source == Source::Radio || state.source == Source::Internet)) resume();
   }
+  // Over the air or streams: switch the WiiM's input and the relay when that changes.
+  bool air = wantAir();
+  if (air != onAir) {
+    onAir = air;
+    if (air) {
+      playing = nullptr;
+      staticPlaying = false;
+      playingKey.clear();
+      tuner::route(true);
+      tuner::tune(state.band, state.currentKhz());
+      tuner::mute(false);
+      net::post(net::JobType::SwitchMode, "line-in");
+      settled = false;
+      lastTuneAt = now;
+    } else {
+      tuner::mute(true);
+      tuner::route(false);  // the turntable's again
+      if (state.power && state.source == Source::Radio) resume();
+    }
+    touchState(false);
+  }
   if (!state.power) return;
   if (state.source == Source::Internet) {
     if (netPending && now - netAt >= TUNE_SETTLE_MS && (genreOn || state.internetIdx < stations.internet.size())) {
@@ -387,6 +420,7 @@ void update(uint32_t now) {
     return;
   }
   if (state.source != Source::Radio) return;
+  if (onAir) return airUpdate(now);
 
   // The local list was refreshed (or switched off): pointers into it are gone, so look again.
   static uint32_t lastLocalRev = local::revision();
@@ -434,6 +468,38 @@ void update(uint32_t now) {
   }
 
   handlePlayResult();
+}
+
+// Over the air: the name from your station list (or the local list) when the dial settles, else
+// the station's own RDS name on FM; "on station" from the real signal.
+static void airUpdate(uint32_t now) {
+  tuner::poll(now);
+  bool changed = false;
+  if (!settled && now - lastTuneAt >= TUNE_SETTLE_MS) {
+    settled = true;
+    bool isLocal = false;
+    const Station* s = lookup(state.currentKhz(), utcMinute(), utcDay(), &isLocal);
+    state.localStation = isLocal;
+    if (s && state.currentKhz() != s->khz) {  // snap onto the station, as with streams
+      state.khz[static_cast<int>(state.band)] = s->khz;
+      dial::moveToKhz(state.band, s->khz);
+      tuner::tune(state.band, s->khz);
+    }
+    state.stationName = s ? s->name.c_str() : "";
+    changed = true;
+  }
+  tuner::Signal g = tuner::signal();
+  bool on = shantyman::tunerOnStation(state.band, g.rssi, g.snr);
+  if (on != state.onStation) { state.onStation = on; changed = true; }
+  if (settled && state.stationName.isEmpty() && state.band == Band::FM) {
+    String n = tuner::rdsName();
+    if (n.length() && n != state.stationName) { state.stationName = n; changed = true; }
+  }
+  static uint32_t lastSig = 0;
+  if (changed || now - lastSig > 2000) {  // signal bars for the app, now and then
+    lastSig = now;
+    touchState(false);
+  }
 }
 
 static void handlePlayResult() {

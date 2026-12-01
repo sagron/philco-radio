@@ -43,6 +43,8 @@
 #include "fw_update.h"
 #include "inputs.h"
 #include "ir.h"
+#include "tuner.h"
+#include "tuner_logic.h"
 #include "selftest.h"
 #include "sked_update.h"
 #include "hub_logic.h"
@@ -189,6 +191,19 @@ static String stateJson() {
   for (const auto& p : profiles) pr.add(p.name);
   d["brightness"] = state.brightness;
   d["drawerLight"] = state.drawerLight;
+  {  // Stage 2 receiver: fitted, which bands play over the air, and the signal while it plays
+    JsonObject tn = d["tuner"].to<JsonObject>();
+    tn["fitted"] = tuner::fitted();
+    tn["bands"] = state.tunerBands;
+    if (radio::overTheAir()) {
+      tuner::Signal g = tuner::signal();
+      tn["air"] = true;
+      tn["rssi"] = g.rssi;
+      tn["snr"] = g.snr;
+      tn["bars"] = shantyman::tunerBars(state.band, g.rssi, g.snr);
+      if (g.stereo) tn["stereo"] = true;
+    }
+  }
   d["drawerBright"] = state.drawerBright;
   for (int a = 0; a < AMB_COUNT; a++) state.amb[a].toJson(d[ambName(a)].to<JsonObject>());  // each light zone's look
   {  // the light zones that are set up: [{id, name, leds, rev, out, pin, look...}]
@@ -681,6 +696,10 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   else if (!strcmp(c, "localNow")) local::updateNow();
   else if (!strcmp(c, "localAuto")) local::setAuto(d["on"] | true);
   else if (!strcmp(c, "wifiReset")) pendingWifiReset = true;
+  else if (!strcmp(c, "tunerBands")) {  // {bands: bit per band (AM 1, SW 2, FM 4) played over the air}
+    state.tunerBands = (uint8_t)(d["bands"] | (int)state.tunerBands) & 0x07;
+    touchState();
+  }
   else if (!strcmp(c, "irLearn")) {  // {on}: report the next remote button pressed ({type: irCode, code})
     if (!ir::fitted()) broadcast("{\"type\":\"irLearnEnd\",\"error\":\"No IR receiver is set up: enter its pin and save first.\"}");
     else ir::learn(d["on"] | true);

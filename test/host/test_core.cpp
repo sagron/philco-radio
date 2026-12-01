@@ -1,4 +1,5 @@
 // Host-side unit tests for lib/core. Build and run: make -C test/host
+#include "tuner_logic.h"
 #include "ir_decode.h"
 #include <vector>
 #include <cmath>
@@ -1078,6 +1079,30 @@ static void testIr() {
   CHECK(z.feed(held, 0, true) == IrPresses::Nothing);  // a repeat with no press before it
 }
 
+static void testTuner() {
+  // Units: kHz on AM/SW, 10 kHz on FM; clamped to the receiver's range.
+  CHECK(tunerUnits(Band::FM, 97300) == 9730 && tunerKhz(Band::FM, 9730) == 97300);
+  CHECK(tunerUnits(Band::AM, 780) == 780 && tunerUnits(Band::AM, 100) == 520 && tunerUnits(Band::SW, 20000) == 15500);
+  CHECK(tunerUnits(Band::FM, 108000) == 10800 && tunerRange(Band::FM).fm && !tunerRange(Band::SW).fm);
+  // Every dial frequency lands inside the receiver's range.
+  for (int b = 0; b < 3; b++) {
+    Band band = (Band)b;
+    TunerRange r = tunerRange(band);
+    CHECK(tunerUnits(band, bandInfo(band).minKhz) >= r.from && tunerUnits(band, bandInfo(band).maxKhz) <= r.to);
+  }
+  // Path: no receiver → streams; a receiver band → over the air; streams fall back when offline.
+  CHECK(radioPath(false, true, true) == RadioPath::Stream && radioPath(false, false, false) == RadioPath::Stream);
+  CHECK(radioPath(true, true, true) == RadioPath::Receiver && radioPath(true, false, true) == RadioPath::Stream);
+  CHECK(radioPath(true, false, false) == RadioPath::Receiver);
+  // On a station or noise
+  CHECK(tunerOnStation(Band::FM, 40, 20) && !tunerOnStation(Band::FM, 12, 3) && !tunerOnStation(Band::FM, 40, 4));
+  CHECK(tunerOnStation(Band::SW, 18, 6) && !tunerOnStation(Band::AM, 18, 6));
+  CHECK(tunerBars(Band::FM, 5, 0) == 0 && tunerBars(Band::FM, 10, 4) == 1 && tunerBars(Band::FM, 22, 9) == 2 && tunerBars(Band::FM, 60, 30) == 4);
+  // RDS text
+  CHECK(cleanRds("  WXRT  ", 8) == "WXRT" && cleanRds("KEXP\x01\x02 90.3", 16) == "KEXP 90.3" && cleanRds("", 8).empty() && cleanRds(nullptr, 8).empty());
+  CHECK(cleanRds("ABCDEFGHIJ", 8) == "ABCDEFGH" && cleanRds("a  <b>  c", 16) == "a b> c");
+}
+
 static void testLocation() {
   double la = 0, lo = 0;
   CHECK(parseCoords("41.8781, -87.6298", la, lo) && fabs(la - 41.8781) < 1e-9 && fabs(lo + 87.6298) < 1e-9);
@@ -1345,6 +1370,7 @@ int main() {
   testVoice();
   testLedLayout();
   testIr();
+  testTuner();
   testLocation();
   testChecksum();
   testListLine();
