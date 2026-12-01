@@ -27,6 +27,9 @@ The radio's name is set in the app (Setup → Alexa & Google, default **Shantyma
 is "<name> radio" ("Shantyman radio"; a name that already ends in "radio" stays as it is), and the lights and
 scenes follow the name ("Shantyman dial lights", "Shantyman drawer light", "Shantyman Night"). Say the full
 name for volume: a bare "radio volume up" goes to the Echo or phone you're talking to.
+In the Alexa app the lights show under the radio (they are reported as its parts) and follow it into
+groups. Google Home has no parts, only rooms (one per device): set **Room** in the same place and new
+devices land there; ones already in Google Home are moved in its app.
 Alexa drops any device whose names include one of its reserved words ("music", "bass", "treble", "volume",
 "timer" and a few more), so a sound profile or scene called that is renamed for Alexa ("Music profile"). Adding or renaming
 a lighting scene works the same way: discover / sync again. After renaming, say "Alexa, discover devices" and "Hey Google,

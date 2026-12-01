@@ -41,6 +41,7 @@ namespace cloud {
 struct Cfg {
   bool on = false;
   String name = "Shantyman", service = VOICE_SERVICE_URL, endpoint, thing, cert, key, radio, secret;
+  String room;  // the room Google Home puts the radio and its lights in when they first appear ("" = it asks)
 };
 static Cfg cfg;
 
@@ -94,6 +95,7 @@ static void load() {
   p.begin("cloud", true);
   cfg.on = p.getBool("on", false);
   cfg.name = p.getString("name", "Shantyman");
+  cfg.room = p.getString("room", "");
   netcfg::setRadioName(cfg.name);  // the network name follows it unless set by hand
   cfg.service = p.getString("service", VOICE_SERVICE_URL);
   cfg.endpoint = p.getString("endpoint", "");
@@ -109,6 +111,7 @@ static void save() {  // caller holds mu
   p.begin("cloud", false);
   p.putBool("on", cfg.on);
   p.putString("name", cfg.name);
+  p.putString("room", cfg.room);
   p.putString("service", cfg.service);
   p.putString("endpoint", cfg.endpoint);
   p.putString("thing", cfg.thing);
@@ -584,6 +587,7 @@ void loop(uint32_t now) {
   last = now;
   JsonDocument d;
   d["name"] = cfg.name;
+  if (cfg.room.length()) d["room"] = cfg.room;
   d["power"] = state.power;
   d["volume"] = state.volume;
   d["muted"] = state.muted;
@@ -712,6 +716,12 @@ bool configure(JsonVariantConst d, String& err) {
     cfg.name = v;
     netcfg::setRadioName(v);
   }
+  if (d["room"].is<const char*>()) {
+    String v = d["room"].as<const char*>();
+    v.trim();
+    if (v.length() && !shantyman::validVoiceName(v.c_str())) return err = "Use 1–30 letters, digits or spaces for the room (e.g. Living room).", false;
+    cfg.room = v;
+  }
   if (d["service"].is<const char*>()) {
     String v = d["service"].as<const char*>();
     v.trim();
@@ -745,6 +755,7 @@ void addStatus(JsonObject o) {  // goes to every signed-in screen: no codes, key
   Lock l;
   o["on"] = cfg.on;
   o["name"] = cfg.name;
+  o["room"] = cfg.room;
   o["setUp"] = isSetUp();
   o["settingUp"] = settingUp;
   o["service"] = cfg.service;
@@ -756,6 +767,7 @@ void exportJson(JsonObject o) {
   Lock l;
   o["on"] = cfg.on;
   o["name"] = cfg.name;
+  o["room"] = cfg.room;
   o["service"] = cfg.service;
   if (isSetUp()) {
     o["radio"] = cfg.radio;
