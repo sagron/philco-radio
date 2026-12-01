@@ -50,7 +50,7 @@ test('Alexa: a light turned on reports that light only; a new light updates the 
   assert.deepEqual(evs.map(e => [e.event.header.name, e.event.endpoint?.endpointId]), [['ChangeReport', `${RID}:shantyman-zone-z2`]]);
   evs = push.alexaChanges(RID, S(), { ...S(), z3N: 10, z3Name: 'Bar' }, 't');
   const add = evs.find(e => e.event.header.name === 'AddOrUpdateReport');
-  assert.deepEqual(add.event.payload.endpoints.map(e => e.endpointId), [`${RID}:shantyman-zone-z3`]);
+  assert.deepEqual(add.event.payload.endpoints.map(e => e.endpointId), [`${RID}:shantyman-radio`, `${RID}:shantyman-zone-z3`]);  // the radio lists its lights
   evs = push.alexaChanges(RID, S(), { ...S(), z2N: 0 }, 't');
   const del = evs.find(e => e.event.header.name === 'DeleteReport');
   assert.deepEqual(del.event.payload.endpoints, [{ endpointId: `${RID}:shantyman-zone-z2` }]);
