@@ -644,7 +644,7 @@
         <label style="flex:1;margin:0"><input type="checkbox" id="ledRevDr"> Reversed</label>
       </div>
       <label>Light zones</label>
-      <div class="np" style="margin-top:0">Your own lights, up to eight: LED strips that continue the same strip after the drawer (in this order along it), or plain dimmable lamps on a controller pin. Name them as you think of them: Back wall, Shelf, Under the bar.</div>
+      <div class="np" style="margin-top:0">Your own lights, up to eight: LED strips that continue the same strip after the drawer (in this order along it), strips on a data pin of their own (RGBW like SK6812, or 3-color like WS2812B; zones given the same pin chain in this order), or plain dimmable lamps on a controller pin. Name them as you think of them: Back wall, Shelf, Under the bar.</div>
       <div class="list" id="zoneSetup"></div>
       <div class="row"><button id="zoneAdd">Add a light zone</button></div>
       <div class="row" style="margin-top:8px"><button id="ledSave">Save layout</button></div>
@@ -1056,6 +1056,7 @@ async function connect() {
         if (m.streams && m.streams.rev !== healthRev) { healthRev = m.streams.rev; loadHealth(); }
       }
       if (m.type === 'saved') onSaved(m);
+      if (m.type === 'layoutSaved') $('#ledMsg').textContent = m.ok ? `Saved: ${ledPendingTotal} LEDs.` : (m.error || 'The radio rejected the layout.');
       if (m.type === 'controlsSaved') { $('#ctlMsg').textContent = m.ok ? 'Saved.' : 'The radio rejected the layout.'; if (m.ok) loadControls(); }
       if (m.type === 'restored') { $('#bkMsg').textContent = m.ok ? 'Restored.' : 'Restore finished with errors — check stations and calibration.'; loadStations(); }
       if (m.type === 'stationsSaved') $('#stMsg').textContent = m.ok ? 'Saved.' : 'The radio rejected the list — check the entries.';
@@ -1237,7 +1238,7 @@ function renderZones() {
   if (box.dataset.key !== key) {
     box.dataset.key = key;
     box.innerHTML = zs.map(z => `<div class="item" style="display:block" data-zone="${esc(z.id)}">
-      <div style="display:flex;align-items:center;gap:8px"><div style="flex:1">${esc(z.name || 'Light zone')}<small style="display:block">${z.out === 'lamp' ? 'Lamp on pin ' + z.pin : z.leds + ' LEDs'}</small></div><button data-zon>Off</button></div>
+      <div style="display:flex;align-items:center;gap:8px"><div style="flex:1">${esc(z.name || 'Light zone')}<small style="display:block">${z.out === 'lamp' ? 'Lamp on pin ' + z.pin : z.leds + ' LEDs' + (z.dataPin >= 0 ? ' on pin ' + z.dataPin : '')}</small></div><button data-zon>Off</button></div>
       <div data-zbox><label>Brightness</label><input data-zbright type="range" min="5" max="255">
       <details style="margin-top:6px"><summary>Color and effect</summary>
         <div class="row" style="margin-top:8px;align-items:center"><span style="flex:1">Color</span><input type="color" data-zcolor></div>
@@ -1278,19 +1279,24 @@ function renderZones() {
 let zoneEdit = null;
 function renderZoneSetup() {
   const box = $('#zoneSetup'); if (!box) return;
-  if (!zoneEdit) zoneEdit = (S.zones || []).map(z => ({ id: z.id, name: z.name, out: z.out || 'strip', leds: z.leds || 0, pin: z.pin, rev: !!z.rev }));
+  if (!zoneEdit) zoneEdit = (S.zones || []).map(z => ({ id: z.id, name: z.name, out: z.out === 'lamp' ? 'lamp' : z.dataPin >= 0 ? 'own' : 'strip', leds: z.leds || 0,
+    pin: z.out === 'lamp' ? z.pin : z.dataPin, rgb: !!z.rgb, rev: !!z.rev }));
+  const busy = new Set((S.leds && S.leds.busy) || []);
   box.innerHTML = zoneEdit.map((z, i) => `<div class="item" style="display:block">
     <div class="row" style="flex-wrap:nowrap"><input data-zsname="${i}" class="txt" maxlength="24" placeholder="Name (e.g. Shelf)" value="${esc(z.name || '')}" style="flex:1">
       <button data-zsup="${i}" title="Earlier on the strip" ${i ? '' : 'disabled'}>↑</button><button data-zsdel="${i}" title="Remove">✕</button></div>
-    <div class="row" style="flex-wrap:nowrap;margin-top:4px"><select data-zsout="${i}" style="flex:1"><option value="strip" ${z.out === 'strip' ? 'selected' : ''}>LED strip (continues the strip)</option><option value="lamp" ${z.out === 'lamp' ? 'selected' : ''}>Dimmable lamp on a pin</option></select>
-      ${z.out === 'lamp' ? `<input data-zspin="${i}" type="number" min="0" max="54" placeholder="pin" value="${z.pin ?? ''}" style="flex:0 0 90px">`
-        : `<input data-zsleds="${i}" type="number" min="0" max="300" placeholder="LEDs" value="${z.leds || ''}" style="flex:0 0 90px">`}</div>
-    ${z.out === 'strip' ? `<label style="margin-top:4px"><input type="checkbox" data-zsrev="${i}" ${z.rev ? 'checked' : ''}> Reversed (wired from its far end)</label>` : ''}</div>`).join('') || '<div class="np">No light zones.</div>';
+    <div class="row" style="flex-wrap:nowrap;margin-top:4px;align-items:flex-end"><select data-zsout="${i}" style="flex:1"><option value="strip" ${z.out === 'strip' ? 'selected' : ''}>Strip, after the drawer</option><option value="own" ${z.out === 'own' ? 'selected' : ''}>Strip on its own pin</option><option value="lamp" ${z.out === 'lamp' ? 'selected' : ''}>Dimmable lamp on a pin</option></select>
+      ${z.out !== 'strip' ? `<label style="flex:0 0 64px;margin:0;font-size:12px">Pin<input data-zspin="${i}" type="number" min="0" max="54" value="${z.pin ?? ''}"></label>` : ''}
+      ${z.out !== 'lamp' ? `<label style="flex:0 0 72px;margin:0;font-size:12px">LEDs<input data-zsleds="${i}" type="number" min="0" max="300" value="${z.leds || ''}"></label>` : ''}</div>
+    ${z.out !== 'strip' && busy.has(z.pin) ? `<div class="np" style="color:var(--bad,#e66)">Pin ${z.pin} is already used by the radio or a control.</div>` : ''}
+    ${z.out === 'own' ? `<label style="margin-top:4px">Strip type<select data-zsrgb="${i}"><option value="0" ${z.rgb ? '' : 'selected'}>RGBW (SK6812 and the like)</option><option value="1" ${z.rgb ? 'selected' : ''}>3-color RGB (WS2812B and the like)</option></select></label>` : ''}
+    ${z.out !== 'lamp' ? `<label style="margin-top:4px"><input type="checkbox" data-zsrev="${i}" ${z.rev ? 'checked' : ''}> Reversed (wired from its far end)</label>` : ''}</div>`).join('') || '<div class="np">No light zones.</div>';
   const at = el => +Object.values(el.dataset)[0];
   box.querySelectorAll('[data-zsname]').forEach(el => el.oninput = () => { zoneEdit[at(el)].name = el.value; ledDirty(); });
   box.querySelectorAll('[data-zsout]').forEach(el => el.onchange = () => { zoneEdit[at(el)].out = el.value; renderZoneSetup(); ledDirty(); });
   box.querySelectorAll('[data-zsleds]').forEach(el => el.oninput = () => { zoneEdit[at(el)].leds = parseInt(el.value || '0', 10); ledDirty(); });
-  box.querySelectorAll('[data-zspin]').forEach(el => el.oninput = () => { const v = parseInt(el.value, 10); zoneEdit[at(el)].pin = isNaN(v) ? undefined : v; ledDirty(); });
+  box.querySelectorAll('[data-zspin]').forEach(el => el.onchange = () => { const v = parseInt(el.value, 10); zoneEdit[at(el)].pin = isNaN(v) ? undefined : v; renderZoneSetup(); ledDirty(); });
+  box.querySelectorAll('[data-zsrgb]').forEach(el => el.onchange = () => { zoneEdit[at(el)].rgb = el.value === '1'; ledDirty(); });
   box.querySelectorAll('[data-zsrev]').forEach(el => el.onchange = () => { zoneEdit[at(el)].rev = el.checked; ledDirty(); });
   box.querySelectorAll('[data-zsdel]').forEach(el => el.onclick = () => { zoneEdit.splice(at(el), 1); renderZoneSetup(); ledDirty(); });
   box.querySelectorAll('[data-zsup]').forEach(el => el.onclick = () => { const i = at(el); [zoneEdit[i - 1], zoneEdit[i]] = [zoneEdit[i], zoneEdit[i - 1]]; renderZoneSetup(); ledDirty(); });
@@ -1303,16 +1309,26 @@ $('#lcAmt').oninput = () => { lcBusy = Date.now(); const m = +$('#lcMode').value
 $('#lcFx').closest('details').addEventListener('toggle', lcFxShow);
 $('#lcSpd').oninput = () => { lcBusy = Date.now(); const m = +$('#lcMode').value; S.leds.fxSpeed[m] = +$('#lcSpd').value; send({ cmd: 'ledFx', mode: m, speed: +$('#lcSpd').value }); };
 $('#lcReset').onclick = async () => { if (await uiAsk('Put every mode back to the default colors?', 'Reset colors')) { lcBusy = 0; send({ cmd: 'ledColorsReset' }); uiNote('Colors reset'); } };
+let ledPendingTotal = 0;
 $('#ledSave').onclick = () => {
   const v = LED_COUNTS.map(id => parseInt($(id).value || '0', 10));
   if (!zoneEdit) renderZoneSetup();
-  const zones = zoneEdit.map(z => ({ ...(z.id ? { id: z.id } : {}), name: (z.name || '').trim() || 'Light zone', out: z.out, leds: z.out === 'strip' ? (z.leds || 0) : 0, ...(z.out === 'lamp' ? { pin: z.pin } : {}), rev: !!z.rev }));
-  if (zones.some(z => z.out === 'lamp' && (z.pin === undefined || isNaN(z.pin)))) { $('#ledMsg').textContent = 'Enter the pin for each lamp.'; return; }
+  const zones = zoneEdit.map(z => ({ ...(z.id ? { id: z.id } : {}), name: (z.name || '').trim() || 'Light zone', out: z.out === 'lamp' ? 'lamp' : 'strip',
+    leds: z.out === 'lamp' ? 0 : (z.leds || 0), ...(z.out === 'lamp' ? { pin: z.pin } : {}), ...(z.out === 'own' ? { dataPin: z.pin, rgb: !!z.rgb } : {}), rev: !!z.rev }));
+  const pinOf = z => (z.out === 'lamp' ? z.pin : z.dataPin);
+  if (zoneEdit.some(z => z.out !== 'strip' && (z.pin === undefined || isNaN(z.pin)))) { $('#ledMsg').textContent = 'Enter the pin for each lamp and each strip on its own pin.'; return; }
+  const busy = new Set((S.leds && S.leds.busy) || []), taken = zones.find(z => z.out === 'lamp' || z.dataPin !== undefined ? busy.has(pinOf(z)) : false);
+  if (taken) { $('#ledMsg').textContent = `Pin ${pinOf(taken)} is already used by the radio or a control; pick another for ${taken.name}.`; return; }
+  const shared = zones.find((z, i) => pinOf(z) !== undefined && zones.some((o, j) => j !== i && pinOf(o) === pinOf(z) && (z.out === 'lamp' || o.out === 'lamp')));
+  if (shared) { $('#ledMsg').textContent = `Pin ${pinOf(shared)} can't drive a lamp and something else; strips may share a pin, lamps can't.`; return; }
+  const lines = new Set(zones.filter(z => z.dataPin !== undefined).map(z => z.dataPin)).size, maxLines = (S.leds && S.leds.lines) || 5;
+  if (lines > maxLines) { $('#ledMsg').textContent = `Strips can use ${maxLines} data pins besides the main one.`; return; }
   const max = (S.leds && S.leds.max) || 300, total = v.reduce((a, b) => a + b, 0) + zones.reduce((a, z) => a + z.leds, 0);
   if (v.some(n => isNaN(n) || n < 0) || zones.some(z => isNaN(z.leds) || z.leds < 0) || total > max) { $('#ledMsg').textContent = `Whole numbers, ${max} LEDs at most in all.`; return; }
   const rev = LED_REV.reduce((m, id, b) => m | ($(id).checked ? 1 << b : 0), 0);
   send({ cmd: 'ledLayout', sw: v[0], am: v[1], drawer: v[2], rev, zones });
-  delete $('#ledMsg').dataset.dirty; zoneEdit = null; $('#ledMsg').textContent = `Saved: ${total} LEDs.`;
+  delete $('#ledMsg').dataset.dirty; zoneEdit = null; $('#ledMsg').textContent = DEMO ? `Saved: ${total} LEDs.` : 'Saving…';
+  ledPendingTotal = total;
 };
 $$('[data-src]').forEach(b => b.onclick = () => send({ cmd: 'source', name: b.dataset.src }));
 $$('[data-next]').forEach(b => b.onclick = () => send({ cmd: 'next', dir: +b.dataset.next }));

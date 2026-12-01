@@ -233,6 +233,9 @@ static String stateJson() {
     pair.add(m[1]);
   }
   leds["max"] = LED_MAX;
+  leds["lines"] = shantyman::LED_CHAINS - 1;  // data pins a strip zone may have to itself
+  JsonArray busy = leds["busy"].to<JsonArray>();  // pins a light may not use (the board's, the controls')
+  for (int p = 0; p <= 54; p++) if (inputs::pinBusy(p)) busy.add(p);
   d["balance"] = state.balance;
   d["channelMode"] = state.channelMode;
   d["subCross"] = state.subCross;
@@ -395,6 +398,36 @@ static std::vector<std::string> profileList(const char* csv) {
     } else cur += *p;
   }
   return out;
+}
+
+// Why a set of light zones can't be wired as asked ("" if it can): a pin something else uses, one
+// pin given to two different jobs, or more data lines than there are.
+static String layoutProblem(const AmbientLight* z) {
+  int8_t lines[AMB_COUNT];
+  int nl = 0;
+  auto label = [](const AmbientLight& L) { return String(L.name[0] ? L.name : "a light zone"); };
+  for (int a = 0; a < AMB_COUNT; a++) {
+    const AmbientLight& L = z[a];
+    if (!L.used) continue;
+    int p = L.out == AmbOut::Lamp ? L.pin : (L.dataPin == PIN_LED_DATA ? -1 : L.dataPin);
+    if (L.out == AmbOut::Lamp && p < 0) return "Enter the pin for " + label(L) + ".";
+    if (p < 0) continue;
+    if (inputs::pinBusy(p)) return "Pin " + String(p) + " is already used by the radio or a control; pick another for " + label(L) + ".";
+    for (int b = 0; b < a; b++) {
+      const AmbientLight& O = z[b];
+      if (!O.used) continue;
+      int q = O.out == AmbOut::Lamp ? O.pin : (O.dataPin == PIN_LED_DATA ? -1 : O.dataPin);
+      // Strips may share a data pin (they chain); anything else on one pin can't work.
+      if (q == p && (L.out == AmbOut::Lamp || O.out == AmbOut::Lamp)) return label(L) + " and " + label(O) + " can't share pin " + String(p) + ".";
+    }
+    if (L.out == AmbOut::Strip) {
+      bool seen = false;
+      for (int i = 0; i < nl; i++) seen |= lines[i] == p;
+      if (!seen) lines[nl++] = p;
+    }
+  }
+  if (nl > shantyman::LED_CHAINS - 1) return String("Strips can use ") + (shantyman::LED_CHAINS - 1) + " data pins besides the main one.";
+  return "";
 }
 
 static void handleCommand(const char* text, shantyman::Role role = shantyman::Role::Admin, const char* profilesCsv = "") {
@@ -646,9 +679,11 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   else if (!strcmp(c, "localAuto")) local::setAuto(d["on"] | true);
   else if (!strcmp(c, "wifiReset")) pendingWifiReset = true;
   else if (!strcmp(c, "ledLayout")) {
-    // {sw, am, drawer, rev, zones?: [{id?, name, leds, rev, out: strip|lamp, pin}]}: the dial and
-    // drawer LED counts, and (if given) the whole list of light zones, in order along the strip.
-    // A zone with an id keeps it (and its scenes); a new one takes a free id.
+    // {sw, am, drawer, rev, zones?: [{id?, name, leds, rev, out: strip|lamp, pin, dataPin, rgb}]}:
+    // the dial and drawer LED counts, and (if given) the whole list of light zones, in order along
+    // the strip. A zone with an id keeps it (and its scenes); a new one takes a free id. A strip
+    // with a dataPin is on its own data line (zones on one pin chain in list order). Every screen
+    // hears {type: layoutSaved, ok, error}.
     int sw = d["sw"] | (int)state.ledSw, am = d["am"] | (int)state.ledAm, dr = d["drawer"] | (int)state.ledDrawer;
     AmbientLight next[AMB_COUNT];
     for (int a = 0; a < AMB_COUNT; a++) next[a] = state.amb[a];
@@ -667,7 +702,21 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
     }
     int total = sw + am + dr;
     for (int a = 0; a < AMB_COUNT; a++) total += next[a].used && next[a].out == AmbOut::Strip ? next[a].leds : 0;
-    if (ok && total <= LED_MAX) {
+    String why = layoutProblem(next);
+    if (!ok) why = "Eight light zones at most.";
+    else if (total > LED_MAX) why = String(LED_MAX) + " LEDs at most in all.";
+    ok = ok && why.isEmpty();
+    {
+      JsonDocument r;
+      r["type"] = "layoutSaved";
+      r["ok"] = ok;
+      if (!ok) r["error"] = why;
+      String js;
+      serializeJson(r, js);
+      ws.textAll(js);
+      secure::broadcastMusic(js.c_str());
+    }
+    if (ok) {
       state.ledSw = sw;
       state.ledAm = am;
       state.ledDrawer = dr;

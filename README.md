@@ -686,7 +686,11 @@ to expiring or failing to renew.
 
 **Light zones**: besides the dial and the drawer light, up to 8 of your own lights, each named
 (Back wall, Shelf, Under the bar): LED strips that continue the same chain after the drawer (LED
-count, order along the strip, reversed or not) or plain dimmable lamps on a controller pin (PWM).
+count, order along the strip, reversed or not), strips on a data pin of their own (RGBW such as
+SK6812, or 3-color such as WS2812B; zones given the same pin chain in list order; up to 5 extra
+pins), or plain dimmable lamps on a controller pin (PWM). The app refuses pins the board or your
+controls already use, and one power limit covers every strip together (`LED_BUDGET_MA`), 300 LEDs
+in all. Use a level shifter (e.g. 74AHCT125) on each extra data line, as on the main one.
 Each zone has its own on/off, brightness, colour and effect (music effects too), can stay on as a
 lamp with the radio off, and is part of every lighting scene. Builds that had the fixed back-wall
 and floor glows keep them as two zones. Alexa and Google offer every fitted zone as its own light,

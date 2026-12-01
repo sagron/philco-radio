@@ -141,6 +141,8 @@ void stateLoad() {
       snprintf(k, sizeof k, "%sRev", p); L.rev = prefs.getBool(k, false);
       snprintf(k, sizeof k, "%sOut", p); L.out = (AmbOut)(prefs.getUChar(k, 0) & 1);
       snprintf(k, sizeof k, "%sPin", p); L.pin = prefs.getChar(k, -1);
+      snprintf(k, sizeof k, "%sDPin", p); L.dataPin = L.out == AmbOut::Strip ? prefs.getChar(k, -1) : -1;
+      snprintf(k, sizeof k, "%sRgb", p); L.rgb = L.dataPin >= 0 && prefs.getBool(k, false);
     } else if (a == AMB_BACK || a == AMB_FLOOR) {  // from the first builds' fixed back-wall and floor glows
       int n = a == AMB_FLOOR ? prefs.getUShort("ledFloor", LED_FLOOR_COUNT)
                              : prefs.getUShort("ledBackL", LED_BACK_SIDE_COUNT) + prefs.getUShort("ledBack", LED_BACK_COUNT) + prefs.getUShort("ledBackR", LED_BACK_SIDE_COUNT);
@@ -255,6 +257,8 @@ static void stateSave() {
     snprintf(k, sizeof k, "%sRev", p); prefs.putBool(k, L.rev);
     snprintf(k, sizeof k, "%sOut", p); prefs.putUChar(k, (uint8_t)L.out);
     snprintf(k, sizeof k, "%sPin", p); prefs.putChar(k, L.pin);
+    snprintf(k, sizeof k, "%sDPin", p); prefs.putChar(k, L.dataPin);
+    snprintf(k, sizeof k, "%sRgb", p); prefs.putBool(k, L.rgb);
     snprintf(k, sizeof k, "%sOn", p); prefs.putBool(k, L.on);
     snprintf(k, sizeof k, "%sAlw", p); prefs.putBool(k, L.always);
     snprintf(k, sizeof k, "%sBr", p); prefs.putUChar(k, L.bright);
