@@ -44,6 +44,7 @@
 #include "inputs.h"
 #include "ir.h"
 #include "tuner.h"
+#include "matter_bridge.h"
 #include "tuner_logic.h"
 #include "selftest.h"
 #include "sked_update.h"
@@ -191,6 +192,7 @@ static String stateJson() {
   for (const auto& p : profiles) pr.add(p.name);
   d["brightness"] = state.brightness;
   d["drawerLight"] = state.drawerLight;
+  matter::stateJson(d["matter"].to<JsonObject>());  // shantyman-matter build: pairing code until paired
   {  // Stage 2 receiver: fitted, which bands play over the air, and the signal while it plays
     JsonObject tn = d["tuner"].to<JsonObject>();
     tn["fitted"] = tuner::fitted();
@@ -696,6 +698,7 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   else if (!strcmp(c, "localNow")) local::updateNow();
   else if (!strcmp(c, "localAuto")) local::setAuto(d["on"] | true);
   else if (!strcmp(c, "wifiReset")) pendingWifiReset = true;
+  else if (!strcmp(c, "matterForget")) matter::forget();  // admin: leave every Matter home
   else if (!strcmp(c, "tunerBands")) {  // {bands: bit per band (AM 1, SW 2, FM 4) played over the air}
     state.tunerBands = (uint8_t)(d["bands"] | (int)state.tunerBands) & 0x07;
     touchState();

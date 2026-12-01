@@ -56,6 +56,9 @@ jobs:
         run: cp include/secrets.example.h include/secrets.h
       - name: Build firmware
         run: pio run -e shantyman
+      - name: Build Matter firmware (matter branch)
+        if: github.ref == 'refs/heads/matter'
+        run: pio run -e shantyman-matter
       - name: Build web filesystem image
         run: pio run -e shantyman -t buildfs
       - name: Build haptic knob firmware

@@ -575,6 +575,12 @@
     <div class="np" id="vcMsg"></div>
   </section>
 
+  <section id="matterSec" hidden>
+    <h2>Matter</h2>
+    <p class="np">Control the radio from any Matter home (Apple Home, Google Home, Alexa, Home Assistant) on your own network, with no cloud. It appears as a dimmable plug for power and volume, and a switch for each source.</p>
+    <div id="matterBox"></div>
+  </section>
+
   <section id="haSec" class="adminOnly">
     <h2>Home Assistant</h2>
     <p class="np">The radio shows up in Home Assistant as a device with Power, Volume, Mute and Source controls and Station / Now playing sensors (MQTT discovery). It connects out to your broker, e.g. the Mosquitto add-on, so it still opens no ports.</p>
@@ -1136,6 +1142,7 @@ function render() {
   if (air) $('#station').textContent += `  ${'▂▄▆█'.slice(0, S.tuner.bars || 0) || '·'}${S.tuner.stereo ? ' stereo' : ''}`;
   renderQuickNet();
   renderTuner();
+  renderMatter();
   $('#np').textContent = S.nowPlaying || '';
   $('#err').textContent = !S.power ? '' : !S.netOk ? 'Amp not reachable' : S.noInternet && !air ? 'No internet — static until it\'s back' :
     S.streamError ? 'No working stream for this station' : '';
@@ -1358,6 +1365,15 @@ $('#lcAmt').oninput = () => { lcBusy = Date.now(); const m = +$('#lcMode').value
 $('#lcFx').closest('details').addEventListener('toggle', lcFxShow);
 $('#lcSpd').oninput = () => { lcBusy = Date.now(); const m = +$('#lcMode').value; S.leds.fxSpeed[m] = +$('#lcSpd').value; send({ cmd: 'ledFx', mode: m, speed: +$('#lcSpd').value }); };
 $('#lcReset').onclick = async () => { if (await uiAsk('Put every mode back to the default colors?', 'Reset colors')) { lcBusy = 0; send({ cmd: 'ledColorsReset' }); uiNote('Colors reset'); } };
+function renderMatter() {
+  const sec = $('#matterSec'), m = S.matter || {}; if (!sec) return;
+  sec.hidden = !m.on;
+  if (!m.on) return;
+  $('#matterBox').innerHTML = m.paired
+    ? `<div class="list"><div class="item"><div>Paired<small>In at least one Matter home</small></div><button id="matterForget">Leave every Matter home</button></div></div>`
+    : `<div class="np">In your home app, add a Matter device and type this code:</div><p style="font:600 26px ui-monospace,monospace;letter-spacing:.08em;margin:8px 0">${esc(m.code || '')}</p>${m.qr ? `<a href="${esc(m.qr)}" target="_blank" rel="noopener">Show the QR code to scan</a>` : ''}`;
+  const f = $('#matterForget'); if (f) f.onclick = async () => { if (await uiAsk('Leave every Matter home? The radio can be paired again with its code.', 'Leave', true)) send({ cmd: 'matterForget' }); };
+}
 function renderTuner() {
   const box = $('#tunerBox'), tn = S.tuner || {}; if (!box) return;
   box.hidden = !tn.fitted;

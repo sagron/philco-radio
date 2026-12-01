@@ -41,6 +41,7 @@
 #include "web.h"
 #include "ir.h"
 #include "tuner.h"
+#include "matter_bridge.h"
 
 
 static bool everConnected = false;
@@ -176,6 +177,7 @@ static void onWifiUp() {
   wake::applyTimeZone();
   guestlinks::load();  // before the front end, which checks guest codes and restores their sign-ins
   secure::begin();  // HTTPS front end on 443
+  matter::begin();  // shantyman-matter build only (local control from Matter homes)
   log_i("Online at http://%s.local (%s)", netcfg::hostName().c_str(), WiFi.localIP().toString().c_str());
 }
 
@@ -308,6 +310,7 @@ void loop() {
     panel::handle(ev);
     ir::poll(now);
   }
+  matter::loop(now);
 
   if (state.pairing && now - state.pairingSince > PAIRING_TIMEOUT_MS) cmd::cancelPairing();
   if (state.sleepAt && (int32_t)(now - state.sleepAt) >= 0) cmd::setPower(false);
