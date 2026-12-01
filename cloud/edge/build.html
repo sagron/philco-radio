@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build It In · Shantyman</title>
+<meta name="description" content="Build Shantyman into a radio, sideboard or bar, with the buttons, knobs, remotes and lights you choose.">
+<meta name="theme-color" content="#0e1a24">
+<style>
+  /* Harbour at night: deep ink water, lantern light, brass fittings. One bold thing: the jukebox, lit by the mood and playing the real visualizers. */
+  :root {
+    --ink: #0e1a24; --deep: #08121a; --rope: #e9dfc9; --mist: #9fb0b8; --brass: #b98a4b;
+    --glow: #f2a541; --glow2: #f7c67a;               /* lantern amber, changed by the dial */
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  body:has(#m-party:checked)    { --glow: #e8589f; --glow2: #ff9bc9; }
+  body:has(#m-bedtime:checked)  { --glow: #7b86e0; --glow2: #b6bdf5; }
+  body:has(#m-holidays:checked) { --glow: #e2533f; --glow2: #9fd6a1; }
+  * { box-sizing: border-box; }
+  html { background: var(--deep); scroll-behavior: smooth; }
+  body { margin: 0; color: var(--rope); font: 17px/1.6 var(--sans); overflow-x: hidden; background:
+      radial-gradient(70vmax 50vmax at 72% 14%, color-mix(in srgb, var(--glow) 24%, transparent), transparent 70%),
+      linear-gradient(180deg, var(--ink) 0%, var(--deep) 100%); background-attachment: fixed; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--glow2); outline-offset: 3px; border-radius: 6px; }
+  .wrap { width: min(1160px, 100% - 48px); margin: 0 auto; }
+
+
+  /* ---------- hero ---------- */
+  .hero { display: grid; grid-template-columns: 1.05fr .95fr; gap: 56px; align-items: center; min-height: min(78vh, 760px); padding: 24px 0 96px; }
+  h1 { font: 500 clamp(44px, 6.2vw, 84px)/1.02 var(--serif); letter-spacing: -.015em; margin: 0 0 24px; text-wrap: balance; }
+  .lede { font-size: 20px; color: var(--mist); max-width: 32em; margin: 0 0 36px; }
+  .cta { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .btn { display: inline-flex; align-items: center; padding: 15px 24px; border-radius: 999px; font: 600 16px var(--sans); text-decoration: none;
+    background: var(--glow); color: #1a0f05; box-shadow: 0 10px 40px -12px var(--glow); transition: background .8s, box-shadow .8s; }
+  .btn.quiet { background: transparent; color: var(--rope); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rope) 30%, transparent); }
+
+  /* the jukebox: backlit tubes and a screen playing Shantyman's own visualizers; the selector keys are the moods */
+  body { --led: #f2a541; --led2: #ffd08a; --pulse: .7; }
+  body:has(#m-party:checked)    { --led: #e8589f; --led2: #7fe3ff; }
+  body:has(#m-bedtime:checked)  { --led: #5d68c9; --led2: #a9b1f2; }
+  body:has(#m-holidays:checked) { --led: #e2533f; --led2: #8fd694; }
+  .juke { position: relative; width: min(420px, 100%); margin-left: auto; }
+  .juke .box { position: relative; }
+  .juke svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .juke svg * { transition: stop-color .9s, fill .9s, stroke .9s; }
+  .lstop { stop-color: var(--led); } .lstop2 { stop-color: var(--led2); } .ledf { fill: var(--led); } .ledf2 { fill: var(--led2); }
+  .halo { opacity: calc(var(--pulse) * .9); }
+  .tube { opacity: calc(.55 + var(--pulse) * .45); }
+  .bubbles { stroke-dasharray: 2 26; animation: rise 3.2s linear infinite; }
+  .bubbles.b { stroke-dasharray: 1.5 34; animation-duration: 4.6s; }
+  @keyframes rise { to { stroke-dashoffset: -280; } }
+  .grilleglow { opacity: calc(.35 + var(--pulse) * .65); }
+  #jukescreen { position: absolute; left: 24%; top: 29.68%; width: 52%; height: 25.8%; border-radius: 11px; background: #000; display: block; }
+  .juke input { position: absolute; opacity: 0; pointer-events: none; }
+  .keys { position: absolute; left: 21.5%; right: 21.5%; top: 58.5%; height: 6.6%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .keys label { display: grid; place-items: center; height: 100%; border-radius: 6px; cursor: pointer; font: 600 clamp(9px, 1.05vw, 12px) var(--sans); color: #2a2620; letter-spacing: .01em;
+    background: linear-gradient(180deg, #f6f3ec 0%, #c9c4b8 48%, #9c978c 52%, #dcd8cf 100%); box-shadow: 0 3px 0 #5a554c, 0 6px 10px -4px rgba(0,0,0,.6), inset 0 1px 0 #fff;
+    transition: transform .12s, box-shadow .12s, background .6s, color .6s; }
+  .keys label:hover { filter: brightness(1.05); }
+  #m-dinner:checked + label, #m-party:checked + label, #m-bedtime:checked + label, #m-holidays:checked + label {
+    transform: translateY(3px); color: #1a0f05; box-shadow: 0 0 0 #5a554c, 0 0 18px -2px var(--led), inset 0 1px 0 rgba(255,255,255,.7);
+    background: linear-gradient(180deg, var(--led2), var(--led)); }
+  .keys input:focus-visible + label { outline: 2px solid #fff; outline-offset: 2px; }
+  .readout { text-align: center; margin-top: 14px; min-height: 3.4em; }
+  .readout p { display: none; margin: 0; font: italic 19px/1.45 var(--serif); color: var(--rope); }
+  body:has(#m-dinner:checked) .r-dinner, body:has(#m-party:checked) .r-party, body:has(#m-bedtime:checked) .r-bedtime, body:has(#m-holidays:checked) .r-holidays { display: block; }
+  .readout small { display: block; font: 14px var(--sans); color: var(--mist); font-style: normal; margin-top: 2px; }
+  body:has(#m-party:checked) { --glow: #e8589f; --glow2: #ff9bc9; }
+  body:has(#m-bedtime:checked) { --glow: #7b86e0; --glow2: #b6bdf5; }
+  body:has(#m-holidays:checked) { --glow: #e2533f; --glow2: #9fd6a1; }
+
+  /* ---------- the screen ---------- */
+  .screen { display: grid; grid-template-columns: 1.25fr .75fr; gap: 64px; align-items: center; padding: 120px 0 80px; }
+  .tablet { position: relative; aspect-ratio: 16 / 10; border-radius: 26px; padding: 14px; background: #05090d;
+    box-shadow: 0 50px 100px -40px #000, 0 0 0 1px rgba(255,255,255,.07), 0 0 90px -40px var(--glow); transform: perspective(1400px) rotateY(9deg) rotateX(2deg); transition: box-shadow .8s; }
+  .scene { position: relative; height: 100%; border-radius: 14px; overflow: hidden;
+    background: linear-gradient(180deg, #213a52 0%, #5d5f7a 34%, #d88b5f 52%, #f2b36b 56%, #2a3f55 57%, #10202e 100%); }
+  .scene::before { content: ""; position: absolute; left: 50%; top: 40%; width: 18%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -20%);
+    background: radial-gradient(circle, #ffe2a8, #f6a85d 60%, transparent 62%); }
+  .scene::after { content: ""; position: absolute; inset: 57% 0 0; opacity: .8; background:
+      repeating-linear-gradient(180deg, transparent 0 7px, rgba(255,214,150,.22) 7px 8px),
+      linear-gradient(90deg, transparent 38%, rgba(255,200,130,.35) 50%, transparent 62%); }
+  .np { position: absolute; left: 5%; bottom: 8%; right: 5%; z-index: 1; display: flex; align-items: end; justify-content: space-between; gap: 16px; }
+  .np b { display: block; font: 500 clamp(18px, 2.3vw, 30px)/1.1 var(--serif); color: #fff; text-shadow: 0 2px 20px rgba(0,0,0,.5); }
+  .np span { font-size: clamp(11px, 1.1vw, 14px); color: rgba(255,255,255,.8); }
+  .clock { position: absolute; right: 5%; top: 7%; z-index: 1; font: 300 clamp(16px, 2.2vw, 30px) var(--sans); color: #fff; }
+  .eq { display: flex; gap: 4px; align-items: end; height: 34px; }
+  .eq i { width: 5px; border-radius: 2px; background: var(--glow2); height: 30%; animation: eq 1.1s ease-in-out infinite alternate; transition: background .8s; }
+  .eq i:nth-child(2) { animation-delay: -.3s; } .eq i:nth-child(3) { animation-delay: -.7s; } .eq i:nth-child(4) { animation-delay: -.15s; } .eq i:nth-child(5) { animation-delay: -.5s; }
+  @keyframes eq { to { height: 100%; } }
+  h2 { font: 500 clamp(32px, 3.6vw, 46px)/1.1 var(--serif); margin: 0 0 18px; letter-spacing: -.01em; text-wrap: balance; }
+  .copy p { color: var(--mist); margin: 0 0 14px; max-width: 30em; }
+
+  /* ---------- build it into anything ---------- */
+  .build { display: grid; grid-template-columns: .8fr 1.2fr; gap: 64px; align-items: center; padding: 80px 0; }
+  .parts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+  .parts li { padding: 10px 16px; border-radius: 999px; font-size: 15px; color: var(--rope);
+    background: color-mix(in srgb, var(--rope) 6%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rope) 14%, transparent); }
+  .parts li.lit { color: #1a0f05; background: var(--glow2); box-shadow: 0 0 24px -6px var(--glow); transition: background .8s, box-shadow .8s; }
+  .strip { margin-top: 28px; height: 14px; border-radius: 7px; background: #0a1218; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); position: relative; overflow: hidden; }
+  .strip::before { content: ""; position: absolute; inset: 3px; border-radius: 4px; background:
+      radial-gradient(circle, var(--glow2) 0 2px, transparent 3px) 0 50% / 16px 8px repeat-x; filter: drop-shadow(0 0 4px var(--glow)); }
+  .strip::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--glow) 55%, transparent), transparent);
+    width: 40%; animation: chase 3.2s linear infinite; mix-blend-mode: screen; }
+  @keyframes chase { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+
+  /* ---------- what it does ---------- */
+  .does { padding: 40px 0 120px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 48px; }
+  .does h2 { grid-column: 1 / -1; margin-bottom: 40px; }
+  .does div { padding: 26px 0; border-top: 1px solid color-mix(in srgb, var(--rope) 14%, transparent); }
+  .does h3 { font: 600 18px/1.3 var(--sans); margin: 0 0 8px; color: var(--rope); }
+  .does p { margin: 0; color: var(--mist); font-size: 16px; }
+
+
+  @media (max-width: 900px) {
+    .hero, .screen, .build { grid-template-columns: 1fr; gap: 40px; }
+    .hero { min-height: 0; padding-bottom: 64px; }
+    .juke { margin: 0 auto; width: min(360px, 100%); }
+    .tablet { transform: none; }
+    .screen { padding: 72px 0 48px; }
+    .build { padding: 48px 0; }
+    .does { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .eq i { height: 60%; }
+  }
+  /* site header and footer: the same on every page */
+  header.site { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 26px 0; }
+  header.site .mark { display: flex; align-items: center; gap: 12px; font: 600 22px/1 var(--serif); letter-spacing: .02em; color: var(--rope); text-decoration: none; }
+  header.site .mark img { width: 36px; height: 36px; flex: none; display: block; }
+  header.site nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 22px; }
+  header.site nav a { font-size: 15px; color: var(--mist); text-decoration: none; }
+  header.site nav a:hover, footer.site a:hover { color: var(--rope); }
+  header.site a:focus-visible, footer.site a:focus-visible { outline: 2px solid var(--glow2, #f7c67a); outline-offset: 3px; border-radius: 3px; }
+  footer.site { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 28px 0 44px; margin-top: 24px; border-top: 1px solid rgba(233,223,201,.1); color: var(--mist); font-size: 14px; }
+  footer.site a { color: var(--mist); text-decoration: none; }
+  footer.site .copy { margin-left: auto; }
+  @media (max-width: 640px) { header.site { flex-direction: column; align-items: flex-start; padding: 20px 0 12px; } header.site nav { justify-content: flex-start; } footer.site .copy { margin-left: 0; flex-basis: 100%; } }
+
+  /* ---------- feature pages (The Screen, Build It In) ---------- */
+  .intro { padding: 48px 0 24px; max-width: 760px; }
+  .intro h1 { font: 500 clamp(40px, 6vw, 68px)/1.04 var(--serif); margin: 0 0 18px; letter-spacing: -.01em; }
+  .intro p { font-size: 19px; color: var(--mist); margin: 0; max-width: 62ch; }
+  .page .screen { padding: 56px 0 40px; }
+  .page .build { padding: 40px 0; }
+  .page .does { padding: 24px 0 64px; }
+  .page h2 { font: 500 clamp(28px, 3.4vw, 40px)/1.12 var(--serif); margin: 0 0 14px; }
+  .effects { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+  .effects li { padding: 8px 14px; border-radius: 999px; font-size: 15px; background: color-mix(in srgb, var(--rope) 6%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rope) 14%, transparent); }
+  .themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 18px; }
+  .themes div { border-radius: 12px; padding: 14px 12px; font-size: 14px; color: var(--th-t); background: var(--th-b); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  .themes b { display: block; width: 26px; height: 6px; border-radius: 3px; background: var(--th-a); margin-bottom: 10px; }
+  .next { padding: 24px 0 72px; display: flex; gap: 14px; flex-wrap: wrap; }
+  @media (max-width: 900px) { .themes { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<div class="wrap page">
+  <header class="site">
+    <a class="mark" href="/" aria-label="Shantyman home"><img src="/icon-96.png" width="36" height="36" alt="">Shantyman</a>
+    <nav><a href="/screen">The Screen</a><a href="/build">Build It In</a><a href="/room">Virtual Room</a><a href="https://find.shantyman.app/">Find My Radio</a></nav>
+  </header>
+<main>
+  <section class="intro">
+    <h1>Build It In</h1>
+    <p>A vintage radio, a sideboard, a wall panel, a bar. Shantyman fits the controls and lights your build already has, and you decide what each one does.</p>
+  </section>
+
+  <section class="build">
+    <div class="copy">
+      <h2>Wire in the controls you have.</h2>
+      <p>Up to eight buttons, four knobs or sliders, and six touch buttons on the screen. Give each one the name it has on your build and an action, from volume and stations to moods and lights.</p>
+      <p>A control can change with the mood: the volume knob sets the lights' brightness at a party.</p>
+    </div>
+    <div>
+      <ul class="parts" aria-label="Controls and lights it works with">
+        <li>Rotary knobs</li><li>Push buttons</li><li>Touchscreens</li><li>Old radio dials</li><li>Sliders</li>
+        <li>Phones</li><li>IR remotes</li><li>Voice</li><li>LED strips</li><li>Smart bulbs</li><li>Backlit dials</li><li>Accent lamps</li>
+      </ul>
+      <div class="strip" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <section class="does">
+    <h2>Every kind of control.</h2>
+    <div><h3>Buttons</h3><p>Up to eight, each with a tap and a hold. A key can be a band, a favourite station, a source, a mood or the lights.</p></div>
+    <div><h3>Knobs and sliders</h3><p>Rotary encoders, haptic knobs that click into stations, or a slider that sets a level directly, like a dial pointer across the band.</p></div>
+    <div><h3>Touch buttons</h3><p>Up to six on the screen, each with a tap and a hold, for builds with no buttons at all.</p></div>
+    <div><h3>Any TV remote</h3><p>Add an infrared receiver, then teach it up to 24 buttons from a spare remote. Volume and station buttons repeat while held.</p></div>
+    <div><h3>Your phone</h3><p>Every phone on the Wi-Fi is a remote in the browser. Guests join by scanning a code, with limits you set.</p></div>
+    <div><h3>Voice</h3><p>Link Alexa or Google Home: "Alexa, set Shantyman to dinner mode."</p></div>
+  </section>
+
+  <section class="build">
+    <div class="copy">
+      <h2>Lights are yours to design.</h2>
+      <p>From one lamp to strips along every shelf. Each light is its own zone with its own colour, effect and brightness for every mood, and they can pulse with the beat.</p>
+    </div>
+    <div class="copy">
+      <p>Up to eight zones, on one strip or spread over separate data lines, RGB or RGBW. A glow behind the cabinet, a backlit dial, a lit drawer, a shelf strip: each shows up to Alexa and Google by the name you give it.</p>
+      <p>Lighting scenes set them all at once, from the soft Warm glow to colours rolling round the room for a party.</p>
+    </div>
+  </section>
+
+  <section class="does">
+    <h2>Start from a layout.</h2>
+    <div><h3>Buttons and four knobs</h3><p>Keys for power, bands and sources; knobs for volume, treble, bass and tuning.</p></div>
+    <div><h3>The classic radio</h3><p>Laid out like a 1946 console: one key switching radio and phono, the rest as station presets, as the maker built it.</p></div>
+    <div><h3>One knob and a power button</h3><p>For a clean front with just the essentials.</p></div>
+    <div><h3>Touchscreen only</h3><p>No hardware controls at all; the screen and phones do everything.</p></div>
+    <div><h3>Sound to match</h3><p>Balance, mono or stereo, a subwoofer with its own crossover, or a room receiver for surround.</p></div>
+    <div><h3>Change your mind later</h3><p>Rename, remap or add a control any time from Setup; nothing changes until you save.</p></div>
+  </section>
+
+  <div class="next"><a class="btn" href="/room">Try it in the Virtual Room</a><a class="btn quiet" href="/screen">The Screen</a></div>
+</main>
+  <footer class="site">
+    <a href="/">Shantyman</a>
+    <a href="/screen">The Screen</a>
+    <a href="/build">Build It In</a>
+    <a href="/room">Virtual Room</a>
+    <a href="https://find.shantyman.app/">Find My Radio</a>
+    <a href="/privacy">Privacy</a>
+    <span class="copy">© 2026 The Software Nexus</span>
+  </footer>
+</div>
+</body>
+</html>
