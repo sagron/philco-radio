@@ -57,3 +57,12 @@ test('the service never touches names outside the radios\' corner', async () => 
   await assert.rejects(cf.radioName('scapes'), /not a radio id/);
   assert.equal(recs.length, 0);
 });
+
+test('a radio being reset takes its name with it', async () => {
+  const r = await radio();
+  await op(r, 'dns-addr', { ip: '192.168.1.42' });
+  await op(r, 'dns-txt', { value: 'b'.repeat(43) });
+  assert.equal(recs.length, 2);
+  assert.equal((await op(r, 'dns-forget')).status, 200);
+  assert.deepEqual(recs, []);
+});
