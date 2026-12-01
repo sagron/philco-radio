@@ -36,14 +36,14 @@ python3 tools/scapes/scapes.py upload --to s3://shantyman-scapes-<account>/scape
 **Cloudflare R2 (recommended: free tier of 10 GB stored, and downloads are never charged).** One-time setup in the Cloudflare dashboard:
 
 1. **R2 › Create bucket**, named `shantyman-scapes`.
-2. In the bucket, go to **Settings › Custom Domains** and connect a subdomain of your zone, for example `scapes.<your domain>`. Leave the `r2.dev` address off: it's rate-limited and meant for testing.
+2. In the bucket, go to **Settings › Custom Domains** and connect `scapes.shantyman.app` (the name reserved for it; see `cloud/README.md`). Leave the `r2.dev` address off: it's rate-limited and meant for testing.
 3. In the bucket, go to **Settings › CORS policy** and paste `cloud/r2-cors.json`.
 4. Go to **R2 › Manage API tokens › Create**, give it **Object Read & Write** on that bucket only, then on your computer run `aws configure --profile r2`. Paste the Access Key ID and Secret there, never into a chat, and use region `auto`.
 
 Then upload:
 
 ```
-python3 tools/scapes/scapes.py upload --to s3://<bucket>/scapes --endpoint https://<account id>.r2.cloudflarestorage.com --profile r2
+python3 tools/scapes/scapes.py upload --to s3://shantyman-scapes --endpoint https://<account id>.r2.cloudflarestorage.com --profile r2
 ```
 
 Give the bucket a public custom domain with a CORS rule allowing GET from any origin.
@@ -52,11 +52,11 @@ Give the bucket a public custom domain with a CORS rule allowing GET from any or
 
 Then, on each display, open **Settings › Scenes**:
 
-1. Set **Scene library** to the public address, for example `https://dxxxx.cloudfront.net/scapes/`.
+1. **Scene library** is `https://scapes.shantyman.app/` by default (change it only for another host).
 2. Tap **Download** on the packs you want.
 3. In the radio app, pick **Scenes: …** as a mood's visualizer.
 
-The photo backgrounds for the fireplace, tree and menorah can live in the same site, under `scapes/plates/` (see `docs/photo-plates.md`).
+The photo backgrounds for the fireplace, tree and menorah can live in the same site, under `plates/` (see `docs/photo-plates.md`).
 
 ## Sources and licences
 

@@ -768,7 +768,7 @@ editing scenes and moods, station lists and settings, no.
 ## No certificate warning: the radio's own name
 
 Once voice control is set up and the voice service has a domain (see `cloud/README.md`), the radio
-gets its own internet name, like `9nm4vwa83j7u.shantyman.app`, pointing at its home address, and a
+gets its own internet name, like `9nm4vwa83j7u.r.shantyman.app`, pointing at its home address, and a
 real Let's Encrypt certificate for it. Opened by that name the app shows no warning, guest QR codes
 use it (once the radio has checked the name works on your network), and Find my radio links to it.
 The key never leaves the radio; the voice service only writes the DNS records for that one name. A

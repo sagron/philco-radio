@@ -94,7 +94,7 @@ project (Viewer). Publishing removes both limits.
 ## Each radio's own name and certificate (no browser warning)
 
 With a domain on Cloudflare (e.g. `shantyman.app`), every set-up radio gets its own name,
-`<radio id>.shantyman.app`, pointing at its address on the home network, and a real Let's Encrypt
+`<radio id>.r.shantyman.app`, pointing at its address on the home network, and a real Let's Encrypt
 certificate for it, so browsers and phones stop warning. The radio makes its own key and runs Let's
 Encrypt itself; the voice service only writes the two DNS records involved (the name's address and
 Let's Encrypt's check record), only under that radio's own name, and only when the radio signs the
@@ -150,3 +150,20 @@ on someone else's network.
 ## Tests
 
 `cd cloud/lambda && npm test` — runs in CI with the firmware build.
+
+## Names on shantyman.app
+
+The radios get names in their own part of the domain, kept apart from the names we use ourselves. The voice service refuses to create or delete any DNS record outside that part: `cloudflare.mjs` has the guard, and there are tests for it. This matters because the Cloudflare token can edit the whole zone, and a token can't be limited to some of a zone's names.
+
+| Name | Used for |
+|---|---|
+| `shantyman.app`, `www` | the website |
+| `scapes` | scene library (Cloudflare R2 custom domain; `tools/scapes`) |
+| `find` | Find my radio (CloudFront in front of the voice service) |
+| `api` | voice service / Alexa and Google endpoints, if given a custom domain |
+| `docs`, `help`, `status`, `mail`, MX/SPF/DKIM records | kept for later |
+| `<radio id>.r` | **radios only**: `A` = home address, `_acme-challenge` TXT while certifying. Managed by the voice service; never edit by hand |
+
+`RADIO_SUBDOMAIN` changes `r` if ever needed. Radio ids are 12 random characters (`a-z` and `2-9`), so they can't collide with each other in practice, and being under `r.` they can't collide with our own names at all.
+
+Let's Encrypt limits how many new certificates one registered domain gets per week (currently 50; renewals don't count). That doesn't matter for a household, but it would for a product run at scale. Later, the radios can move to a separate domain used only for devices, as Plex does with `plex.direct`. That also keeps a device's pages from sharing cookies with the website. `RADIO_DOMAIN` is the only thing that would change.

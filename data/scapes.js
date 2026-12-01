@@ -22,7 +22,7 @@
     ['scapes-space', 'Scenes: Earth from space'], ['scapes-fire', 'Scenes: Fireplaces'],
   ];
   const canStore = () => typeof caches !== 'undefined' && window.isSecureContext;
-  const base = () => { let b = store('base') || window.SHANTYMAN_SCAPES || ''; if (b && !b.endsWith('/')) b += '/'; return b; };
+  const base = () => { let b = store('base') || window.SHANTYMAN_SCAPES || 'https://scapes.shantyman.app/'; if (b && !b.endsWith('/')) b += '/'; return b; };
   const bases = () => ['scapes/', base()].filter(Boolean);
 
   // ---------------------------------------------------------------- index
@@ -197,7 +197,7 @@
   async function renderSettings(el) {
     if (!el) return;
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-    el.innerHTML = `<div class="it"><span>Scene library<small>Where the scene packs come from (the address the scenes tool uploaded to)</small></span><input class="txt" id="scBase" placeholder="https://…/scapes/" value="${esc(base())}"></div><div id="scList" class="note">Looking for scenes…</div>`;
+    el.innerHTML = `<div class="it"><span>Scene library<small>Where the scene packs come from (the address the scenes tool uploaded to)</small></span><input class="txt" id="scBase" placeholder="https://scapes.shantyman.app/" value="${esc(base())}"></div><div id="scList" class="note">Looking for scenes…</div>`;
     el.querySelector('#scBase').onchange = e => { store('base', e.target.value.trim() || null); loadIndex(true).then(() => renderSettings(el)); };
     await loadIndex();
     const list = el.querySelector('#scList'), d = downloaded();
