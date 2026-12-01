@@ -407,3 +407,24 @@ void restore(JsonArrayConst in) {
 }
 
 }  // namespace moods
+
+namespace moods {
+String currentId() { return cur >= 0 && cur < (int)list.size() ? list[cur].id : String(); }
+String stepId(int dir) {
+  std::vector<int> ok;
+  struct tm t;
+  bool haveDate = getLocalTime(&t, 0);
+  for (int i = 0; i < (int)list.size(); i++) {
+    const Mood& m = list[i];
+    if (!(m.owner.isEmpty() || m.shared)) continue;  // a profile's private mood: not from a shared knob
+    shantyman::HolidaySeason hs;
+    if (haveDate && shantyman::holidaySeason(m.id.c_str(), hs) && !shantyman::inSeason(hs, t.tm_mon + 1, t.tm_mday)) continue;
+    ok.push_back(i);
+  }
+  if (ok.empty()) return String();
+  int at = -1;
+  for (int k = 0; k < (int)ok.size(); k++) if (ok[k] == cur) at = k;
+  int n = (int)ok.size(), next = at < 0 ? (dir > 0 ? 0 : n - 1) : ((at + (dir > 0 ? 1 : -1)) % n + n) % n;
+  return list[ok[next]].id;
+}
+}  // namespace moods

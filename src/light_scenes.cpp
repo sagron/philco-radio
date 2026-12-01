@@ -235,9 +235,7 @@ bool apply(int i) {
   memcpy(state.ledFxAmt, s.amt, sizeof s.amt);
   memcpy(state.ledFxSpeed, s.spd, sizeof s.spd);
   for (int a = 0; a < AMB_COUNT; a++) {
-    bool always = state.amb[a].always;  // a setting, not part of the look
-    state.amb[a] = s.amb[a];
-    state.amb[a].always = always;
+    state.amb[a].setLook(s.amb[a]);  // the look only: the zone's setup and "always" are settings
   }
   cur = i;
   persist();

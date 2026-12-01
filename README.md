@@ -254,6 +254,18 @@ upload that doesn't match it.
 
 ## Controls (configurable)
 
+Shantyman fits whatever controls a build has. Each of up to **8 buttons** can be wired to the
+button board (MCP23017) or straight to a controller pin; each of **4 knob slots** is a haptic knob, a
+rotary encoder (any two GPIO 0–31) or a **slider/potentiometer** on an analog pin (it sets a level
+directly: volume, tone, brightness, band, or a position across the band like a dial); and up to
+**6 touch buttons** show on the display (tap, or hold for a second action). Every control gets a
+name (as it's labelled on your build) and an action, and **per-mood changes** let a control do
+something else while a mood is on (the volume knob sets the lights' brightness at a party). Actions
+now include play/pause, volume up/down, a particular mood, next/previous mood and lights on/off;
+knobs can also turn through the moods or set the lights' brightness. Layouts to start from: buttons
+and four knobs, the classic radio (Philco 46-1209), one knob and a power button, touchscreen only.
+New wiring restarts the radio (pins are set up at start-up; pins in use elsewhere are refused).
+
 Setup → **Controls** sets what each pushbutton ("key", up to 8, numbered left to right on MCP
 pins 0–7) does on a tap and on a hold, and what each knob does when turned, pushed and held
 (`lib/core/controls.cpp`, saved as `/controls.json`, included in backups). The default suits
@@ -672,8 +684,16 @@ to expiring or failing to renew.
 
 ## Lighting scenes
 
+**Light zones**: besides the dial and the drawer light, up to 8 of your own lights, each named
+(Back wall, Shelf, Under the bar): LED strips that continue the same chain after the drawer (LED
+count, order along the strip, reversed or not) or plain dimmable lamps on a controller pin (PWM).
+Each zone has its own on/off, brightness, colour and effect (music effects too), can stay on as a
+lamp with the radio off, and is part of every lighting scene. Builds that had the fixed back-wall
+and floor glows keep them as two zones. (Alexa and Google still offer just those two; the others
+are next.)
+
 Setup → Settings → **Lighting scenes**: one tap sets every light — dial brightness, the drawer
-light, the back-wall and floor glows, and the color and effect for every mode. Built in: Classic, Warm glow, Night, Fireside,
+light, your light zones, and the color and effect for every mode. Built in: Classic, Warm glow, Night, Fireside,
 Party, Rainbow, Velvet. Set the lights up the way you like and *Save the current look as…* a new scene
 (or over an old one), remove scenes, or bring the built-in ones back. Changing any light by hand
 leaves the scene. Scenes are in backups and work by voice ("Alexa, turn on Shantyman Night").
@@ -949,7 +969,7 @@ button for it.
 - **Screensaver**: pick 1 minute to 1 hour in settings or the full-screen menu (or `?saver=5`); after that long
   without a touch while something plays, the visualizer takes over, and a tap brings the page back.
   `?fx=plasma` opens straight into an effect.
-- **Your own effects**: they are plug-ins. Put a `vis-custom.js` on the radio's file system next to
+- **Your own effects**: they are plug-ins. Upload a `vis-custom.js` under Setup → **Your own visuals** (admins), or put one on the radio's file system next to
   `display.html` and register as many as you like:
 
   ```js

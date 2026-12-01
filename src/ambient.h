@@ -1,22 +1,47 @@
 #pragma once
-// Ambient lights: the back-wall glow and the floor glow. Each has its own on/off, color,
-// effect and brightness, lights while the radio is on (or always, as a lamp), is part of the
-// lighting scenes, and is a light device for Alexa and Google once its LEDs are fitted.
+// Light zones: up to 8 of the owner's own lights besides the dial and drawer: LED strips on the
+// chain (a back-wall glow, a shelf, under a cabinet...) or plain dimmable lamps on a pin. Each has a
+// name, its own on/off, color, effect and brightness, lights while the radio is on (or always, as a
+// lamp), is part of the lighting scenes, and is a light for Alexa and Google once fitted.
+// Zone ids never change: "back" and "floor" (kept from the first builds) and z2..z7.
 #include <Arduino.h>
 #include <ArduinoJson.h>
 
+#include "led_layout.h"
 #include "light_fx.h"
 
-enum AmbientId : uint8_t { AMB_BACK, AMB_FLOOR, AMB_COUNT };
-inline const char* ambName(int a) { return a == AMB_FLOOR ? "floor" : "back"; }
-inline int ambFromName(const char* n) { return n && !strcmp(n, "floor") ? AMB_FLOOR : !strcmp(n ? n : "", "back") ? AMB_BACK : -1; }
+constexpr int AMB_COUNT = shantyman::LIGHT_ZONES;
+enum AmbientId : uint8_t { AMB_BACK, AMB_FLOOR };
+inline const char* ambName(int a) {
+  static const char* const IDS[AMB_COUNT] = {"back", "floor", "z2", "z3", "z4", "z5", "z6", "z7"};
+  return a >= 0 && a < AMB_COUNT ? IDS[a] : "";
+}
+inline int ambFromName(const char* n) {
+  for (int a = 0; a < AMB_COUNT; a++) if (n && !strcmp(n, ambName(a))) return a;
+  return -1;
+}
+enum class AmbOut : uint8_t { Strip, Lamp };  // LEDs on the chain, or one dimmable lamp on a pin
 
 struct AmbientLight {
+  // The look (part of scenes)
   bool on = false;      // off in Classic, on in most other scenes
   bool always = false;  // stay lit with the radio off
   uint8_t bright = 120;
   uint32_t color = 0x2A0A00FF;  // 0xRRGGBBWW, warm white
   uint8_t fx = 0, amt = 60, spd = 50;
+  // The setup (what's fitted)
+  bool used = false;     // set up in the app
+  char name[25] = "";    // as the owner calls it ("Shelf", "Back wall")
+  uint16_t leds = 0;     // strip: how many LEDs
+  bool rev = false;      // strip: wired against its direction
+  AmbOut out = AmbOut::Strip;
+  int8_t pin = -1;       // lamp: the controller pin (PWM)
+
+  // Take another's look (from a scene), keeping this zone's own setup and its "always" setting.
+  void setLook(const AmbientLight& o) {
+    on = o.on; bright = o.bright; color = o.color; fx = o.fx; amt = o.amt; spd = o.spd;
+  }
+  bool fitted() const { return used && (out == AmbOut::Lamp ? pin >= 0 : leds > 0); }
 
   // JSON form: {on, always, bright, color, fx, amt, spd}; `withAlways` false for scenes.
   void toJson(JsonObject o, bool withAlways = true) const {
@@ -37,5 +62,25 @@ struct AmbientLight {
     if (shantyman::lightFxFromName(o["fx"] | "", f)) fx = (uint8_t)f;
     amt = constrain((int)(o["amt"] | (int)amt), 0, 100);
     spd = constrain((int)(o["spd"] | (int)spd), 0, 100);
+  }
+  // Setup: {id, name, leds, rev, out: "strip"|"lamp", pin}
+  void setupJson(JsonObject o, int a) const {
+    o["id"] = ambName(a);
+    o["name"] = name;
+    o["leds"] = leds;
+    if (rev) o["rev"] = true;
+    o["out"] = out == AmbOut::Lamp ? "lamp" : "strip";
+    if (pin >= 0) o["pin"] = pin;
+  }
+  void fromSetup(JsonObjectConst o) {
+    used = true;
+    const char* n = o["name"] | "";
+    size_t k = 0;
+    for (; *n && k < sizeof name - 1; n++) if ((unsigned char)*n >= 0x20 && *n != '"' && *n != '<') name[k++] = *n;
+    name[k] = 0;
+    leds = constrain((int)(o["leds"] | 0), 0, 300);
+    rev = o["rev"] | false;
+    out = !strcmp(o["out"] | "strip", "lamp") ? AmbOut::Lamp : AmbOut::Strip;
+    pin = (int8_t)constrain((int)(o["pin"] | -1), -1, 54);
   }
 };

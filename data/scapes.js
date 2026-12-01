@@ -8,8 +8,10 @@
 //       { "id": "acadia-waves-1", "title": "Waves, Acadia", "credit": "Courtesy of the National Park Service",
 //         "license": "Public domain", "loop": 22.5, "poster": "coast/acadia-waves-1.jpg",
 //         "videos": { "1920": "coast/acadia-waves-1-1080.mp4", "3840": "coast/acadia-waves-1-4k.mp4" } } ] } ] }
-// (tools/scapes/scapes.py builds exactly this). The base is set in the display's settings, or with
+// (tools/scapes/scapes.py builds exactly this; run it on your own videos and host the result anywhere,
+// a NAS included, to have your own library). The base is set in the display's settings, or with
 // window.SHANTYMAN_SCAPES before this file loads; scapes/ beside the page (an app bundle) is tried first.
+// "My scenes": videos and photos added from the tablet itself, kept only on it (Settings › Scenes).
 (function () {
   'use strict';
   const V = window.ShantymanVis;
@@ -19,7 +21,7 @@
   const PACKS = [  // the effects offered (a pack the site doesn't have yet just shows the hint)
     ['scapes', 'Scenes (all)'], ['scapes-coast', 'Scenes: Coastlines'], ['scapes-mountains', 'Scenes: Mountains'],
     ['scapes-water', 'Scenes: Water'], ['scapes-forest', 'Scenes: Forest'], ['scapes-desert', 'Scenes: Desert'],
-    ['scapes-space', 'Scenes: Earth from space'], ['scapes-fire', 'Scenes: Fireplaces'],
+    ['scapes-space', 'Scenes: Earth from space'], ['scapes-fire', 'Scenes: Fireplaces'], ['scapes-mine', 'Scenes: My own'],
   ];
   const canStore = () => typeof caches !== 'undefined' && window.isSecureContext;
   const base = () => { let b = store('base') || window.SHANTYMAN_SCAPES || 'https://scapes.shantyman.app/'; if (b && !b.endsWith('/')) b += '/'; return b; };
@@ -87,11 +89,40 @@
     return navigator.onLine === false ? null : url;  // stream it
   }
 
+  // ---------------------------------------------------------------- my scenes (from this tablet)
+  const mine = () => { try { return JSON.parse(store('mine') || '[]'); } catch (e) { return []; } };
+  const mineUrl = id => new URL('__myscenes/' + id, location.href).href;  // a key in browser storage, never fetched
+  function minePack() {
+    const l = mine();
+    return l.length ? { id: 'mine', name: 'My scenes', scenes: l.map(m => ({ id: m.id, title: m.title, credit: '', image: m.kind === 'image', videos: { 1: m.url } })) } : null;
+  }
+  async function addMine(files, onTick) {
+    if (!canStore()) throw new Error('Adding your own needs the display opened on its secure address');
+    try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}
+    const c = await caches.open(CACHE), l = mine();
+    let n = 0;
+    for (const f of files) {
+      const kind = f.type.startsWith('image/') ? 'image' : f.type.startsWith('video/') ? 'video' : '';
+      if (!kind) continue;
+      const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), url = mineUrl(id);
+      await c.put(url, new Response(f, { headers: { 'Content-Type': f.type } }));
+      l.push({ id, title: f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 60), kind, size: f.size, url });
+      store('mine', JSON.stringify(l));
+      onTick && onTick(++n, files.length);
+    }
+    return n;
+  }
+  async function removeMine(id) {
+    const l = mine(), m = l.find(x => x.id === id); if (!m) return;
+    if (canStore()) { const c = await caches.open(CACHE); await c.delete(m.url); }
+    store('mine', JSON.stringify(l.filter(x => x.id !== id)));
+  }
+
   // ---------------------------------------------------------------- choosing scenes
   function candidates(packId) {
-    if (!index) return [];
-    const d = downloaded(), all = [];
-    for (const p of index.packs) {
+    const d = downloaded(), all = [], mp = minePack();
+    if (mp && (!packId || packId === 'mine')) for (const s of mp.scenes) all.push({ s, pack: 'mine', local: true });
+    for (const p of (index && index.packs) || []) {
       if (packId && p.id !== packId) continue;
       for (const s of p.scenes) all.push({ s, pack: p.id, local: !!d[p.id] });
     }
@@ -114,8 +145,15 @@
     return v;
   }
   async function load(st, x) {  // start a scene playing in the spare video; it fades in once it has frames
-    const url = absUrl(pickVideo(x.s)), src = await sourceFor(url);
+    const url = x.pack === 'mine' ? pickVideo(x.s) : absUrl(pickVideo(x.s)), src = await sourceFor(url);
     if (!src) return false;
+    if (x.s.image) {  // a photo: shown with the same slow push-in and drift
+      const img = new Image();
+      await new Promise(ok => { img.onload = img.onerror = ok; img.src = src; });
+      if (!img.naturalWidth) return false;
+      st.incoming = { v: img, x, since: st.t, a: 0 };
+      return true;
+    }
     const v = st.spare; v.src = src; v.currentTime = 0;
     try { await v.play(); } catch (e) { return false; }
     st.incoming = { v, x, since: st.t, a: 0 };
@@ -127,7 +165,7 @@
     g.putImageData(im, 0, 0); return c;
   })();
   function cover(env, v, alpha, t, seed) {  // fill the screen, with a slow push-in and drift
-    const { ctx, w, h } = env, vw = v.videoWidth, vh = v.videoHeight; if (!vw) return;
+    const { ctx, w, h } = env, vw = v.videoWidth || v.naturalWidth, vh = v.videoHeight || v.naturalHeight; if (!vw) return;
     const z = Math.max(w / vw, h / vh) * (1.04 + 0.02 * Math.sin(t * 0.05 + seed));
     const dw = vw * z, dh = vh * z, x = (w - dw) / 2 + Math.sin(t * 0.031 + seed) * (dw - w) * 0.4, y = (h - dh) / 2 + Math.cos(t * 0.027 + seed) * (dh - h) * 0.4;
     ctx.globalAlpha = alpha; ctx.drawImage(v, x, y, dw, dh); ctx.globalAlpha = 1;
@@ -163,10 +201,15 @@
         }
         ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
         if (st.cur) cover(env, st.cur.v, 1, t, st.cur.seed);
-        if (st.incoming && st.incoming.v.readyState >= 2) {  // cross-fade over ~3 s
+        if (st.incoming && (st.incoming.v.readyState >= 2 || st.incoming.v.naturalWidth)) {  // cross-fade over ~3 s
           const inc = st.incoming; inc.seed = inc.seed ?? Math.random() * TAU; inc.a = Math.min(1, inc.a + dt / 3);
           cover(env, inc.v, inc.a * inc.a * (3 - 2 * inc.a), t, inc.seed);
-          if (inc.a >= 1) { if (st.cur) st.cur.v.pause(); st.spare = st.cur ? st.cur.v : (inc.v === st.a ? st.b : st.a); st.cur = inc; st.incoming = null; }
+          if (inc.a >= 1) {
+            const wasVideo = st.cur && st.cur.v.pause;
+            if (wasVideo) st.cur.v.pause();
+            if (inc.v.play) st.spare = wasVideo ? st.cur.v : (inc.v === st.a ? st.b : st.a);  // the video not showing is the next one's
+            st.cur = inc; st.incoming = null;
+          }
         }
         // the music on the picture: warmth and lift with the level, a soft bloom on the beat
         if (music.beat) st.bloom = 1;
@@ -197,11 +240,24 @@
   async function renderSettings(el) {
     if (!el) return;
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-    el.innerHTML = `<div class="it"><span>Scene library<small>Where the scene packs come from (the address the scenes tool uploaded to)</small></span><input class="txt" id="scBase" placeholder="https://scapes.shantyman.app/" value="${esc(base())}"></div><div id="scList" class="note">Looking for scenes…</div>`;
+    const ml = mine(), mineSize = ml.reduce((a, m) => a + (m.size || 0), 0);
+    el.innerHTML = `<h4 style="margin-top:4px">My scenes</h4>
+      <div class="note" style="margin-top:0">Your own videos and photos, kept on this screen only. They play like any scene (Scenes: My own, or mixed in with all of them).</div>
+      ${ml.map(m => `<div class="it"><span>${esc(m.title)}<small>${m.kind === 'image' ? 'Photo' : 'Video'} · ${fmt(m.size || 0)}</small></span><button data-mrm="${esc(m.id)}">Remove</button></div>`).join('')}
+      <div class="it"><span>Add from this device<small>${ml.length ? ml.length + ' added, ' + fmt(mineSize) : 'Videos (MP4, WebM) or photos; short loops look best'}</small></span><button id="scMineAdd"${canStore() ? '' : ' disabled title="Needs the secure address"'}>Add…</button></div>
+      <input type="file" id="scMineFile" accept="video/*,image/*" multiple hidden>
+      <h4>Scene library</h4>
+      <div class="it"><span>Library address<small>Where scene packs come from: ours, or your own made with the scenes tool and hosted anywhere (a NAS too)</small></span><input class="txt" id="scBase" placeholder="https://scapes.shantyman.app/" value="${esc(base())}"></div><div id="scList" class="note">Looking for scenes…</div>`;
+    el.querySelectorAll('[data-mrm]').forEach(b => b.onclick = () => removeMine(b.dataset.mrm).then(() => renderSettings(el)));
+    const fi = el.querySelector('#scMineFile');
+    el.querySelector('#scMineAdd').onclick = () => fi.click();
+    fi.onchange = () => { const files = [...fi.files]; if (!files.length) return;
+      const b = el.querySelector('#scMineAdd'); b.disabled = true; b.textContent = 'Adding…';
+      addMine(files, (n, t) => { b.textContent = `Adding ${n}/${t}…`; }).then(() => renderSettings(el), err => { b.disabled = false; b.textContent = 'Add…'; alertNote(b, err.message); }); };
     el.querySelector('#scBase').onchange = e => { store('base', e.target.value.trim() || null); loadIndex(true).then(() => renderSettings(el)); };
     await loadIndex();
     const list = el.querySelector('#scList'), d = downloaded();
-    if (!index) { list.textContent = base() ? 'Couldn’t reach the scene library.' : 'Set the scene library address to get scenes.'; return; }
+    if (!index) { list.textContent = base() ? 'Couldn\u2019t reach the scene library.' : 'Set the library address to get scene packs.'; return; }
     let used = '';
     try { const e = navigator.storage && await navigator.storage.estimate(); if (e) used = `Using ${fmt(e.usage || 0)} of ${fmt(e.quota || 0)} on this screen.`; } catch (e) {}
     list.className = '';
@@ -215,5 +271,5 @@
   }
   function alertNote(b, msg) { const s = b.parentElement.querySelector('small'); if (s) s.textContent = msg; }
 
-  window.ShantymanScapes = { loadIndex, download, remove, downloaded, renderSettings, base, setBase: b => store('base', b || null) };
+  window.ShantymanScapes = { loadIndex, download, remove, downloaded, renderSettings, base, setBase: b => store('base', b || null), addMine, removeMine, mine };
 })();

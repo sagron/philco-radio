@@ -64,7 +64,7 @@ bool commandAllowed(Role r, const char* cmd) {
   static const char* const guestOk[] = {"power", "volume", "mute", "source", "tune", "step", "next", "track",
                                         "playPause", "playInternet", "seek", "musicWanted", "setPlace", "prefetchPlace",
                                         "profile", "treble", "bass", "sub", "sleep", "brightness", "lightScene", "lightColor",
-                                        "lightFx", "drawerLight", "drawerBright", "backLight", "backBright", "floorLight",
+                                        "lightFx", "drawerLight", "drawerBright", "backLight", "backBright", "floorLight", "zoneLight", "zoneBright",
                                         "floorBright", "mood", nullptr};
   static const char* const adminOnly[] = {"wifiReset", "setWiim", "ampFind", "setHostName", "setSubnets", "guest",
                                           "guestNewKey", "fwCheck", "fwInstall", "fwAuto", "controlsReset", "knobZero", "test",
@@ -93,7 +93,7 @@ bool requestAllowed(Role r, const char* method, const char* path) {
   // Members: everything but backups/restore, restart, Wi-Fi setup and adding library servers.
   static const char* const adminPaths[] = {"/api/backup", "/api/restore", "/api/restart", "/api/setup",
                                            "/api/scan", "/api/lib/addserver", "/api/lib/rmserver", "/api/cloud",
-                                           "/api/guestlinks", nullptr};
+                                           "/api/guestlinks", "/api/viscustom", nullptr};  // custom effects run on every display
   for (const char* const* p = adminPaths; *p; p++)
     if (startsWith(path, *p)) return false;
   return true;

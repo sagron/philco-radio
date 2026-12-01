@@ -227,6 +227,11 @@
   #moodCtl { position: relative; }
   /* Holiday button(s): the in-season holiday's picture; tap to start its mood (glows while it plays). */
   #holiCtl { display: contents; }
+  /* Touch buttons set up under Controls in the radio app (power, next mood, lights…) */
+  #touchBar { position: fixed; left: 50%; bottom: 3vmin; transform: translateX(-50%); z-index: 6; display: flex; gap: 1.6vmin; flex-wrap: wrap; justify-content: center; max-width: 92vw; }
+  #touchBar button { appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); border-radius: 99px; padding: 1.6vmin 3vmin;
+    font: 600 max(2.6vmin, 14px) system-ui, -apple-system, sans-serif; min-height: max(8vmin, 44px); touch-action: manipulation; }
+  #touchBar button:active, #touchBar button.held { background: var(--amber); color: var(--walnut); }
   #holiCtl button svg { width: 1.15em; height: 1.15em; }
   #holiCtl button.on { box-shadow: 0 0 0 2px var(--accent, #e8a33c), 0 0 2.4vmin var(--accent, #e8a33c); }
   #moodPop { position: absolute; top: calc(100% + 1.2vmin); right: 0; z-index: 6; display: none; width: min(88vw, 64vmin); min-width: 260px; max-height: 70vh;
@@ -557,6 +562,7 @@
     <div class="it"><span>24-hour clock</span><button class="sw" id="s24"></button></div>
     <div class="it"><span>Temperature</span><select id="sUnits"><option value="auto">Automatic (°F in the US)</option><option value="F">°F</option><option value="C">°C</option></select></div>
     <div class="it"><span>Holiday button and visuals<small>In season, a button with the holiday's picture starts its mood; moods also pick the full-screen visual (fireworks, a Christmas tree…)</small></span><button class="sw" id="sHoli"></button></div>
+    <div class="it"><span>Touch buttons<small>The buttons set up under Controls in the radio app; tap, or hold for their second action</small></span><button class="sw" id="sTouch"></button></div>
     <div class="it"><span>Gentle drift<small>Moves everything a few pixels now and then so nothing burns in</small></span><button class="sw" id="sDrift"></button></div>
     <div class="it"><span>When the radio is off</span><select id="sStandby"><option value="clock">Show a dim clock</option><option value="black">Black screen</option></select></div>
     <div class="it"><span>Reset all display settings</span><button id="sReset">Reset</button></div>
@@ -837,7 +843,7 @@ function render() {
   try { prefetchAll(); renderPlace(); if (!render.ticked && S.wx && S.wx.sys) { render.ticked = true; tick(); } } catch (e) {}
   try { renderAlertChip(); } catch (e) {}
   try { drawMoods(); } catch (e) {}
-  try { drawHoliday(); applyMoodVis(); } catch (e) {}
+  try { drawHoliday(); applyMoodVis(); drawTouch(); } catch (e) {}
   document.body.classList.toggle('off', !S.power);
   if (!S.power && window.ShantymanVis) ShantymanVis.stop();
   document.body.classList.toggle('radio', S.source === 'RADIO');
@@ -996,6 +1002,25 @@ function holiDay(id, y) {
   if (id === 'thanksgiving') { const d = new Date(y, 10, 1), first = (11 - d.getDay()) % 7 + 1; return 1100 + first + 21; }  // 4th Thursday of November
   return { christmas: 1225, hanukkah: 1218, 'new-years-eve': 1231, 'valentines-day': 214, 'st-patricks-day': 317, 'fourth-of-july': 704, halloween: 1031 }[id] || 0;
 }
+// The touch buttons (Controls in the radio app): tap for the first action, hold 0.7 s for the second.
+function drawTouch() {
+  let bar = $('#touchBar');
+  const names = (S && S.touch) || [];
+  if (!names.length || DSET.touchBtns === false) { if (bar) bar.remove(); return; }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'touchBar'; document.body.appendChild(bar); }
+  const key = names.join('\u0001');
+  if (bar.dataset.key === key) return;
+  bar.dataset.key = key;
+  bar.innerHTML = names.map((n, i) => `<button data-touch="${i}">${esc(n || 'Button ' + (i + 1))}</button>`).join('');
+  bar.querySelectorAll('[data-touch]').forEach(b => {
+    let t = 0, held = false;
+    const i = +b.dataset.touch;
+    b.onpointerdown = e => { e.stopPropagation(); held = false; clearTimeout(t); t = setTimeout(() => { held = true; b.classList.add('held'); send({ cmd: 'touch', i, hold: true }); }, 700); };
+    const up = e => { e.stopPropagation(); clearTimeout(t); b.classList.remove('held'); if (!held && e.type === 'pointerup') send({ cmd: 'touch', i }); held = true; };
+    b.onpointerup = up; b.onpointerleave = up; b.onpointercancel = up;
+    b.onclick = e => e.stopPropagation();
+  });
+}
 function drawHoliday() {
   const box = $('#holiCtl'); if (!box) return;
   const md = S && S.moods;
@@ -1137,7 +1162,7 @@ function drawSettings() {
     list.filter(p => !vs.off.includes(p.id)).map(p => `<option value="${p.id}">${p.name}</option>`).join('');
   $('#sSaverFx').value = [...$('#sSaverFx').options].some(o => o.value === vs.saverFx) ? vs.saverFx : 'random';
   drawTheme(); drawGuests();
-  sw('#s24', DSET.clock24); $('#sUnits').value = DSET.units || 'auto'; sw('#sDrift', DSET.drift); sw('#sHoli', DSET.holiday !== false); $('#sStandby').value = DSET.standby;
+  sw('#sTouch', DSET.touchBtns !== false); sw('#s24', DSET.clock24); $('#sUnits').value = DSET.units || 'auto'; sw('#sDrift', DSET.drift); sw('#sHoli', DSET.holiday !== false); $('#sStandby').value = DSET.standby;
   $$('#sFx [data-fx]').forEach(c => c.onchange = () => {
     const off = [...$$('#sFx [data-fx]')].filter(x => !x.checked).map(x => x.dataset.fx);
     if (off.length === list.length) { c.checked = true; return; }  // keep at least one
@@ -1255,6 +1280,7 @@ $('#s24').onclick = () => { DSET.clock24 = !DSET.clock24; saveDset(); tick(); dr
 $('#sUnits').onchange = e => { DSET.units = e.target.value; saveDset(); renderPlace(); };
 $('#sDrift').onclick = () => { DSET.drift = !DSET.drift; saveDset(); tick(); drawSettings(); };
 $('#sHoli').onclick = () => { DSET.holiday = DSET.holiday === false; saveDset(); drawSettings(); render(); };
+$('#sTouch').onclick = () => { DSET.touchBtns = DSET.touchBtns === false; saveDset(); drawSettings(); render(); };
 $('#sStandby').onchange = e => { DSET.standby = e.target.value; saveDset(); tick(); };
 $('#sReset').onclick = () => {
   DSET = { ...DSET_DEF }; saveDset(); THEME = { preset: 'walnut', custom: {} }; saveTheme(); viz = 'bars'; try { localStorage.removeItem('shantymanViz'); } catch (x) {}

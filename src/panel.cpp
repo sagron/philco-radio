@@ -5,6 +5,7 @@
 #include "app_state.h"
 #include "commands.h"
 #include "knobs.h"
+#include "moods.h"
 #include "radio.h"
 
 using shantyman::Action;
@@ -131,6 +132,23 @@ void run(const Binding& b, int key) {
       if (state.source != Source::Radio || state.band != b.band) radio::selectBand(b.band);
       radio::tuneTo(b.khz);
       break;
+    case Action::PlayPause: cmd::playPause(); break;
+    case Action::VolumeUp: cmd::setVolume(state.volume + state.volStep); break;
+    case Action::VolumeDown: cmd::setVolume(state.volume - state.volStep); break;
+    case Action::Mood: moods::applyId(b.mood.c_str(), moods::Mine{}, false); break;
+    case Action::NextMood:
+    case Action::PrevMood: {
+      String id = moods::stepId(b.action == Action::NextMood ? 1 : -1);
+      if (id.length()) moods::applyId(id.c_str(), moods::Mine{}, false);
+      break;
+    }
+    case Action::Lights: {  // the radio's own lights off, and back on at their last brightness
+      static uint8_t was = 180;
+      if (state.brightness) { was = state.brightness; state.brightness = 0; }
+      else state.brightness = was ? was : 180;
+      touchState(false);
+      break;
+    }
   }
 }
 
@@ -190,6 +208,18 @@ static void turn(int knob, KnobTurn t, int d) {
       radio::selectBand(static_cast<Band>(b));
       break;
     }
+    case KnobTurn::Brightness:
+      state.brightness = constrain((int)state.brightness + d * 8, 0, 255);
+      touchState(false);
+      break;
+    case KnobTurn::Mood: {  // one mood per click, however fast it's turned
+      static uint32_t lastAt = 0;
+      if (millis() - lastAt < 300) break;
+      lastAt = millis();
+      String id = moods::stepId(d > 0 ? 1 : -1);
+      if (id.length()) moods::applyId(id.c_str(), moods::Mine{}, false);
+      break;
+    }
     case KnobTurn::Tune:
       if (!state.power) break;
       if (state.source == Source::Radio) radio::tuneBy(d);
@@ -200,32 +230,72 @@ static void turn(int knob, KnobTurn t, int d) {
   }
 }
 
+// A slider or potentiometer sets a level directly (lvl 0..1000).
+static void setLevel(KnobTurn t, int lvl) {
+  switch (t) {
+    case KnobTurn::Volume:
+      if (lvl == 0 && state.power) { cmd::setVolume(0); break; }
+      if (!state.power && lvl > 20) cmd::setPower(true);
+      cmd::setVolume(lvl * 100 / 1000);
+      break;
+    case KnobTurn::Treble: if (state.power) cmd::setTreble(-10 + lvl * 20 / 1000); break;
+    case KnobTurn::Bass: if (state.power) cmd::setBass(-10 + lvl * 20 / 1000); break;
+    case KnobTurn::Brightness: state.brightness = lvl * 255 / 1000; touchState(false); break;
+    case KnobTurn::Band: {
+      if (!state.power) break;
+      int b = lvl < 333 ? 0 : lvl < 667 ? 1 : 2;
+      if (state.source != Source::Radio || static_cast<int>(state.band) != b) radio::selectBand(static_cast<Band>(b));
+      break;
+    }
+    case KnobTurn::Tune: {  // across the band, like a dial
+      if (!state.power || state.source != Source::Radio) break;
+      const auto& bi = shantyman::bandInfo(state.band);
+      radio::tuneTo(bi.minKhz + (uint32_t)((uint64_t)(bi.maxKhz - bi.minKhz) * lvl / 1000));
+      break;
+    }
+    default: break;
+  }
+}
+
+static uint32_t restartAt = 0;
+
 void handle(const InputEvents& ev) {
+  if (restartAt && (int32_t)(millis() - restartAt) > 0) ESP.restart();  // new wiring takes effect
+  std::string mood = moods::currentId().c_str();
   for (int k = 0; k < cm.keyCount && k < KEY_COUNT; k++) {
     ButtonEvent e = ev.btn[keyBtn(k)];
-    if (e == ButtonEvent::Tap) run(cm.keyTap[k], k);
-    else if (e == ButtonEvent::Hold) run(cm.keyHold[k], k);
+    if (e == ButtonEvent::Tap) run(shantyman::tapFor(cm, 'k', k, mood), k);
+    else if (e == ButtonEvent::Hold) run(shantyman::holdFor(cm, 'k', k, mood), k);
   }
   for (int i = 0; i < KNOB_COUNT; i++) {
     const auto& kc = cm.knob[i];
+    KnobTurn kt = shantyman::turnFor(cm, i, mood);
+    if (ev.pot[i] >= 0) setLevel(kt, ev.pot[i]);
     if (int d = ev.knob[i]) {
       if (kc.heldTurn == HeldTurn::Profile && inputs::isDown(pushBtn(i))) {
         turnedWhileHeld[i] = true;
         int n = (int)profiles.size();
         if (state.power && n) cmd::selectProfile(((int)state.profile + (d > 0 ? 1 : -1) + n) % n);
       } else {
-        if (!(kc.offAtMin && offAtMinTurn(i, kc.turn, d))) turn(i, kc.turn, d);
+        if (!(kc.offAtMin && offAtMinTurn(i, kt, d))) turn(i, kt, d);
       }
     }
     ButtonEvent e = ev.btn[pushBtn(i)];
     if (e == ButtonEvent::Tap) {
       if (turnedWhileHeld[i]) turnedWhileHeld[i] = false;  // that push was for choosing a profile
-      else run(kc.tap);
+      else run(shantyman::tapFor(cm, 'n', i, mood));
     } else if (e == ButtonEvent::Hold) {
-      run(kc.hold);
+      run(shantyman::holdFor(cm, 'n', i, mood));
     }
   }
   if (ev.drawerOpened && cm.drawerOpensPhono) cmd::selectSource(Source::Phono);
+}
+
+// A touchscreen button on the display (i), tapped or held.
+void touch(int i, bool hold) {
+  if (i < 0 || i >= cm.touchCount || i >= shantyman::MAX_TOUCH) return;
+  std::string mood = moods::currentId().c_str();
+  run(hold ? shantyman::holdFor(cm, 't', i, mood) : shantyman::tapFor(cm, 't', i, mood));
 }
 
 // ---------------------------------------------------------------- storage
@@ -247,8 +317,47 @@ void toJson(JsonObject o) {
     x["heldTurn"] = shantyman::heldTurnName(cm.knob[i].heldTurn);
     if (cm.knob[i].offAtMin) x["offAtMin"] = true;
     x["feel"] = cm.knob[i].feel;
+    const auto& w = cm.knobWire[i];
+    x["type"] = shantyman::knobTypeName(w.type);
+    if (w.a >= 0) x["a"] = w.a;
+    if (w.b >= 0) x["b"] = w.b;
+    x["push"] = shantyman::wireSrcName(w.push);
+    if (w.pushPin >= 0) x["pushPin"] = w.pushPin;
+    if (w.reversed) x["reversed"] = true;
+    if (!cm.knobName[i].empty()) x["name"] = cm.knobName[i];
+  }
+  for (int k = 0; k < KEY_COUNT; k++) {
+    JsonObject x = keys[k];
+    x["src"] = shantyman::wireSrcName(cm.keyWire[k].src);
+    if (cm.keyWire[k].pin >= 0) x["pin"] = cm.keyWire[k].pin;
+    if (!cm.keyName[k].empty()) x["name"] = cm.keyName[k];
   }
   o["drawerPhono"] = cm.drawerOpensPhono;
+  JsonArray touch = o["touch"].to<JsonArray>();
+  for (int t = 0; t < cm.touchCount && t < shantyman::MAX_TOUCH; t++) {
+    JsonObject x = touch.add<JsonObject>();
+    x["name"] = cm.touchName[t];
+    x["tap"] = shantyman::formatBinding(cm.touchTap[t]);
+    x["hold"] = shantyman::formatBinding(cm.touchHold[t]);
+  }
+  JsonArray ov = o["overrides"].to<JsonArray>();
+  for (int v = 0; v < cm.overrideCount && v < shantyman::MAX_OVERRIDES; v++) {
+    const auto& r = cm.overrides[v];
+    JsonObject x = ov.add<JsonObject>();
+    x["mood"] = r.mood;
+    x["target"] = String(r.target);
+    x["idx"] = r.idx;
+    if (r.hasTap) x["tap"] = shantyman::formatBinding(r.tap);
+    if (r.hasHold) x["hold"] = shantyman::formatBinding(r.hold);
+    if (r.hasTurn) x["turn"] = shantyman::knobTurnName(r.turn);
+  }
+}
+
+// Text from the app, kept short and printable.
+static std::string cleanName(const char* s, size_t max = 24) {
+  std::string out;
+  for (const char* p = s ? s : ""; *p && out.size() < max; p++) if ((unsigned char)*p >= 0x20 && *p != '"' && *p != '<') out += *p;
+  return out;
 }
 
 static bool parse(JsonVariantConst v, ControlMap& out) {
@@ -273,8 +382,56 @@ static bool parse(JsonVariantConst v, ControlMap& out) {
     if (!shantyman::parseHeldTurn((const char*)(knobs[i]["heldTurn"] | "none"), kc.heldTurn)) return false;
     kc.offAtMin = knobs[i]["offAtMin"] | false;
     kc.feel = (uint8_t)constrain((int)(knobs[i]["feel"] | 2), 0, 3);
+    auto& w = out.knobWire[i];
+    if (!shantyman::parseKnobType((const char*)(knobs[i]["type"] | "auto"), w.type)) return false;
+    w.a = (int8_t)constrain((int)(knobs[i]["a"] | -1), -1, 54);
+    w.b = (int8_t)constrain((int)(knobs[i]["b"] | -1), -1, 54);
+    if (!shantyman::parseWireSrc((const char*)(knobs[i]["push"] | "expander"), w.push)) return false;
+    w.pushPin = (int8_t)constrain((int)(knobs[i]["pushPin"] | -1), -1, 54);
+    w.reversed = knobs[i]["reversed"] | false;
+    out.knobName[i] = cleanName(knobs[i]["name"] | "");
+  }
+  for (int k = 0; k < KEY_COUNT && k < (int)keys.size(); k++) {
+    if (!shantyman::parseWireSrc((const char*)(keys[k]["src"] | "expander"), out.keyWire[k].src)) return false;
+    out.keyWire[k].pin = (int8_t)constrain((int)(keys[k]["pin"] | -1), -1, 54);
+    out.keyName[k] = cleanName(keys[k]["name"] | "");
   }
   out.drawerOpensPhono = v["drawerPhono"] | true;
+  JsonArrayConst touch = v["touch"];
+  out.touchCount = 0;
+  for (JsonVariantConst x : touch) {
+    if (out.touchCount >= shantyman::MAX_TOUCH) break;
+    int t = out.touchCount;
+    out.touchName[t] = cleanName(x["name"] | "", 16);
+    if (!shantyman::parseBinding((const char*)(x["tap"] | "none"), out.touchTap[t])) return false;
+    if (!shantyman::parseBinding((const char*)(x["hold"] | "none"), out.touchHold[t])) return false;
+    out.touchCount++;
+  }
+  out.overrideCount = 0;
+  for (JsonVariantConst x : v["overrides"].as<JsonArrayConst>()) {
+    if (out.overrideCount >= shantyman::MAX_OVERRIDES) break;
+    auto& r = out.overrides[out.overrideCount];
+    r = shantyman::Override();
+    r.mood = cleanName(x["mood"] | "", 32);
+    const char* tg = x["target"] | "k";
+    r.target = tg[0];
+    r.idx = (uint8_t)constrain((int)(x["idx"] | 0), 0, 15);
+    if (r.mood.empty() || (r.target != 'k' && r.target != 'n' && r.target != 't')) return false;
+    if (x["tap"].is<const char*>()) { if (!shantyman::parseBinding(x["tap"].as<const char*>(), r.tap)) return false; r.hasTap = true; }
+    if (x["hold"].is<const char*>()) { if (!shantyman::parseBinding(x["hold"].as<const char*>(), r.hold)) return false; r.hasHold = true; }
+    if (x["turn"].is<const char*>()) { if (!shantyman::parseKnobTurn(x["turn"].as<const char*>(), r.turn)) return false; r.hasTurn = true; }
+    out.overrideCount++;
+  }
+  return true;
+}
+
+static bool sameWiring(const ControlMap& a, const ControlMap& b) {
+  for (int k = 0; k < KEY_COUNT; k++)
+    if (a.keyWire[k].src != b.keyWire[k].src || a.keyWire[k].pin != b.keyWire[k].pin) return false;
+  for (int i = 0; i < KNOB_COUNT; i++) {
+    const auto &x = a.knobWire[i], &y = b.knobWire[i];
+    if (x.type != y.type || x.a != y.a || x.b != y.b || x.push != y.push || x.pushPin != y.pushPin || x.reversed != y.reversed) return false;
+  }
   return true;
 }
 
@@ -304,6 +461,7 @@ uint32_t revision() { return rev; }
 bool fromJson(JsonVariantConst v) {
   ControlMap m;
   if (!parse(v, m)) return false;
+  if (!sameWiring(cm, m)) restartAt = millis() + 1500;  // pins are set up at start-up
   cm = m;
   rev++;
   applyHolds();

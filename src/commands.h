@@ -21,6 +21,7 @@ void saveProfile();
 void startPairing();
 void cancelPairing();
 void trackSkip(int dir);
+void playPause();  // pause/resume; live radio and a record can't pause, so those mute
 void setSleep(int minutes);  // 0 cancels
 
 // Speaker setup and room system (each sends its setting to the WiiM)
