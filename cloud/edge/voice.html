@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLE}}</title>{{HEAD}}<link rel="icon" type="image/png" href="https://shantyman.app/icon-64.png">
+<style>
+  :root {
+    --ink: #0e1a24; --deep: #08121a; --rope: #e9dfc9; --mist: #9fb0b8; --brass: #b98a4b;
+    --glow: #f2a541; --glow2: #f7c67a;               /* lantern amber, changed by the dial */
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; color: var(--rope); font: 16px/1.55 var(--sans); background: linear-gradient(180deg, var(--ink), var(--deep)); }
+  .wrap { width: min(1160px, 100% - 40px); margin: 0 auto; }
+  main { flex: 1; display: grid; place-items: center; padding: 12px 0 32px; }
+  form, div.box { background: rgba(255,255,255,.04); border: 1px solid rgba(233,223,201,.14); border-radius: 16px; padding: 26px; width: min(100%, 380px); }
+  h1 { font: 600 28px/1.15 var(--serif); color: var(--rope); margin: 0 0 8px; }
+  input, button { width: 100%; font: inherit; padding: 12px; border-radius: 10px; border: 1px solid rgba(233,223,201,.2); margin-top: 10px; }
+  input { background: var(--deep); color: var(--rope); }
+  input.code { font: 600 22px ui-monospace, monospace; letter-spacing: .15em; text-align: center; text-transform: uppercase; }
+  button { background: var(--glow); color: #1a1206; border: 0; font-weight: 600; cursor: pointer; } button:hover { background: var(--glow2); }
+  a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--glow2); outline-offset: 2px; }
+  p { color: var(--mist); } .err { color: #ff9a7a; } details { margin-top: 12px; color: var(--mist); } summary { cursor: pointer; }
+  /* site header and footer: the same on every page */
+  header.site { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 26px 0; }
+  header.site .mark { display: flex; align-items: center; gap: 12px; font: 600 22px/1 var(--serif); letter-spacing: .02em; color: var(--rope); text-decoration: none; }
+  header.site .mark img { width: 36px; height: 36px; flex: none; display: block; }
+  header.site nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 22px; }
+  header.site nav a { font-size: 15px; color: var(--mist); text-decoration: none; }
+  header.site nav a:hover, footer.site a:hover { color: var(--rope); }
+  header.site a:focus-visible, footer.site a:focus-visible { outline: 2px solid var(--glow2, #f7c67a); outline-offset: 3px; border-radius: 3px; }
+  footer.site { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 28px 0 44px; margin-top: 24px; border-top: 1px solid rgba(233,223,201,.1); color: var(--mist); font-size: 14px; }
+  footer.site a { color: var(--mist); text-decoration: none; }
+  footer.site .copy { margin-left: auto; }
+  @media (max-width: 640px) { header.site { flex-direction: column; align-items: flex-start; padding: 20px 0 12px; } header.site nav { justify-content: flex-start; } footer.site .copy { margin-left: 0; flex-basis: 100%; } }
+</style></head>
+<body><div class="wrap"><header class="site">{{MARK}}{{NAV}}</header></div>
+<main><div class="wrap" style="display:grid;place-items:center">{{CONTENT}}</div></main>
+<div class="wrap"><footer class="site">{{LINKS}}<span class="copy">© 2026 The Software Nexus</span></footer></div></body></html>

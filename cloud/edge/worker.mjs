@@ -10,7 +10,9 @@ import home from './home.html';
 import privacy from './privacy.html';
 import room from './room.html';
 import screen from './screen.html';  // The Screen
-import build from './build.html';    // Build It In         // the virtual room
+import build from './build.html';    // Build It In
+import voiceTpl from './voice.html';  // the look for the voice service's own pages (made by bundle.py from home.html)
+import voiceParts from './assets/voice-parts.json.txt';         // the virtual room
 import roomJs from './assets/room.js.txt';  // the privacy notice (docs/privacy.html, copied by bundle.py)
 import homeJs from './assets/home.js.txt';   // served as files, not run here (.txt = text to Wrangler)
 import visJs from './assets/vis-plugins.js.txt';
@@ -60,6 +62,20 @@ export default {
     h.set('x-shantyman-client-ip', req.headers.get('cf-connecting-ip') || '');
     h.set('x-forwarded-host', host);
     const res = await fetch(target, { method: req.method, headers: h, body: ['GET', 'HEAD'].includes(req.method) ? undefined : req.body, redirect: 'manual' });
+    // The voice service's own pages (sign-in, Find My Radio) get the site's current header, footer and
+    // styles here, so their look ships with this Worker. Only its marked pages; anything else passes as is.
+    if ((res.headers.get('content-type') || '').startsWith('text/html')) {
+      const html = await res.text();
+      const dressed = dress(html);
+      const out = new Response(dressed, { status: res.status, headers: res.headers });
+      out.headers.delete('content-length');
+      const loc = out.headers.get('location');
+      if (loc && loc.startsWith(origin.origin)) {
+        const p = loc.slice(origin.origin.length);
+        out.headers.set('location', host === `find.${apex}` && p.startsWith('/find') ? `https://${host}${p.slice(5) || '/'}` : `https://${host}${p}`);
+      }
+      return out;
+    }
     const out = new Response(res.body, res);
     const loc = out.headers.get('location');  // keep visitors on our names, not the function's
     if (loc && loc.startsWith(origin.origin)) {
@@ -69,6 +85,21 @@ export default {
     return out;
   },
 };
+
+// A voice-service page (marked <meta name="shantyman-page">, its body between <!--content--> marks) in the
+// site's look; anything else comes back unchanged.
+const PARTS = JSON.parse(voiceParts);
+function dress(html) {
+  const mode = (html.match(/<meta name="shantyman-page" content="(site|plain)">/) || [])[1];
+  const a = html.indexOf('<!--content-->'), b = html.indexOf('<!--/content-->');
+  if (!mode || a < 0 || b < a) return html;
+  const site = mode === 'site';
+  const title = (html.match(/<title>([^<]*)<\/title>/) || [, 'Shantyman'])[1];
+  const refresh = (html.match(/<meta http-equiv="refresh" content="\d+">/) || [''])[0];
+  const fill = { TITLE: title, HEAD: refresh, MARK: site ? PARTS.MARK_SITE : PARTS.MARK_PLAIN, NAV: site ? PARTS.NAV_SITE : '',
+    LINKS: site ? PARTS.LINKS_SITE : PARTS.LINKS_PLAIN, CONTENT: html.slice(a + 14, b) };
+  return voiceTpl.replace(/\{\{(TITLE|HEAD|MARK|NAV|LINKS|CONTENT)\}\}/g, (_, k) => fill[k]);
+}
 
 const SECURITY = {
   'strict-transport-security': 'max-age=63072000; includeSubDomains; preload',
