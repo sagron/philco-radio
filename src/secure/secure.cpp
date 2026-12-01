@@ -139,7 +139,7 @@ static std::string clientIp(httpd_req_t* r) {
   return buf;
 }
 
-static std::string tokenOf(httpd_req_t* r) { return shantyman::cookieValue(header(r, "Cookie"), "psess"); }
+static std::string tokenOf(httpd_req_t* r) { return shantyman::cookieValue(header(r, "Cookie"), "__Host-psess"); }
 
 static bool sessionOf(httpd_req_t* r, accounts::Session& s, std::string* tok = nullptr) {
   std::string t = tokenOf(r);
@@ -150,7 +150,7 @@ static bool sessionOf(httpd_req_t* r, accounts::Session& s, std::string* tok = n
 }
 
 static esp_err_t setCookieAndJson(httpd_req_t* r, const std::string& tok, uint32_t hours, const String& json) {
-  std::string c = "psess=" + tok + "; Path=/; Max-Age=" + std::to_string(hours * 3600) + "; HttpOnly; Secure; SameSite=Lax";
+  std::string c = "__Host-psess=" + tok + "; Path=/; Max-Age=" + std::to_string(hours * 3600) + "; HttpOnly; Secure; SameSite=Lax";
   httpd_resp_set_hdr(r, "Set-Cookie", c.c_str());
   return sendJson(r, 200, json);  // c stays alive until the response is sent
 }
@@ -320,7 +320,7 @@ static esp_err_t hDiag(httpd_req_t* r) {
 static esp_err_t hLogout(httpd_req_t* r) {
   std::string t = tokenOf(r);
   if (!t.empty()) accounts::endSession(t);
-  httpd_resp_set_hdr(r, "Set-Cookie", "psess=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax");
+  httpd_resp_set_hdr(r, "Set-Cookie", "__Host-psess=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax");
   return sendJson(r, 200, "{\"ok\":true}");
 }
 
@@ -344,7 +344,7 @@ static esp_err_t guestSession(httpd_req_t* r, bool redirect) {
     tok = accounts::startSession("", Role::Guest, 24);
     maxAge = 86400;
   }
-  std::string c = "psess=" + tok + "; Path=/; Max-Age=" + std::to_string(maxAge) + "; HttpOnly; Secure; SameSite=Lax";
+  std::string c = "__Host-psess=" + tok + "; Path=/; Max-Age=" + std::to_string(maxAge) + "; HttpOnly; Secure; SameSite=Lax";
   httpd_resp_set_hdr(r, "Set-Cookie", c.c_str());
   if (redirect) {
     httpd_resp_set_status(r, "302 Found");
