@@ -133,7 +133,7 @@
         <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="16"/></filter>
         <filter id="backNear" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="22"/></filter>
         <filter id="backWide" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="44"/></filter>
-        <clipPath id="wallOnly"><rect width="1200" height="534"/></clipPath>
+        <clipPath id="wallOnly"><rect width="1200" height="548"/></clipPath>
       </defs>
       <!-- wall and floor -->
       <rect width="1200" height="540" fill="url(#wall)"/>
@@ -141,10 +141,10 @@
       <rect y="532" width="1200" height="10" fill="#0a131a"/>
       <!-- back-wall glow (behind the cabinet) -->
       <!-- the strip on the cabinet's back lights the wall in the cabinet's own shape: a close, bright
-           halo round its arched top and sides, and a softer wash beyond it, stopping at the floor -->
+           halo round its arched top and sides, and a softer wash beyond it, reaching down to its base -->
       <g clip-path="url(#wallOnly)" style="opacity:var(--back-a,0)">
-        <path d="M352 540 L352 312 Q352 210 462 210 L658 210 Q768 210 768 312 L768 540 Z" style="fill:var(--back,#f2a541)" opacity=".28" filter="url(#backWide)"/>
-        <path d="M402 540 L402 324 Q402 256 470 256 L650 256 Q718 256 718 324 L718 540 Z" style="fill:var(--back,#f2a541)" opacity=".75" filter="url(#backNear)"/>
+        <path d="M352 548 L352 228 Q352 126 462 126 L658 126 Q768 126 768 228 L768 548 Z" style="fill:var(--back,#f2a541)" opacity=".28" filter="url(#backWide)"/>
+        <path d="M402 548 L402 240 Q402 172 470 172 L650 172 Q718 172 718 240 L718 548 Z" style="fill:var(--back,#f2a541)" opacity=".75" filter="url(#backNear)"/>
       </g>
       <!-- shelf with its strip lighting the wall below it -->
       <path d="M104 266 L380 266 L420 470 L64 470 Z" fill="url(#gShelf)" filter="url(#soft)" style="opacity:var(--shelf-a,0)"/>
@@ -160,8 +160,8 @@
       <!-- wall screen (the now-playing display); the canvas sits over this frame -->
       <rect x="752" y="92" width="286" height="164" rx="10" fill="#05090c" stroke="#26343c" stroke-width="4"/>
       <!-- rug -->
-      <ellipse cx="560" cy="650" rx="380" ry="46" fill="#162029"/>
-      <ellipse cx="560" cy="650" rx="330" ry="36" fill="none" stroke="#24323c" stroke-width="3"/>
+      <ellipse cx="560" cy="636" rx="380" ry="46" fill="#162029"/>
+      <ellipse cx="560" cy="636" rx="330" ry="36" fill="none" stroke="#24323c" stroke-width="3"/>
       <!-- floor lamp -->
       <ellipse cx="1112" cy="662" rx="150" ry="36" fill="url(#gPool)" style="opacity:var(--lamp-a,0)"/>
       <circle cx="1112" cy="300" r="240" fill="url(#gLamp)" style="opacity:var(--lamp-a,0)"/>
@@ -169,8 +169,8 @@
       <ellipse cx="1112" cy="652" rx="40" ry="9" fill="#3a3226"/>
       <path d="M1066 330 L1080 262 L1144 262 L1158 330 Z" fill="#e8dcc0" style="opacity:calc(.45 + var(--lamp-a,0) * .55)"/>
       <path d="M1066 330 L1080 262 L1144 262 L1158 330 Z" fill="none" stroke="#b9a882" stroke-width="2"/>
-      <!-- the cabinet -->
-      <g>
+      <!-- the cabinet, standing against the wall (its feet just past the skirting) -->
+      <g transform="translate(0,-84)">
         <rect x="420" y="628" width="280" height="14" rx="3" fill="#24160c"/>
         <path d="M432 632 L432 330 Q432 288 474 288 L646 288 Q688 288 688 330 L688 632 Z" fill="url(#wood)"/>
         <path d="M440 300 Q446 294 474 294 L646 294 Q674 294 680 300" fill="none" stroke="#8a6340" stroke-width="3" opacity=".6"/>
@@ -197,7 +197,7 @@
         <ellipse id="echoRing" cx="640" cy="270" rx="26" ry="6" fill="none" stroke="#3fc6ff" stroke-width="3" opacity="0"/>
       </g>
       <!-- the remote's beam -->
-      <path id="beam" class="beam" d="M1200 720 L700 470" fill="none"/>
+      <path id="beam" class="beam" d="M1200 720 L700 386" fill="none"/>
     </svg>
     <canvas id="screen" aria-hidden="true"></canvas>
   </figure>
