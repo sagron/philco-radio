@@ -1,5 +1,5 @@
 // Shantyman's front door on Cloudflare (Workers, free plan). One small Worker answers:
-//   shantyman.app            the homepage (home.html, bundled)
+//   shantyman.app            the homepage (home.html, bundled) and /privacy (the privacy notice)
 //   www.shantyman.app        → shantyman.app (permanent redirect)
 //   find.shantyman.app       Find my radio: /find on the voice service (/ = the page, /where = the lookup)
 //   api.shantyman.app        the voice service as is (radios, account linking, Google)
@@ -7,6 +7,7 @@
 // which Find my radio needs, with a shared secret (EDGE_SECRET) so nobody else can claim an address.
 // Deployed by cloud/cf-setup.sh.
 import home from './home.html';
+import privacy from './privacy.html';  // the privacy notice (docs/privacy.html, copied by bundle.py)
 import homeJs from './assets/home.js.txt';   // served as files, not run here (.txt = text to Wrangler)
 import visJs from './assets/vis-plugins.js.txt';  // the display's own visualizers, for the jukebox (copied from data/ by bundle.py)
 
@@ -19,6 +20,8 @@ export default {
     if (host === apex) {
       if (u.pathname === '/' || u.pathname === '/index.html')
         return new Response(home, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=600', ...SECURITY } });
+      if (u.pathname === '/privacy' || u.pathname === '/privacy.html')
+        return new Response(privacy, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=600', ...SECURITY } });
       if (u.pathname === '/js/home.js' || u.pathname === '/js/vis-plugins.js')
         return new Response(u.pathname === '/js/home.js' ? homeJs : visJs, { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=3600', ...SECURITY } });
       if (u.pathname === '/find' || u.pathname.startsWith('/find/')) return Response.redirect(`https://find.${apex}${u.pathname.slice(5) || '/'}${u.search}`, 302);
