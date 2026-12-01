@@ -497,16 +497,67 @@ String queueM3u(const String& token) {
   return m3u;
 }
 
+// ------------------------------------------------------------------ announcements
+// Media servers say when they appear (ssdp:alive) and go (ssdp:byebye) on the SSDP multicast
+// group. Listening means a NAS or Plex coming online shows up straight away, and the WiiM's own
+// server for its USB drive (it shares a scanned drive over DLNA) tells us when the drive goes in or
+// out. Announcements can be lost, so the timed checks in loop() stay as the backup.
+static WiFiUDP mc;
+static bool mcOn = false;
+static std::vector<std::string> knownUsn;  // servers heard (alive repeats every few minutes; act on news)
+static std::string wiimUsn;                // the one on the WiiM's address: its USB drive
+static uint32_t srvCheckDue = 0;           // a server came or went: look again shortly (bunched up)
+
+static void listen() {
+  if (WiFi.status() != WL_CONNECTED) { if (mcOn) { mc.stop(); mcOn = false; } return; }
+  if (!mcOn) {
+    mcOn = mc.beginMulticast(IPAddress(239, 255, 255, 250), 1900);
+    if (!mcOn) return;
+    log_i("library: listening for media servers");
+  }
+  char buf[1024];
+  for (int k = 0; k < 4; k++) {  // a few per pass; the rest wait for the next loop
+    int n = mc.parsePacket();
+    if (n <= 0) break;
+    n = mc.read(buf, sizeof buf - 1);
+    if (n <= 0) continue;
+    buf[n] = 0;
+    shantyman::SsdpNotify a = shantyman::parseSsdpNotify(buf);
+    if (!a.ok) continue;
+    bool known = false;
+    for (size_t i = 0; i < knownUsn.size(); i++)
+      if (knownUsn[i] == a.usn) {
+        known = true;
+        if (!a.alive) knownUsn.erase(knownUsn.begin() + i);
+        break;
+      }
+    String amp = net::ampHost();
+    bool fromWiim = a.alive ? (amp.length() && a.host == amp.c_str()) : a.usn == wiimUsn;
+    if (a.alive && known) continue;  // the usual reminder: nothing new
+    if (!a.alive && !known && !fromWiim) continue;
+    if (a.alive && knownUsn.size() < 32) knownUsn.push_back(a.usn);
+    log_i("library: %s %s %s", a.usn.c_str(), a.alive ? "appeared" : "went", fromWiim ? "(WiiM USB)" : "");
+    if (fromWiim) {
+      if (a.alive) { wiimUsn = a.usn; checkUsb(false); }  // confirm there's music on it
+      else foundUsb = 0;
+    }
+    srvCheckDue = millis() + 3000;  // give a server a moment to answer; bunches several together
+  }
+}
+
 void loop() {
-  // Keep an eye on what comes and goes: the USB drive every 2 minutes and media servers every
+  listen();
+  if (srvCheckDue && (int32_t)(millis() - srvCheckDue) >= 0) { srvCheckDue = 0; checkServers(); }
+
+  // Keep an eye on what comes and goes: the USB drive every 10 minutes and media servers every
   // 10 while the radio is on, both soon after it's switched on, and the servers once at start-up.
   static uint32_t lastUsb = 0, lastSrv = 0;
   static bool wasOn = false, booted = false;
   uint32_t now = millis();
   bool on = state.power;
   if (WiFi.status() == WL_CONNECTED) {
-    if (on && !wasOn) { lastUsb = now - 115000; lastSrv = now - 595000; }  // ~5 s after switching on
-    if (on && now - lastUsb > 120000) { lastUsb = now; checkUsb(false); }
+    if (on && !wasOn) { lastUsb = now - 595000; lastSrv = now - 595000; }  // ~5 s after switching on
+    if (on && now - lastUsb > 600000) { lastUsb = now; checkUsb(false); }
     if ((on || !booted) && now - lastSrv > 600000) { lastSrv = now; booted = true; checkServers(); }
     if (!booted && now > 20000) { booted = true; lastSrv = now; checkServers(); }
   }

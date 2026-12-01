@@ -733,8 +733,12 @@ Not every build has every part, so the app, the display and Alexa and Google onl
   turntable off, Phono is hidden everywhere: app, display, voice, and the Phono key and drawer do nothing.
   With the sub off, its controls are hidden, the sub output and relay stay off, and the main speakers get
   the full range.
-- **USB drive** and **media servers** are found automatically: the drive every 2 minutes while the radio
-  is on (and just after it's switched on), media servers at start-up and every 10 minutes. While one is
+- **USB drive** and **media servers** are found automatically. The radio listens for media servers
+  announcing themselves on the network, so a NAS or Plex coming online shows up straight away, and the
+  WiiM's own server for a scanned USB drive (WiiM app → USB Disk Detected → Scan Now, once per drive)
+  says when the drive goes in or out. Announcements can get lost, so it also checks every 10 minutes
+  while the radio is on, just after it's switched on, and at start-up (VERIFY on the bench that the
+  WiiM announces and withdraws its USB server). While one is
   missing its button is greyed; tapping it looks again (USB then plays if a drive is there now), and
   "Check now" does the same. Asking Alexa or Google for USB by name works the same way; stepping through
   inputs skips the missing ones.

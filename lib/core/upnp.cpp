@@ -114,6 +114,43 @@ std::string ssdpLocation(const std::string& r) {
   return "";
 }
 
+static std::string header(const std::string& r, const char* name) {
+  size_t n = strlen(name), i = 0;
+  while (i < r.size()) {
+    size_t e = r.find('\n', i);
+    if (e == std::string::npos) e = r.size();
+    std::string line = r.substr(i, e - i);
+    if (line.size() > n && line[n] == ':' && strncasecmp(line.c_str(), name, n) == 0) {
+      std::string v = line.substr(n + 1);
+      while (!v.empty() && isspace((unsigned char)v.front())) v.erase(0, 1);
+      while (!v.empty() && isspace((unsigned char)v.back())) v.pop_back();
+      return v;
+    }
+    i = e + 1;
+  }
+  return "";
+}
+
+SsdpNotify parseSsdpNotify(const std::string& msg) {
+  SsdpNotify out;
+  if (msg.size() < 6 || strncasecmp(msg.c_str(), "NOTIFY", 6) != 0) return out;
+  std::string nt = header(msg, "NT"), nts = header(msg, "NTS");
+  if (nt.find("MediaServer") == std::string::npos && nt.find("ContentDirectory") == std::string::npos) return out;
+  if (nts == "ssdp:alive") out.alive = true;
+  else if (nts != "ssdp:byebye") return out;
+  out.usn = header(msg, "USN");
+  size_t cut = out.usn.find("::");  // one device sends several (device, services): key on the device
+  if (cut != std::string::npos) out.usn.resize(cut);
+  if (out.usn.empty()) return out;
+  if (out.alive) {
+    out.location = header(msg, "LOCATION");
+    out.host = urlHost(out.location);
+    if (out.host.empty()) return out;
+  }
+  out.ok = true;
+  return out;
+}
+
 std::string ssdpSearch() {
   return "M-SEARCH * HTTP/1.1\r\n"
          "HOST: 239.255.255.250:1900\r\n"

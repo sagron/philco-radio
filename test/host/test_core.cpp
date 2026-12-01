@@ -807,6 +807,15 @@ static void testLedPower() {
 static void testUpnp() {
   using namespace shantyman;
   CHECK(xmlUnescape("a &amp; b &lt;c&gt; &#233; &#x263A;") == "a & b <c> \xC3\xA9 \xE2\x98\xBA");
+  {  // media servers announcing themselves
+    SsdpNotify a = parseSsdpNotify("NOTIFY * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nNT: urn:schemas-upnp-org:device:MediaServer:1\r\n"
+                                   "NTS: ssdp:alive\r\nLocation: http://192.168.1.40:49152/usb.xml\r\nUSN: uuid:abc::urn:schemas-upnp-org:device:MediaServer:1\r\n\r\n");
+    CHECK(a.ok && a.alive && a.usn == "uuid:abc" && a.host == "192.168.1.40");
+    SsdpNotify b = parseSsdpNotify("NOTIFY * HTTP/1.1\r\nNT: urn:schemas-upnp-org:service:ContentDirectory:1\r\nNTS: ssdp:byebye\r\nUSN: uuid:abc::urn:schemas-upnp-org:service:ContentDirectory:1\r\n\r\n");
+    CHECK(b.ok && !b.alive && b.usn == "uuid:abc");
+    CHECK(!parseSsdpNotify("NOTIFY * HTTP/1.1\r\nNT: urn:schemas-upnp-org:device:MediaRenderer:1\r\nNTS: ssdp:alive\r\nUSN: uuid:r\r\nLOCATION: http://1.2.3.4/\r\n\r\n").ok);
+    CHECK(!parseSsdpNotify("HTTP/1.1 200 OK\r\nST: urn:schemas-upnp-org:device:MediaServer:1\r\nUSN: uuid:x\r\n\r\n").ok);
+  }
   CHECK(ssdpLocation("HTTP/1.1 200 OK\r\nST: x\r\nLocation: http://192.168.1.5:32469/DeviceDescription.xml\r\n\r\n") ==
         "http://192.168.1.5:32469/DeviceDescription.xml");
   CHECK(resolveUrl("http://h:1/a/desc.xml", "/cd/control") == "http://h:1/cd/control");
