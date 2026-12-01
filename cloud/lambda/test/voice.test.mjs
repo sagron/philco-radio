@@ -393,3 +393,15 @@ test('the radio is "<name> radio" by voice, its lights "<name> …"', () => {
   assert.equal(M.drawerName({ name: 'Shantyman' }), 'Shantyman drawer light');
   assert.equal(alexa.discovery({ name: 'Philco' })[0].friendlyName, 'Philco radio');
 });
+
+test('alexa shows the lights as parts of the radio', () => {
+  const eps = alexa.discovery({ ...S() });
+  const lights = eps.filter(e => e.displayCategories[0] === 'LIGHT');
+  assert.ok(lights.length >= 2);
+  for (const l of lights) assert.deepEqual(l.relationships, { isControlledBy: [{ endpointId: M.DEVICE_ID }] });
+  assert.equal(eps[0].relationships, undefined);
+  assert.ok(eps.filter(e => e.displayCategories[0] === 'SCENE_TRIGGER').every(e => !e.relationships));
+  const p = alexa.prefixed(lights[0], 'abc:');
+  assert.equal(p.endpointId, 'abc:' + lights[0].endpointId);
+  assert.equal(p.relationships.isControlledBy[0].endpointId, 'abc:' + M.DEVICE_ID);
+});

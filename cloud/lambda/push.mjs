@@ -129,7 +129,7 @@ export function alexaChanges(rid, before, after, token) {
   const listChanged = b.size !== a.size || [...a].some(([id, e]) => !b.has(id) || JSON.stringify(b.get(id)) !== JSON.stringify(e));
   if (listChanged) {
     const gone = [...b.keys()].filter(id => !a.has(id));
-    const changed = [...a].filter(([id, e]) => !b.has(id) || JSON.stringify(b.get(id)) !== JSON.stringify(e)).map(([id, e]) => ({ ...e, endpointId: full(id) }));
+    const changed = [...a].filter(([id, e]) => !b.has(id) || JSON.stringify(b.get(id)) !== JSON.stringify(e)).map(([id, e]) => alexa.prefixed(e, rid + SEP));
     if (changed.length) out.push({ event: { header: { namespace: 'Alexa.Discovery', name: 'AddOrUpdateReport', payloadVersion: '3', messageId: msg() }, payload: { endpoints: changed, scope } } });
     if (gone.length) out.push({ event: { header: { namespace: 'Alexa.Discovery', name: 'DeleteReport', payloadVersion: '3', messageId: msg() }, payload: { endpoints: gone.map(id => ({ endpointId: full(id) })), scope } } });
   }
