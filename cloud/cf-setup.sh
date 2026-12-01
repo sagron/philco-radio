@@ -236,7 +236,9 @@ protect() {  # zone id, domain, CA list, no-wildcard?
   for ca in $cas; do record "$z" CAA "$d" "{\"data\":{\"flags\":0,\"tag\":\"issue\",\"value\":\"$ca\"}}"; done
   [[ "$nowild" == 1 ]] && record "$z" CAA "$d" '{"data":{"flags":0,"tag":"issuewild","value":";"}}'
 }
-protect "$ZAPP" "$APP" "letsencrypt.org pki.goog ssl.com" 0   # the CAs Cloudflare uses for our sites
+# Any CAA record turns the restriction on; Cloudflare then adds its own certificate authorities
+# automatically (per the zone's SSL/TLS settings), so only Let's Encrypt needs listing here.
+protect "$ZAPP" "$APP" "letsencrypt.org" 0
 [[ -n "$ZDEV" ]] && protect "$ZDEV" "$DEV" "letsencrypt.org" 1  # radios: Let's Encrypt only, never wildcards
 
 say "Checking (new names and certificates can take a few minutes)"
