@@ -33,7 +33,14 @@ python3 tools/scapes/scapes.py build     # finds steady shots, makes 1080p + 4K 
 python3 tools/scapes/scapes.py upload --to s3://shantyman-scapes-<account>/scapes
 ```
 
-**Cloudflare R2.** Uploads use R2's S3-compatible API, and downloads cost nothing:
+**Cloudflare R2 (recommended: free tier of 10 GB stored, and downloads are never charged).** One-time setup in the Cloudflare dashboard:
+
+1. **R2 › Create bucket**, named `shantyman-scapes`.
+2. In the bucket, go to **Settings › Custom Domains** and connect a subdomain of your zone, for example `scapes.<your domain>`. Leave the `r2.dev` address off: it's rate-limited and meant for testing.
+3. In the bucket, go to **Settings › CORS policy** and paste `cloud/r2-cors.json`.
+4. Go to **R2 › Manage API tokens › Create**, give it **Object Read & Write** on that bucket only, then on your computer run `aws configure --profile r2`. Paste the Access Key ID and Secret there, never into a chat, and use region `auto`.
+
+Then upload:
 
 ```
 python3 tools/scapes/scapes.py upload --to s3://<bucket>/scapes --endpoint https://<account id>.r2.cloudflarestorage.com --profile r2
