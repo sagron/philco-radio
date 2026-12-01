@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shantyman: Music for the Whole House</title>
-<meta name="description" content="Shantyman brings all your music together: streaming, internet radio, vinyl and Bluetooth, with moods that set the music, lights and screen in one turn. Build it into anything, with the controls and lights you choose.">
+<meta name="description" content="Shantyman is the music player at the heart of the house: streaming, internet radio, AM, FM and shortwave, records, Bluetooth and your own music through your speakers, with moods that set the music and the lights together.">
 <meta name="theme-color" content="#0e1a24">
 <style>
   /* Harbour at night: deep ink water, lantern light, brass fittings. One bold thing: the jukebox, lit by the mood and playing the real visualizers. */
@@ -127,6 +127,19 @@
     *, *::before, *::after { animation: none !important; transition: none !important; }
     .eq i { height: 60%; }
   }
+
+  /* ---------- add-ons ---------- */
+  .extras { padding: 24px 0 110px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .extras h2 { grid-column: 1 / -1; margin-bottom: 18px; }
+  .extra { display: flex; flex-direction: column; padding: 26px; border-radius: 20px; text-decoration: none; color: var(--rope);
+    background: color-mix(in srgb, var(--rope) 4%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rope) 12%, transparent); transition: background .3s, box-shadow .3s; }
+  .extra:hover { background: color-mix(in srgb, var(--rope) 7%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glow) 45%, transparent); }
+  .extra:focus-visible { outline: 2px solid var(--glow2); outline-offset: 3px; }
+  .extra h3 { font: 500 26px/1.15 var(--serif); margin: 0 0 10px; }
+  .extra p { margin: 0 0 18px; color: var(--mist); flex: 1; }
+  .extra span { font-weight: 600; color: var(--glow2); }
+  .plays { padding-top: 110px; }
+  @media (max-width: 900px) { .extras { grid-template-columns: 1fr; } .plays { padding-top: 64px; } }
   /* site header and footer: the same on every page */
   header.site { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 26px 0; }
   header.site .mark { display: flex; align-items: center; gap: 12px; font: 600 22px/1 var(--serif); letter-spacing: .02em; color: var(--rope); text-decoration: none; }
@@ -153,8 +166,8 @@
 
   <section class="hero">
     <div>
-      <h1>One player leads the music in every room.</h1>
-      <p class="lede">Streaming, internet radio, records and Bluetooth, all through your own speakers. Pick a mood and the music, the lights and the screen change together.</p>
+      <h1>The music player at the heart of the house.</h1>
+      <p class="lede">Shantyman plays everything you listen to through your own speakers, from streaming and internet radio to the radio dial and your records, and runs the lights with it. Pick a mood and the whole room changes together.</p>
       <div class="cta">
         <a class="btn" href="https://find.shantyman.app/">Find My Radio</a>
         <a class="btn quiet" href="/room">Try It in the Virtual Room</a>
@@ -226,45 +239,58 @@
     </div>
   </section>
 
-  <section class="screen" id="screen">
-    <div class="tablet" aria-hidden="true">
-      <div class="scene">
-        <div class="clock">8:42</div>
-        <div class="np"><div><b>Harbour Lights</b><span>The Night Watch, Evening Tide</span></div><div class="eq"><i></i><i></i><i></i><i></i><i></i></div></div>
-      </div>
-    </div>
-    <div class="copy">
-      <h2>Any tablet or TV becomes the screen.</h2>
-      <p>Album art when you want it. Scenic video of coastlines, mountains and real fireplaces when you don't, and visuals that move with the music.</p>
-      <p>It changes scene when the song changes, and keeps playing when the internet doesn't.</p>
-      <p><a class="btn quiet" href="/screen">More about The Screen</a></p>
-    </div>
+  <section class="does plays" id="plays">
+    <h2>Everything you listen to, in one place.</h2>
+    <div><h3>Internet radio</h3><p>Thousands of stations from around the world, with your favourites a tap or a word away.</p></div>
+    <div><h3>The radio dial</h3><p>Real AM, FM and shortwave, tuned like a radio should be, with station names where they're broadcast.</p></div>
+    <div><h3>Your records</h3><p>Plug in a turntable and it's a source like any other, in every mood.</p></div>
+    <div><h3>Bluetooth</h3><p>Any phone or tablet plays straight through your speakers.</p></div>
+    <div><h3>Your own music</h3><p>A USB drive or the media server you already have, played from the same app.</p></div>
+    <div><h3>Your streaming apps</h3><p>Cast, AirPlay, Spotify Connect and TIDAL Connect send music from the apps you use now.</p></div>
   </section>
 
-  <section class="build" id="build">
+  <section class="build" id="moods">
     <div class="copy">
-      <h2>Build it into anything.</h2>
-      <p>A vintage radio, a sideboard, a wall panel, a bar. Wire in the controls you have and decide what each one does: a knob can be volume in one mood and brightness in another.</p>
-      <p>Lights are yours to design too, from one lamp to strips along every shelf, each with its own colours for every mood.</p>
-      <p><a class="btn quiet" href="/make-it-yours">Make It Yours</a></p>
+      <h2>Moods set the whole room.</h2>
+      <p>A mood is everything at once: the music, the volume, the sound, the lights and a sleep timer. Dinner, Party, Bedtime, Romantic and the holidays come built in, and you can make your own.</p>
+      <p>Shantyman runs the lights too, from one lamp to strips along every shelf, each with its own colours for every mood.</p>
     </div>
     <div>
-      <ul class="parts" aria-label="Controls and lights it works with">
-        <li>Rotary knobs</li><li>Push buttons</li><li>Touchscreens</li><li>Old radio dials</li><li>Sliders</li>
-        <li>Phones</li><li>IR remotes</li><li>Voice</li><li>LED strips</li><li>Smart bulbs</li><li>Backlit dials</li><li>Accent lamps</li>
+      <ul class="parts" aria-label="Built-in moods">
+        <li>Classic</li><li>Dinner</li><li>Party</li><li>Bedtime</li><li>Romantic</li><li>Christmas</li><li>Hanukkah</li>
+        <li>New Year's Eve</li><li>Valentine's Day</li><li>St. Patrick's Day</li><li>Fourth of July</li><li>Halloween</li><li>Thanksgiving</li>
       </ul>
       <div class="strip" aria-hidden="true"></div>
     </div>
   </section>
 
   <section class="does" id="does">
-    <h2>Everything you listen to, however you like to control it.</h2>
-    <div><h3>Every source</h3><p>Thousands of internet stations, your streaming apps and casting, a turntable, or any phone over Bluetooth.</p></div>
-    <div><h3>Controls that fit your setup</h3><p>Knobs, buttons, touchscreens or none at all. Map any control to any action, per mood.</p></div>
-    <div><h3>A remote in every phone</h3><p>Open it in the browser. Nothing to install, and guests join by scanning a code.</p></div>
-    <div><h3>Voice when your hands are full</h3><p>"Alexa, turn on Shantyman Dinner." Google Assistant works too.</p></div>
+    <h2>Control it however you like.</h2>
+    <div><h3>A remote in every phone</h3><p>Open it in the browser on your Wi-Fi. Nothing to install.</p></div>
+    <div><h3>Voice</h3><p>"Alexa, turn on Shantyman Dinner." Google Assistant works too.</p></div>
     <div><h3>Everyone gets their own</h3><p>Profiles keep each person's stations, moods and favourites, and shared ones show who made them.</p></div>
-    <div><h3>Lighting that follows the music</h3><p>Any number of strips and lamps, coloured per mood, pulsing with the beat if you like.</p></div>
+    <div><h3>Guests welcome</h3><p>Visitors scan a code to play music and set a mood, within a volume limit you choose; your stations and settings stay yours.</p></div>
+    <div><h3>Wake and sleep</h3><p>Wake to the radio, fall asleep to it, and keep playing when the internet doesn't.</p></div>
+    <div><h3>Private by design</h3><p>It runs on your home network, and the voice service never learns which song is playing.</p></div>
+  </section>
+
+  <section class="extras" id="extras" aria-labelledby="h-extras">
+    <h2 id="h-extras">Add to it.</h2>
+    <a class="extra" href="/screen">
+      <h3>The Screen</h3>
+      <p>Any tablet or TV shows what's playing, with scenic video and visuals that move with the music.</p>
+      <span>See The Screen</span>
+    </a>
+    <a class="extra" href="/make-it-yours">
+      <h3>Make It Yours</h3>
+      <p>Build it into a radio, a sideboard or a bar, with the knobs, buttons, remotes and lights you choose.</p>
+      <span>See what you can build</span>
+    </a>
+    <a class="extra" href="/room">
+      <h3>The Virtual Room</h3>
+      <p>Try it before you build it: set a mood, press the remote or ask Alexa, and watch the room follow.</p>
+      <span>Try It in the Virtual Room</span>
+    </a>
   </section>
 
   <footer class="site">
