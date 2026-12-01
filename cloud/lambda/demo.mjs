@@ -9,14 +9,50 @@ import * as M from './model.mjs';
 export const enabled = () => !!process.env.REVIEW_CODE;
 const KEY = 'demo-radio';
 
-// The demo's moods, as a real radio would apply them: a mood turns the radio on and sets the
-// lights, sound and music in one go. "Evening": Warm glow, the Vintage profile, volume 25, Classic FM.
-const MOODS = {
-  Evening: [{ cmd: 'power', on: true }, { cmd: 'lightScene', index: 1 }, { cmd: 'profile', index: 0 }, { cmd: 'volume', value: 25 },
-    { cmd: 'source', name: 'FM' }, { cmd: 'tune', khz: 97300 }],
-};
-// A mood command → the commands it stands for (anything else passes through).
-export const expand = cmds => cmds.flatMap(c => (c.cmd === 'mood' && MOODS[c.name] ? MOODS[c.name] : [c]));
+// The demo has the radio's own built-in lighting scenes and moods (src/light_scenes.cpp,
+// src/moods.cpp), in the same order. A mood is applied as a real radio applies it: the radio on,
+// then its lighting scene, sound profile, volume, sleep timer and music (a genre plays as internet
+// radio, "radio" goes back to the dial).
+export const SCENES = ['Classic', 'Warm glow', 'Night', 'Fireside', 'Party', 'Rainbow', 'Velvet', 'Christmas', 'Hanukkah',
+  'New Year', 'Valentine', 'Shamrock', 'Fireworks', 'Halloween', 'Harvest'];
+// [name, scene, music, value, profile, volume (-1 = leave), sleep minutes]
+export const MOODS = [
+  ['Classic', 'Classic', 'radio', '', 'Vintage', -1, 0],
+  ['Party', 'Rainbow', 'genre', 'dance', 'Music', 60, 0],
+  ['Dinner', 'Warm glow', 'genre', 'jazz', 'Music', 30, 0],
+  ['Bedtime', 'Night', 'genre', 'ambient', '', 18, 30],
+  ['Sexy time', 'Velvet', 'genre', 'rnb', 'Music', 28, 60],
+  ['Christmas', 'Christmas', 'genre', 'christmas', 'Music', 35, 0],
+  ['Hanukkah', 'Hanukkah', 'genre', 'jewish', 'Music', 32, 0],
+  ["New Year's Eve", 'New Year', 'genre', 'party', 'Music', 60, 0],
+  ["Valentine's Day", 'Valentine', 'genre', 'love songs', 'Music', 28, 0],
+  ["St. Patrick's Day", 'Shamrock', 'genre', 'irish', 'Music', 45, 0],
+  ['Fourth of July', 'Fireworks', 'genre', 'americana', 'Music', 50, 0],
+  ['Halloween', 'Halloween', 'genre', 'halloween', 'Music', 40, 0],
+  ['Thanksgiving', 'Harvest', 'genre', 'acoustic', 'Music', 30, 0],
+];
+const norm = t => String(t || '').trim().toLowerCase();
+// The demo's state after one mood (unknown name: unchanged).
+export function applyMood(s, name) {
+  const m = MOODS.find(x => norm(x[0]) === norm(name));
+  if (!m) return s;
+  const [, scene, music, value, profile, volume, sleep] = m;
+  const cmds = [{ cmd: 'power', on: true }];
+  const si = (s.scenes || []).findIndex(n => norm(n) === norm(scene));
+  if (si >= 0) cmds.push({ cmd: 'lightScene', index: si });
+  const pi = profile ? (s.profiles || []).findIndex(n => norm(n) === norm(profile)) : -1;
+  if (pi >= 0) cmds.push({ cmd: 'profile', index: pi });
+  if (volume >= 0) cmds.push({ cmd: 'volume', value: volume });
+  if (sleep > 0) cmds.push({ cmd: 'sleep', minutes: sleep });
+  // "radio": the dial on the band last used (known from the frequency left on it).
+  if (music === 'radio') cmds.push({ cmd: 'source', name: M.BANDS.includes(s.src) ? s.src : s.khz < 2000 ? 'AM' : s.khz < 30000 ? 'SW' : 'FM' });
+  const n = M.predict(s, cmds);
+  if (music === 'genre') return { ...n, src: 'INTERNET', station: value.replace(/\b\w/g, c => c.toUpperCase()), playing: true };
+  if (music === 'radio') { const st = (n.stations || []).find(v => v.b === n.src && v.k === n.khz); return { ...n, station: st ? st.n : n.station }; }
+  return n;
+}
+// Commands → the demo's next state (moods expanded as above).
+export const step = (s, cmds) => cmds.reduce((st, c) => (c.cmd === 'mood' ? applyMood(st, c.name) : M.predict(st, [c])), s);
 
 export const initial = () => ({
   name: 'Shantyman', power: true, volume: 30, muted: false, src: 'FM', khz: 97300, station: 'Classic FM', playing: false,
@@ -26,8 +62,8 @@ export const initial = () => ({
   dialHex: '#ff8040', fx: 'steady', drawerOn: false, drawerPct: 60, drawerHex: '#ffffff',
   backN: 30, backName: 'Back-wall glow', backOn: true, backPct: 47, backHex: '#ffb060',
   z2N: 24, z2Name: 'Shelf', z2On: false, z2Pct: 50, z2Hex: '#ffd090',
-  scenes: ['Classic', 'Warm glow', 'Night'], scene: 0,
-  moods: Object.keys(MOODS),
+  scenes: [...SCENES], scene: 0,
+  moods: MOODS.map(m => m[0]),
 });
 
 // Storage is swappable for tests.
@@ -53,8 +89,9 @@ async function ddb() {
 export function useStore(s) { store = s; }
 
 async function load() {
-  // A demo saved before it had moods gets them (the rest of its state stays).
-  try { const s = await (await ddb()).get(); return s ? { moods: initial().moods, ...s } : initial(); }
+  // The scene and mood lists are always the built-in ones (a demo saved with older lists gets them;
+  // the first three scenes kept their places).
+  try { const s = await (await ddb()).get(); return s ? { ...s, scenes: [...SCENES], moods: MOODS.map(m => m[0]) } : initial(); }
   catch (e) { console.log('demo load failed:', e.name || e.message); return initial(); }
 }
 
@@ -65,7 +102,7 @@ export function deps(verify) {
     version: 'demo',
     getState: async () => ({ state: await load(), online: true }),
     async send(cmds) {
-      const next = M.predict(await load(), expand(cmds));
+      const next = step(await load(), cmds);
       try { await (await ddb()).put(next); } catch (e) { console.log('demo save failed:', e.name || e.message); }
     },
   };

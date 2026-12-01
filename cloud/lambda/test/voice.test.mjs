@@ -426,20 +426,32 @@ test('google: scenes and moods are a mood setting of the radio, not of the dial 
   assert.deepEqual(google.commandsFor({ command: 'action.devices.commands.SetModes', params: { updateModeSettings: { mood: 'm0' } } }, s), [{ cmd: 'mood', name: 'Party' }]);
 });
 
-test('the demo radio has a mood that turns it on and sets everything', async () => {
+test('the demo radio has the built-in scenes and moods, and a mood sets everything', async () => {
   const demo = await import('../demo.mjs');
-  let saved = { ...demo.initial(), power: false, volume: 60, scene: 2, src: 'AM', khz: 780 };
-  delete saved.moods;  // saved before moods existed
+  let saved = { ...demo.initial(), power: false, volume: 60, scene: 2, src: 'AM', khz: 780, scenes: ['Classic', 'Warm glow', 'Night'], moods: ['Evening'] };
   demo.useStore({ get: async () => saved, put: async s => { saved = s; } });
   const d = demo.deps(async () => true);
   const s = (await d.getState()).state;
-  assert.deepEqual(s.moods, ['Evening']);
-  const i = M.allScenes(s).indexOf('Evening');
-  await d.send(M.sceneCmds(s, i));
+  assert.equal(s.scenes.length, 15);
+  assert.equal(s.moods.length, 13);
+  const all = M.allScenes(s);
+  assert.equal(all[0], 'Classic');                      // moods first
+  assert.equal(all.filter(n => n === 'Party').length, 1);  // a mood hides the scene of the same name
+  assert.ok(all.includes('Fireside') && all.includes('Bedtime'));
+  await d.send(M.sceneCmds(s, all.indexOf('Dinner')));
   assert.equal(saved.power, true);
-  assert.equal(saved.scene, 1);
-  assert.equal(saved.volume, 25);
-  assert.equal(saved.src, 'FM');
-  assert.equal(saved.khz, 97300);
-  assert.equal(saved.station, 'Classic FM');
+  assert.equal(saved.scene, 1);                          // Warm glow
+  assert.equal(saved.profile, 1);                        // Music
+  assert.equal(saved.volume, 30);
+  assert.equal(saved.src, 'INTERNET');
+  assert.equal(saved.station, 'Jazz');
+  await d.send(M.sceneCmds(saved, M.allScenes(saved).indexOf('Bedtime')));
+  assert.equal(saved.sleepMin, 30);
+  assert.equal(saved.scene, 2);                          // Night
+  await d.send(M.sceneCmds(saved, M.allScenes(saved).indexOf('Classic')));
+  assert.equal(saved.src, 'AM');                         // back to the dial, on the band last used
+  assert.equal(saved.station, 'News Talk');
+  await d.send(M.sceneCmds(saved, M.allScenes(saved).indexOf('Fireside')));  // a scene: only the lights
+  assert.equal(saved.scene, 3);
+  assert.equal(saved.src, 'AM');
 });
