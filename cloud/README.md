@@ -94,7 +94,7 @@ project (Viewer). Publishing removes both limits.
 ## Each radio's own name and certificate (no browser warning)
 
 With a domain on Cloudflare (e.g. `shantyman.app`), every set-up radio gets its own name,
-`<radio id>.r.shantyman.app`, pointing at its address on the home network, and a real Let's Encrypt
+`<radio id>.r.shantyman.dev`, pointing at its address on the home network, and a real Let's Encrypt
 certificate for it, so browsers and phones stop warning. The radio makes its own key and runs Let's
 Encrypt itself; the voice service only writes the two DNS records involved (the name's address and
 Let's Encrypt's check record), only under that radio's own name, and only when the radio signs the
@@ -104,7 +104,7 @@ request with its secret. An admin's own domain set up under Settings → Certifi
    *Zone → Zone → Read*, for that one zone only.
 2. In CloudShell (prompts for it; nothing is shown or kept in the history):
    `read -s -p "Cloudflare token: " T && aws ssm put-parameter --region us-east-1 --name /shantyman/cloudflare-token --type SecureString --value "$T" --overwrite; unset T; echo`
-3. Deploy with `RADIO_DOMAIN=shantyman.app ./cloud/deploy.sh` (the function reads the token from the
+3. Deploy with `RADIO_DOMAIN=shantyman.dev ./cloud/deploy.sh` (the function reads the token from the
    settings store when it needs it).
 
 Radios pick it up by themselves within the hour (or at their next restart). Routers with "DNS
@@ -151,9 +151,11 @@ on someone else's network.
 
 `cd cloud/lambda && npm test` — runs in CI with the firmware build.
 
-## Names on shantyman.app
+## Names: shantyman.app is ours, shantyman.dev is the radios'
 
-The radios get names in their own part of the domain, kept apart from the names we use ourselves. The voice service refuses to create or delete any DNS record outside that part: `cloudflare.mjs` has the guard, and there are tests for it. This matters because the Cloudflare token can edit the whole zone, and a token can't be limited to some of a zone's names.
+The radios' names sit under `r.` on the device domain. The voice service refuses to create or delete any DNS record outside that part: `cloudflare.mjs` has the guard, and there are tests for it. This matters because the Cloudflare token can edit the whole zone, and a token can't be limited to some of a zone's names.
+
+Radios live on a separate domain used only for devices, **shantyman.dev** ("dev" for device), so they're a different site from ours in every browser, old ones included. The voice service's Cloudflare token can only reach `shantyman.dev`, and the guard below is a second layer.
 
 | Name | Used for |
 |---|---|
@@ -162,7 +164,7 @@ The radios get names in their own part of the domain, kept apart from the names 
 | `find` | Find my radio (CloudFront in front of the voice service) |
 | `api` | voice service / Alexa and Google endpoints, if given a custom domain |
 | `docs`, `help`, `status`, `mail`, MX/SPF/DKIM records | kept for later |
-| `<radio id>.r` | **radios only**: `A` = home address, `_acme-challenge` TXT while certifying. Managed by the voice service; never edit by hand |
+| `<radio id>.r.shantyman.dev` | **radios only**: `A` = home address, `_acme-challenge` TXT while certifying. Managed by the voice service; never edit by hand |
 
 `RADIO_SUBDOMAIN` changes `r` if ever needed. Radio ids are 12 random characters (`a-z` and `2-9`), so they can't collide with each other in practice, and being under `r.` they can't collide with our own names at all.
 
