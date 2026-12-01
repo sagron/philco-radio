@@ -120,7 +120,7 @@ otherwise. If renewal ever fails the radio keeps working, with the warning back 
 - **R2 bucket `shantyman-scapes`** on `scapes.shantyman.app`, with CORS and an empty `index.json` (the scene library; `tools/scapes`).
 - **Protective records:**
   - Both domains: null MX, SPF `-all` and DMARC reject, skipped on a domain that already has email.
-  - `shantyman.app`: CAA for Cloudflare's certificate authorities.
+  - `shantyman.app`: one CAA record (Let's Encrypt). Cloudflare automatically adds its own certificate authorities to match the zone's SSL/TLS settings.
   - `shantyman.dev`: CAA for Let's Encrypt only, with no wildcards.
 
 Edit the files in `edge/`, then rebuild the one-file script with `python3 cloud/edge/bundle.py`.
