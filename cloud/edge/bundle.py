@@ -49,7 +49,7 @@ import json as _json
 open(os.path.join(here, 'voice.html'), 'w').write(_tpl)
 open(os.path.join(here, 'assets', 'voice-parts.json.txt'), 'w').write(_json.dumps(_parts))
 parts = ["mkdir -p \"$WORK/assets\""]
-for name in ['worker.mjs', 'home.html', 'privacy.html', 'room.html', 'screen.html', 'build.html', 'voice.html', 'assets/voice-parts.json.txt', 'assets/room.js.txt', 'wrangler.toml', 'r2-cors.json', 'assets/home.js.txt', 'assets/vis-plugins.js.txt',
+for name in ['worker.mjs', 'home.html', 'privacy.html', 'room.html', 'screen.html', 'yours.html', 'voice.html', 'assets/voice-parts.json.txt', 'assets/room.js.txt', 'wrangler.toml', 'r2-cors.json', 'assets/home.js.txt', 'assets/vis-plugins.js.txt',
              'assets/mark-96.png.b64.txt', 'assets/mark-64.png.b64.txt', 'assets/mark-32.png.b64.txt', 'assets/apple-180.png.b64.txt']:
     b = base64.encodebytes(open(os.path.join(here, name), 'rb').read()).decode()
     parts.append(f"unpack {name} <<'B64'\n{b}B64")
