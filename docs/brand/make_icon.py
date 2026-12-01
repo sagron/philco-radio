@@ -11,15 +11,16 @@ C = 256
 R_OUT, R_IN, R_GLASS = 214, 152, 136
 
 
-def ring():
+def ring(lugs=True):
     o = []
     # cast shadow under the porthole
-    o.append(f'<circle cx="{C + 6}" cy="{C + 10}" r="{R_OUT}" fill="#000" opacity=".45" filter="url(#soft)"/>')
-    # hinge lug (left) and dog clamp (right) sit under the ring's edge
-    o.append(f'<rect x="{C - R_OUT - 22}" y="{C - 30}" width="60" height="60" rx="14" fill="url(#brassLin)" stroke="#5e3f17" stroke-width="3"/>')
-    o.append(f'<rect x="{C - R_OUT - 14}" y="{C - 8}" width="44" height="16" rx="8" fill="#5e3f17" opacity=".7"/>')
-    o.append(f'<path d="M{C + R_OUT - 30},{C - 22} h46 a12,12 0 0 1 12,12 v20 a12,12 0 0 1 -12,12 h-46 z" fill="url(#brassLin)" stroke="#5e3f17" stroke-width="3"/>')
-    o.append(f'<path d="M{C + R_OUT + 14},{C - 40} q16,40 0,80" fill="none" stroke="url(#brassLin)" stroke-width="14" stroke-linecap="round"/>')
+    if lugs:  # the clamp, hinge and shadow (left off the small mark)
+      o.append(f'<circle cx="{C + 6}" cy="{C + 10}" r="{R_OUT}" fill="#000" opacity=".45" filter="url(#soft)"/>')
+      # hinge lug (left) and dog clamp (right) sit under the ring's edge
+      o.append(f'<rect x="{C - R_OUT - 22}" y="{C - 30}" width="60" height="60" rx="14" fill="url(#brassLin)" stroke="#5e3f17" stroke-width="3"/>')
+      o.append(f'<rect x="{C - R_OUT - 14}" y="{C - 8}" width="44" height="16" rx="8" fill="#5e3f17" opacity=".7"/>')
+      o.append(f'<path d="M{C + R_OUT - 30},{C - 22} h46 a12,12 0 0 1 12,12 v20 a12,12 0 0 1 -12,12 h-46 z" fill="url(#brassLin)" stroke="#5e3f17" stroke-width="3"/>')
+      o.append(f'<path d="M{C + R_OUT + 14},{C - 40} q16,40 0,80" fill="none" stroke="url(#brassLin)" stroke-width="14" stroke-linecap="round"/>')
     # the ring: base metal, a light sweep from the top left, turned grooves
     o.append(f'<circle cx="{C}" cy="{C}" r="{R_OUT}" fill="url(#brassRad)"/>')
     o.append(f'<circle cx="{C}" cy="{C}" r="{R_OUT}" fill="url(#sweep)"/>')
@@ -189,10 +190,12 @@ DEFS = f'''<defs>
 </defs>'''
 
 
-def svg(background):
+def svg(background, lugs=True):
     bg = '<rect width="512" height="512" fill="url(#bg)"/>' if background else ''
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">\n{DEFS}\n{bg}\n{ring()}\n{scene()}\n</svg>\n'
+    vb = '0 0 512 512' if lugs else f'{C - R_OUT - 4} {C - R_OUT - 4} {2 * R_OUT + 8} {2 * R_OUT + 8}'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="512" height="512">\n{DEFS}\n{bg}\n{ring(lugs)}\n{scene()}\n</svg>\n'
 
 
 open('shantyman.svg', 'w').write(svg(True))
 open('shantyman-clear.svg', 'w').write(svg(False))
+open('shantyman-mark.svg', 'w').write(svg(False, lugs=False))
