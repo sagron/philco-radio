@@ -34,8 +34,20 @@ api() { local m=$1 p=$2; shift 2; curl -sS -X "$m" "https://api.cloudflare.com/c
 ok() { jq -e '.success' >/dev/null 2>&1; }
 
 say "Checking the token"
-api GET /user/tokens/verify | ok || die "Cloudflare doesn't accept that token."
-ACCT=$(api GET '/accounts?per_page=5' | jq -r '.result[0].id // empty'); [[ -n "$ACCT" ]] || die "The token can't see your account (add Account Settings: Read)."
+CF=$(printf '%s' "$CF" | tr -d '[:space:]'); export CLOUDFLARE_API_TOKEN="$CF"   # stray spaces/newlines from pasting
+curl -sS -o /dev/null --max-time 10 https://api.cloudflare.com/ || die "CloudShell can't reach api.cloudflare.com."
+v=$(api GET /user/tokens/verify)
+ACCT=$(api GET '/accounts?per_page=5' | jq -r '.result[0].id // empty')
+if ! ok <<<"$v"; then  # an account-owned token (Manage Account › API Tokens) is checked under the account
+  [[ -n "$ACCT" ]] && v=$(api GET "/accounts/$ACCT/tokens/verify")
+fi
+if ! ok <<<"$v"; then
+  echo "  Cloudflare says: $(jq -r '[.errors[]? | "\(.code) \(.message)"] | join("; ")' <<<"$v" 2>/dev/null || echo "$v" | head -c 300)"
+  echo "  (token is ${#CF} characters; Cloudflare tokens are usually 40)"
+  die "Cloudflare doesn't accept that token. Check it's copied whole, active (no start date in the future), and not limited to other IP addresses."
+fi
+echo "  token is $(jq -r '.result.status' <<<"$v")"
+[[ -n "$ACCT" ]] || die "The token can't see your account (add Account Settings: Read)."
 export CLOUDFLARE_ACCOUNT_ID="$ACCT"
 ZAPP=$(api GET "/zones?name=$APP" | jq -r '.result[0].id // empty'); [[ -n "$ZAPP" ]] || die "The token can't see $APP."
 ZDEV=$(api GET "/zones?name=$DEV" | jq -r '.result[0].id // empty'); [[ -n "$ZDEV" ]] || echo "  (can't see $DEV: its protective records will be skipped)"
