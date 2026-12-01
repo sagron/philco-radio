@@ -11,7 +11,14 @@ import privacy from './privacy.html';
 import room from './room.html';         // the virtual room
 import roomJs from './assets/room.js.txt';  // the privacy notice (docs/privacy.html, copied by bundle.py)
 import homeJs from './assets/home.js.txt';   // served as files, not run here (.txt = text to Wrangler)
-import visJs from './assets/vis-plugins.js.txt';  // the display's own visualizers, for the jukebox (copied from data/ by bundle.py)
+import visJs from './assets/vis-plugins.js.txt';
+// The porthole icon (docs/brand), as base64 text: the header mark, favicons and the home-screen icon.
+import mark96 from './assets/mark-96.png.b64.txt';
+import mark64 from './assets/mark-64.png.b64.txt';
+import mark32 from './assets/mark-32.png.b64.txt';
+import apple180 from './assets/apple-180.png.b64.txt';
+const ICONS = { '/icon-96.png': mark96, '/icon-64.png': mark64, '/favicon.ico': mark32, '/favicon-32.png': mark32, '/apple-touch-icon.png': apple180 };
+const png = b64 => Uint8Array.from(atob(b64.trim()), c => c.charCodeAt(0));  // the display's own visualizers, for the jukebox (copied from data/ by bundle.py)
 
 const HOP = ['host', 'cf-connecting-ip', 'cf-ipcountry', 'cf-ray', 'cf-visitor', 'x-forwarded-for', 'x-forwarded-proto', 'x-real-ip', 'x-shantyman-edge', 'x-shantyman-client-ip'];
 
@@ -28,6 +35,8 @@ export default {
         return new Response(privacy, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=600', ...SECURITY } });
       if (u.pathname === '/js/home.js' || u.pathname === '/js/vis-plugins.js' || u.pathname === '/js/room.js')
         return new Response(u.pathname === '/js/home.js' ? homeJs : u.pathname === '/js/room.js' ? roomJs : visJs, { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=3600', ...SECURITY } });
+      if (ICONS[u.pathname])
+        return new Response(png(ICONS[u.pathname]), { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400', ...SECURITY } });
       if (u.pathname === '/find' || u.pathname.startsWith('/find/')) return Response.redirect(`https://find.${apex}${u.pathname.slice(5) || '/'}${u.search}`, 302);
       return new Response('Not found', { status: 404, headers: SECURITY });
     }

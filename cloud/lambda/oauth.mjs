@@ -73,15 +73,15 @@ export function redirectAllowed(uri) {
 // The voice service's own pages (the Alexa/Google sign-in, Find my radio) in shantyman.app's colours,
 // with its header and footer. opts.site adds the site's menu (Find my radio is part of the site); the
 // sign-in page, opened inside the Alexa or Google app, keeps only the name so nobody wanders off mid-link.
-const MARK = '<svg viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="mk"><circle cx="16" cy="16" r="9.6"/></clipPath></defs><circle cx="16" cy="16" r="15" fill="#b98a4b"/><circle cx="16" cy="16" r="15" fill="none" stroke="#6b4a1e" stroke-width="1.2"/><g fill="#6b4a1e"><circle cx="16" cy="3.6" r="1.2"/><circle cx="26.7" cy="9.8" r="1.2"/><circle cx="26.7" cy="22.2" r="1.2"/><circle cx="16" cy="28.4" r="1.2"/><circle cx="5.3" cy="22.2" r="1.2"/><circle cx="5.3" cy="9.8" r="1.2"/></g><circle cx="16" cy="16" r="10.6" fill="#4a3010"/><circle cx="16" cy="16" r="9.6" fill="#132a40"/><g clip-path="url(#mk)"><circle cx="14" cy="15" r="4.8" fill="#f2a541"/><rect x="5" y="19" width="22" height="10" fill="#0b1825"/><path d="M5.5 19.4c2.2-1.6 4.4-1.6 6.6 0s4.4 1.6 6.6 0 4.4-1.6 6.6 0" fill="none" stroke="#efe4cc" stroke-width="1.5" stroke-linecap="round"/></g></svg>';
+const MARK = '<img src="https://shantyman.app/icon-96.png" width="36" height="36" alt="">';
 const SITE = 'https://shantyman.app';
 export const page = (title, inner, opts = {}) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${title}</title><style>
+<title>${title}</title><link rel="icon" type="image/png" href="https://shantyman.app/icon-64.png"><style>
 :root{--ink:#0e1a24;--deep:#08121a;--rope:#e9dfc9;--mist:#9fb0b8;--glow:#f2a541;--glow2:#f7c67a;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column;font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--rope);background:linear-gradient(180deg,var(--ink),var(--deep))}
 .wrap{width:min(1160px,100% - 40px);margin:0 auto}
 header.site{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0}
-header.site .mark{display:flex;align-items:center;gap:12px;font:600 22px/1 var(--serif);color:var(--rope);text-decoration:none}header.site .mark svg{width:32px;height:32px}
+header.site .mark{display:flex;align-items:center;gap:12px;font:600 22px/1 var(--serif);color:var(--rope);text-decoration:none}header.site .mark img{width:36px;height:36px;display:block}
 header.site nav{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px 22px}header.site nav a,footer.site a{color:var(--mist);text-decoration:none;font-size:15px}
 header.site nav a:hover,footer.site a:hover{color:var(--rope)}
 main{flex:1;display:grid;place-items:center;padding:12px 0 32px}
