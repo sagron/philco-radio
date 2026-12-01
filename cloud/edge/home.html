@@ -147,6 +147,7 @@
   header.site nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 22px; }
   header.site nav a { font-size: 15px; color: var(--mist); text-decoration: none; }
   header.site nav a:hover, footer.site a:hover { color: var(--rope); }
+  header.site nav a[aria-current=page] { color: var(--rope); box-shadow: 0 2px 0 var(--glow); }
   header.site a:focus-visible, footer.site a:focus-visible { outline: 2px solid var(--glow2, #f7c67a); outline-offset: 3px; border-radius: 3px; }
   footer.site { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 28px 0 44px; margin-top: 24px; border-top: 1px solid rgba(233,223,201,.1); color: var(--mist); font-size: 14px; }
   footer.site a { color: var(--mist); text-decoration: none; }
@@ -161,7 +162,7 @@
 <div class="wrap">
   <header class="site">
     <a class="mark" href="/" aria-label="Shantyman home"><img src="/icon-96.png" width="36" height="36" alt="">Shantyman</a>
-    <nav><a href="/screen">The Screen</a><a href="/make-it-yours">Make It Yours</a><a href="/room">Virtual Room</a><a href="https://find.shantyman.app/">Find My Radio</a></nav>
+    <nav><a href="/" aria-current="page">The Player</a><a href="/screen">The Screen</a><a href="/make-it-yours">Make It Yours</a><a href="/room">Virtual Room</a><a href="https://find.shantyman.app/">Find My Radio</a></nav>
   </header>
 
   <section class="hero">
@@ -294,7 +295,7 @@
   </section>
 
   <footer class="site">
-    <a href="/">Shantyman</a>
+    <a href="/">The Player</a>
     <a href="/screen">The Screen</a>
     <a href="/make-it-yours">Make It Yours</a>
     <a href="/room">Virtual Room</a>

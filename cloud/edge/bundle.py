@@ -14,6 +14,7 @@ def _voice_template():
     css = home[home.index('  /* site header and footer'):home.index('</style>')]
     hdr = home[home.index('<header class="site">'):home.index('</header>') + 9]
     nav = hdr[hdr.index('<nav>'):hdr.index('</nav>') + 6]
+    nav = nav.replace(' aria-current="page"', '')
     mark = hdr[hdr.index('<a class="mark"'):hdr.index('</a>', hdr.index('<a class="mark"')) + 4]
     ftr = home[home.index('<footer class="site">'):home.index('</footer>') + 9]
     links = ''.join(_re.findall(r'\s*(<a href="[^"]*">[^<]*</a>)', ftr))
