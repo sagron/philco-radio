@@ -96,9 +96,9 @@ footer.site{display:flex;flex-wrap:wrap;gap:10px 22px;padding:24px 0 36px;border
 @media(max-width:640px){header.site{flex-direction:column;align-items:flex-start}header.site nav{justify-content:flex-start}footer.site .copy{margin-left:0;flex-basis:100%}}
 </style></head>
 <body><div class="wrap"><header class="site"><a class="mark" href="${SITE}/"${opts.site ? '' : ' target="_blank" rel="noopener"'}>${MARK}${esc(process.env.BRAND || 'Shantyman')}</a>${opts.site
-  ? `<nav><a href="${SITE}/#screen">The screen</a><a href="${SITE}/#build">Build it in</a><a href="${SITE}/room">Virtual room</a><a href="https://find.shantyman.app/">Find my radio</a></nav>` : ''}</header></div>
+  ? `<nav><a href="${SITE}/screen">The Screen</a><a href="${SITE}/build">Build It In</a><a href="${SITE}/room">Virtual Room</a><a href="https://find.shantyman.app/">Find My Radio</a></nav>` : ''}</header></div>
 <main><div class="wrap" style="display:grid;place-items:center">${inner}</div></main>
-<div class="wrap"><footer class="site">${opts.site ? `<a href="${SITE}/">Shantyman</a><a href="${SITE}/room">Virtual room</a><a href="https://find.shantyman.app/">Find my radio</a>` : ''}<a href="${SITE}/privacy"${opts.site ? '' : ' target="_blank" rel="noopener"'}>Privacy</a><span class="copy">© 2026 ${esc(process.env.PUBLISHER || 'The Software Nexus')}</span></footer></div></body></html>`;
+<div class="wrap"><footer class="site">${opts.site ? `<a href="${SITE}/">Shantyman</a><a href="${SITE}/screen">The Screen</a><a href="${SITE}/build">Build It In</a><a href="${SITE}/room">Virtual Room</a><a href="https://find.shantyman.app/">Find My Radio</a>` : ''}<a href="${SITE}/privacy"${opts.site ? '' : ' target="_blank" rel="noopener"'}>Privacy</a><span class="copy">© 2026 ${esc(process.env.PUBLISHER || 'The Software Nexus')}</span></footer></div></body></html>`;
 export const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const brand = () => esc(env('BRAND') || 'Shantyman');
 
