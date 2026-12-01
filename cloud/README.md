@@ -112,15 +112,18 @@ rebinding protection" refuse internet names that lead to home addresses; the rad
 works on its own network before the app uses it for guest QR codes, and keeps using the address
 otherwise. If renewal ever fails the radio keeps working, with the warning back until it succeeds.
 
-## Your own domain (optional, e.g. find.shantyman.app)
+## shantyman.app on Cloudflare (homepage, find, api, scenes)
 
-The Find my radio page and the link page work on the function URL as they are. To put them on a
-domain of your own, put a CloudFront distribution in front of the function URL and have it add a
-custom origin header `X-Origin-Verify: <long random secret>` and forward the
-`CloudFront-Viewer-Address` header; set the same secret as the function's `ORIGIN_SECRET`. The
-service only believes CloudFront's viewer address on requests carrying that secret; anything sent
-straight to the function URL is judged by its own connection address, so nobody can claim to be
-on someone else's network.
+`cf-setup.sh`, run once in CloudShell with a temporary Cloudflare token, sets up the following. It's safe to run again.
+
+- **One Worker** (`edge/worker.mjs`, free plan) on `shantyman.app` (homepage `edge/home.html`), `www` (redirects to the apex), `find` (Find my radio) and `api` (the voice service, unchanged paths). It forwards to the Lambda function URL. It also passes the visitor's real address in `x-shantyman-client-ip`, together with `x-shantyman-edge: EDGE_SECRET`. The voice service only believes that address when the secret matches (`clientIp` in `index.mjs`), so nobody can pretend to be on someone else's home network.
+- **R2 bucket `shantyman-scapes`** on `scapes.shantyman.app`, with CORS and an empty `index.json` (the scene library; `tools/scapes`).
+- **Protective records:**
+  - Both domains: null MX, SPF `-all` and DMARC reject, skipped on a domain that already has email.
+  - `shantyman.app`: CAA for Cloudflare's certificate authorities.
+  - `shantyman.dev`: CAA for Let's Encrypt only, with no wildcards.
+
+Edit the files in `edge/`, then rebuild the one-file script with `python3 cloud/edge/bundle.py`.
 
 ## Changing things later
 

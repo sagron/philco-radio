@@ -1,0 +1,16 @@
+# Shantyman's front door (cloud/edge/worker.mjs). Deployed by cloud/cf-setup.sh.
+name = "shantyman-edge"
+main = "worker.mjs"
+compatibility_date = "2025-06-01"
+workers_dev = false
+rules = [{ type = "Text", globs = ["**/*.html"], fallthrough = true }]
+routes = [
+  { pattern = "shantyman.app", custom_domain = true },
+  { pattern = "www.shantyman.app", custom_domain = true },
+  { pattern = "find.shantyman.app", custom_domain = true },
+  { pattern = "api.shantyman.app", custom_domain = true },
+]
+
+[vars]
+APEX = "shantyman.app"
+ORIGIN = "https://lqgrsemgbi2yta6jckdvvqpbnm0deqkw.lambda-url.us-east-1.on.aws"
