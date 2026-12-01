@@ -59,6 +59,13 @@ fi
 IOT_ENDPOINT=$(aws iot describe-endpoint --endpoint-type iot:Data-ATS --query endpointAddress)
 
 # ---- 2. Secrets for account linking (made once, kept in out/secrets.env)
+# A service that already runs without its secrets here (a fresh clone, another machine): new ones
+# would sign every Alexa and Google link out, so stop. cloud/update-voice.sh updates the code alone.
+if [ ! -s "$OUT/secrets.env" ] && awsl lambda get-function --function-name "$FN" >/dev/null 2>&1; then
+  echo "The voice service is already set up, but its secrets aren't in $OUT/secrets.env on this machine."
+  echo "To update its code: bash cloud/update-voice.sh. (Copy secrets.env here to re-run this script.)"
+  exit 1
+fi
 if [ ! -s "$OUT/secrets.env" ]; then
   r() { openssl rand -base64 "$1" | tr -d '/+=\n' | cut -c1-"$2"; }
   cat > "$OUT/secrets.env" <<ENV
@@ -121,7 +128,19 @@ ENVVARS="Variables={IOT_ENDPOINT=$IOT_ENDPOINT,IOT_REGION=$REGION,RADIO_POLICY=$
 if awsl lambda get-function --function-name "$FN" >/dev/null 2>&1; then
   awsl lambda update-function-code --function-name "$FN" --zip-file "fileb://$OUT/lambda.zip" >/dev/null
   awsl lambda wait function-updated --function-name "$FN"
-  awsl lambda update-function-configuration --function-name "$FN" --runtime "$NODE_RUNTIME" --timeout 15 --environment "$ENVVARS" >/dev/null
+  # Settings added since (live updates, the edge secret, …) stay: this script's own replace theirs
+  # (and no reviewers' code here means none there).
+  if command -v jq >/dev/null; then
+    OURS=$(printf '%s' "$ENVVARS" | sed 's/^Variables={//; s/}$//' | tr ',' '\n' | jq -R 'split("=") | {(.[0]): (.[1:] | join("="))}' | jq -s add)
+    command aws --region "$LAMBDA_REGION" --output json lambda get-function-configuration --function-name "$FN" --query 'Environment.Variables' > "$OUT/env-now.json" 2>/dev/null || echo '{}' > "$OUT/env-now.json"
+    jq -n --argjson now "$(cat "$OUT/env-now.json")" --argjson ours "$OURS" --arg dropReview "$([ -z "$REVIEW_CODE" ] && echo 1)" \
+      '{Variables: ((($now // {}) | if $dropReview == "1" then del(.REVIEW_CODE) else . end) + $ours)}' > "$OUT/env.json"
+    chmod 600 "$OUT/env.json" "$OUT/env-now.json"
+    ENVARG="file://$OUT/env.json"
+  else
+    ENVARG="$ENVVARS"
+  fi
+  awsl lambda update-function-configuration --function-name "$FN" --runtime "$NODE_RUNTIME" --timeout 15 --environment "$ENVARG" >/dev/null
 else
   awsl lambda create-function --function-name "$FN" --runtime "$NODE_RUNTIME" --architectures arm64 \
     --handler index.handler --role "$ROLE_ARN" --zip-file "fileb://$OUT/lambda.zip" \
