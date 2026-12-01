@@ -891,6 +891,7 @@ static void testHubLogic() {
   using namespace shantyman;
   CHECK(cookieValue("a=1; psess=abc123; b=2", "psess") == "abc123");
   CHECK(cookieValue("psess=x", "psess") == "x" && cookieValue("xpsess=1", "psess") == "" && cookieValue("", "psess") == "");
+  CHECK(cookieValue("psess=old; __Host-psess=new", "__Host-psess") == "new" && cookieValue("psess=old", "__Host-psess") == "");
   CHECK(validName("Ryan") && validName("Kids room") && !validName("") && !validName(" x") && !validName("a\"b"));
   CHECK(validName(std::string(32, 'a')) && !validName(std::string(33, 'a')));
   CHECK(validPassword("secret") && !validPassword("12345"));

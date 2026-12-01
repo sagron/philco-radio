@@ -166,4 +166,8 @@ The radios get names in their own part of the domain, kept apart from the names 
 
 `RADIO_SUBDOMAIN` changes `r` if ever needed. Radio ids are 12 random characters (`a-z` and `2-9`), so they can't collide with each other in practice, and being under `r.` they can't collide with our own names at all.
 
+**Isolation that doesn't depend on browser updates.** A radio's session cookie is host-only and named `__Host-psess`. The `__Host-` prefix means browsers only accept it from that exact name, so neither another radio nor anything else under the domain can set or overwrite it. Browsers that predate the prefix still keep it host-only. Any cookie our own services ever set should use the same pattern.
+
+The complete fix, which also works on old devices, is a domain used only for devices (`RADIO_DOMAIN`). Every browser ever made already treats two different `.app` / `.net` domains as separate sites, so that needs no list update. Listing `r.<device domain>` on the Public Suffix List is then optional. Let's Encrypt reads the list on its own servers, so its per-domain cap is lifted immediately for every device. Only the extra radio-to-radio separation in browsers would wait on updates.
+
 Let's Encrypt limits how many new certificates one registered domain gets per week (currently 50; renewals don't count). That doesn't matter for a household, but it would for a product run at scale. Later, the radios can move to a separate domain used only for devices, as Plex does with `plex.direct`. That also keeps a device's pages from sharing cookies with the website. `RADIO_DOMAIN` is the only thing that would change.
