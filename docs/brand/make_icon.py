@@ -103,15 +103,15 @@ def shantyman(x, y, s=1.0):
     S = SIL
     g = f'<g transform="translate({x},{y}) scale({s})" fill="{S}" stroke="{S}" stroke-linecap="round" stroke-linejoin="round">'
     # standing leg (its foot hidden behind the bulwark)
-    g += '<path d="M2,-23 L3,0" fill="none" stroke-width="3.8"/>'
+    g += '<path d="M0.2,-23 L4,-23 Q5.2,-14 4.6,-9 L4.4,0 L1.6,0 L1.4,-9 Q0.2,-15 0.2,-23 Z" stroke-width="0.6"/>'
     # raised leg: thigh forward, knee bent, boot planted on the bow
     # one solid shape: thigh up to the knee, shin down to the boot (no strokes, so no seams)
-    g += '<path d="M2,-21 L-1,-27.6 Q-7,-32.6 -12.8,-34 Q-15.6,-33.4 -15.8,-30.4 Q-16.8,-24.6 -18,-19 L-14.2,-18.6 Q-13.6,-24 -12,-28.6 Q-6.6,-25.4 -1,-19.4 Z" stroke-width="0.6"/>'
+    g += '<path d="M2,-21 L-1,-27.6 Q-7,-32.6 -12.8,-34 Q-15.6,-33.4 -15.8,-30.4 Q-16.8,-24.6 -18,-19 L-14.2,-18.6 C-13.2,-21.6 -11.4,-24.4 -11.8,-28.2 Q-6.6,-25.4 -1,-19.4 Z" stroke-width="0.6"/>'
     g += '<path d="M-19,-22 L-14,-22.6 L-14.6,-15.2 L-21.6,-13.6 L-21.6,-15.6 L-18,-16.6 Z" stroke-width="0.8"/>'  # boot, toe forward
     # torso and long coat, leaning a little toward the bow; the front skirt rides over the raised thigh
     # the front skirt is pushed up by the raised thigh and drapes over it, its hem hanging just past
     # the knee; the back skirt falls straight behind the standing leg
-    g += '<path d="M-8.4,-49 C-9,-44 -7.6,-39 -7,-35.4 Q-10.4,-35.6 -14,-35.2 Q-14.8,-31.6 -13.2,-27.4 Q-8.6,-25.4 -3.2,-22.6 L-0.6,-25.4 L1.4,-21.4 L9.8,-18.2 L5.4,-34 C6.2,-38 8,-44 7.6,-49.5 Q-0.4,-52.6 -8.4,-49 Z" stroke-width="0.8"/>'
+    g += '<path d="M-8.4,-49 C-9,-44 -7.6,-39 -7,-35.4 Q-10.4,-35.6 -14,-35.2 Q-14.8,-31.6 -13.4,-26.8 C-11.6,-22.4 -7,-19.6 -3,-19.4 Q0.2,-19.2 3,-19.6 L9.8,-18.2 L5.4,-34 C6.2,-38 8,-44 7.6,-49.5 Q-0.4,-52.6 -8.4,-49 Z" stroke-width="0.8"/>'
     # neck and head, tricorn, queue
     g += '<path d="M-2.2,-50 L1.2,-50 L0.8,-53.5 L-2,-53.5 Z" stroke-width="0.6"/>'
     g += '<ellipse cx="-0.8" cy="-57" rx="3.4" ry="4.1" stroke-width="0"/>'
