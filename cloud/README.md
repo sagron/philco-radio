@@ -76,6 +76,7 @@ the script you need.
 ```
 git clone https://github.com/sagron/philco-radio.git ~/shantyman     # once
 cd ~/shantyman && git pull
+bash cloud/publish.sh          # both of the next two, in one go
 bash cloud/update-voice.sh     # new voice-service code only (keeps every setting, secret and link)
 bash cloud/cf-setup.sh         # homepage, privacy page, room, Find my radio (temporary Cloudflare token)
 bash cloud/push-setup.sh       # live-update credentials (Enter skips any prompt)
