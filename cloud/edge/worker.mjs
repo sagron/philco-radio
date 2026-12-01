@@ -1,5 +1,5 @@
 // Shantyman's front door on Cloudflare (Workers, free plan). One small Worker answers:
-//   shantyman.app            the homepage (home.html, bundled), /screen, /build, /room (the virtual room) and /privacy
+//   shantyman.app            the homepage (home.html, bundled), /screen, /make-it-yours, /room (the virtual room) and /privacy
 //   www.shantyman.app        → shantyman.app (permanent redirect)
 //   find.shantyman.app       Find my radio: /find on the voice service (/ = the page, /where = the lookup)
 //   api.shantyman.app        the voice service as is (radios, account linking, Google)
@@ -10,7 +10,7 @@ import home from './home.html';
 import privacy from './privacy.html';
 import room from './room.html';
 import screen from './screen.html';  // The Screen
-import build from './build.html';    // Build It In
+import yours from './yours.html';    // Make It Yours
 import voiceTpl from './voice.html';  // the look for the voice service's own pages (made by bundle.py from home.html)
 import voiceParts from './assets/voice-parts.json.txt';         // the virtual room
 import roomJs from './assets/room.js.txt';  // the privacy notice (docs/privacy.html, copied by bundle.py)
@@ -35,7 +35,8 @@ export default {
         return new Response(home, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=600', ...SECURITY } });
       if (u.pathname === '/room' || u.pathname === '/room/')
         return new Response(room, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=600', ...SECURITY } });
-      const pages = { '/screen': screen, '/build': build };
+      const pages = { '/screen': screen, '/make-it-yours': yours };
+      if (/^\/build(\.html)?\/?$/.test(u.pathname)) return Response.redirect(`https://${apex}/make-it-yours`, 301);  // its old name
       const pg = pages[u.pathname.replace(/\/$/, '').replace(/\.html$/, '')];
       if (pg) return new Response(pg, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=600', ...SECURITY } });
       if (u.pathname === '/privacy' || u.pathname === '/privacy.html')
