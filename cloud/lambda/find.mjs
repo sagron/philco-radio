@@ -66,7 +66,7 @@ export async function findPage(ip, q = {}) {
     const at = await where(q.id, ip);
     if (at) return { redirect: `https://${at.name || at.ip}${safePath(q.p)}` };
     const brand = esc(process.env.BRAND || 'Shantyman');
-    return { html: page(`Finding your ${brand}`, `<div class="box"><h1>${brand}</h1><p>Looking for your radio on this network…</p><p>This page checks again every 10 seconds. Make sure this phone is on your home Wi-Fi and the radio is switched on.</p></div>`, { site: true }).replace('<head>', '<head><meta http-equiv="refresh" content="10">') };
+    return { html: page(`Finding Your ${brand}`, `<div class="box"><h1>${brand}</h1><p>Looking for your radio on this network…</p><p>This page checks again every 10 seconds. Make sure this phone is on your home Wi-Fi and the radio is switched on.</p></div>`, { site: true }).replace('<head>', '<head><meta http-equiv="refresh" content="10">') };
   }
   const seen = new Set(), list = (await foundRadios(ip)).filter(r => !seen.has(r.ip) && seen.add(r.ip));
   const brand = esc(process.env.BRAND || 'Shantyman');
@@ -75,5 +75,5 @@ export async function findPage(ip, q = {}) {
     ? `<h1>${brand}</h1><p>${list.length === 1 ? 'Your radio is here:' : 'Radios on this network:'}</p>${list.map(a =>
         `<p><a href="https://${esc(a.name || a.ip)}/" style="display:block;text-align:center;background:#f2a541;color:#1a1206;padding:12px;border-radius:10px;font:600 20px ui-monospace,monospace;text-decoration:none">${esc(a.ip)}</a></p>`).join('')}${list.every(a => a.name) ? '' : warn}<p>Bookmark it, or tap <i>Share → Add to Home Screen</i> once it opens.</p>`
     : `<h1>${brand}</h1><p class="err">No radio found yet.</p><p>Check that this phone is on your home Wi-Fi (not mobile data), wait a minute after setup and reload. A radio shows here for an hour after it's set up.</p><p>Or open <b>https://<i>radio name</i>.local</b> (for a new radio, <a style="color:#f7c67a" href="https://shantyman.local/">https://shantyman.local</a>), or look for the radio in your router's list of devices.</p>`;
-  return { html: page(`Find your ${brand}`, `<div class="box">${body}</div>`, { site: true }) };
+  return { html: page(`Find Your ${brand}`, `<div class="box">${body}</div>`, { site: true }) };
 }
