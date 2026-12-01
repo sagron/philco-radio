@@ -978,6 +978,27 @@ static void testLedLayout() {
   // A zone of 0 (not fitted) in between changes nothing.
   L.n[ZoneFirstLight + 1] = 0; L.n[ZoneFirstLight + 2] = 10; L.rev = 0;
   CHECK(L.start(ZoneFirstLight + 2) == 144 && L.phys(150) == 150);
+  // Own data lines: the back wall (78) stays on the main chain; a shelf (20, reversed) and a bar
+  // (10) share pin line 1; a cove (5) is alone on line 2.
+  LedLayout M;
+  M.n[ZoneSw] = 29; M.n[ZoneAm] = 29; M.n[ZoneDrawer] = 8;
+  M.n[ZoneFirstLight] = 78; M.n[ZoneFirstLight + 1] = 20; M.n[ZoneFirstLight + 2] = 10; M.n[ZoneFirstLight + 3] = 5;
+  M.chain[ZoneFirstLight + 1] = 1; M.chain[ZoneFirstLight + 2] = 1; M.chain[ZoneFirstLight + 3] = 2;
+  M.chain[ZoneSw] = 3;  // ignored: the dial is always on the main chain
+  M.rev = 1 << (ZoneFirstLight + 1);
+  CHECK(M.chainLength(0) == 144 && M.chainLength(1) == 30 && M.chainLength(2) == 5 && M.chainLength(3) == 0);
+  uint8_t c = 9; uint16_t pos = 999;
+  CHECK(M.place(0, c, pos) && c == 0 && pos == 0);
+  CHECK(M.place(143, c, pos) && c == 0 && pos == 143);
+  CHECK(M.place(144, c, pos) && c == 1 && pos == 19);   // the shelf, reversed
+  CHECK(M.place(163, c, pos) && c == 1 && pos == 0);
+  CHECK(M.place(164, c, pos) && c == 1 && pos == 20);   // the bar follows the shelf on line 1
+  CHECK(M.place(174, c, pos) && c == 2 && pos == 0);    // the cove starts its own line
+  CHECK(M.place(178, c, pos) && c == 2 && pos == 4);
+  CHECK(!M.place(179, c, pos));
+  // Every LED lands on exactly one spot.
+  bool seen[LED_CHAINS][200] = {};
+  for (uint16_t i = 0; i < M.total(); i++) { CHECK(M.place(i, c, pos) && !seen[c][pos]); seen[c][pos] = true; }
 }
 
 static void testLocation() {

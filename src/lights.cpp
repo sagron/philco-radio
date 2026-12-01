@@ -16,14 +16,24 @@ using shantyman::Band;
 
 namespace lights {
 
-// SK6812 RGBW, GRBW byte order, 800 kHz.
-static Adafruit_NeoPixel strip(LED_COUNT, PIN_LED_DATA, NEO_GRBW + NEO_KHZ800);
-// Zone sizes, set from the app; config.h gives the defaults. Along the strip (lib/core/led_layout.h):
-// the shortwave scale, the broadcast (AM) scale, the drawer light, then the owner's light zones.
+// Data lines: the main chain on PIN_LED_DATA (SK6812 RGBW, GRBW byte order, 800 kHz) and up to
+// five more pins for light zones wired on their own, each RGBW or 3-color (GRB). The library drives
+// them one after another through one RMT channel (it re-targets the pin each show), so any number
+// of lines takes about as long as one chain of the same length (LED_MAX in all keeps a frame
+// inside 20 ms), and the other RMT channels stay free (an IR receiver needs one).
+using shantyman::LED_CHAINS;
+static Adafruit_NeoPixel chains[LED_CHAINS];
+static int8_t chainPin[LED_CHAINS] = {PIN_LED_DATA, -1, -1, -1, -1, -1};
+static bool chainRgb[LED_CHAINS] = {};
+static int chainCount = 1;
+// Zone sizes, set from the app; config.h gives the defaults. In logical order
+// (lib/core/led_layout.h): the shortwave scale, the broadcast (AM) scale, the drawer light, then
+// the owner's light zones. Each frame is drawn into `frame` in that order, then sent out per line.
 static shantyman::LedLayout layout;
 static uint16_t &swN = layout.n[shantyman::ZoneSw], &amN = layout.n[shantyman::ZoneAm], &drN = layout.n[shantyman::ZoneDrawer];
 static uint16_t totalN() { return layout.total(); }
-static uint16_t phys(uint16_t i) { return layout.phys(i); }
+static uint32_t frame[LED_MAX];  // 0xRRGGBBWW per LED, logical order
+static void clearFrame() { memset(frame, 0, sizeof frame); }
 
 struct RgbwColor {
   uint8_t R, G, B, W;
@@ -92,45 +102,116 @@ static float pulse(uint32_t now, uint32_t periodMs) {
   return 0.5f - 0.5f * cosf(ph * 2 * PI);  // 0..1..0
 }
 
-// Show the frame, dimmed evenly if it would draw more than the strip's share of the supply.
+// Send the frame out on every data line, dimmed evenly if all of them together would draw more
+// than the LEDs' share of the supply. A 3-color strip shows warm white as a mix of its colors.
+static uint8_t sat(int v) { return v > 255 ? 255 : (uint8_t)v; }
 static void showLimited() {
-  uint8_t* px = strip.getPixels();
-  float k = shantyman::ledPowerScale(px, strip.numPixels(), LED_BUDGET_MA);
-  if (k < 1.0f)
-    for (uint32_t i = 0; i < strip.numPixels() * 4u; i++) px[i] = uint8_t(px[i] * k);
-  strip.show();
+  for (int c = 0; c < chainCount; c++) chains[c].clear();
+  uint16_t n = totalN() < LED_MAX ? totalN() : LED_MAX;
+  for (uint16_t i = 0; i < n; i++) {
+    uint8_t c;
+    uint16_t pos;
+    if (!frame[i] || !layout.place(i, c, pos) || c >= chainCount) continue;
+    RgbwColor v = unpack(frame[i]);
+    if (chainRgb[c])
+      chains[c].setPixelColor(pos, sat(v.R + v.W), sat(v.G + v.W * 3 / 4), sat(v.B + v.W * 9 / 20));
+    else
+      chains[c].setPixelColor(pos, v.R, v.G, v.B, v.W);
+  }
+  uint32_t ma = 0, idle = 0;
+  for (int c = 0; c < chainCount; c++) {
+    ma += shantyman::ledCurrentMa(chains[c].getPixels(), chains[c].numPixels(), chainRgb[c] ? 3 : 4);
+    idle += chains[c].numPixels();  // ~1 mA each, lit or not
+  }
+  float k = ma <= LED_BUDGET_MA || ma <= idle ? 1.0f : LED_BUDGET_MA <= idle ? 0.0f : float(LED_BUDGET_MA - idle) / float(ma - idle);
+  int last = -1;
+  for (int c = 0; c < chainCount; c++) {
+    if (!chains[c].numPixels()) continue;
+    if (k < 1.0f) {
+      uint8_t* px = chains[c].getPixels();
+      for (uint32_t i = 0; i < chains[c].numPixels() * (chainRgb[c] ? 3u : 4u); i++) px[i] = uint8_t(px[i] * k);
+    }
+    chains[c].show();
+    last = c;
+  }
+  // The library lets go of a line's pin when it moves on to the next one, leaving it floating;
+  // hold those low (the idle level) so a long run to a strip can't pick up noise as data.
+  for (int c = 0; c < chainCount && chainCount > 1; c++)
+    if (c != last && chainPin[c] >= 0) {
+      pinMode(chainPin[c], OUTPUT);
+      digitalWrite(chainPin[c], LOW);
+    }
 }
 
 static void fill(uint16_t first, uint16_t count, const RgbwColor& c) {
-  uint32_t packed = Adafruit_NeoPixel::Color(c.R, c.G, c.B, c.W);
-  for (uint16_t i = first; i < first + count && i < totalN(); i++) strip.setPixelColor(phys(i), packed);
+  uint32_t packed = uint32_t(c.R) << 24 | uint32_t(c.G) << 16 | uint32_t(c.B) << 8 | c.W;
+  uint16_t end = totalN() < LED_MAX ? totalN() : LED_MAX;
+  for (uint16_t i = first; i < first + count && i < end; i++) frame[i] = packed;
 }
 
 static bool lampOn[AMB_COUNT] = {};
+static bool chainsBegun = false;
 void applyLayout() {
+  // Blank every line at its old length first, so LEDs past a shortened end don't stay lit.
+  if (chainsBegun)
+    for (int c = 0; c < chainCount; c++) { chains[c].clear(); chains[c].show(); }
   layout.n[shantyman::ZoneSw] = state.ledSw;
   layout.n[shantyman::ZoneAm] = state.ledAm;
   layout.n[shantyman::ZoneDrawer] = state.ledDrawer;
   layout.rev = state.ledRev & 0x07;
+  int8_t pinOf[LED_CHAINS] = {PIN_LED_DATA, -1, -1, -1, -1, -1};
+  bool rgbOf[LED_CHAINS] = {};
+  int count = 1;
   for (int a = 0; a < AMB_COUNT; a++) {
-    layout.n[shantyman::ZoneFirstLight + a] = state.ambLeds(a);
-    if (state.amb[a].rev) layout.rev |= 1u << (shantyman::ZoneFirstLight + a);
-    // Lamps: a PWM output on their pin (5 kHz, 10 bits), set up once.
     const AmbientLight& L = state.amb[a];
-    if (L.used && L.out == AmbOut::Lamp && L.pin >= 0 && L.pin != PIN_LED_DATA && !lampOn[a]) lampOn[a] = ledcAttach(L.pin, 5000, 10);
+    int z = shantyman::ZoneFirstLight + a;
+    layout.n[z] = state.ambLeds(a);
+    layout.chain[z] = 0;
+    if (L.rev) layout.rev |= 1u << z;
+    // A strip on its own pin: the line already on that pin, or a new one. A pin that something else
+    // uses, or a sixth line, leaves the zone dark rather than shifting the main chain.
+    if (layout.n[z] && L.dataPin >= 0 && L.dataPin != PIN_LED_DATA) {
+      int c = 1;
+      while (c < count && pinOf[c] != L.dataPin) c++;
+      bool clash = inputs::pinBusy(L.dataPin);
+      for (int b = 0; b < AMB_COUNT; b++)
+        if (state.amb[b].used && state.amb[b].out == AmbOut::Lamp && state.amb[b].pin == L.dataPin) clash = true;
+      if (clash || c >= LED_CHAINS) { layout.n[z] = 0; continue; }
+      if (c == count) { pinOf[c] = L.dataPin; rgbOf[c] = L.rgb; count++; }
+      layout.chain[z] = c;
+    }
   }
-  strip.clear();
-  strip.show();                      // blank the old length first
-  strip.updateLength(totalN() ? totalN() : 1);
-  strip.clear();
-  strip.show();
+  // Lines that move or go away let go of their old pin.
+  for (int c = 1; c < LED_CHAINS; c++)
+    if (chainPin[c] >= 0 && (c >= count || chainPin[c] != pinOf[c])) {
+      chains[c].updateLength(0);
+      pinMode(chainPin[c], INPUT);
+      chainPin[c] = -1;
+    }
+  // Lamps: a PWM output on their pin (5 kHz, 10 bits), set up once.
+  for (int a = 0; a < AMB_COUNT; a++) {
+    const AmbientLight& L = state.amb[a];
+    if (L.used && L.out == AmbOut::Lamp && L.pin >= 0 && !inputs::pinBusy(L.pin) && !lampOn[a]) lampOn[a] = ledcAttach(L.pin, 5000, 10);
+  }
+  for (int c = 0; c < count; c++) {
+    chains[c].updateType((rgbOf[c] ? NEO_GRB : NEO_GRBW) + NEO_KHZ800);
+    uint16_t len = layout.chainLength(c);
+    chains[c].updateLength(len ? len : (c == 0 ? 1 : 0));
+    if (chainPin[c] != pinOf[c] || !chainsBegun) {
+      chains[c].setPin(pinOf[c]);
+      chains[c].begin();
+    }
+    chainPin[c] = pinOf[c];
+    chainRgb[c] = rgbOf[c];
+    chains[c].clear();
+    chains[c].show();
+  }
+  chainCount = count;
+  chainsBegun = true;
 }
 
 void begin() {
-  strip.begin();
   applyLayout();
-  strip.clear();
-  strip.show();
 }
 
 // Phono drawer light, like the original's lamp switched by the compartment door: fades up
@@ -151,18 +232,16 @@ static void drawDrawer(uint32_t now) {
   if (level > 0) fill((uint16_t)(swN + amN), drN, scale(unpack(state.ledColor[colorMode()][1]), level * state.drawerBright / 255.0f));
 }
 
-// Ambient lights (src/ambient.h): the back-wall glow and the floor glow. Each has its own color,
-// effect and brightness; lit while the radio is on (or always, if set), fading in and out. Off
-// in the Classic scene, on in most of the others. The back wall's three zones (left side, top,
-// right side) are drawn as one run, so effects climb the left side, cross the top and come
-// down the right.
+// Light zones (src/ambient.h): each has its own color, effect and brightness; lit while the radio
+// is on (or always, if set), fading in and out. Off in the Classic scene, on in most of the others.
+// A strip zone draws in its own direction wherever it is wired; a lamp follows the effect's level.
 static shantyman::FxState fxAmb[AMB_COUNT];
 static void drawAmbient(int a, uint32_t now) {
   static float level[AMB_COUNT] = {};
   static uint32_t last[AMB_COUNT] = {};
   const AmbientLight& L = state.amb[a];
   bool lamp = L.used && L.out == AmbOut::Lamp && lampOn[a];
-  uint16_t n = lamp ? 1 : state.ambLeds(a);
+  uint16_t n = lamp ? 1 : layout.n[shantyman::ZoneFirstLight + a];  // 0 if its pin couldn't be used
   uint16_t first = layout.start(shantyman::ZoneFirstLight + a);
   bool want = L.fitted() && n && L.on && (state.power || L.always);
   float dt = (now - last[a]) / 1000.0f;
@@ -216,7 +295,7 @@ void render(uint32_t now) {
   if (now - lastFrame < 20) return;
   lastFrame = now;
   float bright = state.brightness / 255.0f;
-  strip.clear();
+  clearFrame();
 
   if (selftest::active()) {  // test patterns at full brightness
     using selftest::Leds;

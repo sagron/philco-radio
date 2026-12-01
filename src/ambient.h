@@ -36,6 +36,8 @@ struct AmbientLight {
   bool rev = false;      // strip: wired against its direction
   AmbOut out = AmbOut::Strip;
   int8_t pin = -1;       // lamp: the controller pin (PWM)
+  int8_t dataPin = -1;   // strip: its own data pin (-1: continues the main chain after the drawer)
+  bool rgb = false;      // strip on its own pin: 3-color (WS2812B and the like) instead of RGBW
 
   // Take another's look (from a scene), keeping this zone's own setup and its "always" setting.
   void setLook(const AmbientLight& o) {
@@ -63,7 +65,7 @@ struct AmbientLight {
     amt = constrain((int)(o["amt"] | (int)amt), 0, 100);
     spd = constrain((int)(o["spd"] | (int)spd), 0, 100);
   }
-  // Setup: {id, name, leds, rev, out: "strip"|"lamp", pin}
+  // Setup: {id, name, leds, rev, out: "strip"|"lamp", pin, dataPin, rgb}
   void setupJson(JsonObject o, int a) const {
     o["id"] = ambName(a);
     o["name"] = name;
@@ -71,6 +73,8 @@ struct AmbientLight {
     if (rev) o["rev"] = true;
     o["out"] = out == AmbOut::Lamp ? "lamp" : "strip";
     if (pin >= 0) o["pin"] = pin;
+    if (dataPin >= 0) o["dataPin"] = dataPin;
+    if (rgb) o["rgb"] = true;
   }
   void fromSetup(JsonObjectConst o) {
     used = true;
@@ -82,5 +86,7 @@ struct AmbientLight {
     rev = o["rev"] | false;
     out = !strcmp(o["out"] | "strip", "lamp") ? AmbOut::Lamp : AmbOut::Strip;
     pin = (int8_t)constrain((int)(o["pin"] | -1), -1, 54);
+    dataPin = out == AmbOut::Strip ? (int8_t)constrain((int)(o["dataPin"] | -1), -1, 54) : -1;
+    rgb = dataPin >= 0 && (o["rgb"] | false);
   }
 };

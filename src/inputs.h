@@ -33,5 +33,7 @@ bool isDown(int btn);
 void setHoldMs(int btn, uint32_t ms);  // 0 = no hold event (taps fire on release)
 bool homeSwitchClosed();            // read live from the MCP (used while homing)
 bool drawerOpen();
+// A pin the app may not give to a light: the board's own pins, or one a control is wired to.
+bool pinBusy(int p);
 
 }  // namespace inputs

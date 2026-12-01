@@ -53,6 +53,8 @@ static bool reserved(int p) {
   return p < 0 || p > 54;
 }
 
+static int encPins[KNOB_COUNT][2] = {{-1, -1}, {-1, -1}, {-1, -1}, {-1, -1}};
+
 bool begin() {
   for (int i = 0; i < BTN_COUNT; i++) { src[i] = WireSrc::Expander; pin[i] = i < KEY_COUNT ? MCP_KEY_FIRST + i : PUSH_PINS[i - KEY_COUNT]; }
   mcpOk = mcp.begin_I2C(MCP23017_ADDR, &Wire);
@@ -85,6 +87,8 @@ void configure(const shantyman::ControlMap& m) {
     int a = w.a >= 0 ? w.a : DEFAULT_ENC[i][0], bb = w.b >= 0 ? w.b : DEFAULT_ENC[i][1];
     if (a < 0 || bb < 0 || reserved(a) || reserved(bb) || a > 31 || bb > 31) continue;  // the decoder needs GPIO 0-31
     enc[i].begin(a, bb);
+    encPins[i][0] = a;
+    encPins[i][1] = bb;
     encOn[i] = true;
     lastCount[i] = enc[i].count();
   }
@@ -93,6 +97,15 @@ void configure(const shantyman::ControlMap& m) {
       if (reserved(pin[i])) src[i] = WireSrc::None;
       else pinMode(pin[i], INPUT_PULLUP);
     }
+}
+
+bool pinBusy(int p) {
+  if (reserved(p)) return true;
+  for (int i = 0; i < KNOB_COUNT; i++)
+    if (potPin[i] == p || (encOn[i] && (encPins[i][0] == p || encPins[i][1] == p))) return true;
+  for (int i = 0; i < BTN_COUNT; i++)
+    if (src[i] == WireSrc::Gpio && pin[i] == p) return true;
+  return false;
 }
 
 bool isPot(int knob) { return knob >= 0 && knob < KNOB_COUNT && potPin[knob] >= 0; }
