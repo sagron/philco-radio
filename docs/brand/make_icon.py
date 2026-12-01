@@ -105,8 +105,8 @@ def shantyman(x, y, s=1.0):
     # standing leg (its foot hidden behind the bulwark)
     g += '<path d="M2,-23 L3,0" fill="none" stroke-width="3.8"/>'
     # raised leg: thigh forward, knee bent, boot planted on the bow
-    g += '<path d="M-2,-23 Q-7,-29 -12.5,-31" fill="none" stroke-width="4.2"/>'               # thigh
-    g += '<path d="M-12.5,-31 Q-15,-24 -16.4,-18" fill="none" stroke-width="3.5"/>'          # shin
+    # one solid shape: thigh up to the knee, shin down to the boot (no strokes, so no seams)
+    g += '<path d="M2,-21 L-1,-27.6 Q-7,-32.6 -12.8,-34 Q-15.6,-33.4 -15.8,-30.4 Q-16.8,-24.6 -18,-19 L-14.2,-18.6 Q-13.6,-24 -12,-28.6 Q-6.6,-25.4 -1,-19.4 Z" stroke-width="0.6"/>'
     g += '<path d="M-19,-22 L-14,-22.6 L-14.6,-15.2 L-21.6,-13.6 L-21.6,-15.6 L-18,-16.6 Z" stroke-width="0.8"/>'  # boot, toe forward
     # torso and long coat, leaning a little toward the bow; the front skirt rides over the raised thigh
     g += '<path d="M-8.4,-49 C-9,-44 -7.4,-38 -6.6,-34 L-12,-24 L-3,-23 L0,-27 L1.5,-22 L9.6,-18.5 L5.4,-34 C6.2,-38 8,-44 7.6,-49.5 Q-0.4,-52.6 -8.4,-49 Z" stroke-width="0.8"/>'
@@ -116,8 +116,8 @@ def shantyman(x, y, s=1.0):
     g += '<path d="M2.2,-56 Q3.8,-53.4 2.2,-51.6" fill="none" stroke-width="1.6"/>'
     g += '<path d="M-8.4,-59.2 L-10.6,-63.6 Q-6.2,-61.4 -3.6,-62.6 Q-0.8,-66.4 2,-62.6 Q4.6,-61.4 9,-63.6 L6.8,-59.2 Q-0.8,-61 -8.4,-59.2 Z" stroke-width="0.8"/>'
     # near arm: hand resting on the raised knee
-    g += '<path d="M-7,-48 Q-11.5,-41 -12.4,-33.5" fill="none" stroke-width="3"/>'
-    g += '<ellipse cx="-12.6" cy="-32.6" rx="2.1" ry="1.9" stroke-width="0"/>'
+    g += '<path d="M-7,-48 Q-11.5,-42 -12.6,-35.4" fill="none" stroke-width="3"/>'
+    g += '<ellipse cx="-12.8" cy="-34.4" rx="2.2" ry="2" stroke-width="0"/>'
     # far arm: fist raised to lead the song
     g += '<path d="M6,-48.5 Q9.5,-56 9,-62" fill="none" stroke-width="3.1"/>'
     g += '<path d="M9,-62 Q8.8,-67 7.2,-71" fill="none" stroke-width="2.6"/>'
