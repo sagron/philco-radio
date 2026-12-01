@@ -7,7 +7,7 @@
 <meta name="description" content="Shantyman brings all your music together: streaming, internet radio, vinyl and Bluetooth, with moods that set the music, lights and screen in one turn. Build it into anything, with the controls and lights you choose.">
 <meta name="theme-color" content="#0e1a24">
 <style>
-  /* Harbour at night: deep ink water, lantern light, brass fittings. One bold thing: the mood dial. */
+  /* Harbour at night: deep ink water, lantern light, brass fittings. One bold thing: the jukebox, lit by the mood and playing the real visualizers. */
   :root {
     --ink: #0e1a24; --deep: #08121a; --rope: #e9dfc9; --mist: #9fb0b8; --brass: #b98a4b;
     --glow: #f2a541; --glow2: #f7c67a;               /* lantern amber, changed by the dial */
@@ -41,34 +41,40 @@
     background: var(--glow); color: #1a0f05; box-shadow: 0 10px 40px -12px var(--glow); transition: background .8s, box-shadow .8s; }
   .btn.quiet { background: transparent; color: var(--rope); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rope) 30%, transparent); }
 
-  /* the mood dial: a knob you can turn, and the whole page takes its light */
-  .dial { position: relative; width: min(470px, 100%); aspect-ratio: 1; margin-left: auto; }
-  .dial input { position: absolute; opacity: 0; pointer-events: none; }
-  .face { position: absolute; inset: 13%; border-radius: 50%;
-    background: radial-gradient(circle at 38% 30%, #3a4a55 0%, #1b2832 45%, #0b141b 100%);
-    box-shadow: 0 40px 80px -30px #000, inset 0 2px 1px rgba(255,255,255,.12), inset 0 -10px 30px rgba(0,0,0,.6),
-                0 0 0 10px #12202a, 0 0 0 11px color-mix(in srgb, var(--brass) 60%, transparent), 0 0 120px -20px var(--glow); transition: box-shadow .8s; }
-  .ticks { position: absolute; inset: 4%; border-radius: 50%;
-    background: repeating-conic-gradient(from -1deg, color-mix(in srgb, var(--rope) 35%, transparent) 0 .8deg, transparent .8deg 6deg);
-    -webkit-mask: radial-gradient(circle, transparent 64%, #000 64.5%, #000 68%, transparent 68.5%); mask: radial-gradient(circle, transparent 64%, #000 64.5%, #000 68%, transparent 68.5%); }
-  .knob { position: absolute; inset: 30%; border-radius: 50%; transition: transform .9s cubic-bezier(.3,1.4,.4,1);
-    background: conic-gradient(from 0deg, #c99a59, #6e4f25, #e3bd82, #7a5629, #c99a59);
-    box-shadow: 0 18px 30px -8px rgba(0,0,0,.7), inset 0 0 0 6px rgba(0,0,0,.18), inset 0 3px 2px rgba(255,255,255,.35); transform: rotate(-45deg); }
-  .knob::before { content: ""; position: absolute; inset: 14%; border-radius: 50%; background: radial-gradient(circle at 40% 32%, #f0d29d, #a77a3c 60%, #6b4a1f); }
-  .knob::after { content: ""; position: absolute; left: 50%; top: 7%; width: 6px; height: 22%; margin-left: -3px; border-radius: 3px; background: var(--glow2);
-    box-shadow: 0 0 14px var(--glow); transition: background .8s, box-shadow .8s; }
-  body:has(#m-party:checked) .knob    { transform: rotate(45deg); }
-  body:has(#m-bedtime:checked) .knob  { transform: rotate(135deg); }
-  body:has(#m-holidays:checked) .knob { transform: rotate(225deg); }
-  .dial label { position: absolute; font: 600 15px var(--sans); color: var(--mist); cursor: pointer; padding: 8px 14px; border-radius: 999px; transition: color .3s, background .3s; }
-  .dial label:hover { color: var(--rope); }
-  .l-dinner { left: 2%; top: 9%; } .l-party { right: 2%; top: 9%; } .l-bedtime { right: 0; bottom: 9%; } .l-holidays { left: 0; bottom: 9%; }
-  #m-dinner:checked + .l-dinner, #m-party:checked + .l-party, #m-bedtime:checked + .l-bedtime, #m-holidays:checked + .l-holidays { color: #1a0f05; background: var(--glow2); }
-  .dial input:focus-visible + label { outline: 2px solid var(--glow2); outline-offset: 2px; }
-  .readout { position: absolute; left: -6%; right: -6%; bottom: -76px; text-align: center; }
+  /* the jukebox: backlit tubes and a screen playing Shantyman's own visualizers; the selector keys are the moods */
+  body { --led: #f2a541; --led2: #ffd08a; --pulse: .7; }
+  body:has(#m-party:checked)    { --led: #e8589f; --led2: #7fe3ff; }
+  body:has(#m-bedtime:checked)  { --led: #5d68c9; --led2: #a9b1f2; }
+  body:has(#m-holidays:checked) { --led: #e2533f; --led2: #8fd694; }
+  .juke { position: relative; width: min(420px, 100%); margin-left: auto; }
+  .juke .box { position: relative; }
+  .juke svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .juke svg * { transition: stop-color .9s, fill .9s, stroke .9s; }
+  .lstop { stop-color: var(--led); } .lstop2 { stop-color: var(--led2); } .ledf { fill: var(--led); } .ledf2 { fill: var(--led2); }
+  .halo { opacity: calc(var(--pulse) * .9); }
+  .tube { opacity: calc(.55 + var(--pulse) * .45); }
+  .bubbles { stroke-dasharray: 2 26; animation: rise 3.2s linear infinite; }
+  .bubbles.b { stroke-dasharray: 1.5 34; animation-duration: 4.6s; }
+  @keyframes rise { to { stroke-dashoffset: -280; } }
+  .grilleglow { opacity: calc(.35 + var(--pulse) * .65); }
+  #jukescreen { position: absolute; left: 24%; top: 29.68%; width: 52%; height: 25.8%; border-radius: 11px; background: #000; display: block; }
+  .juke input { position: absolute; opacity: 0; pointer-events: none; }
+  .keys { position: absolute; left: 21.5%; right: 21.5%; top: 58.5%; height: 6.6%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .keys label { display: grid; place-items: center; height: 100%; border-radius: 6px; cursor: pointer; font: 600 clamp(9px, 1.05vw, 12px) var(--sans); color: #2a2620; letter-spacing: .01em;
+    background: linear-gradient(180deg, #f6f3ec 0%, #c9c4b8 48%, #9c978c 52%, #dcd8cf 100%); box-shadow: 0 3px 0 #5a554c, 0 6px 10px -4px rgba(0,0,0,.6), inset 0 1px 0 #fff;
+    transition: transform .12s, box-shadow .12s, background .6s, color .6s; }
+  .keys label:hover { filter: brightness(1.05); }
+  #m-dinner:checked + label, #m-party:checked + label, #m-bedtime:checked + label, #m-holidays:checked + label {
+    transform: translateY(3px); color: #1a0f05; box-shadow: 0 0 0 #5a554c, 0 0 18px -2px var(--led), inset 0 1px 0 rgba(255,255,255,.7);
+    background: linear-gradient(180deg, var(--led2), var(--led)); }
+  .keys input:focus-visible + label { outline: 2px solid #fff; outline-offset: 2px; }
+  .readout { text-align: center; margin-top: 14px; min-height: 3.4em; }
   .readout p { display: none; margin: 0; font: italic 19px/1.45 var(--serif); color: var(--rope); }
   body:has(#m-dinner:checked) .r-dinner, body:has(#m-party:checked) .r-party, body:has(#m-bedtime:checked) .r-bedtime, body:has(#m-holidays:checked) .r-holidays { display: block; }
   .readout small { display: block; font: 14px var(--sans); color: var(--mist); font-style: normal; margin-top: 2px; }
+  body:has(#m-party:checked) { --glow: #e8589f; --glow2: #ff9bc9; }
+  body:has(#m-bedtime:checked) { --glow: #7b86e0; --glow2: #b6bdf5; }
+  body:has(#m-holidays:checked) { --glow: #e2533f; --glow2: #9fd6a1; }
 
   /* ---------- the screen ---------- */
   .screen { display: grid; grid-template-columns: 1.25fr .75fr; gap: 64px; align-items: center; padding: 120px 0 80px; }
@@ -117,8 +123,8 @@
 
   @media (max-width: 900px) {
     .hero, .screen, .build { grid-template-columns: 1fr; gap: 40px; }
-    .hero { min-height: 0; padding-bottom: 130px; }
-    .dial { margin: 0 auto; width: min(380px, 100%); }
+    .hero { min-height: 0; padding-bottom: 64px; }
+    .juke { margin: 0 auto; width: min(360px, 100%); }
     .tablet { transform: none; }
     .screen { padding: 72px 0 48px; }
     .build { padding: 48px 0; }
@@ -144,26 +150,74 @@
   <section class="hero">
     <div>
       <h1>One player leads the music in every room.</h1>
-      <p class="lede">Streaming, internet radio, records and Bluetooth, all through your own speakers. Turn one dial and the music, the lights and the screen change together.</p>
+      <p class="lede">Streaming, internet radio, records and Bluetooth, all through your own speakers. Pick a mood and the music, the lights and the screen change together.</p>
       <div class="cta">
         <a class="btn" href="https://find.shantyman.app/">Find my radio</a>
         <a class="btn quiet" href="#build">See how it fits your setup</a>
       </div>
     </div>
 
-    <div class="dial" role="radiogroup" aria-label="Try a mood">
-      <div class="ticks"></div>
-      <div class="face"></div>
-      <div class="knob" aria-hidden="true"></div>
-      <input type="radio" name="mood" id="m-dinner" checked><label class="l-dinner" for="m-dinner">Dinner</label>
-      <input type="radio" name="mood" id="m-party"><label class="l-party" for="m-party">Party</label>
-      <input type="radio" name="mood" id="m-bedtime"><label class="l-bedtime" for="m-bedtime">Bedtime</label>
-      <input type="radio" name="mood" id="m-holidays"><label class="l-holidays" for="m-holidays">Holidays</label>
+    <div class="juke">
+      <div class="box">
+      <svg viewBox="0 0 400 620" role="img" aria-label="A jukebox with glowing light tubes. Its screen plays Shantyman's visualizers, and its selector keys pick a mood.">
+        <defs>
+          <radialGradient id="halo" cx="50%" cy="45%" r="55%"><stop offset="0" class="lstop" stop-opacity=".55"/><stop offset="1" class="lstop" stop-opacity="0"/></radialGradient>
+          <linearGradient id="walnut" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a160b"/><stop offset=".18" stop-color="#5b3519"/><stop offset=".5" stop-color="#6e4220"/><stop offset=".82" stop-color="#5b3519"/><stop offset="1" stop-color="#2a160b"/></linearGradient>
+          <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfaf6"/><stop offset=".45" stop-color="#b9b6ae"/><stop offset=".55" stop-color="#77746c"/><stop offset="1" stop-color="#e2dfd7"/></linearGradient>
+          <linearGradient id="chromeh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6d6a62"/><stop offset=".3" stop-color="#f6f4ee"/><stop offset=".6" stop-color="#9a978f"/><stop offset="1" stop-color="#e9e6de"/></linearGradient>
+          <linearGradient id="tubeg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" class="lstop"/><stop offset=".5" class="lstop2"/><stop offset="1" class="lstop"/></linearGradient>
+          <radialGradient id="crown" cx="50%" cy="100%" r="100%"><stop offset="0" class="lstop2" stop-opacity=".95"/><stop offset=".6" class="lstop" stop-opacity=".6"/><stop offset="1" class="lstop" stop-opacity=".15"/></radialGradient>
+          <linearGradient id="grill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="lstop" stop-opacity=".9"/><stop offset="1" class="lstop2" stop-opacity=".5"/></linearGradient>
+          <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+          <filter id="glowS" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3"/></filter>
+        </defs>
+        <ellipse class="halo" cx="200" cy="300" rx="260" ry="330" fill="url(#halo)"/>
+        <ellipse cx="200" cy="612" rx="190" ry="10" class="ledf" filter="url(#glow)" opacity=".7"/>
+
+        <!-- cabinet -->
+        <path d="M30 596 V210 A170 170 0 0 1 370 210 V596 Z" fill="url(#walnut)"/>
+        <path d="M30 596 V210 A170 170 0 0 1 370 210 V596" fill="none" stroke="url(#chromeh)" stroke-width="4"/>
+        <!-- light tubes up the sides and over the top -->
+        <path class="tube" d="M58 580 V212 A142 142 0 0 1 342 212 V580" fill="none" stroke="url(#tubeg)" stroke-width="22" stroke-linecap="round" filter="url(#glowS)"/>
+        <path class="tube" d="M58 580 V212 A142 142 0 0 1 342 212 V580" fill="none" stroke="url(#tubeg)" stroke-width="14" stroke-linecap="round"/>
+        <path class="bubbles" d="M54 580 V212 A146 146 0 0 1 346 212 V580" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="3" stroke-linecap="round"/>
+        <path class="bubbles b" d="M62 580 V212 A138 138 0 0 1 338 212 V580" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M74 590 V214 A126 126 0 0 1 326 214 V590 Z" fill="#1b0f07"/>
+        <!-- crown: a fan of chrome ribs over a lit panel -->
+        <path d="M84 214 A116 116 0 0 1 316 214 Z" fill="url(#crown)"/>
+        <g stroke="url(#chrome)" stroke-width="3" opacity=".9">
+          <line x1="200" y1="214" x2="200" y2="100"/><line x1="200" y1="214" x2="143" y2="113"/><line x1="200" y1="214" x2="257" y2="113"/>
+          <line x1="200" y1="214" x2="101" y2="152"/><line x1="200" y1="214" x2="299" y2="152"/><line x1="200" y1="214" x2="86" y2="196"/><line x1="200" y1="214" x2="314" y2="196"/>
+        </g>
+        <path d="M84 214 A116 116 0 0 1 316 214" fill="none" stroke="url(#chromeh)" stroke-width="5"/>
+        <!-- screen bezel (the screen itself is the canvas on top) -->
+        <rect x="90" y="178" width="220" height="172" rx="14" fill="url(#chrome)"/>
+        <rect x="96" y="184" width="208" height="160" rx="11" fill="#050505"/>
+        <!-- selector panel (the keys are buttons on top) -->
+        <rect x="80" y="356" width="240" height="56" rx="10" fill="#120a05" stroke="url(#chromeh)" stroke-width="2"/>
+        <!-- speaker grille, lit from behind -->
+        <rect class="grilleglow" x="104" y="428" width="192" height="126" rx="14" fill="url(#grill)"/>
+        <g fill="#1b0f07"><rect x="104" y="428" width="192" height="126" rx="14" fill="none" stroke="url(#chromeh)" stroke-width="4"/>
+          <rect x="118" y="436" width="7" height="110" rx="3"/><rect x="134" y="436" width="7" height="110" rx="3"/><rect x="150" y="436" width="7" height="110" rx="3"/><rect x="166" y="436" width="7" height="110" rx="3"/>
+          <rect x="182" y="436" width="7" height="110" rx="3"/><rect x="198" y="436" width="7" height="110" rx="3"/><rect x="214" y="436" width="7" height="110" rx="3"/><rect x="230" y="436" width="7" height="110" rx="3"/>
+          <rect x="246" y="436" width="7" height="110" rx="3"/><rect x="262" y="436" width="7" height="110" rx="3"/><rect x="278" y="436" width="7" height="110" rx="3"/></g>
+        <!-- base -->
+        <rect x="22" y="590" width="356" height="22" rx="5" fill="url(#chrome)"/>
+        <rect x="26" y="594" width="348" height="14" rx="4" fill="#24140a"/>
+      </svg>
+      <canvas id="jukescreen" aria-hidden="true"></canvas>
+      <div class="keys" role="radiogroup" aria-label="Try a mood">
+        <input type="radio" name="mood" id="m-dinner" checked><label for="m-dinner">Dinner</label>
+        <input type="radio" name="mood" id="m-party"><label for="m-party">Party</label>
+        <input type="radio" name="mood" id="m-bedtime"><label for="m-bedtime">Bedtime</label>
+        <input type="radio" name="mood" id="m-holidays"><label for="m-holidays">Holidays</label>
+      </div>
+      </div>
       <div class="readout" aria-live="polite">
         <p class="r-dinner">Warm light, quiet jazz, a fire on the screen.<small>Volume down to talking level</small></p>
         <p class="r-party">Colours up, the playlist loud, lights on the beat.<small>Guests can request songs from their phones</small></p>
         <p class="r-bedtime">Lamps dim, soft music, off in thirty minutes.<small>The screen fades to a dim clock</small></p>
-        <p class="r-holidays">The season's music, lights to match, snow on the screen.<small>Christmas, Hanukkah, Halloween and more, each in its time</small></p>
+        <p class="r-holidays">The season's music, lights to match, the holiday on the screen.<small>Christmas, Hanukkah, Halloween and more, each in its time</small></p>
       </div>
     </div>
   </section>
@@ -212,5 +266,7 @@
     <a href="https://find.shantyman.app/">Find my radio</a>
   </footer>
 </div>
+<script src="/js/home.js"></script>
+<script src="/js/vis-plugins.js"></script>
 </body>
 </html>

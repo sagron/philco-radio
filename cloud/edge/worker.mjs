@@ -7,6 +7,8 @@
 // which Find my radio needs, with a shared secret (EDGE_SECRET) so nobody else can claim an address.
 // Deployed by cloud/cf-setup.sh.
 import home from './home.html';
+import homeJs from './assets/home.js';
+import visJs from './assets/vis-plugins.js';  // the display's own visualizers, for the jukebox (copied from data/ by bundle.py)
 
 const HOP = ['host', 'cf-connecting-ip', 'cf-ipcountry', 'cf-ray', 'cf-visitor', 'x-forwarded-for', 'x-forwarded-proto', 'x-real-ip', 'x-shantyman-edge', 'x-shantyman-client-ip'];
 
@@ -17,6 +19,8 @@ export default {
     if (host === apex) {
       if (u.pathname === '/' || u.pathname === '/index.html')
         return new Response(home, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=600', ...SECURITY } });
+      if (u.pathname === '/js/home.js' || u.pathname === '/js/vis-plugins.js')
+        return new Response(u.pathname === '/js/home.js' ? homeJs : visJs, { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=3600', ...SECURITY } });
       if (u.pathname === '/find' || u.pathname.startsWith('/find/')) return Response.redirect(`https://find.${apex}${u.pathname.slice(5) || '/'}${u.search}`, 302);
       return new Response('Not found', { status: 404, headers: SECURITY });
     }
@@ -49,5 +53,5 @@ const SECURITY = {
   'strict-transport-security': 'max-age=63072000; includeSubDomains; preload',
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'strict-origin-when-cross-origin',
-  'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 };
