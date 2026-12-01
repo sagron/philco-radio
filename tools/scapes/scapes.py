@@ -245,9 +245,14 @@ def contact(work, sid):
                         '-frames:v', '1', out], check=True)
         log(f'{out}  (one frame every {step:.0f} s; use "segments": [[start, seconds], ...] in sources.json)')
 
-def upload(work, dest, endpoint, profile, dry):
+LIMIT_GB = 9
+
+def upload(work, dest, endpoint, profile, dry, force=False):
     site = os.path.join(work, 'site', 'scapes')
     if not shutil.which('aws'): sys.exit('The AWS CLI is needed for upload (https://aws.amazon.com/cli/), or use "zip" and upload the zip yourself')
+    total = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(site) for f in fs)
+    if total > LIMIT_GB * 1e9 and not force:  # R2's free tier is 10 GB stored; stay under it
+        sys.exit(f'The site is {total / 1e9:.1f} GB, over the {LIMIT_GB} GB safety limit (R2 free tier: 10 GB). Use --no-4k, fewer packs, or --force.')
     base = ['aws', 's3', 'sync', site, dest.rstrip('/'), '--no-progress'] + (['--endpoint-url', endpoint] if endpoint else []) + (['--profile', profile] if profile else []) + (['--dryrun'] if dry else [])
     subprocess.run(base + ['--exclude', 'index.json', '--exclude', '*.txt', '--cache-control', 'public, max-age=31536000, immutable'], check=True)
     subprocess.run(base + ['--exclude', '*', '--include', 'index.json', '--include', '*.txt', '--cache-control', 'public, max-age=300'], check=True)
@@ -262,7 +267,7 @@ def main():
     ap.add_argument('--only', action='append', default=[])
     ap.add_argument('--no-4k', action='store_true')
     ap.add_argument('--codec', choices=['h264', 'vp9'], default='h264')
-    ap.add_argument('--to'); ap.add_argument('--endpoint'); ap.add_argument('--profile'); ap.add_argument('--dry-run', action='store_true')
+    ap.add_argument('--to'); ap.add_argument('--endpoint'); ap.add_argument('--profile'); ap.add_argument('--dry-run', action='store_true'); ap.add_argument('--force', action='store_true')
     a = ap.parse_args()
     cfg = json.load(open(a.sources)); only = set(a.only)
     if a.cmd in ('build', 'all', 'contact'): need_tools()
@@ -273,7 +278,7 @@ def main():
         contact(a.work, a.id)
     if a.cmd == 'upload':
         if not a.to: sys.exit('upload needs --to s3://bucket/prefix')
-        upload(a.work, a.to, a.endpoint, a.profile, a.dry_run)
+        upload(a.work, a.to, a.endpoint, a.profile, a.dry_run, a.force)
     if a.cmd == 'zip':
         z = shutil.make_archive(os.path.join(a.work, 'shantyman-scapes'), 'zip', os.path.join(a.work, 'site'))
         log(f'{z} ({os.path.getsize(z) / 1e6:,.0f} MB)')
