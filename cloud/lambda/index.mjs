@@ -17,6 +17,7 @@ import * as demo from './demo.mjs';
 import * as M from './model.mjs';
 import { store } from './store.mjs';
 import * as find from './find.mjs';
+import * as push from './push.mjs';
 
 const ONLINE_SEC = 11 * 60;  // radios report at least every 5 minutes
 const SEP = ':';
@@ -88,7 +89,19 @@ function radioDeps(rid, entry) {
     send: cmds => publish(thing, { cmds, profile: entry?.prof, acct: entry?.acct }),
   };
 }
-const demoDeps = demo.deps(async () => true);
+// The demo radio has no shadow, so its changes are pushed to Alexa and Google here, after each command.
+const demoBase = demo.deps(async () => true);
+const demoDeps = {
+  ...demoBase,
+  async send(cmds) {
+    const before = (await demoBase.getState()).state;
+    await demoBase.send(cmds);
+    const after = (await demoBase.getState()).state;
+    await push.radioChanged('demo', before, after).catch(e => console.log('demo push failed:', e.message));
+  },
+};
+// A radio's reported state as one link sees it, for live updates (push.mjs).
+const viewFor = (state, l) => { const st = forProfile(state || {}, l.prof); return l.voice ? { ...st, name: l.voice } : st; };
 // A radio as this link's assistant knows it: under its voice name (numbered if two share a name).
 const named = (d, voice) => !voice ? d : { ...d, getState: async () => { const r = await d.getState(); return { ...r, state: { ...r.state, name: voice } }; } };
 const depsFor = (link, rid) => named(rid === 'demo' ? demoDeps : radioDeps(rid, link.radios[rid]), link.radios[rid]?.voice);
@@ -165,7 +178,15 @@ function alexaError(d, type, message) {
 }
 async function onAlexa(event) {
   const d = event.directive, { namespace: ns, name } = d.header;
-  if (ns === 'Alexa.Authorization' && name === 'AcceptGrant') return alexa.handle(event, { verify: async () => true });
+  if (ns === 'Alexa.Authorization' && name === 'AcceptGrant') {
+    // Linking with Send Alexa Events on: keep this link's event token, for live updates.
+    const fail = message => ({ event: { header: { namespace: 'Alexa.Authorization', name: 'ErrorResponse', messageId: crypto.randomUUID(), payloadVersion: '3' }, payload: { type: 'ACCEPT_GRANT_FAILED', message } } });
+    const link = await linkFor(d.payload?.grantee?.token);
+    if (!link) return fail('Unknown link.');
+    try { await push.acceptGrant(link.id || 'demo', String(d.payload?.grant?.code || '')); }
+    catch (e) { console.log('accept grant failed:', e.message); return fail('Could not complete the grant.'); }
+    return alexa.handle(event, { verify: async () => true });
+  }
   const link = await linkFor(d.endpoint?.scope?.token || d.payload?.scope?.token);
   if (!link) return alexaError(d, 'INVALID_AUTHORIZATION_CREDENTIAL', 'Link the skill again.');
   noteUse(link);
@@ -272,6 +293,16 @@ function safeEqual(a, b) {
 }
 
 export async function handler(event) {
+  // A radio's shadow changed (AWS IoT rule on $aws/things/+/shadow/update/documents, set up by
+  // cloud/push-setup.sh): tell the assistants linked to it. Only IoT can send this shape; URL and
+  // Alexa requests always carry requestContext or directive.
+  if (event.shantymanEvent === 'shadow' && !event.requestContext && !event.directive) {
+    const m = /^shantyman-([a-z2-9]{12})$/.exec(String(event.thing || ''));
+    if (!m) return { ok: false };
+    const r = await push.radioChanged(m[1], event.before, event.after, viewFor);
+    if (r.sent) console.log('pushed', r.sent, 'updates for', m[1]);
+    return { ok: true, ...r };
+  }
   if (event.directive) {  // Alexa
     const out = await onAlexa(event);
     console.log('alexa', event.directive.header.namespace, event.directive.header.name, out.event?.header?.name);
