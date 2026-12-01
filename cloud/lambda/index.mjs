@@ -196,7 +196,7 @@ async function onAlexa(event) {
     for (const rid of Object.keys(link.radios)) {
       const r = await alexa.handle(event, deps[rid]);
       out ||= r;
-      for (const e of r.event?.payload?.endpoints || []) endpoints.push({ ...e, endpointId: rid + SEP + e.endpointId });
+      for (const e of r.event?.payload?.endpoints || []) endpoints.push(alexa.prefixed(e, rid + SEP));
     }
     out.event.payload.endpoints = endpoints;
     return out;

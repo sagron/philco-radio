@@ -79,15 +79,31 @@ function lightCapabilities(s, dial) {
 // Values are pushed to Alexa as they change (push.mjs) once Send Alexa Events is set up.
 const proactive = () => process.env.ALEXA_PROACTIVE === '1';
 
+// Every light is reported as controlled by the radio, so the Alexa app shows them under
+// it (one device with parts) and they move with it into a group (Alexa's "relationships").
+const partOfRadio = { isControlledBy: [{ endpointId: M.DEVICE_ID }] };
+// One radio's endpoints on a link with several: ids (and the radio each part points at) get a prefix.
+export const prefixed = (e, pre) => ({
+  ...e, endpointId: pre + e.endpointId,
+  ...(e.relationships ? { relationships: { ...e.relationships,
+    isControlledBy: (e.relationships.isControlledBy || []).map(r => ({ ...r, endpointId: pre + r.endpointId })) } } : {}),
+});
+
 export function discovery(s) {
-  return [{
+  const radio = {
     endpointId: M.DEVICE_ID,
     manufacturerName: M.maker(),
     friendlyName: M.radioName(s),
     description: 'Vintage radio-phonograph',
     displayCategories: ['SPEAKER'],
     capabilities: capabilities(s),
-  }, {
+  };
+  // Scenes stay as they are: the Alexa app lists them under Scenes, not with devices.
+  return [radio, ...parts(s).map(e => (e.displayCategories[0] === 'LIGHT' ? { ...e, relationships: partOfRadio } : e))];
+}
+
+function parts(s) {
+  return [{
     endpointId: M.LIGHTS_ID,
     manufacturerName: M.maker(),
     friendlyName: M.lightsName(s),
