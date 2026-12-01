@@ -3,7 +3,7 @@
 //
 // `s` is the radio's reported state from its AWS IoT shadow (src/cloud.cpp):
 //   {name, power, volume, muted, src, khz, station, playing, profile, profiles[],
-//    treble, bass, subOn, sleepMin, lights, dialHex, fx, drawerOn/Pct/Hex, backN/On/Pct/Hex, floorN/On/Pct/Hex,
+//    treble, bass, subOn, sleepMin, lights, dialHex, fx, drawerOn/Pct/Hex, <zone>N/On/Pct/Hex/Name for back, floor, z2..z7,
 //    scenes[], scene, stations:[{n,b,k,f}], inet:[names]}
 
 export const DEVICE_ID = 'shantyman-radio';
@@ -13,6 +13,14 @@ export const BACK_ID = 'shantyman-back-light';      // the back-wall glow, offer
 export const FLOOR_ID = 'shantyman-floor-light';    // the floor glow under the base, once fitted (floorN > 0)
 export const hasBack = s => (s?.backN || 0) > 0;
 export const hasFloor = s => (s?.floorN || 0) > 0;
+// Light zones, as the radio names them (src/ambient.h). back and floor keep their first device
+// ids so existing Alexa / Google links don't lose them; z2..z7 get shantyman-zone-<id>. A zone is
+// offered once it's fitted (<id>N > 0) and goes by the name its owner gave it (<id>Name).
+export const ZONES = ['back', 'floor', 'z2', 'z3', 'z4', 'z5', 'z6', 'z7'];
+export const ZONE_PREFIX = 'shantyman-zone-';
+export const zoneId = z => (z === 'back' ? BACK_ID : z === 'floor' ? FLOOR_ID : ZONE_PREFIX + z);
+export const zoneOf = id => ZONES.find(z => zoneId(z) === id);
+export const fittedZones = s => ZONES.filter(z => (s?.[z + 'N'] || 0) > 0);
 export const SCENE_PREFIX = 'shantyman-scene-';       // one scene device per lighting scene
 // Scene devices are known by the scene's name (not its place in the list), so removing or
 // reordering scenes on the radio can never make "Shantyman Night" switch on a different scene.
@@ -194,7 +202,7 @@ export function predict(s, cmds) {
       case 'sub': n.subOn = c.on; break;
       case 'sleep': n.sleepMin = c.minutes; break;
       case 'brightness': n.lights = Math.round(c.value * 100 / 255); n.scene = -1; break;
-      case 'lightColor': if (c.zone === 'back' || c.zone === 'floor') { n[c.zone + 'On'] = true; if (c.hex) n[c.zone + 'Hex'] = c.hex; } else if (c.zone === 'drawer') { n.drawerOn = true; if (c.hex) n.drawerHex = c.hex; } else { if (c.hex) n.dialHex = c.hex; if (!n.lights) n.lights = 71; } n.scene = -1; break;
+      case 'lightColor': if (ZONES.includes(c.zone)) { n[c.zone + 'On'] = true; if (c.hex) n[c.zone + 'Hex'] = c.hex; } else if (c.zone === 'drawer') { n.drawerOn = true; if (c.hex) n.drawerHex = c.hex; } else { if (c.hex) n.dialHex = c.hex; if (!n.lights) n.lights = 71; } n.scene = -1; break;
       case 'lightFx': n.fx = c.fx; n.scene = -1; break;
       case 'drawerLight': n.drawerOn = c.on; n.scene = -1; break;
       case 'drawerBright': n.drawerPct = Math.round(c.value * 100 / 255); n.scene = -1; break;
@@ -202,6 +210,8 @@ export function predict(s, cmds) {
       case 'backBright': n.backPct = Math.round(c.value * 100 / 255); n.scene = -1; break;
       case 'floorLight': if (c.on !== undefined) n.floorOn = c.on; n.scene = -1; break;
       case 'floorBright': n.floorPct = Math.round(c.value * 100 / 255); n.scene = -1; break;
+      case 'zoneLight': if (ZONES.includes(c.zone) && c.on !== undefined) n[c.zone + 'On'] = c.on; n.scene = -1; break;
+      case 'zoneBright': if (ZONES.includes(c.zone)) n[c.zone + 'Pct'] = Math.round(c.value * 100 / 255); n.scene = -1; break;
       case 'lightScene': n.scene = c.id !== undefined ? (n.sceneIds || []).indexOf(c.id) : c.index; break;
     }
   }
@@ -213,8 +223,29 @@ export const maker = () => process.env.BRAND || 'Shantyman';
 export const displayName = s => (s && s.name) || process.env.DEFAULT_NAME || 'Shantyman';
 export const lightsName = s => `${displayName(s)} dial lights`;
 export const drawerName = s => `${displayName(s)} drawer light`;
-export const backName = s => `${displayName(s)} back light`;
-export const floorName = s => `${displayName(s)} floor light`;
+export const backName = s => zoneName(s, 'back');
+export const floorName = s => zoneName(s, 'floor');
+// What a zone is called by voice: "<radio> <owner's name>", with "light" added unless the name
+// already says what it is ("Shelf" → "Shantyman shelf light", "Desk lamp" stays). back and floor
+// keep "back light" / "floor light" until their owner renames them. Two zones with one name get
+// numbers so each stays reachable.
+const ZONE_DEFAULTS = { back: ['back light', 'back-wall glow', 'back wall glow'], floor: ['floor light', 'floor glow'] };
+const KIND = /\b(light|lights|lamp|lamps|glow|strip|sconce|bulb|leds?)$/i;
+function zoneLabel(s, z) {
+  const raw = String(s?.[z + 'Name'] || '').replace(/[^\p{L}\p{N}' -]/gu, ' ').replace(/\s+/g, ' ').trim();
+  const def = ZONE_DEFAULTS[z];
+  if (def && (!raw || def.includes(raw.toLowerCase()))) return def[0];
+  if (!raw) return `light ${ZONES.indexOf(z)}`;
+  const l = raw.toLowerCase();
+  return KIND.test(l) ? l : l + ' light';
+}
+export function zoneName(s, z) {
+  const base = zoneLabel(s, z), taken = ['dial lights', 'drawer light'];
+  const same = fittedZones(s).filter(x => zoneLabel(s, x) === base);
+  const dup = taken.includes(base) || (same.length > 1 && same.indexOf(z) > 0);
+  return `${displayName(s)} ${base}${dup ? ' ' + (same.indexOf(z) + 1 + (taken.includes(base) ? 1 : 0)) : ''}`;
+}
+export const zoneNick = (s, z) => zoneName(s, z).slice(displayName(s).length + 1);
 export const sceneName = (s, i) => `${displayName(s)} ${allScenes(s)[i] || 'scene ' + (i + 1)}`;
 
 // ---------------------------------------------------------------- colors
@@ -244,8 +275,16 @@ export const backBrightCmds = pct => (pct <= 0 ? backPowerCmds(false)
 export const floorPowerCmds = want => [{ cmd: 'floorLight', on: !!want }];
 export const floorBrightCmds = pct => (pct <= 0 ? floorPowerCmds(false)
   : [{ cmd: 'floorLight', on: true }, { cmd: 'floorBright', value: clamp(Math.max(2, pct) * 255 / 100, 5, 255) }]);
-// The plain lights (on/off, brightness, color; no effects or scenes): the drawer, the back wall
-// and the floor.
+const zonePowerCmds = z => want => [{ cmd: 'zoneLight', zone: z, on: !!want }];
+const zoneBrightCmds = z => pct => (pct <= 0 ? zonePowerCmds(z)(false)
+  : [{ cmd: 'zoneLight', zone: z, on: true }, { cmd: 'zoneBright', zone: z, value: clamp(Math.max(2, pct) * 255 / 100, 5, 255) }]);
+// The plain lights (on/off, brightness, color; no effects or scenes): the drawer, the back wall,
+// the floor and the other light zones. back / floor use their own commands so radios from before
+// light zones still understand them.
+export const plainLight = id => PLAIN_LIGHTS[id] || ((z => z && {
+  zone: z, on: s => !!s[z + 'On'], pct: s => s[z + 'Pct'] ?? 50, hex: s => s[z + 'Hex'],
+  power: zonePowerCmds(z), bright: zoneBrightCmds(z),
+})(zoneOf(id)));
 export const PLAIN_LIGHTS = {
   [DRAWER_ID]: { zone: 'drawer', on: s => s.drawerOn !== false, pct: s => s.drawerPct ?? 63, hex: s => s.drawerHex,
     power: drawerPowerCmds, bright: drawerBrightCmds },
