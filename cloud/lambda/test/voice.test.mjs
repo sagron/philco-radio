@@ -405,3 +405,9 @@ test('alexa shows the lights as parts of the radio', () => {
   assert.equal(p.endpointId, 'abc:' + lights[0].endpointId);
   assert.equal(p.relationships.isControlledBy[0].endpointId, 'abc:' + M.DEVICE_ID);
 });
+
+test('google puts every device in the owner\'s room, if one is set', () => {
+  const with_ = google.syncDevices({ ...S(), room: 'Living room' });
+  assert.ok(with_.length >= 3 && with_.every(d => d.roomHint === 'Living room'));
+  assert.ok(google.syncDevices({ ...S() }).every(d => d.roomHint === undefined));
+});

@@ -11,7 +11,13 @@ const syn = (...list) => [{ lang: 'en', name_synonym: list }];
 // States are pushed to Google as they change (push.mjs) once HomeGraph is set up.
 const reports = () => process.env.GOOGLE_REPORT_STATE === '1';
 // Every device of one radio, as SYNC lists them.
-export const syncDevices = (s, version = '') => [syncDevice(s, version), lightsDevice(s), drawerDevice(s), ...zoneDevices(s), ...sceneDevices(s)];
+// The owner's room (Setup → Alexa & Google) goes on every device as a hint: Google Home puts them
+// there when they first appear (one room per device; it ignores the hint for people with two homes).
+const roomOf = s => String(s?.room || '').replace(/[^\p{L}\p{N}' -]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 30);
+export const syncDevices = (s, version = '') => {
+  const room = roomOf(s);
+  return [syncDevice(s, version), lightsDevice(s), drawerDevice(s), ...zoneDevices(s), ...sceneDevices(s)].map(d => (room ? { ...d, roomHint: room } : d));
+};
 
 export function syncDevice(s, swVersion = '') {
   const name = M.radioName(s);

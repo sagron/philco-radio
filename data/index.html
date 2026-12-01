@@ -565,7 +565,8 @@
     <div class="list" id="vcLinks" style="margin-top:6px"></div>
     <div class="adminOnly" id="vcAdmin" style="margin-top:8px">
       <div class="row"><input id="vcName" placeholder="Name to say, e.g. Shantyman" maxlength="30" style="flex:1"><button id="vcRename" style="flex:0 0 auto">Rename</button></div>
-      <p class="np" style="margin-top:4px">After renaming, say "Alexa, discover devices" and "Hey Google, sync my devices".</p>
+      <div class="row" style="margin-top:6px"><input id="vcRoom" placeholder="Room for Google Home, e.g. Living room" maxlength="30" style="flex:1"><button id="vcSaveRoom" style="flex:0 0 auto">Save room</button></div>
+      <p class="np" style="margin-top:4px">After renaming, say "Alexa, discover devices" and "Hey Google, sync my devices". Google Home puts the radio and its lights in the room when they first appear (one room each; Alexa groups you make yourself).</p>
       <details style="margin-top:6px"><summary class="np">Advanced</summary>
         <div class="row" style="margin-top:6px"><input id="vcService" placeholder="Voice service address (https://…)" autocapitalize="off" spellcheck="false" style="flex:1"><button id="vcSaveSvc" style="flex:0 0 auto">Save</button></div>
         <div class="row" style="margin-top:6px"><button id="vcOff">Turn voice control off</button><button id="vcForget">Forget this radio's setup</button></div>
@@ -2404,7 +2405,7 @@ async function vcPost(body) {
 }
 function renderVoice() {
   const c = S.cloud || {};
-  if (!vcShown && c.name !== undefined) { vcShown = true; $('#vcName').value = c.name || 'Shantyman'; $('#vcService').value = c.service || ''; }
+  if (!vcShown && c.name !== undefined) { vcShown = true; $('#vcName').value = c.name || 'Shantyman'; $('#vcRoom').value = c.room || ''; $('#vcService').value = c.service || ''; }
   // The radio's shared status changed (set up, connected): ask for this account's view again.
   const seen = [c.setUp, c.settingUp, c.connected, c.on].join();
   if (!VC || seen !== vcSeen) { vcSeen = seen; if (!DEMO || !VC) vcLoad(); if (!VC) return; }
@@ -2486,6 +2487,7 @@ async function vcAdmin(body, msg) {
   } catch (e) { $('#vcMsg').textContent = e.message; }
 }
 $('#vcRename').onclick = () => vcAdmin({ name: $('#vcName').value.trim() }, 'Renamed. Now say "Alexa, discover devices" and "Hey Google, sync my devices".');
+$('#vcSaveRoom').onclick = () => vcAdmin({ room: $('#vcRoom').value.trim() }, $('#vcRoom').value.trim() ? 'Saved. New Google Home devices go in that room; move ones already there in the Google Home app.' : 'Cleared. Google Home will ask which room.');
 $('#vcSaveSvc').onclick = () => vcAdmin({ service: $('#vcService').value.trim() }, 'Saved.');
 $('#vcOff').onclick = () => vcAdmin({ on: !(VC && VC.on) }, VC && VC.on ? 'Voice control is off.' : 'Voice control is on.');
 $('#vcForget').onclick = async () => {
