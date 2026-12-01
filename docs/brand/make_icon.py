@@ -71,55 +71,91 @@ def note(x, y, s, double=False):
             f'<path d="M5,-28 L27.6,-32 L27.6,-26 L5,-22 z" fill="{ROPE}"/></g>')
 
 
+def ship():
+    """A three-masted square-rigger (the merchant ships shanties were sung on), bow to the left.
+    Local units: deck at y=0, waterline at y=20, bow at x=-112."""
+    o = [f'<g fill="{SIL}">']
+    # hull with sheer, a raised forecastle and a counter stern
+    o.append('<path d="M-112,-10 Q-104,8 -86,20 L84,20 Q98,12 104,-6 L104,-14 L88,-12 L-70,-4 L-80,-14 L-112,-16 Z"/>')
+    # bowsprit and jib-boom
+    o.append('<path d="M-108,-14 L-158,-36 L-157,-33 L-106,-10 Z"/>')
+    # masts
+    for x, h in [(-58, 128), (2, 146), (60, 112)]:
+        o.append(f'<rect x="{x - 2}" y="{-h}" width="4" height="{h}"/>')
+
+    # square sails: course, topsail, topgallant on each mast, bellied, gaps between them
+    def sails(x, h, w):
+        out = []
+        tiers = [(-h * 0.30, -h * 0.05, w), (-h * 0.60, -h * 0.34, w * 0.86), (-h * 0.86, -h * 0.64, w * 0.68)]
+        for top, bot, ww in tiers:
+            l, r, m = x - ww / 2, x + ww / 2, (top + bot) / 2
+            out.append(f'<path d="M{l:.1f},{top:.1f} L{r:.1f},{top:.1f} Q{r + 3:.1f},{m:.1f} {r - 2:.1f},{bot:.1f} '
+                       f'Q{x:.1f},{bot + 6:.1f} {l + 2:.1f},{bot:.1f} Q{l - 3:.1f},{m:.1f} {l:.1f},{top:.1f} Z"/>')
+            out.append(f'<rect x="{l - 4:.1f}" y="{top - 2:.1f}" width="{ww + 8:.1f}" height="2.5"/>')  # yard
+        return out
+    o += sails(-58, 128, 46) + sails(2, 146, 52) + sails(60, 112, 40)
+    # jibs from the jib-boom to the foremast
+    # one slim jib high on the forestay, so the moon stays clear behind the singer
+    o.append('<path d="M-150,-35 L-62,-120 L-70,-104 Z"/>')
+    o.append('<line x1="-150" y1="-35" x2="-60" y2="-122" stroke="#05090e" stroke-width="1.6"/>')
+    # spanker on the mizzen
+    o.append('<path d="M62,-92 L98,-30 L62,-28 Z"/>')
+    o.append('</g>')
+    return '\n'.join(o)
+
+
+def shantyman():
+    """The shantyman in a captain's long coat and tricorn, one arm raised to lead the song.
+    Feet at (0,0), about 60 units tall."""
+    g = f'<g fill="{SIL}" stroke="{SIL}" stroke-linejoin="round" stroke-linecap="round">'
+    g += '<path d="M-9,0 L-3,0 L-1,-21 L-7,-21 Z" stroke-width="1"/>'                      # left leg, boot
+    g += '<path d="M3,0 L10,0 L6,-21 L0,-21 Z" stroke-width="1"/>'                         # right leg, boot
+    g += '<path d="M-12,-14 Q-10,-28 -7,-38 Q0,-41 7,-38 Q10,-28 12,-14 Q0,-11 -12,-14 Z" stroke-width="1"/>'  # long coat
+    g += '<path d="M-3,-38 L3,-38 L2.5,-42 L-2.5,-42 Z"/>'                                 # neck
+    g += '<ellipse cx="0" cy="-46" rx="4.6" ry="5.4"/>'                                    # head
+    g += '<path d="M-12,-49 Q-8,-56 0,-58 Q8,-56 12,-49 Q6,-52 0,-51 Q-6,-52 -12,-49 Z" stroke-width="1.5"/>'  # tricorn
+    g += '<path d="M6,-37 Q14,-44 14,-58" fill="none" stroke-width="4.5"/>'                # raised arm
+    g += '<circle cx="14" cy="-59.5" r="2.6"/>'                                            # fist
+    g += '<path d="M-6,-37 Q-15,-30 -9,-24" fill="none" stroke-width="4.2"/>'              # hand on hip
+    return g + '</g>'
+
+
 def scene():
     o = ['<g clip-path="url(#glassClip)">']
     o.append(f'<rect x="{C - 140}" y="{C - 140}" width="280" height="280" fill="url(#sky)"/>')
-    # stars
-    for x, y, r in [(-90, -80, 1.8), (-60, -105, 1.2), (70, -95, 1.6), (100, -60, 1.1), (-110, -30, 1.2), (40, -118, 1.0)]:
+    for x, y, r in [(-90, -86, 1.8), (-58, -112, 1.2), (78, -98, 1.6), (106, -62, 1.1), (-116, -40, 1.2), (44, -122, 1.0), (98, -20, 1.0)]:
         o.append(f'<circle cx="{C + x}" cy="{C + y}" r="{r}" fill="#fff6dc" opacity=".8"/>')
-    # lantern moon and its halo
-    mx, my = C - 34, C + 2
-    o.append(f'<circle cx="{mx}" cy="{my}" r="130" fill="url(#halo)"/>')
-    o.append(f'<circle cx="{mx}" cy="{my}" r="62" fill="url(#moon)"/>')
-    # far swell
-    far = wave(C + 52, 7, 6, 0.4)
-    o.append(f'<path d="M{far[0][0]},{far[0][1]:.1f} ' + ' '.join(f'L{x},{y:.1f}' for x, y in far[1:]) + f' L{C + 160},{C + 170} L{C - 160},{C + 170} Z" fill="#132637"/>')
-    # moonpath glints
-    for dy, w, op in [(60, 70, .55), (72, 52, .45), (84, 36, .35), (96, 22, .25)]:
-        o.append(f'<rect x="{mx - w / 2}" y="{C + dy}" width="{w}" height="3.5" rx="1.75" fill="{AMBER_HI}" opacity="{op}"/>')
-    # the boat: a dory riding the swell, bow to the left, against the moon
-    bx, by = C - 4, C + 62
-    o.append(f'<g transform="rotate(-6 {bx} {by})" fill="{SIL}">')
-    # hull
-    o.append(f'<path d="M{bx - 78},{by - 18} Q{bx - 60},{by + 4} {bx - 20},{by + 8} L{bx + 54},{by + 8} Q{bx + 70},{by + 2} {bx + 72},{by - 14} Z"/>')
-    # mast, furled sail and stay
-    o.append(f'<rect x="{bx + 26}" y="{by - 96}" width="4" height="84"/>')
-    o.append(f'<path d="M{bx + 30},{by - 92} L{bx + 64},{by - 22} L{bx + 30},{by - 20} Z" opacity=".95"/>')
-    o.append(f'<line x1="{bx + 28}" y1="{by - 96}" x2="{bx - 74}" y2="{by - 18}" stroke="{SIL}" stroke-width="1.8"/>')
-    # the shantyman at the prow: one boot on the bow, arm flung up, singing
-    px, py = bx - 52, by - 16
-    o.append(f'<circle cx="{px + 4}" cy="{py - 47}" r="7"/>')                                  # head
-    o.append(f'<path d="M{px - 4},{py - 54} l16,0 l-2,-5 l-12,0 z"/>')                         # cap
-    o.append(f'<path d="M{px - 2},{py - 40} q6,-3 12,0 l2,24 l-15,0 z"/>')                      # coat
-    o.append(f'<path d="M{px + 9},{py - 37} q14,-10 18,-26" fill="none" stroke="{SIL}" stroke-width="4.5" stroke-linecap="round"/>')  # raised arm
-    o.append(f'<path d="M{px - 1},{py - 36} q-8,8 -6,18" fill="none" stroke="{SIL}" stroke-width="4" stroke-linecap="round"/>')      # other arm on the stay
-    o.append(f'<path d="M{px},{py - 17} l-6,15 M{px + 9},{py - 17} l8,13" stroke="{SIL}" stroke-width="5" stroke-linecap="round"/>')  # legs
+    # lantern moon low over the horizon, behind the ship's bow
+    mx, my = C - 34, C - 4
+    o.append(f'<circle cx="{mx}" cy="{my}" r="132" fill="url(#halo)"/>')
+    o.append(f'<circle cx="{mx}" cy="{my}" r="66" fill="url(#moon)"/>')
+    # the sea from the horizon down, with the moon's path on it
+    hz = C + 46
+    o.append(f'<rect x="{C - 150}" y="{hz}" width="300" height="120" fill="url(#sea)"/>')
+    o.append(f'<rect x="{C - 150}" y="{hz - 1}" width="300" height="2" fill="#2c4660" opacity=".8"/>')
+    for dy, w, op in [(4, 64, .55), (10, 46, .45), (16, 30, .35)]:
+        o.append(f'<rect x="{mx - w / 2}" y="{hz + dy}" width="{w}" height="3" rx="1.5" fill="{AMBER_HI}" opacity="{op}"/>')
+    # the ship, its waterline on the near swell, the shantyman on the forecastle
+    wl = C + 70
+    o.append(f'<g transform="translate({C + 14},{wl - 20}) scale(0.78)">')
+    o.append(ship())
+    o.append(f'<g transform="translate(-102,-13) scale(-1.3,1.3)">{shantyman()}</g>')
     o.append('</g>')
-    # near swell over the hull's waterline, its crest a cream line (the sound wave)
-    near = wave(C + 74, 9, 4, 1.1)
-    o.append(f'<path d="M{near[0][0]},{near[0][1]:.1f} ' + ' '.join(f'L{x},{y:.1f}' for x, y in near[1:]) + f' L{C + 160},{C + 170} L{C - 160},{C + 170} Z" fill="url(#sea)"/>')
-    o.append('<polyline points="' + ' '.join(f'{x},{y:.1f}' for x, y in near) + f'" fill="none" stroke="{ROPE}" stroke-width="5" stroke-linecap="round" opacity=".85"/>')
-    deep = wave(C + 104, 6, 4, 2.0)
+    # near swell over the waterline: dark water in front, its crest the cream sound wave
+    near = wave(wl - 2, 6, 4, 1.1)
+    o.append(f'<path d="M{near[0][0]},{near[0][1]:.1f} ' + ' '.join(f'L{x},{y:.1f}' for x, y in near[1:])
+             + f' L{C + 160},{C + 170} L{C - 160},{C + 170} Z" fill="url(#seaNear)"/>')
+    o.append('<polyline points="' + ' '.join(f'{x},{y:.1f}' for x, y in near) + f'" fill="none" stroke="{ROPE}" stroke-width="5" stroke-linecap="round" opacity=".9"/>')
+    deep = wave(wl + 26, 5, 4, 2.0)
     o.append('<polyline points="' + ' '.join(f'{x},{y:.1f}' for x, y in deep) + f'" fill="none" stroke="{ROPE}" stroke-width="3" opacity=".35"/>')
-    # notes rising from the singer into the sky
-    o.append(note(C - 22, C - 44, 1.1))
-    o.append(note(C + 12, C - 82, 1.0, double=True))
-    o.append(note(C + 66, C - 52, 0.85))
+    # notes rising from the singer
+    o.append(note(C - 56, C - 52, 1.0))
+    o.append(note(C - 22, C - 88, 0.95, double=True))
+    o.append(note(C + 30, C - 104, 0.8))
     o.append('</g>')
-    # glass: tint, curved highlight, a second faint reflection
     o.append(f'<circle cx="{C}" cy="{C}" r="{R_GLASS}" fill="url(#glassTint)"/>')
-    o.append(f'<path d="M{C - 112},{C - 30} A118,118 0 0 1 {C - 30},{C - 114}" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="10" stroke-linecap="round"/>')
-    o.append(f'<path d="M{C + 70},{C + 96} A118,118 0 0 0 {C + 104},{C + 60}" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="6" stroke-linecap="round"/>')
+    o.append(f'<path d="M{C - 112},{C - 30} A118,118 0 0 1 {C - 30},{C - 114}" fill="none" stroke="#fff" stroke-opacity=".24" stroke-width="10" stroke-linecap="round"/>')
+    o.append(f'<path d="M{C + 70},{C + 96} A118,118 0 0 0 {C + 104},{C + 60}" fill="none" stroke="#fff" stroke-opacity=".10" stroke-width="6" stroke-linecap="round"/>')
     o.append(f'<circle cx="{C}" cy="{C}" r="{R_GLASS}" fill="none" stroke="#000" stroke-opacity=".6" stroke-width="6"/>')
     return '\n'.join(o)
 
@@ -140,7 +176,8 @@ DEFS = f'''<defs>
   <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1826"/><stop offset=".6" stop-color="#1d3550"/><stop offset="1" stop-color="#28405a"/></linearGradient>
   <radialGradient id="halo" cx="50%" cy="50%" r="50%"><stop offset=".35" stop-color="{AMBER}" stop-opacity=".55"/><stop offset="1" stop-color="{AMBER}" stop-opacity="0"/></radialGradient>
   <radialGradient id="moon" cx="42%" cy="38%" r="70%"><stop offset="0" stop-color="{AMBER_HI}"/><stop offset=".7" stop-color="{AMBER}"/><stop offset="1" stop-color="#d9832a"/></radialGradient>
-  <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f2232"/><stop offset="1" stop-color="{DEEP}"/></linearGradient>
+  <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14283a"/><stop offset="1" stop-color="#0a1724"/></linearGradient>
+  <linearGradient id="seaNear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1825"/><stop offset="1" stop-color="{DEEP}"/></linearGradient>
   <radialGradient id="glassTint" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#bfe3ff" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></radialGradient>
   <clipPath id="glassClip"><circle cx="{C}" cy="{C}" r="{R_GLASS}"/></clipPath>
 </defs>'''
