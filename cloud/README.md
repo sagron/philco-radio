@@ -66,7 +66,10 @@ Internet tab. Settings, accounts, the network, firmware and guests can't be chan
 1. **AWS** — make an account (Paid plan), install the AWS CLI and run `aws configure`.
 2. **Deploy** — from the repo: `./cloud/deploy.sh`. It makes the radios' shared IoT policy, the
    table, the Lambda function and the secrets, and writes the Alexa and Google settings to
-   `cloud/out/SETUP.txt` (private: keep `cloud/out/` safe; it's ignored by git). Put the voice
+   `cloud/out/SETUP.txt` (private: keep `cloud/out/` safe; it's ignored by git). With shantyman.app in
+   front (below), run it as `PUBLIC_URL=https://api.shantyman.app ./cloud/deploy.sh` so the addresses
+   it prints for Alexa and Google use that name. Privacy policy URL for both consoles:
+   `https://shantyman.app/privacy`. Put the voice
    service address it prints in `include/config.h` (`VOICE_SERVICE_URL`) if it isn't already.
 3. **Alexa** — at developer.amazon.com → Alexa → *Create skill*: name "Shantyman", *Smart Home*,
    your own model.

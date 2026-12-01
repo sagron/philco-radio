@@ -144,6 +144,9 @@ if ! awsl lambda get-function-url-config --function-name "$FN" >/dev/null 2>&1; 
 fi
 URL=$(awsl lambda get-function-url-config --function-name "$FN" --query FunctionUrl)
 URL="${URL%/}"
+# What Alexa and Google are given: the public name in front of the function (cloud/edge), if set up.
+PUB="${PUBLIC_URL:-$URL}"
+PUB="${PUB%/}"
 
 # Alexa may call the function only from your skill.
 if [ -n "${ALEXA_SKILL_ID:-}" ]; then
@@ -165,8 +168,8 @@ fi
   echo "== Alexa (developer.amazon.com → Alexa → Create skill → Smart Home) =="
   echo "  Default endpoint (Smart Home service endpoint): $FN_ARN"
   echo "  Account linking: Auth Code Grant"
-  echo "    Web Authorization URI : $URL/auth"
-  echo "    Access Token URI      : $URL/token"
+  echo "    Web Authorization URI : $PUB/auth"
+  echo "    Access Token URI      : $PUB/token"
   echo "    Client ID             : $ALEXA_CLIENT_ID"
   echo "    Client Secret         : $ALEXA_CLIENT_SECRET"
   echo "    Authentication scheme : HTTP Basic (recommended)"
@@ -175,11 +178,11 @@ fi
   [ -n "${ALEXA_SKILL_ID:-}" ] && echo "  (Skill $ALEXA_SKILL_ID is allowed to call the function.)"
   echo
   echo "== Google (console.home.google.com → your project → Cloud-to-cloud → Add integration) =="
-  echo "  Fulfillment URL     : $URL/google"
+  echo "  Fulfillment URL     : $PUB/google"
   echo "  OAuth Client ID     : $GOOGLE_CLIENT_ID"
   echo "  OAuth Client Secret : $GOOGLE_CLIENT_SECRET"
-  echo "  Authorization URL   : $URL/auth"
-  echo "  Token URL           : $URL/token"
+  echo "  Authorization URL   : $PUB/auth"
+  echo "  Token URL           : $PUB/token"
   if [ -n "$REVIEW_CODE" ]; then
     echo
     echo "== For certification reviewers only (Testing Instructions): links a pretend demo radio =="
