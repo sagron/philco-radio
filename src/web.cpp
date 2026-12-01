@@ -237,6 +237,8 @@ static String stateJson() {
   leds["lines"] = shantyman::LED_CHAINS - 1;  // data pins a strip zone may have to itself
   JsonArray busy = leds["busy"].to<JsonArray>();  // pins a light may not use (the board's, the controls')
   for (int p = 0; p <= 54; p++) if (inputs::pinBusy(p)) busy.add(p);
+  JsonArray own = leds["boardPins"].to<JsonArray>();  // the board's own pins, for the controls editor
+  for (int p = 0; p <= 54; p++) if (inputs::pinReserved(p)) own.add(p);
   d["balance"] = state.balance;
   d["channelMode"] = state.channelMode;
   d["subCross"] = state.subCross;

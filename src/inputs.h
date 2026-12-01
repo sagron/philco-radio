@@ -35,5 +35,6 @@ bool homeSwitchClosed();            // read live from the MCP (used while homing
 bool drawerOpen();
 // A pin the app may not give to a light: the board's own pins, or one a control is wired to.
 bool pinBusy(int p);
+bool pinReserved(int p);  // just the board's own pins (I2C, LED data, audio, relays…)
 
 }  // namespace inputs
