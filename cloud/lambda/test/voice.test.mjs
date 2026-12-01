@@ -399,7 +399,8 @@ test('alexa shows the lights as parts of the radio', () => {
   const lights = eps.filter(e => e.displayCategories[0] === 'LIGHT');
   assert.ok(lights.length >= 2);
   for (const l of lights) assert.deepEqual(l.relationships, { isControlledBy: [{ endpointId: M.DEVICE_ID }] });
-  assert.equal(eps[0].relationships, undefined);
+  assert.deepEqual(eps[0].relationships.isClusterOf.map(r => r.endpointId), lights.map(l => l.endpointId));
+  assert.equal(alexa.prefixed(eps[0], 'abc:').relationships.isClusterOf[0].endpointId, 'abc:' + lights[0].endpointId);
   assert.ok(eps.filter(e => e.displayCategories[0] === 'SCENE_TRIGGER').every(e => !e.relationships));
   const p = alexa.prefixed(lights[0], 'abc:');
   assert.equal(p.endpointId, 'abc:' + lights[0].endpointId);
