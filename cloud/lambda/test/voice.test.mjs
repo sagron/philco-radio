@@ -425,3 +425,21 @@ test('google: scenes and moods are a mood setting of the radio, not of the dial 
   assert.deepEqual(google.commandsFor({ command: 'action.devices.commands.SetModes', params: { updateModeSettings: { mood: 'm2' } } }, s), [{ cmd: 'lightScene', index: 1 }]);
   assert.deepEqual(google.commandsFor({ command: 'action.devices.commands.SetModes', params: { updateModeSettings: { mood: 'm0' } } }, s), [{ cmd: 'mood', name: 'Party' }]);
 });
+
+test('the demo radio has a mood that turns it on and sets everything', async () => {
+  const demo = await import('../demo.mjs');
+  let saved = { ...demo.initial(), power: false, volume: 60, scene: 2, src: 'AM', khz: 780 };
+  delete saved.moods;  // saved before moods existed
+  demo.useStore({ get: async () => saved, put: async s => { saved = s; } });
+  const d = demo.deps(async () => true);
+  const s = (await d.getState()).state;
+  assert.deepEqual(s.moods, ['Evening']);
+  const i = M.allScenes(s).indexOf('Evening');
+  await d.send(M.sceneCmds(s, i));
+  assert.equal(saved.power, true);
+  assert.equal(saved.scene, 1);
+  assert.equal(saved.volume, 25);
+  assert.equal(saved.src, 'FM');
+  assert.equal(saved.khz, 97300);
+  assert.equal(saved.station, 'Classic FM');
+});
