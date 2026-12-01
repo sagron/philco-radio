@@ -478,6 +478,12 @@
     <label style="margin-top:12px">Touch buttons on the display</label>
     <select id="ctlTouchCount"></select>
     <div class="list" id="ctlTouchList"></div>
+    <label style="margin-top:12px">Remote control (infrared)</label>
+    <p class="np" style="margin-top:0">Any remote works: a spare TV remote or a cheap universal one. Fit an IR receiver module (TSOP38238, VS1838B and the like: 3.3 V, ground, and its output to a free controller pin), enter that pin and save, then teach it buttons one at a time. Volume and station buttons repeat while held.</p>
+    <div class="row" style="flex-wrap:nowrap"><span class="np" style="width:110px">Receiver pin</span><input id="ctlIrPin" type="number" min="0" max="54" placeholder="none fitted" style="flex:1"></div>
+    <div class="list" id="ctlIrList"></div>
+    <div class="row"><button id="ctlIrLearn">Learn a button</button></div>
+    <div class="np" id="ctlIrMsg" aria-live="polite"></div>
     <label style="margin-top:12px">In a mood, do something else</label>
     <p class="np" style="margin-top:0">For example, the volume knob sets the lights' brightness while the Party mood is on.</p>
     <div class="list" id="ctlOverrides"></div>
@@ -1057,6 +1063,7 @@ async function connect() {
       }
       if (m.type === 'saved') onSaved(m);
       if (m.type === 'layoutSaved') $('#ledMsg').textContent = m.ok ? `Saved: ${ledPendingTotal} LEDs.` : (m.error || 'The radio rejected the layout.');
+      if (m.type === 'irCode' || m.type === 'irLearnEnd') onIr(m);
       if (m.type === 'controlsSaved') { $('#ctlMsg').textContent = m.ok ? 'Saved.' : 'The radio rejected the layout.'; if (m.ok) loadControls(); }
       if (m.type === 'restored') { $('#bkMsg').textContent = m.ok ? 'Restored.' : 'Restore finished with errors — check stations and calibration.'; loadStations(); }
       if (m.type === 'stationsSaved') $('#stMsg').textContent = m.ok ? 'Saved.' : 'The radio rejected the list — check the entries.';
@@ -1835,12 +1842,12 @@ const KNOB_TYPES = { auto: 'Haptic knob or rotary encoder (found automatically)'
 const WIRE_SRCS = { expander: 'Button board (I/O expander)', gpio: 'Controller pin', none: 'Not fitted' };
 const ctlMoods = () => ((S.moods && S.moods.list) || []).filter(m => !m.owner || m.shared);
 const ctlName = (grp, i) => { const c = controls; const n = grp === 'touch' ? (c.touch[i] || {}).name : (c[grp][i] || {}).name;
-  return n || (grp === 'keys' ? `Button ${i + 1}` : grp === 'knobs' ? KNOB_NAMES[i] : `Touch button ${i + 1}`); };
+  return n || (grp === 'keys' ? `Button ${i + 1}` : grp === 'knobs' ? KNOB_NAMES[i] : grp === 'ir' ? `Remote button ${i + 1}` : `Touch button ${i + 1}`); };
 const actLabel = a => { if (a.startsWith('station:')) { const [, b, k] = a.split(':'); return fmtF(b, +k).replace(/<[^>]+>/g, ''); }
   if (a.startsWith('mood:')) { const m = ctlMoods().find(x => x.id === a.slice(5)); return 'Mood: ' + (m ? m.name : a.slice(5)); }
   return (ACTIONS.find(x => x[0] === a) || ['', a])[1]; };
 let controls = null;
-const blankCtl = c => { c.touch = c.touch || []; c.overrides = c.overrides || [];
+const blankCtl = c => { c.touch = c.touch || []; c.overrides = c.overrides || []; c.ir = c.ir || [];
   c.keys.forEach(k => { k.src = k.src || 'expander'; }); c.knobs.forEach(k => { k.type = k.type || 'auto'; k.push = k.push || 'expander'; }); return c; };
 const defaultControls = () => blankCtl({ keyCount: 6, drawerPhono: true,
   keys: [['power', 'restart'], ['am', 'favorite'], ['sw', 'favorite'], ['fm', 'favorite'], ['phono', 'music'], ['bluetooth', 'pair'], ['none', 'none'], ['none', 'none']].map(([tap, hold]) => ({ tap, hold })),
@@ -1866,6 +1873,7 @@ let ctlRevSeen = null;
 async function loadControls() {
   try { controls = DEMO ? (window.demoControls = window.demoControls || defaultControls()) : await (await fetch('/api/controls')).json(); } catch (e) { controls = defaultControls(); }
   blankCtl(controls);
+  ctlIrSaved = controls.irPin;
   renderControls();
 }
 // An action picker; "A station…" adds band + frequency fields.
@@ -1911,8 +1919,15 @@ function renderControls() {
   $('#ctlTouchList').innerHTML = c.touch.map((t, i) => `<div class="item" style="display:block">${nameBox('touch', i)}
     <div class="row" style="flex-wrap:nowrap"><span class="np" style="width:38px">Tap</span>${actSelect(`touch.${i}.tap`, t.tap)}</div>
     <div class="row" style="flex-wrap:nowrap;margin-top:4px"><span class="np" style="width:38px">Hold</span>${actSelect(`touch.${i}.hold`, t.hold)}</div></div>`).join('');
+  $('#ctlIrPin').value = c.irPin ?? '';
+  $('#ctlIrList').innerHTML = c.ir.map((b, i) => `<div class="item" style="display:block">
+    <div class="row" style="flex-wrap:nowrap">${nameBox('ir', i).replace('width:100%;margin-bottom:4px', 'flex:1')}<button data-irdel="${i}" title="Forget this button">✕</button></div>
+    <div class="row" style="flex-wrap:nowrap;margin-top:4px"><span class="np" style="width:38px">Press</span>${actSelect(`ir.${i}.tap`, b.tap)}</div>
+    <div class="np" style="margin-top:2px">Code ${esc(b.code)}</div></div>`).join('') || '<div class="np">No buttons learned yet.</div>';
+  $$('[data-irdel]').forEach(el => el.onclick = () => { const i = +el.dataset.irdel; c.ir.splice(i, 1);
+    c.overrides = c.overrides.filter(o => o.target !== 'r' || o.idx !== i).map(o => (o.target === 'r' && o.idx > i ? { ...o, idx: o.idx - 1 } : o)); renderControls(); dirty(); });
   const targets = [...c.keys.slice(0, c.keyCount).map((_, i) => ['k', i, ctlName('keys', i)]), ...c.knobs.map((k, i) => k.type === 'none' ? null : ['n', i, ctlName('knobs', i)]).filter(Boolean),
-    ...c.touch.map((_, i) => ['t', i, ctlName('touch', i)])];
+    ...c.touch.map((_, i) => ['t', i, ctlName('touch', i)]), ...c.ir.map((_, i) => ['r', i, ctlName('ir', i)])];
   $('#ctlOverrides').innerHTML = c.overrides.map((o, j) => `<div class="item" style="display:block">
     <div class="row" style="flex-wrap:nowrap"><span class="np" style="width:38px">In</span><select data-ovmood="${j}" style="flex:1">${ctlMoods().map(m => `<option value="${esc(m.id)}" ${o.mood === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
       <button data-ovdel="${j}" title="Remove">✕</button></div>
@@ -1948,6 +1963,28 @@ function renderControls() {
   $$('[data-offmin]').forEach(el => el.onchange = () => { const k = c.knobs[+el.dataset.offmin]; if (el.checked) k.offAtMin = true; else delete k.offAtMin; dirty(); });
   $$('[data-held]').forEach(el => el.onchange = () => { const k = c.knobs[+el.dataset.held]; k.heldTurn = el.checked ? 'profile' : 'none'; if (el.checked) k.hold = 'none'; renderControls(); dirty(); });
 }
+// The remote: learning asks the radio to report the next button it sees.
+let ctlIrSaved = null;  // the receiver pin the radio is using (learning needs it saved)
+$('#ctlIrPin').onchange = () => { const v = $('#ctlIrPin').value; if (v === '' || isNaN(+v)) delete controls.irPin; else controls.irPin = +v; $('#ctlMsg').textContent = 'Not saved yet.'; };
+$('#ctlIrLearn').onclick = () => {
+  if (controls.irPin === undefined) { $('#ctlIrMsg').textContent = 'Enter the receiver\'s pin and save first.'; return; }
+  if (!DEMO && controls.irPin !== ctlIrSaved) { $('#ctlIrMsg').textContent = 'Save first, so the radio listens on pin ' + controls.irPin + '.'; return; }
+  if (controls.ir.length >= 24) { $('#ctlIrMsg').textContent = '24 buttons at most; forget one first.'; return; }
+  $('#ctlIrMsg').textContent = 'Point the remote at the receiver and press the button…';
+  $('#ctlIrLearn').disabled = true;
+  if (DEMO) setTimeout(() => onIr({ type: 'irCode', code: 'N' + Math.floor(Math.random() * 0xffffffff).toString(16).toUpperCase().padStart(8, '0') }), 1200);
+  else send({ cmd: 'irLearn', on: true });
+};
+function onIr(m) {
+  $('#ctlIrLearn').disabled = false;
+  if (m.type === 'irLearnEnd') { $('#ctlIrMsg').textContent = m.error || 'No button seen. Try again, pointing the remote straight at the receiver.'; return; }
+  if (!controls) return;
+  const i = controls.ir.findIndex(b => b.code === m.code);
+  if (i >= 0) { $('#ctlIrMsg').textContent = `That button is already learned as ${ctlName('ir', i)}.`; return; }
+  controls.ir.push({ code: m.code, tap: 'none' }); renderControls();
+  $('#ctlIrMsg').textContent = 'Got it. Name it, choose what it does, then Save.'; $('#ctlMsg').textContent = 'Not saved yet.';
+  const names = $$('#ctlIrList [data-cname]'); if (names.length) names[names.length - 1].focus();
+}
 $('#ctlKeyCount').onchange = () => { controls.keyCount = +$('#ctlKeyCount').value; renderControls(); $('#ctlMsg').textContent = 'Not saved yet.'; };
 $('#ctlTouchCount').onchange = () => { const n = +$('#ctlTouchCount').value, t = controls.touch;
   while (t.length < n) t.push({ name: '', tap: 'none', hold: 'none' }); t.length = n;
@@ -1972,9 +2009,12 @@ $('#ctlOriginal').onclick = () => {
   $('#ctlLayoutNote').textContent = 'As Shantyman built it: key 1 Radio ⇄ Phono (hold for Bluetooth); keys 2–6 are station presets — tune a station, then hold a key 1.5 s to store it there. Knobs as labelled on the set: upper left off-on-tone (turn all the way down and one more click to switch off, turn up to switch on; push also toggles power), lower left volume, upper right band selector (AM → SW → FM; push = Internet stations), lower right tuning.';
   $('#ctlMsg').textContent = 'Original layout loaded — tap Save to use it.'; };
 $('#ctlSave').onclick = async () => {
-  const bad = [...controls.keys.slice(0, controls.keyCount).flatMap(k => [k.tap, k.hold]), ...controls.knobs.flatMap(k => [k.tap, k.hold]), ...controls.touch.flatMap(t => [t.tap, t.hold])].find(a => /^station:[A-Z]+:$/.test(a));
+  const bad = [...controls.keys.slice(0, controls.keyCount).flatMap(k => [k.tap, k.hold]), ...controls.knobs.flatMap(k => [k.tap, k.hold]), ...controls.touch.flatMap(t => [t.tap, t.hold]), ...controls.ir.map(b => b.tap)].find(a => /^station:[A-Z]+:$/.test(a));
   const gpioNoPin = controls.keys.slice(0, controls.keyCount).some(k => k.src === 'gpio' && k.pin === undefined) || controls.knobs.some(k => (k.type === 'pot' && k.a === undefined) || (k.push === 'gpio' && k.pushPin === undefined));
   if (gpioNoPin) { $('#ctlMsg').textContent = 'Enter the pin for each control wired to a controller pin or slider.'; return; }
+  const irp = controls.irPin, irClash = irp !== undefined && (controls.keys.slice(0, controls.keyCount).some(k => k.src === 'gpio' && k.pin === irp) || controls.knobs.some(k => k.a === irp || k.b === irp || (k.push === 'gpio' && k.pushPin === irp)));
+  if (irClash) { $('#ctlMsg').textContent = `Pin ${irp} is already a button or knob; the remote's receiver needs a pin of its own.`; return; }
+  if (irp !== undefined && ((S.leds && S.leds.busy) || []).includes(irp) && irp !== ctlIrSaved) { $('#ctlMsg').textContent = `Pin ${irp} is already used by the radio or a light.`; return; }
   if (bad) { $('#ctlMsg').textContent = 'Enter a frequency for each "A station…" choice.'; return; }
   if (DEMO) { window.demoControls = JSON.parse(JSON.stringify(controls)); $('#ctlMsg').textContent = 'Saved (demo).'; return; }
   const r = await fetch('/api/controls', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(controls) });

@@ -266,6 +266,13 @@ knobs can also turn through the moods or set the lights' brightness. Layouts to 
 and four knobs, the classic radio (Philco 46-1209), one knob and a power button, touchscreen only.
 New wiring restarts the radio (pins are set up at start-up; pins in use elsewhere are refused).
 
+**Infrared remote**: any remote (a spare TV remote, a cheap universal one) through an IR receiver
+module (TSOP38238, VS1838B: 3.3 V, ground, output to a free pin). Enter the pin, save, then tap
+Learn a button and press it on the remote; give it a name and an action. Up to 24 buttons; volume
+and station buttons repeat while held; buttons can change per mood like other controls. NEC,
+Samsung, Sony and Philips RC5 remotes are decoded exactly (`lib/core/ir_decode.h`); others are
+recognised by their timing pattern.
+
 Setup → **Controls** sets what each pushbutton ("key", up to 8, numbered left to right on MCP
 pins 0–7) does on a tap and on a hold, and what each knob does when turned, pushed and held
 (`lib/core/controls.cpp`, saved as `/controls.json`, included in backups). The default suits

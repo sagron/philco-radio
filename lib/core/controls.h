@@ -81,6 +81,7 @@ constexpr int MAX_KEYS = 8;   // physical buttons (I/O expander pins 0-7 by defa
 constexpr int KNOBS = 4;      // knob slots: haptic, rotary encoder or slider/potentiometer each
 constexpr int MAX_TOUCH = 6;  // buttons on the touchscreen display
 constexpr int MAX_OVERRIDES = 24;
+constexpr int MAX_IR = 24;     // learned remote-control buttons
 
 // Where a button is wired. Expander: an MCP23017 pin; Gpio: a pin on the controller (to ground,
 // pulled up); None: not fitted.
@@ -99,7 +100,7 @@ struct KnobWire {
 };
 
 // In one mood, a control does something else (a knob that's volume normally and lighting at a
-// party). target: 'k' key, 'n' knob, 't' touch button; idx is its number.
+// party). target: 'k' key, 'n' knob, 't' touch button, 'r' remote button; idx is its number.
 struct Override {
   std::string mood;
   char target = 'k';
@@ -124,7 +125,17 @@ struct ControlMap {
   std::string touchName[MAX_TOUCH];
   Override overrides[MAX_OVERRIDES];
   uint8_t overrideCount = 0;
+  // An infrared remote: the receiver's pin (-1: none fitted) and the buttons learned from it, each
+  // known by its code (ir_decode.h). Any remote works: a spare TV remote, a cheap universal one.
+  int8_t irPin = -1;
+  uint8_t irCount = 0;
+  std::string irCode[MAX_IR], irName[MAX_IR];
+  Binding irTap[MAX_IR];
 };
+// The remote button with this code (-1 if it hasn't been learned).
+int irButton(const ControlMap& m, const std::string& code);
+// Actions that keep stepping while a remote button is held (volume, stations).
+bool actionSteps(Action a);
 
 // What a control does now, in this mood (an override if there is one, else its own setting).
 const Binding& tapFor(const ControlMap& m, char target, int idx, const std::string& mood);
