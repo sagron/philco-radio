@@ -27,6 +27,7 @@ void stepInternet(int dir, bool now);    // next/previous Internet entry (now = 
 void playGenre(const String& tag, const String& label);  // a genre on the Internet source (next = another station)
 bool playingGenre();
 void resume();                           // replay current station (after power-on / source change)
+bool overTheAir();                       // Stage 2: the receiver is playing (not a stream)
 
 const shantyman::StationTable& table();
 int utcMinute();                         // -1 until NTP has set the clock

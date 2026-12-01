@@ -45,6 +45,7 @@ struct AppState {
   uint8_t brightness = 180;  // dial lights 0..255
   bool drawerLight = true;   // phono drawer light when the drawer is open
   uint8_t drawerBright = 160;
+  uint8_t tunerBands = 0x07;  // Stage 2 receiver: bit per band (AM, SW, FM) played over the air; 0 = streams
   uint16_t ledSw = LED_SW_COUNT, ledAm = LED_AM_COUNT, ledDrawer = LED_DRAWER_COUNT;  // LED layout
   // Back-wall glow, after the drawer on the strip (0 = not fitted): left side, top, right side.
   // Light zones (src/ambient.h): the owner's own strips and lamps, after the dial and drawer on the chain.

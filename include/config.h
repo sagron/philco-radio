@@ -52,6 +52,10 @@ constexpr bool SUB_RELAY_ACTIVE_HIGH = true;
 
 constexpr int PIN_SI4732_RESET = 47;
 constexpr int PIN_INPUT_RELAY = 48;
+// Stage 2 receiver (src/tuner.cpp): its line-level volume (0-63; 58 leaves headroom so loud
+// stations don't clip the WiiM's input) and FM de-emphasis (75 µs in the Americas, 50 elsewhere).
+constexpr uint8_t TUNER_VOLUME = 58;
+constexpr int TUNER_FM_DEEMPHASIS_US = 75;
 // The board's BOOT button, read after start-up: held 10 s within 2 minutes of power-on it opens
 // admin password recovery (VERIFY: GPIO 35 is the P4's BOOT strap on the Waveshare kit).
 #define PIN_RECOVERY_BTN 35

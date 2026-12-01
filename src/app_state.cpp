@@ -123,6 +123,7 @@ void stateLoad() {
   state.brightness = prefs.getUChar("bright", 180);
   state.drawerLight = prefs.getBool("drwLight", true);
   state.drawerBright = prefs.getUChar("drwBright", 160);
+  state.tunerBands = prefs.getUChar("tunerBands", 0x07) & 0x07;
   state.ledSw = prefs.getUShort("ledSw", LED_SW_COUNT);
   state.ledAm = prefs.getUShort("ledAm", LED_AM_COUNT);
   state.ledDrawer = prefs.getUShort("ledDrw", LED_DRAWER_COUNT);
@@ -242,6 +243,7 @@ static void stateSave() {
   prefs.putUChar("bright", state.brightness);
   prefs.putBool("drwLight", state.drawerLight);
   prefs.putUChar("drwBright", state.drawerBright);
+  prefs.putUChar("tunerBands", state.tunerBands);
   prefs.putUShort("ledSw", state.ledSw);
   prefs.putUShort("ledAm", state.ledAm);
   prefs.putUShort("ledDrw", state.ledDrawer);

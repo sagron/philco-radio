@@ -7,7 +7,13 @@ and knobs, a motor-driven dial pointer and RGBW dial lights.
 **Stage 1 (this code):** the AM, SW and FM buttons and the tuning dial play internet streams.
 Each dial frequency maps to a station in a table you edit from your phone: local AM/FM
 stations at their real frequencies, international broadcasters on shortwave picked by UTC time.
-**Stage 2 (later):** a real Si4732 receiver slots in behind the same dial and buttons.
+**Stage 2:** a real Si4732 receiver slots in behind the same dial and buttons (firmware ready,
+`src/tuner.cpp`): found on the I2C bus at start-up (reset on GPIO 47), its audio into the WiiM's line
+in through a relay on GPIO 48 (on = receiver, off = turntable). The knob tunes it directly, with real
+static between stations; your station list and the local list still name what's there, FM stations
+add their own RDS name, and the app shows signal bars and stereo. Each band plays over the air or as
+streams (Setup → Stations → Over the air or streams); a band on streams plays over the air while the
+internet is down. Without the receiver nothing changes.
 
 ## What's here
 
