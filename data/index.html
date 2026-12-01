@@ -740,14 +740,15 @@ let S = {}, ws, stations = { stations: [] }, stBand = 'FM', dragging = {}, fixId
 const RANGE = { AM: [550, 1700, 10], SW: [9300, 15500, 5], FM: [88000, 108000, 100] };
 const fmtF = (b, k) => b === 'FM' ? (k / 1000).toFixed(1) + '<small> MHz</small>'
                      : b === 'SW' ? (k / 1000).toFixed(2) + '<small> MHz</small>' : k + '<small> kHz</small>';
-const send = o => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
+const lastSent = {};  // the last of each command, to send again once a password is confirmed
+const send = o => { if (o && o.cmd) lastSent[o.cmd] = o; return ws && ws.readyState === 1 && ws.send(JSON.stringify(o)); };
 // In-page replacements for confirm(), prompt() and alert(); each returns a promise.
 // Inside the now-playing page's Settings the remote's styles only apply under #premote, so they go there.
 const uiHost = () => document.getElementById('premote') || document.body;
-function uiDialog({ msg, ok = 'OK', cancel = 'Cancel', input = '', danger = false }) {
+function uiDialog({ msg, ok = 'OK', cancel = 'Cancel', input = '', danger = false, auto = '' }) {
   return new Promise(done => {
     const d = document.createElement('div'); d.className = 'uidlg'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
-    d.innerHTML = `<div class="box"><p></p>${input ? `<input type="${input}" autocomplete="${input === 'password' ? 'new-password' : 'off'}">` : ''}<div class="row">${cancel ? '<button class="no"></button>' : ''}<button class="yes${danger ? ' danger' : ''}"></button></div></div>`;
+    d.innerHTML = `<div class="box"><p></p>${input ? `<input type="${input}" autocomplete="${auto || (input === 'password' ? 'new-password' : 'off')}">` : ''}<div class="row">${cancel ? '<button class="no"></button>' : ''}<button class="yes${danger ? ' danger' : ''}"></button></div></div>`;
     d.querySelector('p').textContent = msg; d.querySelector('.yes').textContent = ok; if (cancel) d.querySelector('.no').textContent = cancel;
     const inp = d.querySelector('input');
     const end = v => { d.remove(); done(v); };
@@ -762,6 +763,37 @@ function uiDialog({ msg, ok = 'OK', cancel = 'Cancel', input = '', danger = fals
 const uiAsk = (msg, ok = 'OK', danger = false) => uiDialog({ msg, ok, danger });
 const uiTell = msg => uiDialog({ msg, cancel: '' });
 const uiAskText = (msg, input = 'text', ok = 'Save') => uiDialog({ msg, input, ok });
+// Risky admin actions (restore, Wi-Fi, firmware, accounts, guest links, voice setup…): the radio
+// asks for the admin's password again (it holds 10 minutes on this screen). Asked here, then the
+// action is sent again by itself.
+const rawFetch = window.__shRawFetch || (window.__shRawFetch = window.fetch.bind(window));
+let confirming = null;
+function confirmPassword() {
+  if (confirming) return confirming;
+  confirming = (async () => {
+    for (;;) {
+      const pw = await uiDialog({ msg: 'Confirm your password to do that. You won\'t be asked again on this screen for 10 minutes.', input: 'password', auto: 'current-password', ok: 'Confirm' });
+      if (pw === null) return false;
+      const r = await rawFetch('/api/confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pw }) }).catch(() => null);
+      if (r && r.ok) return true;
+      const j = r ? await r.json().catch(() => ({})) : {};
+      await uiTell(j.error || 'The radio didn\'t answer.');
+      if (!r || r.status === 429) return false;
+    }
+  })().finally(() => { confirming = null; });
+  return confirming;
+}
+if (!window.__shConfirmFetch) {
+  window.__shConfirmFetch = true;
+  window.fetch = async (u, o) => {
+    const r = await rawFetch(u, o);
+    if (r.status === 403 && String(u).startsWith('/api/')) {
+      const j = await r.clone().json().catch(() => null);
+      if (j && j.confirm && await confirmPassword()) return rawFetch(u, o);
+    }
+    return r;
+  };
+}
 let uiNoteT;
 function uiNote(msg) {  // a short note at the bottom, for actions with no other visible result
   let n = document.querySelector('.uinote'); if (n) n.remove();
@@ -1062,6 +1094,7 @@ async function connect() {
         if (m.streams && m.streams.rev !== healthRev) { healthRev = m.streams.rev; loadHealth(); }
       }
       if (m.type === 'saved') onSaved(m);
+      if (m.type === 'confirm' && lastSent[m.cmd]) { const again = lastSent[m.cmd]; confirmPassword().then(ok => ok && send(again)); }
       if (m.type === 'layoutSaved') $('#ledMsg').textContent = m.ok ? `Saved: ${ledPendingTotal} LEDs.` : (m.error || 'The radio rejected the layout.');
       if (m.type === 'irCode' || m.type === 'irLearnEnd') onIr(m);
       if (m.type === 'controlsSaved') { $('#ctlMsg').textContent = m.ok ? 'Saved.' : 'The radio rejected the layout.'; if (m.ok) loadControls(); }

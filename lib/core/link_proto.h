@@ -26,4 +26,10 @@ bool commandAllowed(Role r, const char* cmd);
 // Which /api paths a proxied request may reach (method in upper case).
 bool requestAllowed(Role r, const char* method, const char* path);
 
+// Admin actions that can lock people out, change who reaches the radio or run code on every
+// screen: the admin confirms their password first, even when signed in (the HTTPS front end keeps
+// the confirmation for 10 minutes). Commands from the app's live connection, and /api requests.
+bool commandNeedsConfirm(const char* cmd);
+bool requestNeedsConfirm(const char* method, const char* path);
+
 }  // namespace shantyman

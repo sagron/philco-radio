@@ -170,6 +170,19 @@ static void noteFail(const std::string& ip) {
   if (fails.size() > 64) fails.erase(fails.begin());
 }
 
+// Risky admin actions (shantyman::requestNeedsConfirm / commandNeedsConfirm) need the admin's
+// password again, even when signed in; it holds for 10 minutes on that screen (its session), in
+// RAM only, so a restart asks again. A screen left signed in can't wipe the Wi-Fi or let people in.
+static constexpr uint32_t CONFIRM_MS = 10 * 60 * 1000;
+static std::map<std::string, uint32_t> confirmedUntil;
+static bool confirmed(const std::string& tok) {
+  auto it = confirmedUntil.find(tok);
+  return !tok.empty() && it != confirmedUntil.end() && (int32_t)(it->second - millis()) > 0;
+}
+static esp_err_t askConfirm(httpd_req_t* r) {
+  return sendJson(r, 403, "{\"error\":\"Confirm your password to do that.\",\"confirm\":true}");
+}
+
 static String meJson(const accounts::Session& s) {
   JsonDocument d;
   d["signedIn"] = true;
@@ -388,6 +401,7 @@ static esp_err_t hAccounts(httpd_req_t* r) {
   if (action == "password") {  // your own (with the current one), or anyone's if you're an admin
     if (name.empty()) name = s.account;
     if (name != s.account && s.role != Role::Admin) return sendErr(r, 403, "Only an admin can change someone else's password.");
+    if (name != s.account && !confirmed(tokenOf(r))) return askConfirm(r);
     if (name == s.account) {
       std::string ip = clientIp(r);
       if (throttled(ip)) return sendErr(r, 429, "Too many tries — wait 30 seconds.");
@@ -403,6 +417,7 @@ static esp_err_t hAccounts(httpd_req_t* r) {
     return sendJson(r, 200, "{\"ok\":true}");
   }
   if (s.role != Role::Admin) return sendErr(r, 403, "Only an admin can manage accounts.");
+  if (!confirmed(tokenOf(r))) return askConfirm(r);
   Role role = Role::Member;
   shantyman::roleFromName(d["role"] | "member", role);
   if (action == "create") ok = accounts::create(name, (const char*)(d["password"] | ""), role, err);
@@ -410,6 +425,26 @@ static esp_err_t hAccounts(httpd_req_t* r) {
   else if (action == "remove") ok = name != s.account ? accounts::remove(name, err) : (err = "You can't remove yourself.", false);
   else return sendErr(r, 400, "Unknown action.");
   return ok ? sendJson(r, 200, "{\"ok\":true}") : sendErr(r, 400, err.c_str());
+}
+
+// {password}: the signed-in admin confirms it is still them (see confirmed()).
+static esp_err_t hConfirm(httpd_req_t* r) {
+  accounts::Session s;
+  std::string tok;
+  if (!requireAccount(r, s, &tok)) return ESP_OK;
+  if (s.role != Role::Admin) return sendErr(r, 403, "Only an admin can do that.");
+  std::string ip = clientIp(r);
+  if (throttled(ip)) return sendErr(r, 429, "Too many tries — wait 30 seconds.");
+  bool ok;
+  JsonDocument d = bodyJson(r, ok);
+  if (!ok || !accounts::checkPassword(s.account, (const char*)(d["password"] | ""))) {
+    noteFail(ip);
+    return sendErr(r, 401, "That isn't your password.");
+  }
+  for (auto it = confirmedUntil.begin(); it != confirmedUntil.end();)  // drop the expired ones
+    it = (int32_t)(it->second - millis()) <= 0 ? confirmedUntil.erase(it) : std::next(it);
+  confirmedUntil[tok] = millis() + CONFIRM_MS;
+  return sendJson(r, 200, "{\"ok\":true,\"seconds\":600}");
 }
 
 static esp_err_t hProfiles(httpd_req_t* r) {
@@ -546,6 +581,7 @@ static esp_err_t hUpdate(httpd_req_t* r) {
   std::string auth = header(r, "Authorization"), want = tokenHash("updtok");
   bool bearer = auth.rfind("Bearer ", 0) == 0 && !want.empty() && shantyman::sameSecret(sha256Hex(auth.substr(7)), want);
   if (!admin && !bearer) return sendErr(r, 403, "Only an admin (or the upload token) can install firmware.");
+  if (!bearer && !confirmed(tokenOf(r))) return askConfirm(r);
   if (fwupdate::installing() || Update.isRunning()) return sendErr(r, 409, "An update is already running.");
   std::string q = r->uri;
   bool fs = shantyman::queryParam(q, "part") == "fs";
@@ -606,6 +642,7 @@ static esp_err_t hTls(httpd_req_t* r) {
   bool bearer = auth.rfind("Bearer ", 0) == 0 && !tlsTokenHash().empty() &&
                 shantyman::sameSecret(sha256Hex(auth.substr(7)), tlsTokenHash());
   if (!admin && !bearer) return sendErr(r, 403, "Only an admin can change the certificate.");
+  if (r->method != HTTP_GET && !bearer && !confirmed(tokenOf(r))) return askConfirm(r);
   if (r->method == HTTP_GET) {
     if (!admin) return sendJson(r, 200, tls::infoJson());
     JsonDocument o;
@@ -697,6 +734,7 @@ static esp_err_t proxyApi(httpd_req_t* r) {
   const char* method = r->method == HTTP_GET ? "GET" : r->method == HTTP_POST ? "POST" : r->method == HTTP_PUT ? "PUT" : "DELETE";
   std::string uri = r->uri, path = shantyman::pathOnly(uri);
   if (!shantyman::requestAllowed(s.role, method, path.c_str())) return sendErr(r, 403, "Not allowed for your account.");
+  if (s.role == Role::Admin && shantyman::requestNeedsConfirm(method, path.c_str()) && !confirmed(tokenOf(r))) return askConfirm(r);
   if (shantyman::crossSiteApiRequest(header(r, "Sec-Fetch-Site"), header(r, "Sec-Fetch-Mode")))
     return sendErr(r, 403, "Not from this radio's page.");
   String body;
@@ -841,6 +879,19 @@ static esp_err_t hWs(httpd_req_t* r) {
   accounts::Session s;
   if (tok.empty() || !accounts::session(tok, s)) return ESP_FAIL;
   if (s.account.empty() && !state.guestOn) return ESP_FAIL;
+  if (s.role == Role::Admin) {  // a risky command waits for the password: the screen is told to ask
+    JsonDocument d;
+    const char* c = deserializeJson(d, text) ? "" : (const char*)(d["cmd"] | "");
+    if (shantyman::commandNeedsConfirm(c) && !confirmed(tok)) {
+      std::string msg = std::string("{\"type\":\"confirm\",\"cmd\":\"") + c + "\"}";  // c is one of the fixed names
+      httpd_ws_frame_t o = {};
+      o.type = HTTPD_WS_TYPE_TEXT;
+      o.payload = (uint8_t*)msg.data();
+      o.len = msg.size();
+      httpd_ws_send_frame(r, &o);
+      return ESP_OK;
+    }
+  }
   handleWsCommand(s, text);
   return ESP_OK;
 }
@@ -970,6 +1021,7 @@ static bool start() {
   reg("/api/me/prefs", HTTP_PUT, hPrefs);
   reg("/api/update", HTTP_POST, hUpdate);
   reg("/api/recover", HTTP_POST, hRecover);
+  reg("/api/confirm", HTTP_POST, hConfirm);
   reg("/api/sessions", HTTP_GET, hSessions);
   reg("/api/sessions", HTTP_POST, hSessions);
   reg("/api/diag", HTTP_GET, hDiag);

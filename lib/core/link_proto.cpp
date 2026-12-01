@@ -99,4 +99,23 @@ bool requestAllowed(Role r, const char* method, const char* path) {
   return true;
 }
 
+bool commandNeedsConfirm(const char* cmd) {
+  // Forget the Wi-Fi (the radio drops off the network), install firmware, send everything to a
+  // Home Assistant server.
+  static const char* const risky[] = {"wifiReset", "fwInstall", "haConfig", nullptr};
+  return cmd && inList(cmd, risky);
+}
+
+bool requestNeedsConfirm(const char* method, const char* path) {
+  if (!method || !path || !strcmp(method, "GET")) return false;  // looking is fine
+  // Restore a backup (replaces everything), Wi-Fi setup, voice control (set up / forget / links),
+  // your own visualizer code (runs on every display), guest links (let people in), accounts
+  // (create, remove, roles, someone else's password), firmware uploads and the certificate.
+  static const char* const risky[] = {"/api/restore", "/api/setup", "/api/cloud", "/api/viscustom", "/api/guestlinks",
+                                      "/api/update", "/api/tls", nullptr};
+  for (const char* const* p = risky; *p; p++)
+    if (startsWith(path, *p)) return true;
+  return false;
+}
+
 }  // namespace shantyman
