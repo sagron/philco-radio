@@ -412,3 +412,16 @@ test('google puts every device in the owner\'s room, if one is set', () => {
   assert.ok(with_.length >= 3 && with_.every(d => d.roomHint === 'Living room'));
   assert.ok(google.syncDevices({ ...S() }).every(d => d.roomHint === undefined));
 });
+
+test('google: scenes and moods are a mood setting of the radio, not of the dial lights', () => {
+  const s = { ...S(), scenes: ['Classic', 'Night'], scene: 1, moods: ['Party'] };
+  const devs = google.syncDevices(s);
+  const radio = devs.find(d => d.id === M.DEVICE_ID), dial = devs.find(d => d.id === M.LIGHTS_ID);
+  const mood = radio.attributes.availableModes.find(m => m.name === 'mood');
+  assert.deepEqual(mood.settings.map(x => x.setting_values[0].setting_synonym[0]), ['Party', 'Classic', 'Night']);
+  assert.ok(mood.settings[2].setting_values[0].setting_synonym.includes('Night mode'));
+  assert.ok(!dial.attributes.availableModes.some(m => m.name === 'scene'));
+  assert.equal(google.states(s, true).currentModeSettings.mood, 'm2');
+  assert.deepEqual(google.commandsFor({ command: 'action.devices.commands.SetModes', params: { updateModeSettings: { mood: 'm2' } } }, s), [{ cmd: 'lightScene', index: 1 }]);
+  assert.deepEqual(google.commandsFor({ command: 'action.devices.commands.SetModes', params: { updateModeSettings: { mood: 'm0' } } }, s), [{ cmd: 'mood', name: 'Party' }]);
+});

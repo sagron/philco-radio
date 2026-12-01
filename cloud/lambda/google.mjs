@@ -1,5 +1,5 @@
 // Google Home cloud-to-cloud fulfillment: SYNC, QUERY, EXECUTE, DISCONNECT. Devices: the dial
-// lights, drawer light, back-wall and floor glows (on/off, brightness, color; the dial also effect and scene), one scene
+// lights, drawer light, back-wall and floor glows (on/off, brightness, color; the dial also effect), one scene
 // per lighting scene ("Hey Google, activate Shantyman Night"), and the radio, as a speaker with power, volume/mute, inputs (sources), transport (next/previous/
 // pause/resume/stop), channels (stations), modes (sound profile), toggles (subwoofer) and a
 // timer (sleep timer).
@@ -22,6 +22,7 @@ export const syncDevices = (s, version = '') => {
 export function syncDevice(s, swVersion = '') {
   const name = M.radioName(s);
   const profiles = s.profiles?.length ? s.profiles : ['Vintage', 'Music', 'Voice', 'Late night'];
+  const moods = M.allScenes(s);
   const channels = [];
   (s.stations || []).forEach((st, i) => {
     const num = M.freqLabel(st.b, st.k);
@@ -46,7 +47,12 @@ export function syncDevice(s, swVersion = '') {
       availableModes: [{
         name: 'profile', name_values: syn('sound profile', 'profile', 'sound'), ordered: false,
         settings: profiles.map((p, i) => ({ setting_name: `p${i}`, setting_values: [{ lang: 'en', setting_synonym: [p] }] })),
-      }],
+      }, ...(moods.length ? [{
+        // Lighting scenes and moods belong to the whole radio ("set Shantyman to night mode"), not to
+        // the dial lights, where Google used to send them.
+        name: 'mood', name_values: syn('mood', 'scene', 'lighting scene', 'lighting'), ordered: false,
+        settings: moods.map((n, i) => ({ setting_name: `m${i}`, setting_values: [{ lang: 'en', setting_synonym: [...new Set([n, `${n} mode`, `${n} scene`])] }] })),
+      }] : [])],
       availableToggles: [{ name: 'subwoofer', name_values: syn('subwoofer', 'sub', 'bass speaker') }],
       maxTimerLimitSec: 180 * 60, commandOnlyTimer: false,
     },
@@ -63,7 +69,6 @@ const zoneInfo = z => ({ name: s => M.zoneName(s, z), def: `Shantyman ${z === 'b
   nick: null, model: z === 'back' ? '46-1209 back wall' : z === 'floor' ? '46-1209 floor' : 'Light zone' });
 function lightDevice(s, id) {
   const dial = id === M.LIGHTS_ID, z = M.zoneOf(id), info = LIGHT_INFO[id] || zoneInfo(z), name = info.name(s);
-  const scenes = s.scenes?.length ? s.scenes : ['Classic'];
   return {
     id,
     type: 'action.devices.types.LIGHT',
@@ -77,8 +82,6 @@ function lightDevice(s, id) {
       ...(dial ? { availableModes: [
         { name: 'effect', name_values: syn('effect', 'light effect', 'pattern'), ordered: false,
           settings: M.EFFECTS.map(([k, label]) => ({ setting_name: k, setting_values: [{ lang: 'en', setting_synonym: [label] }] })) },
-        { name: 'scene', name_values: syn('scene', 'lighting', 'lighting scene'), ordered: false,
-          settings: scenes.map((n, i) => ({ setting_name: `s${i}`, setting_values: [{ lang: 'en', setting_synonym: [n] }] })) },
       ] } : {}),
     },
   };
@@ -95,7 +98,7 @@ export const sceneDevices = s => M.allScenes(s).map((n, i) => ({
 
 export const lightsStates = (s, online) => ({
   online: !!online, on: M.lightsOn(s), brightness: s.lights ?? 70, color: { spectrumRgb: M.hexToInt(s.dialHex) },
-  currentModeSettings: { effect: s.fx || 'steady', ...(s.scene >= 0 ? { scene: `s${s.scene}` } : {}) },
+  currentModeSettings: { effect: s.fx || 'steady' },
 });
 export const plainStates = (id, s, online) => {
   const L = M.plainLight(id);
@@ -121,7 +124,6 @@ export function lightsCommandsFor(c, s, id = M.LIGHTS_ID) {
   if (dial && n === 'SetModes') {
     const m = p.updateModeSettings || {};
     if (m.effect) return M.effectCmds(m.effect);
-    if (m.scene) return M.lightSceneCmds(s, parseInt(m.scene.slice(1), 10));
   }
   return null;
 }
@@ -133,13 +135,19 @@ export function states(s, online) {
     currentVolume: s.volume ?? 0,
     isMuted: !!s.muted,
     currentInput: s.src || 'FM',
-    currentModeSettings: { profile: `p${s.profile ?? 0}` },
+    currentModeSettings: { profile: `p${s.profile ?? 0}`, ...currentMood(s) },
     currentToggleSettings: { subwoofer: s.subOn !== false },
     timerRemainingSec: s.sleepMin ? s.sleepMin * 60 : -1,
     timerPaused: false,
     playbackState: M.isPlaying(s) ? 'PLAYING' : 'PAUSED',
   };
 }
+
+// The lighting scene now on, as the radio's mood setting (moods aren't reported as on, so only scenes).
+const currentMood = s => {
+  const i = s.scene >= 0 ? M.sceneEntries(s).findIndex(e => !e.mood && e.index === s.scene) : -1;
+  return i >= 0 ? { mood: `m${i}` } : {};
+};
 
 // One EXECUTE command → radio commands (null = not supported; [] = nothing to do).
 export function commandsFor(c, s) {
@@ -167,8 +175,10 @@ export function commandsFor(c, s) {
     }
     case 'relativeChannel': return M.stepCmds(s, Math.sign(p.relativeChannelChange || 1));
     case 'SetModes': {
-      const v = p.updateModeSettings?.profile;
-      return v ? M.profileCmds(s, parseInt(v.slice(1), 10)) : null;
+      const m = p.updateModeSettings || {}, out = [];
+      if (m.profile) out.push(...(M.profileCmds(s, parseInt(m.profile.slice(1), 10)) || []));
+      if (m.mood) out.push(...(M.sceneCmds(s, parseInt(m.mood.slice(1), 10)) || []));
+      return out.length ? out : null;
     }
     case 'SetToggles': {
       const v = p.updateToggleSettings?.subwoofer;
