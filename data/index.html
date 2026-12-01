@@ -465,19 +465,35 @@
 
 
   <section>
-    <details id="ctlBox"><summary><h2 style="display:inline;margin:0">Controls</h2> <span class="np">· what each button and knob does</span></summary>
-    <p class="np" style="margin-top:8px">Keys are numbered left to right. Changes apply when you tap Save.</p>
-    <label>Pushbuttons on the panel</label>
+    <details id="ctlBox"><summary><h2 style="display:inline;margin:0">Controls</h2> <span class="np">· buttons, knobs, sliders and touch buttons, and what each does</span></summary>
+    <p class="np" style="margin-top:8px">Name each control the way it's labelled on your build. Wiring is under each one. Changes apply when you tap Save; new wiring restarts the radio.</p>
+    <label>Start from a layout</label>
+    <div class="row"><button id="ctlModern">Buttons and four knobs</button><button id="ctlOriginal">Classic radio (Philco 46-1209)</button><button id="ctlMinimal">One knob and a power button</button><button id="ctlTouch">Touchscreen only</button></div>
+    <div class="np" id="ctlLayoutNote"></div>
+    <label style="margin-top:12px">Buttons</label>
     <select id="ctlKeyCount"></select>
     <div class="list" id="ctlKeys"></div>
-    <label style="margin-top:12px">Knobs</label>
+    <label style="margin-top:12px">Knobs and sliders</label>
     <div class="list" id="ctlKnobs"></div>
+    <label style="margin-top:12px">Touch buttons on the display</label>
+    <select id="ctlTouchCount"></select>
+    <div class="list" id="ctlTouchList"></div>
+    <label style="margin-top:12px">In a mood, do something else</label>
+    <p class="np" style="margin-top:0">For example, the volume knob sets the lights' brightness while the Party mood is on.</p>
+    <div class="list" id="ctlOverrides"></div>
+    <div class="row"><button id="ctlAddOverride">Add a change for a mood</button></div>
     <div class="list"><div class="item"><div>Opening the drawer switches to Phono</div><button id="ctlDrawer">On</button></div></div>
-    <label style="margin-top:12px">Start from a layout</label>
-    <div class="row"><button id="ctlModern">Modern (default)</button><button id="ctlOriginal">Original 1946</button></div>
-    <div class="np" id="ctlLayoutNote"></div>
     <div class="row" style="margin-top:10px"><button id="ctlSave" class="on">Save</button></div>
     <div class="np" id="ctlMsg"></div>
+    </details>
+  </section>
+
+  <section class="adminOnly">
+    <details id="visBox"><summary><h2 style="display:inline;margin:0">Your own visuals</h2> <span class="np">· full-screen effects you write</span></summary>
+    <p class="np" style="margin-top:8px">Upload a <b>vis-custom.js</b> with your own effects (plug-ins for the display's visualizer; the README shows how, and any built-in one is a starting point). Every display on the radio loads it; your effects appear in the effect list and can be a mood's visual. Your own scenic videos and photos are added on each display, under its Settings › Scenes.</p>
+    <div class="item"><div>Custom effects file<small id="visStatus">None uploaded.</small></div><button id="visUp">Upload…</button><button id="visDel">Remove</button></div>
+    <input type="file" id="visFile" accept=".js,text/javascript,application/javascript" hidden>
+    <div class="np" id="visMsg"></div>
     </details>
   </section>
 
@@ -601,7 +617,7 @@
   <section>
     <h2>Lights</h2>
     <label>Lighting scenes</label>
-    <p class="np" style="margin-top:0">A look for all the lights at once — brightness, drawer light, back-wall and floor glows, and the color and effect for every mode. Also by voice: "Alexa, turn on Shantyman Night", "Hey Google, activate Shantyman Party".</p>
+    <p class="np" style="margin-top:0">A look for all the lights at once — brightness, the drawer light, your light zones, and the color and effect for every mode. Also by voice: "Alexa, turn on Shantyman Night", "Hey Google, activate Shantyman Party".</p>
     <div class="chips" id="scList"></div>
     <div class="row" style="margin-top:6px"><input id="scName" placeholder="Save the current look as…" maxlength="30" style="flex:1"><button id="scSave" style="flex:0 0 auto">Save</button></div>
     <label id="scShareL" style="display:flex;gap:8px;align-items:center;margin-top:4px"><input type="checkbox" id="scShare" style="width:auto"> Share new scenes with everyone on this radio</label>
@@ -612,45 +628,11 @@
     <div class="list" style="margin-top:8px"><div class="item"><div>Phono drawer light<small>Lights the drawer when it's open, like the original's door-switched lamp</small></div><button id="drwLight">On</button></div></div>
     <label id="drwBrightLbl">Drawer light brightness</label>
     <input id="drwBright" type="range" min="10" max="255">
-    <div class="list" style="margin-top:8px"><div class="item"><div>Back-wall glow<small id="bkInfo">Leftover strip on the back of the cabinet, lighting the wall behind it. Off in Classic, on in the other scenes.</small></div><button id="bkLight">Off</button></div></div>
-    <div id="bkBox">
-      <label>Back-wall brightness</label>
-      <input id="bkBright" type="range" min="5" max="255">
-      <details style="margin-top:6px">
-        <summary>Back-wall color and effect</summary>
-        <div class="row" style="margin-top:8px;align-items:center"><span style="flex:1">Color</span><input type="color" id="bkColor"></div>
-        <label>Warm white</label><input id="bkW" type="range" min="0" max="255">
-        <label>Effect<select id="bkFx">
-        <option value="steady">Steady</option><option value="breathe">Breathe</option><option value="flicker">Old bulb flicker</option><option value="drift">Color drift</option>
-        <option value="rainbow">Scrolling rainbow</option><option value="colorCycle">Color cycle</option><option value="wave">Wave</option><option value="chase">Marquee chase</option><option value="twinkle">Twinkle</option>
-        <option value="musicLevel">Music: loudness</option><option value="musicBeat">Music: beat pulse</option><option value="musicRainbow">Music: rainbow that steps on the beat</option>
-        </select></label>
-        <label id="bkAmtLbl">Effect strength</label><input id="bkAmt" type="range" min="0" max="100">
-        <label id="bkSpdLbl">Effect speed</label><input id="bkSpd" type="range" min="0" max="100">
-        <div class="list" style="margin-top:8px"><div class="item"><div>Also with the radio off<small>Keep the wall lit as a lamp when the radio is switched off</small></div><button id="bkAlways">Off</button></div></div>
-      </details>
-    </div>
-    <div class="list" style="margin-top:8px"><div class="item"><div>Floor glow<small id="flInfo">Strip under the cabinet base, lighting the floor around it. Off in Classic, on in the other scenes.</small></div><button id="flLight">Off</button></div></div>
-    <div id="flBox">
-      <label>Floor brightness</label>
-      <input id="flBright" type="range" min="5" max="255">
-      <details style="margin-top:6px">
-        <summary>Floor color and effect</summary>
-        <div class="row" style="margin-top:8px;align-items:center"><span style="flex:1">Color</span><input type="color" id="flColor"></div>
-        <label>Warm white</label><input id="flW" type="range" min="0" max="255">
-        <label>Effect<select id="flFx">
-        <option value="steady">Steady</option><option value="breathe">Breathe</option><option value="flicker">Old bulb flicker</option><option value="drift">Color drift</option>
-        <option value="rainbow">Scrolling rainbow</option><option value="colorCycle">Color cycle</option><option value="wave">Wave</option><option value="chase">Marquee chase</option><option value="twinkle">Twinkle</option>
-        <option value="musicLevel">Music: loudness</option><option value="musicBeat">Music: beat pulse</option><option value="musicRainbow">Music: rainbow that steps on the beat</option>
-        </select></label>
-        <label id="flAmtLbl">Effect strength</label><input id="flAmt" type="range" min="0" max="100">
-        <label id="flSpdLbl">Effect speed</label><input id="flSpd" type="range" min="0" max="100">
-        <div class="list" style="margin-top:8px"><div class="item"><div>Also with the radio off<small>Keep the floor lit (a night light) when the radio is switched off</small></div><button id="flAlways">Off</button></div></div>
-      </details>
-    </div>
+    <label style="margin-top:12px">Light zones</label>
+    <div id="zoneList"></div>
     <details style="margin-top:10px">
       <summary>LED layout</summary>
-      <div class="np" style="margin-top:6px">How many LEDs are in each part of the strip, in order along it: the shortwave scale first, then the broadcast (AM) scale, then the phono drawer, the back-wall glow and the floor glow. Count them with Hardware test → LEDs → one by one, which runs left to right through each part; tick Reversed for a part whose strip runs right to left (for example when one run goes from the end of one scale back along the next).</div>
+      <div class="np" style="margin-top:6px">How many LEDs are in each part of the strip, in order along it: the dial's upper (shortwave) scale first, then its lower (broadcast) scale, then the drawer light (0 for any you don't have), then your light zones. Count them with Hardware test → LEDs → one by one, which runs left to right through each part; tick Reversed for a part whose strip runs right to left (for example when one run goes from the end of one scale back along the next).</div>
       <div class="row" style="margin-top:8px">
         <label style="flex:1;margin:0">Shortwave<input id="ledSw" type="number" min="0" max="300" inputmode="numeric"></label>
         <label style="flex:1;margin:0">Broadcast<input id="ledAm" type="number" min="0" max="300" inputmode="numeric"></label>
@@ -661,25 +643,10 @@
         <label style="flex:1;margin:0"><input type="checkbox" id="ledRevAm"> Reversed</label>
         <label style="flex:1;margin:0"><input type="checkbox" id="ledRevDr"> Reversed</label>
       </div>
-      <label>Back-wall glow</label>
-      <div class="np" style="margin-top:0">Up to three pieces on the back of the cabinet, 0 for any that isn't fitted. Left and right are as you face the front of the radio. Effects climb the left side, cross the top from left to right and come down the right side; tick Reversed for a piece wired the other way (one by one in Hardware test shows it), and say which side the wire from the drawer reaches first.</div>
-      <div class="row" style="margin-top:8px">
-        <label style="flex:1;margin:0">Left side<input id="ledBackL" type="number" min="0" max="300" inputmode="numeric"></label>
-        <label style="flex:1;margin:0">Top<input id="ledBack" type="number" min="0" max="300" inputmode="numeric"></label>
-        <label style="flex:1;margin:0">Right side<input id="ledBackR" type="number" min="0" max="300" inputmode="numeric"></label>
-      </div>
-      <div class="row" style="margin-top:6px">
-        <label style="flex:1;margin:0"><input type="checkbox" id="ledRevBl"> Reversed</label>
-        <label style="flex:1;margin:0"><input type="checkbox" id="ledRevBk"> Reversed</label>
-        <label style="flex:1;margin:0"><input type="checkbox" id="ledRevBr"> Reversed</label>
-      </div>
-      <label>Wire from the drawer reaches<select id="ledBackFrom"><option value="0">the left side first</option><option value="1">the right side first</option></select></label>
-      <label>Floor glow <span class="np">(last on the strip, left to right as you face the radio; 0 if not fitted)</span></label>
-      <div class="row" style="margin-top:4px;align-items:center">
-        <label style="flex:1;margin:0">Floor<input id="ledFloor" type="number" min="0" max="300" inputmode="numeric"></label>
-        <label style="flex:1;margin:0"><input type="checkbox" id="ledRevFl"> Reversed</label>
-        <span style="flex:1"></span>
-      </div>
+      <label>Light zones</label>
+      <div class="np" style="margin-top:0">Your own lights, up to eight: LED strips that continue the same strip after the drawer (in this order along it), or plain dimmable lamps on a controller pin. Name them as you think of them: Back wall, Shelf, Under the bar.</div>
+      <div class="list" id="zoneSetup"></div>
+      <div class="row"><button id="zoneAdd">Add a light zone</button></div>
       <div class="row" style="margin-top:8px"><button id="ledSave">Save layout</button></div>
       <div class="np" id="ledMsg"></div>
     </details>
@@ -877,7 +844,7 @@ function startDemo() {
         alerts: [{ id: 'update', text: 'Update to v0.2.0 failed: the download stopped part way. The radio is still on v0.1.0. (demo)' }],
         fw: { auto: true, version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
         alarm: { on: false, minute: 420, days: 0x3E, band: 'FM', khz: 0, volume: 20, ramp: 60, tz: 'UTC0', tzName: 'UTC' },
-        announce: { on: false, onPower: false, custom: [], voice: 'am_michael', voices: [['am_michael', 'Michael (American)'], ['am_fenrir', 'Fenrir (American, deeper)'], ['am_puck', 'Puck (American, brighter)'], ['bm_george', 'George (British)'], ['bm_fable', 'Fable (British, lighter)'], ['af_heart', 'Heart (American)'], ['af_bella', 'Bella (American)'], ['bf_emma', 'Emma (British)'], ['classic', 'Classic robot']].map(([id, name]) => ({ id, name })) }, wiimPresets: [], presetsBusy: false, drawerLight: true, drawerBright: 160, back: { on: false, always: false, bright: 120, color: 0x2A0A00FF, fx: 'steady', amt: 60, spd: 50 }, floor: { on: false, always: false, bright: 90, color: 0x2A0A00FF, fx: 'steady', amt: 60, spd: 50 }, leds: { sw: 29, am: 29, drawer: 8, backL: 0, back: 78, backR: 0, floor: 0, rev: 0, max: 300, colors: LC_DEF.map(p => p.slice()), fx: Array(7).fill('steady'), fxAmt: Array(7).fill(60), fxSpeed: Array(7).fill(50), music: true }, knobs: [{ h: true, pos: 0, ok: true }, { h: true, pos: 15, ok: true }, { h: true, pos: 2, ok: true }, { h: true, pos: 93, ok: true }], localStation: false, local: { auto: true, mode: 'auto', source: 'internet', zip: '', place: '', updated: 0, count: 0, running: false, status: 'Finding where the radio is…', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false, cast: { from: '', wake: true, offMin: 15, speaker: '' } };
+        announce: { on: false, onPower: false, custom: [], voice: 'am_michael', voices: [['am_michael', 'Michael (American)'], ['am_fenrir', 'Fenrir (American, deeper)'], ['am_puck', 'Puck (American, brighter)'], ['bm_george', 'George (British)'], ['bm_fable', 'Fable (British, lighter)'], ['af_heart', 'Heart (American)'], ['af_bella', 'Bella (American)'], ['bf_emma', 'Emma (British)'], ['classic', 'Classic robot']].map(([id, name]) => ({ id, name })) }, wiimPresets: [], presetsBusy: false, drawerLight: true, drawerBright: 160, zones: [{ id: 'back', name: 'Back-wall glow', leds: 78, out: 'strip', look: { on: false, always: false, bright: 120, color: 0x2A0A00FF, fx: 'steady', amt: 60, spd: 50 } }], leds: { sw: 29, am: 29, drawer: 8, rev: 0, max: 300, colors: LC_DEF.map(p => p.slice()), fx: Array(7).fill('steady'), fxAmt: Array(7).fill(60), fxSpeed: Array(7).fill(50), music: true }, knobs: [{ h: true, pos: 0, ok: true }, { h: true, pos: 15, ok: true }, { h: true, pos: 2, ok: true }, { h: true, pos: 93, ok: true }], localStation: false, local: { auto: true, mode: 'auto', source: 'internet', zip: '', place: '', updated: 0, count: 0, running: false, status: 'Finding where the radio is…', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, rooms: [], roomsBusy: false, cast: { from: '', wake: true, offMin: 15, speaker: '' } };
   { const t = Math.round(Date.now() / 1000) - 2 * 86400; health = { 'demo-dead': { s: 2, t }, 'demo': { s: 1, t }, 'demo-wxmp': { s: 1, t }, 'demo-wxqb': { s: 1, t }, 'demo-wxrc': { s: 2, t }, 'demo-wxal': { s: 1, t }, 'demo-wxhc': { s: 1, t } }; }
   const counts = { knobs: [0, 0, 0, 0], presses: Array(12).fill(0), drawerChanges: 0 };
   let testSim;
@@ -929,8 +896,10 @@ function startDemo() {
     else if (c === 'sleep') { sleepAt = m.minutes ? Date.now() + m.minutes * 60000 : 0; S.sleepSet = m.minutes || 0; }
     else if (c === 'brightness') S.brightness = m.value;
     else if (c === 'drawerLight') S.drawerLight = m.on;
-    else if (c === 'ledLayout') S.leds = { ...S.leds, sw: m.sw, am: m.am, drawer: m.drawer, backL: m.backL ?? S.leds.backL, back: m.back ?? S.leds.back, backR: m.backR ?? S.leds.backR, floor: m.floor ?? S.leds.floor, rev: m.rev || 0 };
-    else if (/^(back|floor)(Light|Bright|Look)$/.test(c)) { const L = S[c.startsWith('floor') ? 'floor' : 'back'];
+    else if (c === 'ledLayout') { S.leds = { ...S.leds, sw: m.sw, am: m.am, drawer: m.drawer, rev: m.rev || 0 };
+      if (m.zones) { const free = ['back', 'floor', 'z2', 'z3', 'z4', 'z5', 'z6', 'z7'].filter(id => !m.zones.some(z => z.id === id));
+        S.zones = m.zones.map(z => { const old = (S.zones || []).find(o => o.id === z.id); return { ...z, id: z.id || free.shift(), look: old ? old.look : { on: true, always: false, bright: 120, color: 0x2A0A00FF, fx: 'steady', amt: 60, spd: 50 } }; }); } }
+    else if (/^zone(Light|Bright|Look)$/.test(c)) { const z = (S.zones || []).find(x => x.id === m.zone); const L = z ? z.look : {};
       if (c.endsWith('Light')) { if (m.on !== undefined) L.on = m.on; if (m.always !== undefined) L.always = m.always; }
       else if (c.endsWith('Bright')) L.bright = m.value;
       else { if (m.color !== undefined) L.color = m.color; if (m.fx) L.fx = m.fx; if (m.amount !== undefined) L.amt = m.amount; if (m.speed !== undefined) L.spd = m.speed; }
@@ -1037,8 +1006,7 @@ function startDemo() {
     else if (c === 'lightScene') { const i = DEMO_SCENES().findIndex(x => x.id === m.id); S.scenes.current = m.id;
       const pre = [[180,160],[200,170],[40,40],[170,140],[255,220],[220,180]][i]; if (pre) { S.brightness = pre[0]; S.drawerBright = pre[1]; }
       const bk = [null, [140, 0x2A0A00FF, 'steady'], [45, 0x40100030, 'steady'], [130, 0x9A2800A0, 'flicker'], [220, 0x0000FF40, 'colorCycle'], [200, 0xFFFFFF00, 'rainbow']][i];
-      if (i >= 0 && i < 6) { S.back = { ...S.back, on: !!bk, ...(bk ? { bright: bk[0], color: bk[1], fx: bk[2] } : {}) };
-        S.floor = { ...S.floor, on: !!bk, ...(bk ? { bright: Math.floor(bk[0] * 3 / 4), color: bk[1], fx: bk[2] } : {}) }; } }
+      if (i >= 0 && i < 6) (S.zones || []).forEach(z => { z.look = { ...z.look, on: !!bk, ...(bk ? { bright: bk[0], color: bk[1], fx: bk[2] } : {}) }; }); }
     else if (c === 'lightScenesReset') { S.scenes = { list: DEMO_SCENES().concat(S.scenes.list.filter(x => x.owner)), current: '' }; }
     else if (['brightness', 'drawerLight', 'drawerBright', 'ledColor', 'ledFx', 'ledColorsReset'].includes(c)) S.scenes.current = '';
     else if (c === 'alertDismiss') S.alerts = S.alerts.filter(a => a.id !== m.id);
@@ -1152,11 +1120,12 @@ function render() {
   $('#drwLight').textContent = S.drawerLight ? 'On' : 'Off'; $('#drwLight').classList.toggle('on', !!S.drawerLight);
   $('#drwBright').hidden = $('#drwBrightLbl').hidden = !S.drawerLight;
   if (!dragging.drwBright) $('#drwBright').value = S.drawerBright ?? 160;
-  renderAmb('back'); renderAmb('floor');
-  if (S.leds) for (const [id, k] of [['#ledSw', 'sw'], ['#ledAm', 'am'], ['#ledDrawer', 'drawer'], ['#ledBackL', 'backL'], ['#ledBack', 'back'], ['#ledBackR', 'backR'], ['#ledFloor', 'floor']])
+  renderZones();
+  try { renderVisCustom(); } catch (e) {}
+  if (S.leds) for (const [id, k] of [['#ledSw', 'sw'], ['#ledAm', 'am'], ['#ledDrawer', 'drawer']])
     if (document.activeElement !== $(id) && !$('#ledMsg').dataset.dirty) $(id).value = S.leds[k];
   if (S.leds && S.leds.colors) lcShow();
-  if (S.leds && !$('#ledMsg').dataset.dirty) { LED_REV.forEach((id, b) => $(id).checked = !!((S.leds.rev || 0) >> b & 1)); $('#ledBackFrom').value = (S.leds.rev || 0) & 0x80 ? '1' : '0'; }
+  if (S.leds && !$('#ledMsg').dataset.dirty) { LED_REV.forEach((id, b) => $(id).checked = !!((S.leds.rev || 0) >> b & 1)); zoneEdit = null; renderZoneSetup(); }
   if (S.sked) {
     const k = S.sked, ago = k.checked ? Math.round((Date.now() / 1000 - k.checked) / 3600) : -1;
     $('#skedStatus').textContent = k.running ? 'Checking…' : k.status + (ago >= 0 ? ` · checked ${ago < 1 ? 'within the hour' : ago < 48 ? ago + ' h ago' : Math.round(ago / 24) + ' days ago'}` : '');
@@ -1206,9 +1175,10 @@ slider('#bright', v => send({ cmd: 'brightness', value: v }));
 slider('#drwBright', v => send({ cmd: 'drawerBright', value: v }));
 $('#drwLight').onclick = () => send({ cmd: 'drawerLight', on: !S.drawerLight });
 // Reversed boxes in zone order (lib/core/led_layout.h): SW, AM, drawer, back left, top, right, floor; 0x80 = back wired from the right.
-var LED_REV = ['#ledRevSw', '#ledRevAm', '#ledRevDr', '#ledRevBl', '#ledRevBk', '#ledRevBr', '#ledRevFl'];
-var LED_COUNTS = ['#ledSw', '#ledAm', '#ledDrawer', '#ledBackL', '#ledBack', '#ledBackR', '#ledFloor'];
-[...LED_COUNTS, ...LED_REV, '#ledBackFrom'].forEach(id => $(id).oninput = () => { $('#ledMsg').dataset.dirty = '1'; $('#ledMsg').textContent = 'Not saved yet.'; });
+var LED_REV = ['#ledRevSw', '#ledRevAm', '#ledRevDr'];
+var LED_COUNTS = ['#ledSw', '#ledAm', '#ledDrawer'];
+const ledDirty = () => { $('#ledMsg').dataset.dirty = '1'; $('#ledMsg').textContent = 'Not saved yet.'; };
+[...LED_COUNTS, ...LED_REV].forEach(id => $(id).oninput = ledDirty);
 // Light colors: 0xRRGGBBWW per mode, [dial, cabinet].
 const lcHex = v => '#' + ((v >>> 8) & 0xffffff).toString(16).padStart(6, '0');
 const lcPack = (hex, w) => ((parseInt(hex.slice(1), 16) << 8) | (w & 255)) >>> 0;
@@ -1255,35 +1225,78 @@ function lcSend() {
 ['#lcDial', '#lcDialW', '#lcCab', '#lcCabW'].forEach(id => $(id).oninput = lcSend);
 // Back-wall and floor glows: on/off, brightness, one color and effect each; off in Classic, on in
 // the other scenes. Element ids start with bk (back) or fl (floor).
-var AMB = { back: { p: 'bk', busy: 0, n: l => (l.backL || 0) + (l.back || 0) + (l.backR || 0),
-    info: 'Strip on the back of the cabinet, lighting the wall behind it. Off in Classic, on in the other scenes.' },
-  floor: { p: 'fl', busy: 0, n: l => l.floor || 0,
-    info: 'Strip under the cabinet base, lighting the floor around it. Off in Classic, on in the other scenes.' } };
-function renderAmb(k) {
-  if (!AMB) return;  // render() before this part of the script has run
-  const b = S[k], A = AMB[k], q = id => $('#' + A.p + id); if (!b) return;
-  const fitted = !S.leds || A.n(S.leds) > 0;
-  q('Light').textContent = b.on ? 'On' : 'Off'; q('Light').classList.toggle('on', !!b.on);
-  q('Info').textContent = fitted ? A.info : 'Not fitted yet: set its LED count under LED layout once the strip is in place.';
-  q('Box').hidden = !b.on;
-  q('Always').textContent = b.always ? 'On' : 'Off'; q('Always').classList.toggle('on', !!b.always);
-  if (!dragging[A.p + 'Bright']) q('Bright').value = b.bright;
-  if (Date.now() - A.busy > 1500) { q('Color').value = lcHex(b.color); q('W').value = b.color & 255; q('Fx').value = b.fx; q('Amt').value = b.amt; q('Spd').value = b.spd; }
-  const fx = q('Fx').value;
-  q('Amt').hidden = q('AmtLbl').hidden = fx === 'steady';
-  q('Spd').hidden = q('SpdLbl').hidden = fx === 'steady' || fx.startsWith('music');
+// ---------- Light zones: each one's look (on/off, brightness, color, effect) and their setup (LED layout)
+const ZONE_FX = `<option value="steady">Steady</option><option value="breathe">Breathe</option><option value="flicker">Old bulb flicker</option><option value="drift">Color drift</option><option value="rainbow">Scrolling rainbow</option><option value="colorCycle">Color cycle</option><option value="wave">Wave</option><option value="chase">Marquee chase</option><option value="twinkle">Twinkle</option><option value="musicLevel">Music: loudness</option><option value="musicBeat">Music: beat pulse</option><option value="musicRainbow">Music: rainbow that steps on the beat</option>`;
+const zoneBusy = {};
+function renderZones() {
+  const box = $('#zoneList'); if (!box) return;
+  const zs = S.zones || [];
+  if (!zs.length) { box.innerHTML = '<div class="np">None yet: add strips or lamps under LED layout below.</div>'; return; }
+  // Rebuild only when the set of zones changes; otherwise just update values (so sliders don't jump).
+  const key = zs.map(z => z.id + ':' + z.name).join('|');
+  if (box.dataset.key !== key) {
+    box.dataset.key = key;
+    box.innerHTML = zs.map(z => `<div class="item" style="display:block" data-zone="${esc(z.id)}">
+      <div style="display:flex;align-items:center;gap:8px"><div style="flex:1">${esc(z.name || 'Light zone')}<small style="display:block">${z.out === 'lamp' ? 'Lamp on pin ' + z.pin : z.leds + ' LEDs'}</small></div><button data-zon>Off</button></div>
+      <div data-zbox><label>Brightness</label><input data-zbright type="range" min="5" max="255">
+      <details style="margin-top:6px"><summary>Color and effect</summary>
+        <div class="row" style="margin-top:8px;align-items:center"><span style="flex:1">Color</span><input type="color" data-zcolor></div>
+        <label>Warm white</label><input data-zw type="range" min="0" max="255">
+        <label>Effect<select data-zfx>${ZONE_FX}</select></label>
+        <label data-zamtl>Effect strength</label><input data-zamt type="range" min="0" max="100">
+        <label data-zspdl>Effect speed</label><input data-zspd type="range" min="0" max="100">
+        <div class="list" style="margin-top:8px"><div class="item"><div>Also with the radio off<small>Keep it lit, as a lamp, when the radio is switched off</small></div><button data-zalways>Off</button></div></div>
+      </details></div></div>`).join('');
+    box.querySelectorAll('[data-zone]').forEach(el => {
+      const id = el.dataset.zone, z = () => (S.zones || []).find(x => x.id === id) || { look: {} }, q = sel => el.querySelector(sel);
+      const look = extra => { zoneBusy[id] = Date.now(); send({ cmd: 'zoneLook', zone: id, ...extra }); };
+      q('[data-zon]').onclick = () => send({ cmd: 'zoneLight', zone: id, on: !z().look.on });
+      q('[data-zalways]').onclick = () => send({ cmd: 'zoneLight', zone: id, always: !z().look.always });
+      q('[data-zbright]').oninput = () => { zoneBusy[id] = Date.now(); send({ cmd: 'zoneBright', zone: id, value: +q('[data-zbright]').value }); };
+      [q('[data-zcolor]'), q('[data-zw]')].forEach(i => i.oninput = () => { const color = lcPack(q('[data-zcolor]').value, +q('[data-zw]').value); z().look.color = color; look({ color }); });
+      q('[data-zfx]').onchange = () => { z().look.fx = q('[data-zfx]').value; look({ fx: z().look.fx }); renderZones(); };
+      q('[data-zamt]').oninput = () => look({ amount: +q('[data-zamt]').value });
+      q('[data-zspd]').oninput = () => look({ speed: +q('[data-zspd]').value });
+    });
+  }
+  box.querySelectorAll('[data-zone]').forEach(el => {
+    const z = zs.find(x => x.id === el.dataset.zone); if (!z) return;
+    const b = z.look || {}, q = sel => el.querySelector(sel);
+    q('[data-zon]').textContent = b.on ? 'On' : 'Off'; q('[data-zon]').classList.toggle('on', !!b.on);
+    q('[data-zbox]').hidden = !b.on;
+    q('[data-zalways]').textContent = b.always ? 'On' : 'Off'; q('[data-zalways]').classList.toggle('on', !!b.always);
+    if (Date.now() - (zoneBusy[z.id] || 0) > 1500) {
+      q('[data-zbright]').value = b.bright ?? 120; q('[data-zcolor]').value = lcHex(b.color ?? 0x2A0A00FF); q('[data-zw]').value = (b.color ?? 0) & 255;
+      q('[data-zfx]').value = b.fx || 'steady'; q('[data-zamt]').value = b.amt ?? 60; q('[data-zspd]').value = b.spd ?? 50;
+    }
+    const fx = q('[data-zfx]').value;
+    q('[data-zamt]').hidden = q('[data-zamtl]').hidden = fx === 'steady';
+    q('[data-zspd]').hidden = q('[data-zspdl]').hidden = fx === 'steady' || fx.startsWith('music');
+  });
 }
-for (const k of ['back', 'floor']) {
-  const A = AMB[k], q = id => $('#' + A.p + id);
-  const look = extra => { A.busy = Date.now(); send({ cmd: k + 'Look', ...extra }); };
-  q('Light').onclick = () => send({ cmd: k + 'Light', on: !S[k].on });
-  q('Always').onclick = () => send({ cmd: k + 'Light', always: !S[k].always });
-  slider('#' + A.p + 'Bright', v => send({ cmd: k + 'Bright', value: v }));
-  ['Color', 'W'].forEach(id => q(id).oninput = () => { const color = lcPack(q('Color').value, +q('W').value); S[k].color = color; look({ color }); });
-  q('Fx').onchange = () => { S[k].fx = q('Fx').value; look({ fx: S[k].fx }); renderAmb(k); };
-  q('Amt').oninput = () => look({ amount: +q('Amt').value });
-  q('Spd').oninput = () => look({ speed: +q('Spd').value });
+// The zones' setup, edited here and sent with Save layout.
+let zoneEdit = null;
+function renderZoneSetup() {
+  const box = $('#zoneSetup'); if (!box) return;
+  if (!zoneEdit) zoneEdit = (S.zones || []).map(z => ({ id: z.id, name: z.name, out: z.out || 'strip', leds: z.leds || 0, pin: z.pin, rev: !!z.rev }));
+  box.innerHTML = zoneEdit.map((z, i) => `<div class="item" style="display:block">
+    <div class="row" style="flex-wrap:nowrap"><input data-zsname="${i}" class="txt" maxlength="24" placeholder="Name (e.g. Shelf)" value="${esc(z.name || '')}" style="flex:1">
+      <button data-zsup="${i}" title="Earlier on the strip" ${i ? '' : 'disabled'}>↑</button><button data-zsdel="${i}" title="Remove">✕</button></div>
+    <div class="row" style="flex-wrap:nowrap;margin-top:4px"><select data-zsout="${i}" style="flex:1"><option value="strip" ${z.out === 'strip' ? 'selected' : ''}>LED strip (continues the strip)</option><option value="lamp" ${z.out === 'lamp' ? 'selected' : ''}>Dimmable lamp on a pin</option></select>
+      ${z.out === 'lamp' ? `<input data-zspin="${i}" type="number" min="0" max="54" placeholder="pin" value="${z.pin ?? ''}" style="flex:0 0 90px">`
+        : `<input data-zsleds="${i}" type="number" min="0" max="300" placeholder="LEDs" value="${z.leds || ''}" style="flex:0 0 90px">`}</div>
+    ${z.out === 'strip' ? `<label style="margin-top:4px"><input type="checkbox" data-zsrev="${i}" ${z.rev ? 'checked' : ''}> Reversed (wired from its far end)</label>` : ''}</div>`).join('') || '<div class="np">No light zones.</div>';
+  const at = el => +Object.values(el.dataset)[0];
+  box.querySelectorAll('[data-zsname]').forEach(el => el.oninput = () => { zoneEdit[at(el)].name = el.value; ledDirty(); });
+  box.querySelectorAll('[data-zsout]').forEach(el => el.onchange = () => { zoneEdit[at(el)].out = el.value; renderZoneSetup(); ledDirty(); });
+  box.querySelectorAll('[data-zsleds]').forEach(el => el.oninput = () => { zoneEdit[at(el)].leds = parseInt(el.value || '0', 10); ledDirty(); });
+  box.querySelectorAll('[data-zspin]').forEach(el => el.oninput = () => { const v = parseInt(el.value, 10); zoneEdit[at(el)].pin = isNaN(v) ? undefined : v; ledDirty(); });
+  box.querySelectorAll('[data-zsrev]').forEach(el => el.onchange = () => { zoneEdit[at(el)].rev = el.checked; ledDirty(); });
+  box.querySelectorAll('[data-zsdel]').forEach(el => el.onclick = () => { zoneEdit.splice(at(el), 1); renderZoneSetup(); ledDirty(); });
+  box.querySelectorAll('[data-zsup]').forEach(el => el.onclick = () => { const i = at(el); [zoneEdit[i - 1], zoneEdit[i]] = [zoneEdit[i], zoneEdit[i - 1]]; renderZoneSetup(); ledDirty(); });
+  $('#zoneAdd').disabled = zoneEdit.length >= 8;
 }
+$('#zoneAdd').onclick = () => { if (!zoneEdit) renderZoneSetup(); zoneEdit.push({ name: '', out: 'strip', leds: 0, rev: false }); renderZoneSetup(); ledDirty(); };
 $('#lcMode').onchange = () => { lcBusy = 0; lcShow(); };
 $('#lcFx').onchange = () => { lcBusy = Date.now(); const m = +$('#lcMode').value; S.leds.fx[m] = $('#lcFx').value; send({ cmd: 'ledFx', mode: m, fx: $('#lcFx').value }); lcFxShow(); };
 $('#lcAmt').oninput = () => { lcBusy = Date.now(); const m = +$('#lcMode').value; S.leds.fxAmt[m] = +$('#lcAmt').value; send({ cmd: 'ledFx', mode: m, amount: +$('#lcAmt').value }); };
@@ -1292,11 +1305,14 @@ $('#lcSpd').oninput = () => { lcBusy = Date.now(); const m = +$('#lcMode').value
 $('#lcReset').onclick = async () => { if (await uiAsk('Put every mode back to the default colors?', 'Reset colors')) { lcBusy = 0; send({ cmd: 'ledColorsReset' }); uiNote('Colors reset'); } };
 $('#ledSave').onclick = () => {
   const v = LED_COUNTS.map(id => parseInt($(id).value || '0', 10));
-  const max = (S.leds && S.leds.max) || 300, total = v.reduce((a, b) => a + b, 0);
-  if (v.some(n => isNaN(n) || n < 0) || total > max) { $('#ledMsg').textContent = `Whole numbers, ${max} LEDs at most in all.`; return; }
-  const rev = LED_REV.reduce((m, id, b) => m | ($(id).checked ? 1 << b : 0), 0) | ($('#ledBackFrom').value === '1' ? 0x80 : 0);
-  send({ cmd: 'ledLayout', sw: v[0], am: v[1], drawer: v[2], backL: v[3], back: v[4], backR: v[5], floor: v[6], rev });
-  delete $('#ledMsg').dataset.dirty; $('#ledMsg').textContent = `Saved: ${total} LEDs.`;
+  if (!zoneEdit) renderZoneSetup();
+  const zones = zoneEdit.map(z => ({ ...(z.id ? { id: z.id } : {}), name: (z.name || '').trim() || 'Light zone', out: z.out, leds: z.out === 'strip' ? (z.leds || 0) : 0, ...(z.out === 'lamp' ? { pin: z.pin } : {}), rev: !!z.rev }));
+  if (zones.some(z => z.out === 'lamp' && (z.pin === undefined || isNaN(z.pin)))) { $('#ledMsg').textContent = 'Enter the pin for each lamp.'; return; }
+  const max = (S.leds && S.leds.max) || 300, total = v.reduce((a, b) => a + b, 0) + zones.reduce((a, z) => a + z.leds, 0);
+  if (v.some(n => isNaN(n) || n < 0) || zones.some(z => isNaN(z.leds) || z.leds < 0) || total > max) { $('#ledMsg').textContent = `Whole numbers, ${max} LEDs at most in all.`; return; }
+  const rev = LED_REV.reduce((m, id, b) => m | ($(id).checked ? 1 << b : 0), 0);
+  send({ cmd: 'ledLayout', sw: v[0], am: v[1], drawer: v[2], rev, zones });
+  delete $('#ledMsg').dataset.dirty; zoneEdit = null; $('#ledMsg').textContent = `Saved: ${total} LEDs.`;
 };
 $$('[data-src]').forEach(b => b.onclick = () => send({ cmd: 'source', name: b.dataset.src }));
 $$('[data-next]').forEach(b => b.onclick = () => send({ cmd: 'next', dir: +b.dataset.next }));
@@ -1796,12 +1812,21 @@ const ACTIONS = [['none', '—'], ['power', 'Power on/off'], ['am', 'AM'], ['sw'
   ['bands', 'Next band (AM → SW → FM)'], ['phono', 'Phono'], ['bluetooth', 'Bluetooth'], ['usb', 'USB music'], ['network', 'Network library'], ['internet', 'Internet stations'], ['radioPhono', 'Radio ⇄ Phono (original key)'],
   ['music', 'My music'], ['favorite', 'Save / remove favorite'], ['nextFavorite', 'Next favorite'], ['nextStation', 'Next station'],
   ['prevStation', 'Previous station'], ['mute', 'Mute'], ['pair', 'Pair a phone (3 s hold)'], ['sleep', 'Sleep timer (15/30/60/off)'],
-  ['resetTreble', 'Reset treble'], ['resetBass', 'Reset bass'], ['restart', 'Restart controller (10 s hold)'], ['storeStation', 'Store the station on the dial on this key'], ['station', 'A station…']];
-const TURN_LABELS = { none: '—', volume: 'Volume', treble: 'Treble (tone)', bass: 'Bass', tune: 'Tuning / Internet station / track skip', band: 'Band selector (AM / SW / FM)' };
+  ['resetTreble', 'Reset treble'], ['resetBass', 'Reset bass'], ['restart', 'Restart controller (10 s hold)'], ['storeStation', 'Store the station on the dial on this key'], ['station', 'A station…'],
+  ['playPause', 'Play / pause'], ['volUp', 'Volume up'], ['volDown', 'Volume down'], ['mood', 'A mood…'], ['nextMood', 'Next mood'], ['prevMood', 'Previous mood'], ['lights', 'Lights on/off']];
+const TURN_LABELS = { none: '—', volume: 'Volume', treble: 'Treble (tone)', bass: 'Bass', tune: 'Tuning / Internet station / track skip', band: 'Band selector (AM / SW / FM)', brightness: 'Lights brightness', mood: 'Mood (one per click)' };
+const KNOB_TYPES = { auto: 'Haptic knob or rotary encoder (found automatically)', encoder: 'Rotary encoder', pot: 'Slider or potentiometer', none: 'Not fitted' };
+const WIRE_SRCS = { expander: 'Button board (I/O expander)', gpio: 'Controller pin', none: 'Not fitted' };
+const ctlMoods = () => ((S.moods && S.moods.list) || []).filter(m => !m.owner || m.shared);
+const ctlName = (grp, i) => { const c = controls; const n = grp === 'touch' ? (c.touch[i] || {}).name : (c[grp][i] || {}).name;
+  return n || (grp === 'keys' ? `Button ${i + 1}` : grp === 'knobs' ? KNOB_NAMES[i] : `Touch button ${i + 1}`); };
 const actLabel = a => { if (a.startsWith('station:')) { const [, b, k] = a.split(':'); return fmtF(b, +k).replace(/<[^>]+>/g, ''); }
+  if (a.startsWith('mood:')) { const m = ctlMoods().find(x => x.id === a.slice(5)); return 'Mood: ' + (m ? m.name : a.slice(5)); }
   return (ACTIONS.find(x => x[0] === a) || ['', a])[1]; };
 let controls = null;
-const defaultControls = () => ({ keyCount: 6, drawerPhono: true,
+const blankCtl = c => { c.touch = c.touch || []; c.overrides = c.overrides || [];
+  c.keys.forEach(k => { k.src = k.src || 'expander'; }); c.knobs.forEach(k => { k.type = k.type || 'auto'; k.push = k.push || 'expander'; }); return c; };
+const defaultControls = () => blankCtl({ keyCount: 6, drawerPhono: true,
   keys: [['power', 'restart'], ['am', 'favorite'], ['sw', 'favorite'], ['fm', 'favorite'], ['phono', 'music'], ['bluetooth', 'pair'], ['none', 'none'], ['none', 'none']].map(([tap, hold]) => ({ tap, hold })),
   knobs: [{ turn: 'volume', tap: 'mute', hold: 'pair', heldTurn: 'none' }, { turn: 'treble', tap: 'resetTreble', hold: 'none', heldTurn: 'profile' },
     { turn: 'bass', tap: 'resetBass', hold: 'none', heldTurn: 'none' }, { turn: 'tune', tap: 'nextStation', hold: 'none', heldTurn: 'none' }] });
@@ -1809,46 +1834,97 @@ const defaultControls = () => ({ keyCount: 6, drawerPhono: true,
 // store the station on the dial). Knobs as labelled on the set: upper left OFF-ON-TONE, lower
 // left VOLUME, upper right PB / BC / SW (band selector), lower right DIAL TUNING.
 // Phono is the leftmost key (key 1), as on the set.
-const originalControls = () => ({ keyCount: 6, drawerPhono: true,
+const originalControls = () => blankCtl({ keyCount: 6, drawerPhono: true,
   keys: [['radioPhono', 'bluetooth'], ...Array(5).fill(['none', 'storeStation']), ['none', 'none'], ['none', 'none']].map(([tap, hold]) => ({ tap, hold })),
   knobs: [{ turn: 'treble', tap: 'power', hold: 'none', heldTurn: 'none', offAtMin: true }, { turn: 'volume', tap: 'mute', hold: 'pair', heldTurn: 'none' },
     { turn: 'band', tap: 'internet', hold: 'music', heldTurn: 'none' }, { turn: 'tune', tap: 'nextStation', hold: 'favorite', heldTurn: 'none' }] });
+const minimalControls = () => blankCtl({ keyCount: 1, drawerPhono: false,
+  keys: [['power', 'restart'], ...Array(7).fill(['none', 'none'])].map(([tap, hold]) => ({ tap, hold })),
+  knobs: [{ turn: 'volume', tap: 'playPause', hold: 'nextMood', heldTurn: 'none' }, ...Array(3).fill(0).map(() => ({ turn: 'none', tap: 'none', hold: 'none', heldTurn: 'none', type: 'none' }))] });
+const touchControls = () => { const c = blankCtl({ keyCount: 1, drawerPhono: false,
+  keys: Array(8).fill(0).map(() => ({ tap: 'none', hold: 'none', src: 'none' })),
+  knobs: Array(4).fill(0).map(() => ({ turn: 'none', tap: 'none', hold: 'none', heldTurn: 'none', type: 'none' })) });
+  c.touch = [{ name: 'Power', tap: 'power', hold: 'none' }, { name: 'Play / pause', tap: 'playPause', hold: 'none' }, { name: 'Next mood', tap: 'nextMood', hold: 'prevMood' },
+    { name: 'Lights', tap: 'lights', hold: 'none' }]; return c; };
 let ctlRevSeen = null;
 async function loadControls() {
   try { controls = DEMO ? (window.demoControls = window.demoControls || defaultControls()) : await (await fetch('/api/controls')).json(); } catch (e) { controls = defaultControls(); }
+  blankCtl(controls);
   renderControls();
 }
 // An action picker; "A station…" adds band + frequency fields.
 function actSelect(path, val) {
   const isSt = val.startsWith('station:'), [, sb = S.band || 'FM', sk = ''] = isSt ? val.split(':') : [];
-  return `<select data-act="${path}" style="flex:1;min-width:0">${ACTIONS.map(([v, l]) => `<option value="${v}" ${(isSt ? 'station' : val) === v ? 'selected' : ''}>${l}</option>`).join('')}</select>` +
+  const isMood = val.startsWith('mood:'), cur = isSt ? 'station' : isMood ? 'mood' : val;
+  return `<select data-act="${path}" style="flex:1;min-width:0">${ACTIONS.map(([v, l]) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${l}</option>`).join('')}</select>` +
+    (isMood ? `<select data-mood="${path}" style="flex:1;min-width:0">${ctlMoods().map(m => `<option value="${esc(m.id)}" ${val === 'mood:' + m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>` : '') +
     (isSt ? `<select data-stb="${path}" style="flex:0 0 70px">${['AM', 'SW', 'FM'].map(b => `<option ${b === sb ? 'selected' : ''}>${b}</option>`).join('')}</select>
       <input data-stk="${path}" type="number" step="any" placeholder="${sb === 'FM' ? 'MHz' : 'kHz'}" value="${sk ? (sb === 'FM' ? +sk / 1000 : sk) : ''}" style="flex:0 0 90px">` : '');
 }
 function renderControls() {
   const c = controls; if (!c) return;
   $('#ctlKeyCount').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option ${n === c.keyCount ? 'selected' : ''}>${n}</option>`).join('');
+  const wiring = (grp, i, src, pinVal, pinLbl) => `<details style="margin-top:6px"><summary class="np">Wiring</summary>
+    <div class="row" style="flex-wrap:nowrap;margin-top:4px"><select data-wsrc="${grp}.${i}" style="flex:1">${Object.entries(WIRE_SRCS).map(([v, l]) => `<option value="${v}" ${src === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    ${src === 'none' ? '' : `<input data-wpin="${grp}.${i}" type="number" min="0" max="54" placeholder="${pinLbl}" value="${pinVal ?? ''}" style="flex:0 0 110px">`}</div></details>`;
+  const nameBox = (grp, i) => `<input data-cname="${grp}.${i}" class="txt" maxlength="24" placeholder="${ctlName(grp, i)}" value="${esc((grp === 'touch' ? c.touch[i] : c[grp][i]).name || '')}" style="width:100%;margin-bottom:4px">`;
   $('#ctlKeys').innerHTML = c.keys.slice(0, c.keyCount).map((k, i) => `<div class="item" style="display:block">
-    <div style="margin-bottom:4px">Key ${i + 1}</div>
+    ${nameBox('keys', i)}
     <div class="row" style="flex-wrap:nowrap"><span class="np" style="width:38px">Tap</span>${actSelect(`keys.${i}.tap`, k.tap)}</div>
-    <div class="row" style="flex-wrap:nowrap;margin-top:4px"><span class="np" style="width:38px">Hold</span>${actSelect(`keys.${i}.hold`, k.hold)}</div></div>`).join('');
+    <div class="row" style="flex-wrap:nowrap;margin-top:4px"><span class="np" style="width:38px">Hold</span>${actSelect(`keys.${i}.hold`, k.hold)}</div>
+    ${wiring('keys', i, k.src || 'expander', k.pin, k.src === 'gpio' ? 'pin' : `pin ${i} (default)`)}</div>`).join('');
   $('#ctlKnobs').innerHTML = c.knobs.map((k, i) => `<div class="item" style="display:block">
-    <div style="margin-bottom:4px">${KNOB_NAMES[i]}</div>
+    ${nameBox('knobs', i)}
+    <div class="row" style="flex-wrap:nowrap"><span class="np" style="width:38px">Type</span><select data-ktype="${i}" style="flex:1">${Object.entries(KNOB_TYPES).map(([v, l]) => `<option value="${v}" ${(k.type || 'auto') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    ${k.type === 'none' ? '' : `
     <div class="row" style="flex-wrap:nowrap"><span class="np" style="width:38px">Turn</span><select data-turn="${i}" style="flex:1">${Object.entries(TURN_LABELS).map(([v, l]) => `<option value="${v}" ${k.turn === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div class="row" style="flex-wrap:nowrap;margin-top:4px"><span class="np" style="width:38px">Push</span>${actSelect(`knobs.${i}.tap`, k.tap)}</div>
     <div class="row" style="flex-wrap:nowrap;margin-top:4px"><span class="np" style="width:38px">Hold</span>${k.heldTurn === 'profile' ? '<span class="np">— (push and turn picks a sound profile)</span>' : actSelect(`knobs.${i}.hold`, k.hold)}</div>
     <label style="margin-top:4px"><input type="checkbox" data-held="${i}" ${k.heldTurn === 'profile' ? 'checked' : ''}> Push and turn picks a sound profile</label>
     <div class="row" style="flex-wrap:nowrap;margin-top:4px"><span class="np" style="width:38px">Feel</span><select data-feel="${i}" style="flex:1">${['Free (no clicks or stops)', 'Light', 'Medium', 'Firm'].map((l, f) => `<option value="${f}" ${(k.feel ?? 2) === f ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     ${(S.knobs || [])[i] && S.knobs[i].h ? `<div class="row" style="margin-top:4px"><button data-kzero="${i}">Set arrow: turn it to its lowest mark, then tap</button></div>${S.knobs[i].ok ? '' : '<div class="err">This knob\'s angle sensor isn\'t answering — check the magnet and wiring.</div>'}` : ''}
-    ${['volume', 'treble', 'bass'].includes(k.turn) ? `<label style="margin-top:4px"><input type="checkbox" data-offmin="${i}" ${k.offAtMin ? 'checked' : ''}> Turning past the minimum switches off, turning up switches on (like the original off-on-tone knob)</label>` : ''}</div>`).join('');
+    ${['volume', 'treble', 'bass'].includes(k.turn) && k.type !== 'pot' ? `<label style="margin-top:4px"><input type="checkbox" data-offmin="${i}" ${k.offAtMin ? 'checked' : ''}> Turning past the minimum switches off, turning up switches on (like the original off-on-tone knob)</label>` : ''}
+    <details style="margin-top:6px"><summary class="np">Wiring</summary>
+      ${k.type === 'pot' ? `<div class="row" style="flex-wrap:nowrap;margin-top:4px"><span class="np" style="width:110px">Analog pin</span><input data-kpin="${i}.a" type="number" min="0" max="54" value="${k.a ?? ''}" style="flex:1"></div>`
+        : `<div class="row" style="flex-wrap:nowrap;margin-top:4px"><span class="np" style="width:110px">Encoder A / B</span><input data-kpin="${i}.a" type="number" min="0" max="31" placeholder="default" value="${k.a ?? ''}" style="flex:1"><input data-kpin="${i}.b" type="number" min="0" max="31" placeholder="default" value="${k.b ?? ''}" style="flex:1"></div>`}
+      <div class="row" style="flex-wrap:nowrap;margin-top:4px"><span class="np" style="width:110px">Push switch</span><select data-kpush="${i}" style="flex:1">${Object.entries(WIRE_SRCS).map(([v, l]) => `<option value="${v}" ${(k.push || 'expander') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        ${(k.push || 'expander') === 'none' ? '' : `<input data-kpin="${i}.pushPin" type="number" min="0" max="54" placeholder="${(k.push || 'expander') === 'gpio' ? 'pin' : 'default'}" value="${k.pushPin ?? ''}" style="flex:0 0 90px">`}</div>
+      <label style="margin-top:4px"><input type="checkbox" data-krev="${i}" ${k.reversed ? 'checked' : ''}> Reverse the direction</label>
+    </details>`}</div>`).join('');
+  $('#ctlTouchCount').innerHTML = [0, 1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${n === c.touch.length ? 'selected' : ''}>${n ? n : 'None'}</option>`).join('');
+  $('#ctlTouchList').innerHTML = c.touch.map((t, i) => `<div class="item" style="display:block">${nameBox('touch', i)}
+    <div class="row" style="flex-wrap:nowrap"><span class="np" style="width:38px">Tap</span>${actSelect(`touch.${i}.tap`, t.tap)}</div>
+    <div class="row" style="flex-wrap:nowrap;margin-top:4px"><span class="np" style="width:38px">Hold</span>${actSelect(`touch.${i}.hold`, t.hold)}</div></div>`).join('');
+  const targets = [...c.keys.slice(0, c.keyCount).map((_, i) => ['k', i, ctlName('keys', i)]), ...c.knobs.map((k, i) => k.type === 'none' ? null : ['n', i, ctlName('knobs', i)]).filter(Boolean),
+    ...c.touch.map((_, i) => ['t', i, ctlName('touch', i)])];
+  $('#ctlOverrides').innerHTML = c.overrides.map((o, j) => `<div class="item" style="display:block">
+    <div class="row" style="flex-wrap:nowrap"><span class="np" style="width:38px">In</span><select data-ovmood="${j}" style="flex:1">${ctlMoods().map(m => `<option value="${esc(m.id)}" ${o.mood === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
+      <button data-ovdel="${j}" title="Remove">✕</button></div>
+    <div class="row" style="flex-wrap:nowrap;margin-top:4px"><span class="np" style="width:38px">This</span><select data-ovtarget="${j}" style="flex:1">${targets.map(([t, i, n]) => `<option value="${t}${i}" ${o.target + o.idx === t + i ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+    ${o.target === 'n' ? `<div class="row" style="flex-wrap:nowrap;margin-top:4px"><span class="np" style="width:38px">Turn</span><select data-ovturn="${j}" style="flex:1">${Object.entries(TURN_LABELS).map(([v, l]) => `<option value="${v}" ${o.turn === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`
+      : `<div class="row" style="flex-wrap:nowrap;margin-top:4px"><span class="np" style="width:38px">Tap</span>${actSelect(`overrides.${j}.tap`, o.tap || 'none')}</div>`}</div>`).join('') || '<div class="np">None.</div>';
   $('#ctlDrawer').textContent = c.drawerPhono ? 'On' : 'Off'; $('#ctlDrawer').classList.toggle('on', c.drawerPhono);
   const setPath = (path, v) => { const [grp, i, f] = path.split('.'); c[grp][+i][f] = v; };
+  const num = v => v === '' || isNaN(+v) ? undefined : +v;
+  $$('[data-cname]').forEach(el => el.oninput = () => { const [grp, i] = el.dataset.cname.split('.'); const o = c[grp][+i]; const v = el.value.trim(); if (v) o.name = v; else delete o.name; dirty(); });
+  $$('[data-wsrc]').forEach(el => el.onchange = () => { const [grp, i] = el.dataset.wsrc.split('.'); c[grp][+i].src = el.value; delete c[grp][+i].pin; renderControls(); dirty(); });
+  $$('[data-wpin]').forEach(el => el.onchange = () => { const [grp, i] = el.dataset.wpin.split('.'); const v = num(el.value); if (v === undefined) delete c[grp][+i].pin; else c[grp][+i].pin = v; dirty(); });
+  $$('[data-ktype]').forEach(el => el.onchange = () => { const k = c.knobs[+el.dataset.ktype]; k.type = el.value; delete k.a; delete k.b; if (k.type === 'pot') { delete k.offAtMin; k.heldTurn = 'none'; } renderControls(); dirty(); });
+  $$('[data-kpin]').forEach(el => el.onchange = () => { const [i, f] = el.dataset.kpin.split('.'); const v = num(el.value); if (v === undefined) delete c.knobs[+i][f]; else c.knobs[+i][f] = v; dirty(); });
+  $$('[data-kpush]').forEach(el => el.onchange = () => { const k = c.knobs[+el.dataset.kpush]; k.push = el.value; delete k.pushPin; renderControls(); dirty(); });
+  $$('[data-krev]').forEach(el => el.onchange = () => { const k = c.knobs[+el.dataset.krev]; if (el.checked) k.reversed = true; else delete k.reversed; dirty(); });
+  $$('[data-mood]').forEach(el => el.onchange = () => { setPath(el.dataset.mood, 'mood:' + el.value); dirty(); });
+  $$('[data-ovmood]').forEach(el => el.onchange = () => { c.overrides[+el.dataset.ovmood].mood = el.value; dirty(); });
+  $$('[data-ovdel]').forEach(el => el.onclick = () => { c.overrides.splice(+el.dataset.ovdel, 1); renderControls(); dirty(); });
+  $$('[data-ovtarget]').forEach(el => el.onchange = () => { const o = c.overrides[+el.dataset.ovtarget]; o.target = el.value[0]; o.idx = +el.value.slice(1);
+    delete o.tap; delete o.turn; if (o.target === 'n') o.turn = 'brightness'; else o.tap = 'none'; renderControls(); dirty(); });
+  $$('[data-ovturn]').forEach(el => el.onchange = () => { c.overrides[+el.dataset.ovturn].turn = el.value; dirty(); });
   const getPath = path => { const [grp, i, f] = path.split('.'); return c[grp][+i][f]; };
   const stationVal = path => { const b = $(`[data-stb="${path}"]`).value, raw = parseFloat($(`[data-stk="${path}"]`).value);
     const khz = isNaN(raw) ? '' : Math.round(b === 'FM' ? raw * 1000 : raw); return `station:${b}:${khz}`; };
   const dirty = () => $('#ctlMsg').textContent = 'Not saved yet.';
   $$('[data-act]').forEach(el => el.onchange = () => { const p = el.dataset.act;
-    setPath(p, el.value === 'station' ? `station:${S.band || 'FM'}:${S.band ? S.khz : ''}` : el.value); renderControls(); dirty(); });
+    setPath(p, el.value === 'station' ? `station:${S.band || 'FM'}:${S.band ? S.khz : ''}` : el.value === 'mood' ? 'mood:' + ((ctlMoods()[0] || {}).id || 'classic') : el.value); renderControls(); dirty(); });
   $$('[data-stb],[data-stk]').forEach(el => el.onchange = () => { const p = el.dataset.stb || el.dataset.stk; setPath(p, stationVal(p)); if (el.dataset.stb) renderControls(); dirty(); });
   $$('[data-turn]').forEach(el => el.onchange = () => { const k = c.knobs[+el.dataset.turn]; k.turn = el.value; if (!['volume', 'treble', 'bass'].includes(k.turn)) delete k.offAtMin; renderControls(); dirty(); });
   $$('[data-feel]').forEach(el => el.onchange = () => { c.knobs[+el.dataset.feel].feel = +el.value; dirty(); });
@@ -1857,6 +1933,17 @@ function renderControls() {
   $$('[data-held]').forEach(el => el.onchange = () => { const k = c.knobs[+el.dataset.held]; k.heldTurn = el.checked ? 'profile' : 'none'; if (el.checked) k.hold = 'none'; renderControls(); dirty(); });
 }
 $('#ctlKeyCount').onchange = () => { controls.keyCount = +$('#ctlKeyCount').value; renderControls(); $('#ctlMsg').textContent = 'Not saved yet.'; };
+$('#ctlTouchCount').onchange = () => { const n = +$('#ctlTouchCount').value, t = controls.touch;
+  while (t.length < n) t.push({ name: '', tap: 'none', hold: 'none' }); t.length = n;
+  controls.overrides = controls.overrides.filter(o => o.target !== 't' || o.idx < n); renderControls(); $('#ctlMsg').textContent = 'Not saved yet.'; };
+$('#ctlAddOverride').onclick = () => { const m = ctlMoods()[0]; if (!m) { $('#ctlMsg').textContent = 'Make a mood first.'; return; }
+  controls.overrides.push({ mood: m.id, target: 'n', idx: 0, turn: 'brightness' }); renderControls(); $('#ctlMsg').textContent = 'Not saved yet.'; };
+$('#ctlMinimal').onclick = () => { controls = minimalControls(); renderControls();
+  $('#ctlLayoutNote').textContent = 'One knob: turn for volume, push to play/pause, hold for the next mood. One button: power. Everything else from the phone, the display or voice.';
+  $('#ctlMsg').textContent = 'Layout loaded — tap Save to use it.'; };
+$('#ctlTouch').onclick = () => { controls = touchControls(); renderControls();
+  $('#ctlLayoutNote').textContent = 'No physical controls: four buttons on the display (power, play/pause, next mood, lights). Rename or change them below.';
+  $('#ctlMsg').textContent = 'Layout loaded — tap Save to use it.'; };
 $('#ctlDrawer').onclick = () => { controls.drawerPhono = !controls.drawerPhono; renderControls(); $('#ctlMsg').textContent = 'Not saved yet.'; };
 // Layouts load into the editor; nothing changes on the radio until Save.
 $('#ctlModern').onclick = () => { controls = defaultControls(); renderControls();
@@ -1869,13 +1956,40 @@ $('#ctlOriginal').onclick = () => {
   $('#ctlLayoutNote').textContent = 'As Shantyman built it: key 1 Radio ⇄ Phono (hold for Bluetooth); keys 2–6 are station presets — tune a station, then hold a key 1.5 s to store it there. Knobs as labelled on the set: upper left off-on-tone (turn all the way down and one more click to switch off, turn up to switch on; push also toggles power), lower left volume, upper right band selector (AM → SW → FM; push = Internet stations), lower right tuning.';
   $('#ctlMsg').textContent = 'Original layout loaded — tap Save to use it.'; };
 $('#ctlSave').onclick = async () => {
-  const bad = [...controls.keys.slice(0, controls.keyCount).flatMap(k => [k.tap, k.hold]), ...controls.knobs.flatMap(k => [k.tap, k.hold])].find(a => /^station:[A-Z]+:$/.test(a));
+  const bad = [...controls.keys.slice(0, controls.keyCount).flatMap(k => [k.tap, k.hold]), ...controls.knobs.flatMap(k => [k.tap, k.hold]), ...controls.touch.flatMap(t => [t.tap, t.hold])].find(a => /^station:[A-Z]+:$/.test(a));
+  const gpioNoPin = controls.keys.slice(0, controls.keyCount).some(k => k.src === 'gpio' && k.pin === undefined) || controls.knobs.some(k => (k.type === 'pot' && k.a === undefined) || (k.push === 'gpio' && k.pushPin === undefined));
+  if (gpioNoPin) { $('#ctlMsg').textContent = 'Enter the pin for each control wired to a controller pin or slider.'; return; }
   if (bad) { $('#ctlMsg').textContent = 'Enter a frequency for each "A station…" choice.'; return; }
   if (DEMO) { window.demoControls = JSON.parse(JSON.stringify(controls)); $('#ctlMsg').textContent = 'Saved (demo).'; return; }
   const r = await fetch('/api/controls', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(controls) });
   $('#ctlMsg').textContent = r.ok ? 'Saving…' : 'The radio rejected the layout.';
 };
 $('#ctlBox').addEventListener('toggle', () => { if ($('#ctlBox').open && !controls) loadControls(); });
+
+// ---------- Your own visuals: vis-custom.js on the radio, loaded by every display
+function renderVisCustom() {
+  const n = S.visCustom || 0;
+  $('#visStatus').textContent = n ? `vis-custom.js, ${Math.max(1, Math.round(n / 1024))} kB. Displays pick it up when they next reload.` : 'None uploaded.';
+  $('#visDel').hidden = !n;
+}
+$('#visUp').onclick = () => $('#visFile').click();
+$('#visFile').onchange = async () => {
+  const f = $('#visFile').files[0]; if (!f) return;
+  if (f.size > 256 * 1024) { $('#visMsg').textContent = 'That file is over 256 kB.'; return; }
+  const text = await f.text();
+  if (!/ShantymanVis\s*\.\s*register\s*\(/.test(text)) { $('#visMsg').textContent = 'That doesn\'t look like a visualizer file: it should call ShantymanVis.register({ … }).'; $('#visFile').value = ''; return; }
+  if (DEMO) { S.visCustom = f.size; renderVisCustom(); $('#visMsg').textContent = 'Uploaded (demo).'; return; }
+  const fd = new FormData(); fd.append('file', f, 'vis-custom.js');
+  const r = await fetch('/api/viscustom', { method: 'POST', body: fd });
+  const j = await r.json().catch(() => ({}));
+  $('#visMsg').textContent = r.ok && j.ok ? 'Uploaded. Reload a display to see your effects.' : (j.error || 'The radio didn\'t take the file.');
+  $('#visFile').value = '';
+};
+$('#visDel').onclick = async () => {
+  if (!(await uiAsk('Remove your custom effects from every display?', 'Remove'))) return;
+  if (DEMO) { S.visCustom = 0; renderVisCustom(); return; }
+  await fetch('/api/viscustom', { method: 'DELETE' }); $('#visMsg').textContent = 'Removed.';
+};
 
 // ---------- Settings → Accessibility: announcements
 const CLIPS = [['am', 'A.M. Radio'], ['sw', 'Short Wave'], ['fm', 'F.M. Radio'], ['phono', 'Phonograph'], ['bluetooth', 'Bluetooth'],
@@ -2291,7 +2405,7 @@ function nameClash(list, name, owner, shared, id) {
 // The display's visualizers (vis-plugins.js), for a mood to pick.
 const VIS_LIST = [['spectrum', 'Spectrum'], ['drop', 'Liquid Drop'], ['stars', 'Warp Drive'], ['fireworks', 'Fireworks'], ['sunburst', 'Sunburst'],
   ['plasma', 'Plasma'], ['vu', 'Studio VU'], ['eye', 'Magic Eye'], ['ripples', 'Ripples'], ['artpulse', 'Cover Glow'], ['lava', 'Lava Lamp'],
-  ['scope', 'Oscilloscope'], ['tunnel', 'Neon Tunnel'], ['fireplace', 'Fireplace'], ['fireplace-xmas', 'Christmas Fireplace'], ['scapes', 'Scenes (all)'], ['scapes-coast', 'Scenes: Coastlines'], ['scapes-mountains', 'Scenes: Mountains'], ['scapes-water', 'Scenes: Water'], ['scapes-forest', 'Scenes: Forest'], ['scapes-desert', 'Scenes: Desert'], ['scapes-space', 'Scenes: Earth from space'], ['scapes-fire', 'Scenes: Fireplaces'], ['xmas-tree', 'Christmas Tree'], ['menorah', 'Menorah'],
+  ['scope', 'Oscilloscope'], ['tunnel', 'Neon Tunnel'], ['fireplace', 'Fireplace'], ['fireplace-xmas', 'Christmas Fireplace'], ['scapes', 'Scenes (all)'], ['scapes-coast', 'Scenes: Coastlines'], ['scapes-mountains', 'Scenes: Mountains'], ['scapes-water', 'Scenes: Water'], ['scapes-forest', 'Scenes: Forest'], ['scapes-desert', 'Scenes: Desert'], ['scapes-space', 'Scenes: Earth from space'], ['scapes-fire', 'Scenes: Fireplaces'], ['scapes-mine', 'Scenes: My own'], ['xmas-tree', 'Christmas Tree'], ['menorah', 'Menorah'],
   ['hearts', 'Hearts'], ['shamrocks', 'Shamrocks'], ['fireworks-usa', 'Fireworks (red, white & blue)'], ['pumpkins', "Jack-o'-lanterns"], ['leaves', 'Autumn Leaves']];
 let mdEditing = false, mdForm = null;  // mdForm: the mood being edited ({…, id}) or a new one
 function renderMoods() {

@@ -189,7 +189,16 @@ static String stateJson() {
   d["brightness"] = state.brightness;
   d["drawerLight"] = state.drawerLight;
   d["drawerBright"] = state.drawerBright;
-  for (int a = 0; a < AMB_COUNT; a++) state.amb[a].toJson(d[ambName(a)].to<JsonObject>());  // back-wall and floor glows
+  for (int a = 0; a < AMB_COUNT; a++) state.amb[a].toJson(d[ambName(a)].to<JsonObject>());  // each light zone's look
+  {  // the light zones that are set up: [{id, name, leds, rev, out, pin, look...}]
+    JsonArray zs = d["zones"].to<JsonArray>();
+    for (int a = 0; a < AMB_COUNT; a++) {
+      if (!state.amb[a].used) continue;
+      JsonObject z = zs.add<JsonObject>();
+      state.amb[a].setupJson(z, a);
+      state.amb[a].toJson(z["look"].to<JsonObject>());
+    }
+  }
   scenes::addStatus(d["scenes"].to<JsonObject>());
   moods::addStatus(d["moods"].to<JsonObject>());
   accounts::nameOwners(d["scenes"]["list"]);  // shared ones say whose they are
@@ -209,10 +218,6 @@ static String stateJson() {
   leds["sw"] = state.ledSw;
   leds["am"] = state.ledAm;
   leds["drawer"] = state.ledDrawer;
-  leds["backL"] = state.ledBackL;
-  leds["back"] = state.ledBack;  // the top
-  leds["backR"] = state.ledBackR;
-  leds["floor"] = state.ledFloor;
   leds["rev"] = state.ledRev;
   JsonArray fxa = leds["fx"].to<JsonArray>(), amt = leds["fxAmt"].to<JsonArray>(), spd = leds["fxSpeed"].to<JsonArray>();
   for (int m = 0; m < 7; m++) {
@@ -267,6 +272,14 @@ static String stateJson() {
   weather::addState(d["wx"].to<JsonObject>());
   d["internetIdx"] = state.internetIdx;
   d["ctlRev"] = panel::revision();
+  if (LittleFS.exists("/vis-custom.js")) d["visCustom"] = (int)LittleFS.open("/vis-custom.js").size();  // your own display effects
+  {  // touchscreen buttons for the display
+    const auto& cmap = panel::map();
+    if (cmap.touchCount) {
+      JsonArray tb = d["touch"].to<JsonArray>();
+      for (int t = 0; t < cmap.touchCount && t < shantyman::MAX_TOUCH; t++) tb.add(cmap.touchName[t].c_str());
+    }
+  }
   knobs::addStatus(d["knobs"].to<JsonArray>());
   d["nowPlaying"] = state.nowPlaying;
   JsonObject np = d["np"].to<JsonObject>();
@@ -460,10 +473,7 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   else if (!strcmp(c, "pair")) cmd::startPairing();
   else if (!strcmp(c, "cancelPair")) cmd::cancelPairing();
   else if (!strcmp(c, "playPause")) {
-    // Live radio and a spinning record can't pause, so there it mutes; everything else pauses on the WiiM.
-    if (state.source == Source::Radio || state.source == Source::Internet || state.source == Source::Phono)
-      cmd::setMute(!state.muted);
-    else net::post(net::JobType::PlayPause);
+    cmd::playPause();
   } else if (!strcmp(c, "musicWanted")) {
     musicWantedAt = millis();  // a display wants visualizer frames for the next 6 s
   } else if (!strcmp(c, "seek")) {
@@ -586,6 +596,7 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   } else if (!strcmp(c, "announceTest")) {
     if (state.power) announce::preview(d["id"] | "");
   } else if (!strcmp(c, "controlsReset")) panel::reset();
+  else if (!strcmp(c, "touch")) panel::touch(d["i"] | -1, d["hold"] | false);  // a touchscreen button on the display
   else if (!strcmp(c, "knobZero")) knobs::zero(d["i"] | -1);
   else if (!strcmp(c, "roomJoin") || !strcmp(c, "roomLeave")) {
     IPAddress ip;  // only plain LAN IPs go into the command
@@ -635,22 +646,34 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   else if (!strcmp(c, "localAuto")) local::setAuto(d["on"] | true);
   else if (!strcmp(c, "wifiReset")) pendingWifiReset = true;
   else if (!strcmp(c, "ledLayout")) {
-    // {sw, am, drawer, backL, back (top), backR, floor, rev}; the back-wall and floor counts may
-    // be left out.
-    int sw = d["sw"] | -1, am = d["am"] | -1, dr = d["drawer"] | -1;
-    int bl = d["backL"] | (int)state.ledBackL, bk = d["back"] | (int)state.ledBack, br = d["backR"] | (int)state.ledBackR;
-    int fl = d["floor"] | (int)state.ledFloor;
-    if (sw >= 0 && am >= 0 && dr >= 0 && bl >= 0 && bk >= 0 && br >= 0 && fl >= 0 &&
-        sw + am + dr + bl + bk + br + fl <= LED_MAX) {
+    // {sw, am, drawer, rev, zones?: [{id?, name, leds, rev, out: strip|lamp, pin}]}: the dial and
+    // drawer LED counts, and (if given) the whole list of light zones, in order along the strip.
+    // A zone with an id keeps it (and its scenes); a new one takes a free id.
+    int sw = d["sw"] | (int)state.ledSw, am = d["am"] | (int)state.ledAm, dr = d["drawer"] | (int)state.ledDrawer;
+    AmbientLight next[AMB_COUNT];
+    for (int a = 0; a < AMB_COUNT; a++) next[a] = state.amb[a];
+    bool zonesGiven = d["zones"].is<JsonArrayConst>(), ok = sw >= 0 && am >= 0 && dr >= 0;
+    if (zonesGiven) {
+      bool keep[AMB_COUNT] = {};
+      JsonArrayConst zs = d["zones"];
+      for (JsonObjectConst z : zs) { int a = ambFromName(z["id"] | ""); if (a >= 0) keep[a] = true; }
+      for (int a = 0; a < AMB_COUNT; a++) if (!keep[a]) next[a].used = false;
+      for (JsonObjectConst z : zs) {
+        int a = ambFromName(z["id"] | "");
+        if (a < 0) for (int k = 0; k < AMB_COUNT && a < 0; k++) if (!next[k].used && !keep[k]) { a = k; keep[k] = true; next[k] = AmbientLight(); }
+        if (a < 0) { ok = false; break; }  // more than 8
+        next[a].fromSetup(z);
+      }
+    }
+    int total = sw + am + dr;
+    for (int a = 0; a < AMB_COUNT; a++) total += next[a].used && next[a].out == AmbOut::Strip ? next[a].leds : 0;
+    if (ok && total <= LED_MAX) {
       state.ledSw = sw;
       state.ledAm = am;
       state.ledDrawer = dr;
-      state.ledBackL = bl;
-      state.ledBack = bk;
-      state.ledBackR = br;
-      state.ledFloor = fl;
-      state.ledRev = (d["rev"] | (int)state.ledRev) & 0xFF;
-      lights::setLayout(sw, am, dr, bl, bk, br, fl, state.ledRev);
+      state.ledRev = (d["rev"] | (int)state.ledRev) & 0x07;
+      for (int a = 0; a < AMB_COUNT; a++) state.amb[a] = next[a];
+      lights::applyLayout();
       touchState();
     }
   } else if (!strcmp(c, "lightScene")) {  // {id}: a lighting scene these profiles can see
@@ -738,14 +761,16 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
     memset(state.ledFxAmt, 60, sizeof(state.ledFxAmt));
     memset(state.ledFxSpeed, 50, sizeof(state.ledFxSpeed));
     touchState();
-  } else if (!strcmp(c, "backLight") || !strcmp(c, "backBright") || !strcmp(c, "backLook") ||
+  } else if (!strcmp(c, "zoneLight") || !strcmp(c, "zoneBright") || !strcmp(c, "zoneLook") ||
+             !strcmp(c, "backLight") || !strcmp(c, "backBright") || !strcmp(c, "backLook") ||
              !strcmp(c, "floorLight") || !strcmp(c, "floorBright") || !strcmp(c, "floorLook")) {
-    // The back-wall and floor glows: backLight / floorLight {on, always} (always keeps it lit
-    // with the radio off), backBright / floorBright {value}, and from the app backLook /
-    // floorLook {color: 0xRRGGBBWW, fx: "breathe", amount, speed}, any of which may be left out.
-    bool floor = c[0] == 'f';
-    const char* what = c + (floor ? 5 : 4);
-    AmbientLight& L = state.amb[floor ? AMB_FLOOR : AMB_BACK];
+    // A light zone {zone: id}: zoneLight {on, always} (always keeps it lit with the radio off),
+    // zoneBright {value}, and from the app zoneLook {color: 0xRRGGBBWW, fx: "breathe", amount,
+    // speed}, any of which may be left out. backLight… / floorLight… are the same for those two.
+    int a = c[0] == 'z' ? ambFromName(d["zone"] | "") : c[0] == 'f' ? AMB_FLOOR : AMB_BACK;
+    if (a < 0) return;
+    const char* what = c + (c[0] == 'f' ? 5 : 4);
+    AmbientLight& L = state.amb[a];
     shantyman::LightFx f;
     if (!strcmp(what, "Light")) {
       if (d["on"].is<bool>()) L.on = d["on"];
@@ -838,12 +863,12 @@ static String backupJson() {
   st["ledSw"] = state.ledSw;
   st["ledAm"] = state.ledAm;
   st["ledDrawer"] = state.ledDrawer;
-  st["ledBack"] = state.ledBack;
-  st["ledBackL"] = state.ledBackL;
-  st["ledBackR"] = state.ledBackR;
-  st["ledFloor"] = state.ledFloor;
   st["ledRev"] = state.ledRev;
   for (int a = 0; a < AMB_COUNT; a++) state.amb[a].toJson(st[ambName(a)].to<JsonObject>());
+  {
+    JsonArray zs = st["zones"].to<JsonArray>();
+    for (int a = 0; a < AMB_COUNT; a++) if (state.amb[a].used) state.amb[a].setupJson(zs.add<JsonObject>(), a);
+  }
   JsonArray bfx = st["ledFx"].to<JsonArray>(), bamt = st["ledFxAmt"].to<JsonArray>(),
             bspd = st["ledFxSpeed"].to<JsonArray>();
   for (int m = 0; m < 7; m++) {
@@ -951,19 +976,28 @@ static bool applyRestore(const String& body) {
       for (int m = 0; m < 7; m++)
         for (int k = 0; k < 2; k++) state.ledColor[m][k] = st["ledColor"][m][k] | state.ledColor[m][k];
     if (st["drawerBright"].is<int>()) state.drawerBright = constrain((int)st["drawerBright"], 10, 255);
-    if (st["ledSw"].is<int>() && st["ledAm"].is<int>() && st["ledDrawer"].is<int>() &&
-        (int)st["ledSw"] + (int)st["ledAm"] + (int)st["ledDrawer"] + (int)(st["ledBackL"] | 0) +
-                (int)(st["ledBack"] | 0) + (int)(st["ledBackR"] | 0) + (int)(st["ledFloor"] | 0) <= LED_MAX) {
-      state.ledSw = st["ledSw"];
-      state.ledAm = st["ledAm"];
-      state.ledDrawer = st["ledDrawer"];
-      state.ledBackL = st["ledBackL"] | 0;
-      state.ledBack = st["ledBack"] | 0;
-      state.ledBackR = st["ledBackR"] | 0;
-      state.ledFloor = st["ledFloor"] | 0;
-      state.ledRev = (st["ledRev"] | 0) & 0xFF;
-      lights::setLayout(state.ledSw, state.ledAm, state.ledDrawer, state.ledBackL, state.ledBack, state.ledBackR,
-                        state.ledFloor, state.ledRev);
+    if (st["ledSw"].is<int>() && st["ledAm"].is<int>() && st["ledDrawer"].is<int>()) {
+      AmbientLight next[AMB_COUNT];
+      int total = (int)st["ledSw"] + (int)st["ledAm"] + (int)st["ledDrawer"];
+      if (st["zones"].is<JsonArrayConst>()) {
+        for (JsonObjectConst z : st["zones"].as<JsonArrayConst>()) {
+          int a = ambFromName(z["id"] | "");
+          if (a >= 0) next[a].fromSetup(z);
+        }
+      } else {  // a backup from before light zones: the back-wall and floor glows
+        int back = (st["ledBackL"] | 0) + (st["ledBack"] | 0) + (st["ledBackR"] | 0), floor = st["ledFloor"] | 0;
+        if (back) { next[AMB_BACK].used = true; next[AMB_BACK].leds = back; strcpy(next[AMB_BACK].name, "Back-wall glow"); }
+        if (floor) { next[AMB_FLOOR].used = true; next[AMB_FLOOR].leds = floor; strcpy(next[AMB_FLOOR].name, "Floor glow"); }
+      }
+      for (auto& z : next) total += z.used && z.out == AmbOut::Strip ? z.leds : 0;
+      if (total <= LED_MAX) {
+        state.ledSw = st["ledSw"];
+        state.ledAm = st["ledAm"];
+        state.ledDrawer = st["ledDrawer"];
+        state.ledRev = (st["ledRev"] | 0) & 0x07;
+        for (int a = 0; a < AMB_COUNT; a++) { next[a].always = state.amb[a].always; state.amb[a] = next[a]; }
+        lights::applyLayout();
+      }
     }
     for (int a = 0; a < AMB_COUNT; a++)
       if (st[ambName(a)].is<JsonObjectConst>()) state.amb[a].fromJson(st[ambName(a)]);
@@ -1340,7 +1374,7 @@ void begin(const char* password) {
         r->send(202, "application/json", "{\"ok\":true}");
       });
   controlsHandler->setMethod(HTTP_POST);
-  controlsHandler->setMaxContentLength(8192);
+  controlsHandler->setMaxContentLength(16384);
   controlsHandler->setAuthentication("shantyman", uiPassword.c_str());
   server.addHandler(controlsHandler);
 
@@ -1405,6 +1439,44 @@ void begin(const char* password) {
           }
         }
       }).setAuthentication("shantyman", uiPassword.c_str());
+  // Your own full-screen effects (admins): one vis-custom.js beside the display page, loaded by
+  // every display (the plug-in API is in data/vis.js). Up to 256 kB; DELETE removes it.
+  server.on(
+      "/api/viscustom", HTTP_POST,
+      [](AsyncWebServerRequest* r) {
+        bool ok = r->_tempObject != nullptr;
+        r->send(ok ? 200 : 400, "application/json", ok ? "{\"ok\":true}" : "{\"ok\":false,\"error\":\"Couldn't save it (over 256 kB, or the radio's storage is nearly full).\"}");
+        touchState(false);
+      },
+      [](AsyncWebServerRequest* r, const String&, size_t index, uint8_t* data, size_t len, bool final) {
+        static File f;
+        static bool bad = false;
+        constexpr size_t MAX_JS = 256 * 1024, KEEP_FREE = 512 * 1024;
+        if (index == 0) {
+          size_t freeNow = LittleFS.totalBytes() - LittleFS.usedBytes();
+          size_t replacing = LittleFS.exists("/vis-custom.js") ? LittleFS.open("/vis-custom.js").size() : 0;
+          bad = freeNow + replacing < MAX_JS + KEEP_FREE;
+          if (f) f.close();
+          if (!bad) f = LittleFS.open("/vis-custom.js.tmp", "w");
+        }
+        if (index + len > MAX_JS) bad = true;
+        if (f && !bad) f.write(data, len);
+        if (final) {
+          if (f) f.close();
+          if (!bad && index + len > 0) {
+            LittleFS.remove("/vis-custom.js");
+            LittleFS.rename("/vis-custom.js.tmp", "/vis-custom.js");
+            if (!r->_tempObject) r->_tempObject = malloc(1);
+          } else {
+            LittleFS.remove("/vis-custom.js.tmp");
+          }
+        }
+      }).setAuthentication("shantyman", uiPassword.c_str());
+  server.on("/api/viscustom", HTTP_DELETE, [](AsyncWebServerRequest* r) {
+    LittleFS.remove("/vis-custom.js");
+    r->send(200, "application/json", "{\"ok\":true}");
+    touchState(false);
+  }).setAuthentication("shantyman", uiPassword.c_str());
   server.on("/api/announce", HTTP_DELETE, [](AsyncWebServerRequest* r) {
     String id = r->hasParam("id") ? r->getParam("id")->value() : "";
     if (announce::validId(id.c_str())) LittleFS.remove("/announce/custom/" + id + ".mp3");

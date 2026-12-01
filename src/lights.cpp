@@ -18,10 +18,8 @@ namespace lights {
 
 // SK6812 RGBW, GRBW byte order, 800 kHz.
 static Adafruit_NeoPixel strip(LED_COUNT, PIN_LED_DATA, NEO_GRBW + NEO_KHZ800);
-// Zone sizes, set from the app (Setup -> Settings -> LED layout); config.h gives the defaults.
-// Zones, in the order they're drawn (see lib/core/led_layout.h): shortwave scale, broadcast
-// (AM) scale, phono drawer, then the back-wall glow's left side, top and right side. Each has
-// its own count and direction, and the back wall may be wired from either side.
+// Zone sizes, set from the app; config.h gives the defaults. Along the strip (lib/core/led_layout.h):
+// the shortwave scale, the broadcast (AM) scale, the drawer light, then the owner's light zones.
 static shantyman::LedLayout layout;
 static uint16_t &swN = layout.n[shantyman::ZoneSw], &amN = layout.n[shantyman::ZoneAm], &drN = layout.n[shantyman::ZoneDrawer];
 static uint16_t totalN() { return layout.total(); }
@@ -108,16 +106,19 @@ static void fill(uint16_t first, uint16_t count, const RgbwColor& c) {
   for (uint16_t i = first; i < first + count && i < totalN(); i++) strip.setPixelColor(phys(i), packed);
 }
 
-void setLayout(uint16_t sw, uint16_t am, uint16_t drawer, uint16_t backL, uint16_t backTop, uint16_t backR,
-               uint16_t floor, uint8_t reversed) {
-  layout.rev = reversed;
-  layout.n[shantyman::ZoneFloor] = floor;
-  layout.n[shantyman::ZoneSw] = sw;
-  layout.n[shantyman::ZoneAm] = am;
-  layout.n[shantyman::ZoneDrawer] = drawer;
-  layout.n[shantyman::ZoneBackLeft] = backL;
-  layout.n[shantyman::ZoneBackTop] = backTop;
-  layout.n[shantyman::ZoneBackRight] = backR;
+static bool lampOn[AMB_COUNT] = {};
+void applyLayout() {
+  layout.n[shantyman::ZoneSw] = state.ledSw;
+  layout.n[shantyman::ZoneAm] = state.ledAm;
+  layout.n[shantyman::ZoneDrawer] = state.ledDrawer;
+  layout.rev = state.ledRev & 0x07;
+  for (int a = 0; a < AMB_COUNT; a++) {
+    layout.n[shantyman::ZoneFirstLight + a] = state.ambLeds(a);
+    if (state.amb[a].rev) layout.rev |= 1u << (shantyman::ZoneFirstLight + a);
+    // Lamps: a PWM output on their pin (5 kHz, 10 bits), set up once.
+    const AmbientLight& L = state.amb[a];
+    if (L.used && L.out == AmbOut::Lamp && L.pin >= 0 && L.pin != PIN_LED_DATA && !lampOn[a]) lampOn[a] = ledcAttach(L.pin, 5000, 10);
+  }
   strip.clear();
   strip.show();                      // blank the old length first
   strip.updateLength(totalN() ? totalN() : 1);
@@ -127,8 +128,7 @@ void setLayout(uint16_t sw, uint16_t am, uint16_t drawer, uint16_t backL, uint16
 
 void begin() {
   strip.begin();
-  setLayout(state.ledSw, state.ledAm, state.ledDrawer, state.ledBackL, state.ledBack, state.ledBackR, state.ledFloor,
-            state.ledRev);
+  applyLayout();
   strip.clear();
   strip.show();
 }
@@ -161,18 +161,24 @@ static void drawAmbient(int a, uint32_t now) {
   static float level[AMB_COUNT] = {};
   static uint32_t last[AMB_COUNT] = {};
   const AmbientLight& L = state.amb[a];
-  uint16_t n = a == AMB_FLOOR ? layout.n[shantyman::ZoneFloor] : layout.backCount();
-  uint16_t first = layout.start(a == AMB_FLOOR ? shantyman::ZoneFloor : shantyman::ZoneBackLeft);
-  bool want = n && L.on && (state.power || L.always);
+  bool lamp = L.used && L.out == AmbOut::Lamp && lampOn[a];
+  uint16_t n = lamp ? 1 : state.ambLeds(a);
+  uint16_t first = layout.start(shantyman::ZoneFirstLight + a);
+  bool want = L.fitted() && n && L.on && (state.power || L.always);
   float dt = (now - last[a]) / 1000.0f;
   last[a] = now;
   level[a] += (want ? 1 : -1) * dt / (want ? 1.0f : 1.5f);  // up in 1 s, down in 1.5 s
   level[a] = level[a] < 0 ? 0 : level[a] > 1 ? 1 : level[a];
-  if (level[a] <= 0) return;
+  if (level[a] <= 0) { if (lamp) ledcWrite(L.pin, 0); return; }
   if (n > LED_MAX) n = LED_MAX;
   float amount = L.amt / 100.0f;
   shantyman::renderFx((shantyman::LightFx)L.fx, amount, L.spd / 100.0f, now, music::features(), fxAmb[a], n, fxPx);
   float k = level[a] * L.bright / 255.0f;
+  if (lamp) {  // one dimmable lamp: its brightness follows the effect (a beat pulse, a breathe...)
+    float duty = constrain(k * fxPx[0].k, 0.0f, 1.0f);
+    ledcWrite(L.pin, (uint32_t)(duty * duty * 1023));  // squared: even steps to the eye
+    return;
+  }
   for (uint16_t i = 0; i < n; i++) {
     RgbwColor c = unpack(L.color);
     shantyman::hueRotate(c.R, c.G, c.B, fxPx[i].hueShift);

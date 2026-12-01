@@ -126,15 +126,31 @@ void stateLoad() {
   state.ledSw = prefs.getUShort("ledSw", LED_SW_COUNT);
   state.ledAm = prefs.getUShort("ledAm", LED_AM_COUNT);
   state.ledDrawer = prefs.getUShort("ledDrw", LED_DRAWER_COUNT);
-  state.ledBack = prefs.getUShort("ledBack", LED_BACK_COUNT);
-  state.ledBackL = prefs.getUShort("ledBackL", LED_BACK_SIDE_COUNT);
-  state.ledBackR = prefs.getUShort("ledBackR", LED_BACK_SIDE_COUNT);
-  state.ledFloor = prefs.getUShort("ledFloor", LED_FLOOR_COUNT);
-  state.ledRev = prefs.getUChar("ledRev", 0);
-  for (int a = 0; a < AMB_COUNT; a++) {  // keys: backOn, backAlw, ... / flrOn, flrAlw, ...
-    const char* p = a == AMB_FLOOR ? "flr" : "back";
+  uint8_t oldRev = prefs.getUChar("ledRev", 0);
+  state.ledRev = oldRev & 0x07;
+  for (int a = 0; a < AMB_COUNT; a++) {  // keys: backOn, backAlw, ... / flrOn, ... / z2On, ...
+    char p[6];
+    if (a == AMB_FLOOR) strcpy(p, "flr"); else if (a == AMB_BACK) strcpy(p, "back"); else snprintf(p, sizeof p, "z%d", a);
     char k[16];
     AmbientLight& L = state.amb[a];
+    snprintf(k, sizeof k, "%sUse", p);
+    if (prefs.isKey(k)) {
+      L.used = prefs.getBool(k, false);
+      snprintf(k, sizeof k, "%sNm", p); prefs.getString(k, L.name, sizeof L.name);
+      snprintf(k, sizeof k, "%sN", p); L.leds = prefs.getUShort(k, 0);
+      snprintf(k, sizeof k, "%sRev", p); L.rev = prefs.getBool(k, false);
+      snprintf(k, sizeof k, "%sOut", p); L.out = (AmbOut)(prefs.getUChar(k, 0) & 1);
+      snprintf(k, sizeof k, "%sPin", p); L.pin = prefs.getChar(k, -1);
+    } else if (a == AMB_BACK || a == AMB_FLOOR) {  // from the first builds' fixed back-wall and floor glows
+      int n = a == AMB_FLOOR ? prefs.getUShort("ledFloor", LED_FLOOR_COUNT)
+                             : prefs.getUShort("ledBackL", LED_BACK_SIDE_COUNT) + prefs.getUShort("ledBack", LED_BACK_COUNT) + prefs.getUShort("ledBackR", LED_BACK_SIDE_COUNT);
+      if (n > 0) {
+        L.used = true;
+        L.leds = n;
+        strcpy(L.name, a == AMB_FLOOR ? "Floor glow" : "Back-wall glow");
+        L.rev = a == AMB_FLOOR ? (oldRev >> 6 & 1) : (oldRev >> 4 & 1);
+      }
+    }
     snprintf(k, sizeof k, "%sOn", p); L.on = prefs.getBool(k, false);
     snprintf(k, sizeof k, "%sAlw", p); L.always = prefs.getBool(k, false);
     snprintf(k, sizeof k, "%sBr", p); L.bright = prefs.getUChar(k, 120);
@@ -153,10 +169,10 @@ void stateLoad() {
   for (auto& f : state.ledFx) if (f >= (uint8_t)shantyman::LightFx::Count) f = 0;
   if (prefs.getBytesLength("ledColor") == sizeof(state.ledColor))
     prefs.getBytes("ledColor", state.ledColor, sizeof(state.ledColor));
-  if (state.ledSw + state.ledAm + state.ledDrawer + state.ledBackTotal() + state.ledFloor > LED_MAX) {
-    state.ledFloor = LED_FLOOR_COUNT;
-    state.ledBack = LED_BACK_COUNT;
-    state.ledBackL = state.ledBackR = LED_BACK_SIDE_COUNT;
+  int chain = state.ledSw + state.ledAm + state.ledDrawer;
+  for (int a = 0; a < AMB_COUNT; a++) chain += state.ambLeds(a);
+  if (chain > LED_MAX) {
+    for (auto& L : state.amb) L.leds = 0;
     state.ledSw = LED_SW_COUNT;
     state.ledAm = LED_AM_COUNT;
     state.ledDrawer = LED_DRAWER_COUNT;
@@ -228,14 +244,17 @@ static void stateSave() {
   prefs.putUShort("ledAm", state.ledAm);
   prefs.putUShort("ledDrw", state.ledDrawer);
   prefs.putUChar("ledRev", state.ledRev);
-  prefs.putUShort("ledBack", state.ledBack);
-  prefs.putUShort("ledBackL", state.ledBackL);
-  prefs.putUShort("ledBackR", state.ledBackR);
-  prefs.putUShort("ledFloor", state.ledFloor);
   for (int a = 0; a < AMB_COUNT; a++) {
-    const char* p = a == AMB_FLOOR ? "flr" : "back";
+    char p[6];
+    if (a == AMB_FLOOR) strcpy(p, "flr"); else if (a == AMB_BACK) strcpy(p, "back"); else snprintf(p, sizeof p, "z%d", a);
     char k[16];
     const AmbientLight& L = state.amb[a];
+    snprintf(k, sizeof k, "%sUse", p); prefs.putBool(k, L.used);
+    snprintf(k, sizeof k, "%sNm", p); prefs.putString(k, L.name);
+    snprintf(k, sizeof k, "%sN", p); prefs.putUShort(k, L.leds);
+    snprintf(k, sizeof k, "%sRev", p); prefs.putBool(k, L.rev);
+    snprintf(k, sizeof k, "%sOut", p); prefs.putUChar(k, (uint8_t)L.out);
+    snprintf(k, sizeof k, "%sPin", p); prefs.putChar(k, L.pin);
     snprintf(k, sizeof k, "%sOn", p); prefs.putBool(k, L.on);
     snprintf(k, sizeof k, "%sAlw", p); prefs.putBool(k, L.always);
     snprintf(k, sizeof k, "%sBr", p); prefs.putUChar(k, L.bright);

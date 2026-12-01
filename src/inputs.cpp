@@ -7,20 +7,32 @@
 #include "quad_encoder.h"
 
 using shantyman::ButtonEvent;
+using shantyman::KnobType;
 using shantyman::TapHold;
+using shantyman::WireSrc;
 
 namespace inputs {
 
 static Adafruit_MCP23X17 mcp;
 static bool mcpOk = false;
 static QuadEncoder enc[KNOB_COUNT];
+static bool encOn[KNOB_COUNT] = {false};
 static int32_t lastCount[KNOB_COUNT];
+static int8_t encDir[KNOB_COUNT] = {1, 1, 1, 1};
+static int8_t potPin[KNOB_COUNT] = {-1, -1, -1, -1};
+static bool potRev[KNOB_COUNT] = {false};
+static shantyman::PotFilter potF[KNOB_COUNT];
+static uint32_t lastPot = 0;
 static volatile uint16_t lastGpio = 0xFFFF;  // all released (pulled up)
 
-static uint8_t pinOf(int btn) {
-  static const uint8_t PUSH_PINS[KNOB_COUNT] = {MCP_ENC_VOL_PUSH, MCP_ENC_TREB_PUSH, MCP_ENC_BASS_PUSH, MCP_ENC_TUNE_PUSH};
-  return btn < KEY_COUNT ? MCP_KEY_FIRST + btn : PUSH_PINS[btn - KEY_COUNT];
-}
+// Where each button (keys 0-7, then knob pushes) is read: an expander pin, a controller pin, or nowhere.
+static WireSrc src[BTN_COUNT];
+static int8_t pin[BTN_COUNT];
+static const uint8_t PUSH_PINS[KNOB_COUNT] = {MCP_ENC_VOL_PUSH, MCP_ENC_TREB_PUSH, MCP_ENC_BASS_PUSH, MCP_ENC_TUNE_PUSH};
+static const int DEFAULT_ENC[KNOB_COUNT][2] = {{PIN_ENC_VOL_A, PIN_ENC_VOL_B},
+                                               {PIN_ENC_TREB_A, PIN_ENC_TREB_B},
+                                               {PIN_ENC_BASS_A, PIN_ENC_BASS_B},
+                                               {PIN_ENC_TUNE_A, PIN_ENC_TUNE_B}};
 
 // Hold thresholds are set from the control map (panel.cpp); none until then.
 static TapHold buttons[BTN_COUNT] = {
@@ -33,17 +45,16 @@ static_assert(BTN_COUNT == 12, "one TapHold per button");
 static TapHold drawer(0, 0, 50);
 static bool drawerWasOpen = false;
 
-bool begin() {
-  const int pins[KNOB_COUNT][2] = {{PIN_ENC_VOL_A, PIN_ENC_VOL_B},
-                                   {PIN_ENC_TREB_A, PIN_ENC_TREB_B},
-                                   {PIN_ENC_BASS_A, PIN_ENC_BASS_B},
-                                   {PIN_ENC_TUNE_A, PIN_ENC_TUNE_B}};
-  for (int i = 0; i < KNOB_COUNT; i++) {
-    if (pins[i][0] < 0) continue;  // no EC11 wired for this knob (haptic knobs only)
-    enc[i].begin(pins[i][0], pins[i][1]);
-    lastCount[i] = enc[i].count();
-  }
+// Pins that already do something else on this board: never let the app claim them.
+static bool reserved(int p) {
+  const int used[] = {PIN_I2C_SDA, PIN_I2C_SCL, PIN_MCP_INT, PIN_STEP, PIN_DIR, PIN_STEPPER_EN, PIN_LED_DATA, PIN_I2S_MCLK,
+                      PIN_I2S_BCK, PIN_I2S_LRCK, PIN_I2S_DIN, PIN_IOT_RELAY, PIN_SUB_RELAY, PIN_SI4732_RESET, PIN_INPUT_RELAY};
+  for (int u : used) if (u == p) return true;
+  return p < 0 || p > 54;
+}
 
+bool begin() {
+  for (int i = 0; i < BTN_COUNT; i++) { src[i] = WireSrc::Expander; pin[i] = i < KEY_COUNT ? MCP_KEY_FIRST + i : PUSH_PINS[i - KEY_COUNT]; }
   mcpOk = mcp.begin_I2C(MCP23017_ADDR, &Wire);
   if (mcpOk) {
     for (uint8_t p = 0; p < 16; p++) mcp.pinMode(p, INPUT_PULLUP);
@@ -53,8 +64,41 @@ bool begin() {
   return mcpOk;
 }
 
+void configure(const shantyman::ControlMap& m) {
+  for (int k = 0; k < KEY_COUNT; k++) {
+    const auto& w = m.keyWire[k];
+    src[k] = w.src;
+    pin[k] = w.src == WireSrc::Expander ? (w.pin >= 0 && w.pin < 16 ? w.pin : MCP_KEY_FIRST + k) : w.pin;
+  }
+  for (int i = 0; i < KNOB_COUNT; i++) {
+    const auto& w = m.knobWire[i];
+    int b = pushBtn(i);
+    src[b] = w.push;
+    pin[b] = w.push == WireSrc::Expander ? (w.pushPin >= 0 && w.pushPin < 16 ? w.pushPin : PUSH_PINS[i]) : w.pushPin;
+    encDir[i] = w.reversed ? -1 : 1;
+    potRev[i] = w.reversed;
+    if (w.type == KnobType::Pot) {
+      if (!reserved(w.a)) { potPin[i] = w.a; pinMode(w.a, INPUT); }
+      continue;
+    }
+    if (w.type == KnobType::None || knobs::present(i)) continue;  // a haptic knob reports its own turns
+    int a = w.a >= 0 ? w.a : DEFAULT_ENC[i][0], bb = w.b >= 0 ? w.b : DEFAULT_ENC[i][1];
+    if (a < 0 || bb < 0 || reserved(a) || reserved(bb) || a > 31 || bb > 31) continue;  // the decoder needs GPIO 0-31
+    enc[i].begin(a, bb);
+    encOn[i] = true;
+    lastCount[i] = enc[i].count();
+  }
+  for (int i = 0; i < BTN_COUNT; i++)
+    if (src[i] == WireSrc::Gpio) {
+      if (reserved(pin[i])) src[i] = WireSrc::None;
+      else pinMode(pin[i], INPUT_PULLUP);
+    }
+}
+
+bool isPot(int knob) { return knob >= 0 && knob < KNOB_COUNT && potPin[knob] >= 0; }
+
 void poll(uint32_t now, InputEvents& ev) {
-  // Haptic knobs report their own clicks and push; the rest are EC11 encoders.
+  // Haptic knobs report their own clicks and push; the rest are EC11 encoders or pots.
   int hDelta[KNOB_COUNT];
   bool hPressed[KNOB_COUNT];
   knobs::poll(now, hDelta, hPressed);
@@ -62,26 +106,39 @@ void poll(uint32_t now, InputEvents& ev) {
     if (knobs::present(i)) ev.knob[i] = hDelta[i];
   // EC11 encoders give 4 counts per detent.
   for (int i = 0; i < KNOB_COUNT; i++) {
-    if (knobs::present(i)) continue;
+    if (knobs::present(i) || !encOn[i]) continue;
     int32_t c = enc[i].count();
     int32_t d = (c - lastCount[i]) / 4;
     if (d != 0) {
       lastCount[i] += d * 4;
-      ev.knob[i] = (int)d;
+      ev.knob[i] = (int)d * encDir[i];
+    }
+  }
+  // Sliders and pots: read 50 times a second, reported only when really moved.
+  if (now - lastPot >= 20) {
+    lastPot = now;
+    for (int i = 0; i < KNOB_COUNT; i++) {
+      if (potPin[i] < 0) continue;
+      int raw = analogRead(potPin[i]);
+      if (potRev[i]) raw = 4095 - raw;
+      ev.pot[i] = potF[i].update(raw, 4095);
     }
   }
 
   // Haptic knob pushes work even without the MCP23017.
   for (int i = 0; i < KNOB_COUNT; i++)
     if (knobs::present(i)) ev.btn[pushBtn(i)] = buttons[pushBtn(i)].update(hPressed[i], now);
-  if (!mcpOk) return;
-  uint16_t g = mcp.readGPIOAB();
-  lastGpio = g;
+  uint16_t g = 0xFFFF;
+  if (mcpOk) { g = mcp.readGPIOAB(); lastGpio = g; }
   for (int i = 0; i < BTN_COUNT; i++) {
     if (i >= KEY_COUNT && knobs::present(i - KEY_COUNT)) continue;
-    bool pressed = !(g & (1u << pinOf(i)));  // active low
+    bool pressed;
+    if (src[i] == WireSrc::Gpio) pressed = digitalRead(pin[i]) == LOW;  // to ground, pulled up
+    else if (src[i] == WireSrc::Expander && mcpOk) pressed = !(g & (1u << pin[i]));
+    else continue;
     ev.btn[i] = buttons[i].update(pressed, now);
   }
+  if (!mcpOk) return;
   // Drawer switch is closed (low) when the drawer is shut.
   bool open = (g & (1u << MCP_DRAWER_SWITCH)) != 0;
   drawer.update(open, now);

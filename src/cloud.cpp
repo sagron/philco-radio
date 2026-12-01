@@ -608,10 +608,11 @@ void loop(uint32_t now) {
     d["drawerOn"] = state.drawerLight;
     d["drawerPct"] = (state.drawerBright * 100 + 127) / 255;
     d["drawerHex"] = shantyman::rgbwToHex(state.ledColor[m][1]).c_str();
-    for (int a = 0; a < AMB_COUNT; a++) {  // backN/On/Pct/Hex, floorN/...; N 0: not fitted, not offered by voice
+    for (int a = 0; a < AMB_COUNT; a++) {  // backN/On/Pct/Hex/Name, floorN/..., z2N/...; N 0: not fitted, not offered by voice
       const AmbientLight& L = state.amb[a];
       String p = ambName(a);
-      d[p + "N"] = state.ambLeds(a);
+      d[p + "N"] = L.fitted() ? (L.out == AmbOut::Lamp ? 1 : L.leds) : 0;
+      if (L.used) d[p + "Name"] = L.name;
       d[p + "On"] = L.on;
       d[p + "Pct"] = (L.bright * 100 + 127) / 255;
       d[p + "Hex"] = shantyman::rgbwToHex(L.color).c_str();

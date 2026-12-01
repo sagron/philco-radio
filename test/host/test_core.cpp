@@ -477,6 +477,7 @@ static void testControls() {
     Binding x;
     x.action = (Action)i;
     if (x.action == Action::Station) { x.band = Band::AM; x.khz = 1010; }
+    if (x.action == Action::Mood) x.mood = "party";
     Binding y;
     all &= parseBinding(formatBinding(x), y) && y.action == x.action && (x.action != Action::Station || y.khz == 1010);
   }
@@ -887,6 +888,39 @@ static void testLinkProto() {
 
 
 #include "hub_logic.h"
+static void testControlsMore() {
+  CHECK(!shantyman::requestAllowed(shantyman::Role::Member, "POST", "/api/viscustom") && shantyman::requestAllowed(shantyman::Role::Admin, "POST", "/api/viscustom"));
+  using namespace shantyman;
+  Binding b;
+  CHECK(parseBinding("mood:party", b) && b.action == Action::Mood && b.mood == "party" && formatBinding(b) == "mood:party");
+  CHECK(parseBinding("mood:m0a1b2c3d", b) && b.mood == "m0a1b2c3d");
+  CHECK(!parseBinding("mood:", b) && !parseBinding("mood:Bad Id", b) && !parseBinding("mood", b));
+  CHECK(parseBinding("playPause", b) && b.action == Action::PlayPause && parseBinding("lights", b) && b.action == Action::Lights);
+  KnobTurn t;
+  CHECK(parseKnobTurn("brightness", t) && t == KnobTurn::Brightness && parseKnobTurn("mood", t) && t == KnobTurn::Mood);
+  // overrides: a knob that's volume normally and lighting in the party mood; a key that does something else
+  ControlMap m = defaultControls();
+  m.overrides[0].mood = "party"; m.overrides[0].target = 'n'; m.overrides[0].idx = 0; m.overrides[0].hasTurn = true; m.overrides[0].turn = KnobTurn::Brightness;
+  m.overrides[1].mood = "party"; m.overrides[1].target = 'k'; m.overrides[1].idx = 2; m.overrides[1].hasTap = true; parseBinding("nextMood", m.overrides[1].tap);
+  m.overrideCount = 2;
+  CHECK(turnFor(m, 0, "") == KnobTurn::Volume && turnFor(m, 0, "dinner") == KnobTurn::Volume && turnFor(m, 0, "party") == KnobTurn::Brightness);
+  CHECK(tapFor(m, 'k', 2, "party").action == Action::NextMood && tapFor(m, 'k', 2, "dinner").action == Action::BandSW);
+  CHECK(holdFor(m, 'k', 2, "party").action == Action::Favorite);  // only the tap was overridden
+  CHECK(tapFor(m, 't', 0, "").action == Action::None && tapFor(m, 'x', 0, "").action == Action::None);
+  // pot: steady readings don't repeat; a real move reports; the ends snap
+  PotFilter p;
+  CHECK(p.update(2048) == 500);
+  bool quiet = true;
+  for (int i = 0; i < 50; i++) quiet &= p.update(2048 + (i % 2 ? 20 : -20)) == -1;
+  CHECK(quiet);
+  int v = -1; for (int i = 0; i < 40; i++) { int r = p.update(4095); if (r >= 0) v = r; }
+  CHECK(v == 1000);
+  v = -1; for (int i = 0; i < 60; i++) { int r = p.update(0); if (r >= 0) v = r; }
+  CHECK(v == 0);
+  WireSrc w; KnobType kt;
+  CHECK(parseWireSrc("gpio", w) && w == WireSrc::Gpio && !parseWireSrc("x", w) && parseKnobType("pot", kt) && kt == KnobType::Pot);
+}
+
 static void testHubLogic() {
   using namespace shantyman;
   CHECK(cookieValue("a=1; psess=abc123; b=2", "psess") == "abc123");
@@ -928,43 +962,22 @@ static void testLightColor() {
 }
 
 static void testLedLayout() {
-  // This build: 29 / 29 / 8, back wall top only (78), nothing reversed.
+  // This build: 29 / 29 / 8, then a back-wall zone of 78, nothing reversed.
   LedLayout L;
-  L.n[ZoneSw] = 29; L.n[ZoneAm] = 29; L.n[ZoneDrawer] = 8; L.n[ZoneBackTop] = 78;
-  CHECK(L.total() == 144 && L.backCount() == 78 && L.start(ZoneBackLeft) == 66 && L.start(ZoneBackTop) == 66);
+  L.n[ZoneSw] = 29; L.n[ZoneAm] = 29; L.n[ZoneDrawer] = 8; L.n[ZoneFirstLight] = 78;
+  CHECK(L.total() == 144 && L.start(ZoneFirstLight) == 66 && L.start(ZoneFirstLight + 1) == 144);
   for (uint16_t i = 0; i < 144; i++) CHECK(L.phys(i) == i);
   CHECK(L.phys(200) == 200);
   // Reversed broadcast scale only flips its own LEDs.
   L.rev = 1 << ZoneAm;
   CHECK(L.phys(28) == 28 && L.phys(29) == 57 && L.phys(57) == 29 && L.phys(58) == 58);
-  // Full U on the back: left 30 (bottom to top), top 78, right 30 (top to bottom).
-  L.rev = 0;
-  L.n[ZoneBackLeft] = 30; L.n[ZoneBackRight] = 30;
-  CHECK(L.total() == 204 && L.backCount() == 138 && L.start(ZoneBackTop) == 96 && L.start(ZoneBackRight) == 174);
-  CHECK(L.phys(66) == 66 && L.phys(96) == 96 && L.phys(174) == 174 && L.phys(203) == 203);
-  // Left side wired top to bottom (reversed): its logical bottom LED is the last on that piece.
-  L.rev = 1 << ZoneBackLeft;
-  CHECK(L.phys(66) == 95 && L.phys(95) == 66 && L.phys(96) == 96);
-  // Wired from the right: right side first (from the bottom up, so reversed), top right to left
-  // (reversed), then the left side from the top down (reversed).
-  L.rev = LED_BACK_FROM_RIGHT | 1 << ZoneBackRight | 1 << ZoneBackTop | 1 << ZoneBackLeft;
-  CHECK(L.phys(174) == 66 + 29);   // right side, top LED: last of the right piece (it climbs)
-  CHECK(L.phys(203) == 66);        // right side, bottom LED: first after the drawer
-  CHECK(L.phys(96) == 96 + 77);    // top, left end: last of the top piece
-  CHECK(L.phys(173) == 96);        // top, right end: first of the top piece
-  CHECK(L.phys(95) == 174);        // left side, top LED: first of the left piece
-  CHECK(L.phys(66) == 203);        // left side, bottom LED: last on the strip
-  // Every LED lands on exactly one place.
-  bool seen[204] = {};
-  for (uint16_t i = 0; i < 204; i++) { uint16_t p = L.phys(i); CHECK(p < 204 && !seen[p]); seen[p] = true; }
-  // Floor glow: always last on the strip, whichever side the back wall is wired from.
-  L.n[ZoneFloor] = 40;
-  CHECK(L.total() == 244 && L.backCount() == 138 && L.start(ZoneFloor) == 204);
-  CHECK(L.phys(204) == 204 && L.phys(243) == 243);
-  L.rev |= 1 << ZoneFloor;
-  CHECK(L.phys(204) == 243 && L.phys(243) == 204 && L.phys(66) == 203);
-  L.rev = 1 << ZoneFloor;  // back wired from the left
-  CHECK(L.phys(204) == 243 && L.phys(66) == 66);
+  // A second zone (a shelf of 20) after the back wall, wired backwards.
+  L.rev = 1 << (ZoneFirstLight + 1);
+  L.n[ZoneFirstLight + 1] = 20;
+  CHECK(L.total() == 164 && L.phys(143) == 143 && L.phys(144) == 163 && L.phys(163) == 144);
+  // A zone of 0 (not fitted) in between changes nothing.
+  L.n[ZoneFirstLight + 1] = 0; L.n[ZoneFirstLight + 2] = 10; L.rev = 0;
+  CHECK(L.start(ZoneFirstLight + 2) == 144 && L.phys(150) == 150);
 }
 
 static void testLocation() {
@@ -1233,6 +1246,7 @@ int main() {
   testPathSafety();
   testUpnpHostile();
   testLightColor();
+  testControlsMore();
   testHubLogic();
   testLinkProto();
   testUpnp();

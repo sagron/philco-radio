@@ -1,7 +1,8 @@
 #pragma once
-// Front panel: 4 rotary encoders (interrupt decoders) plus up to 8 pushbuttons, the 4 encoder
-// pushes, the drawer switch and the pointer home switch on an MCP23017. What each control
-// does is decided by panel.cpp from the app's control map.
+// Front panel: up to 4 knob slots (haptic knobs, rotary encoders or sliders/potentiometers) and
+// up to 8 buttons, each wired to the MCP23017 or straight to a controller pin, plus the drawer
+// switch and the pointer home switch on the MCP23017. Where each is wired, and what it does, come
+// from the app's control map (panel.cpp).
 #include <Arduino.h>
 
 #include "controls.h"
@@ -15,6 +16,7 @@ inline int pushBtn(int knob) { return KEY_COUNT + knob; }
 
 struct InputEvents {
   int knob[KNOB_COUNT] = {0};  // detents turned since last poll (+ = clockwise)
+  int pot[KNOB_COUNT] = {-1, -1, -1, -1};  // a slider/pot's new level 0..1000, or -1 (no change)
   shantyman::ButtonEvent btn[BTN_COUNT] = {};
   bool drawerOpened = false;
   bool drawerClosed = false;
@@ -23,6 +25,8 @@ struct InputEvents {
 namespace inputs {
 
 bool begin();                       // false if the MCP23017 isn't found
+void configure(const shantyman::ControlMap& m);  // where each control is wired (at start-up)
+bool isPot(int knob);
 bool ok();                          // MCP23017 answered at startup
 void poll(uint32_t now, InputEvents& ev);
 bool isDown(int btn);

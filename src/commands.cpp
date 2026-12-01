@@ -229,3 +229,10 @@ void applySpeakerSetup() {
 void trackSkip(int dir) { net::post(dir > 0 ? net::JobType::Next : net::JobType::Prev); }
 
 }  // namespace cmd
+
+namespace cmd {
+void playPause() {
+  if (state.source == Source::Radio || state.source == Source::Internet || state.source == Source::Phono) setMute(!state.muted);
+  else net::post(net::JobType::PlayPause);
+}
+}  // namespace cmd

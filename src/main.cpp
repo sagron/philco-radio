@@ -217,6 +217,7 @@ void setup() {
   inputs::begin();
   knobs::begin();
   panel::begin();
+  inputs::configure(panel::map());  // where each control is wired (from the app)
   scenes::begin();
   moods::begin();
   lights::begin();
