@@ -47,17 +47,17 @@ export function syncDevice(s, swVersion = '') {
 const LIGHT_INFO = {
   [M.LIGHTS_ID]: { name: M.lightsName, def: 'Shantyman dial lights', nick: 'dial lights', model: '46-1209 dial' },
   [M.DRAWER_ID]: { name: M.drawerName, def: 'Shantyman drawer light', nick: 'drawer light', model: '46-1209 drawer' },
-  [M.BACK_ID]: { name: M.backName, def: 'Shantyman back light', nick: 'back light', model: '46-1209 back wall' },
-  [M.FLOOR_ID]: { name: M.floorName, def: 'Shantyman floor light', nick: 'floor light', model: '46-1209 floor' },
 };
+const zoneInfo = z => ({ name: s => M.zoneName(s, z), def: `Shantyman ${z === 'back' ? 'back light' : z === 'floor' ? 'floor light' : 'light ' + M.ZONES.indexOf(z)}`,
+  nick: null, model: z === 'back' ? '46-1209 back wall' : z === 'floor' ? '46-1209 floor' : 'Light zone' });
 function lightDevice(s, id) {
-  const dial = id === M.LIGHTS_ID, info = LIGHT_INFO[id], name = info.name(s);
+  const dial = id === M.LIGHTS_ID, z = M.zoneOf(id), info = LIGHT_INFO[id] || zoneInfo(z), name = info.name(s);
   const scenes = s.scenes?.length ? s.scenes : ['Classic'];
   return {
     id,
     type: 'action.devices.types.LIGHT',
     traits: [T('OnOff'), T('Brightness'), T('ColorSetting'), ...(dial ? [T('Modes')] : [])],
-    name: { name, defaultNames: [info.def], nicknames: [name, info.nick] },
+    name: { name, defaultNames: [info.def], nicknames: [name, info.nick || M.zoneNick(s, z)] },
     willReportState: false,
     deviceInfo: { manufacturer: M.maker(), model: info.model },
     attributes: {
@@ -74,8 +74,8 @@ function lightDevice(s, id) {
 }
 export const lightsDevice = s => lightDevice(s, M.LIGHTS_ID);
 export const drawerDevice = s => lightDevice(s, M.DRAWER_ID);
-export const backDevices = s => [...(M.hasBack(s) ? [lightDevice(s, M.BACK_ID)] : []),
-  ...(M.hasFloor(s) ? [lightDevice(s, M.FLOOR_ID)] : [])];
+export const zoneDevices = s => M.fittedZones(s).map(z => lightDevice(s, M.zoneId(z)));
+export const backDevices = zoneDevices;
 export const sceneDevices = s => M.allScenes(s).map((n, i) => ({
   id: M.sceneId(s, i), type: 'action.devices.types.SCENE', traits: [T('Scene')],
   name: { name: M.sceneName(s, i), defaultNames: [`Shantyman ${n}`] }, willReportState: false,
@@ -87,14 +87,14 @@ export const lightsStates = (s, online) => ({
   currentModeSettings: { effect: s.fx || 'steady', ...(s.scene >= 0 ? { scene: `s${s.scene}` } : {}) },
 });
 export const plainStates = (id, s, online) => {
-  const L = M.PLAIN_LIGHTS[id];
+  const L = M.plainLight(id);
   return { online: !!online, on: L.on(s), brightness: L.on(s) ? L.pct(s) : 0, color: { spectrumRgb: M.hexToInt(L.hex(s)) } };
 };
 export const drawerStates = (s, online) => plainStates(M.DRAWER_ID, s, online);
 
 // id: the dial lights (default), or one of the plain lights (drawer, back wall).
 export function lightsCommandsFor(c, s, id = M.LIGHTS_ID) {
-  const dial = id === M.LIGHTS_ID, L = M.PLAIN_LIGHTS[id];
+  const dial = id === M.LIGHTS_ID, L = M.plainLight(id);
   const p = c.params || {}, n = c.command.replace('action.devices.commands.', ''), zone = dial ? 'dial' : L.zone;
   const cur = dial ? s.lights ?? 70 : L.on(s) ? L.pct(s) : 0;
   const bright = v => (dial ? M.lightsCmds(v) : L.bright(v));
@@ -170,15 +170,15 @@ export function commandsFor(c, s) {
   return null;
 }
 
-const known = id => [M.DEVICE_ID, M.LIGHTS_ID, M.DRAWER_ID, M.BACK_ID, M.FLOOR_ID].includes(id) || M.isScene(id);
+const known = id => [M.DEVICE_ID, M.LIGHTS_ID, M.DRAWER_ID].includes(id) || !!M.zoneOf(id) || M.isScene(id);
 function stateFor(id, s, online) {
   if (id === M.LIGHTS_ID) return lightsStates(s, online);
-  if (M.PLAIN_LIGHTS[id]) return plainStates(id, s, online);
+  if (M.plainLight(id)) return plainStates(id, s, online);
   if (M.isScene(id)) return { online: !!online && M.sceneIndexOf(s, id) >= 0 };
   return states(s, online);
 }
 function commandsForDevice(id, ex, s) {
-  if (id === M.LIGHTS_ID || M.PLAIN_LIGHTS[id]) return lightsCommandsFor(ex, s, id);
+  if (id === M.LIGHTS_ID || M.plainLight(id)) return lightsCommandsFor(ex, s, id);
   if (M.isScene(id)) return ex.command.endsWith('ActivateScene') && !ex.params?.deactivate ? M.sceneCmds(s, M.sceneIndexOf(s, id)) : null;
   return commandsFor(ex, s);
 }
@@ -190,7 +190,7 @@ export async function handle(body, bearer, deps) {
   const { state: s, online } = await deps.getState();
   switch (input.intent) {
     case 'action.devices.SYNC':
-      return { status: 200, body: { requestId, payload: { agentUserId: 'shantyman-owner', devices: [syncDevice(s, deps.version), lightsDevice(s), drawerDevice(s), ...backDevices(s), ...sceneDevices(s)] } } };
+      return { status: 200, body: { requestId, payload: { agentUserId: 'shantyman-owner', devices: [syncDevice(s, deps.version), lightsDevice(s), drawerDevice(s), ...zoneDevices(s), ...sceneDevices(s)] } } };
     case 'action.devices.QUERY':
       return { status: 200, body: { requestId, payload: { devices: Object.fromEntries((input.payload?.devices || [{ id: M.DEVICE_ID }]).map(x => [x.id, stateFor(x.id, s, online)])) } } };
     case 'action.devices.DISCONNECT':

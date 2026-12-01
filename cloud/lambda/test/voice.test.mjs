@@ -274,6 +274,41 @@ test('floor glow: offered only once fitted, then on/off, brightness, color by vo
   assert.equal(M.predict(fitted(), [{ cmd: 'floorLight', on: false }]).floorOn, false);
 });
 
+test('named light zones: each fitted zone is its own light, by the name its owner gave it', async () => {
+  const discover = { directive: { header: { namespace: 'Alexa.Discovery', name: 'Discover', payloadVersion: '3', messageId: 'm' }, payload: { scope: { type: 'BearerToken', token: 'ok' } } } };
+  const fitted = () => ({ ...S(), backN: 30, backName: 'Back-wall glow', z2N: 24, z2Name: 'Shelf', z2On: false, z2Pct: 40, z2Hex: '#00ff00',
+    z3N: 1, z3Name: 'Desk lamp', z3On: true, z5N: 0, z5Name: 'Unplugged', z6N: 10, z6Name: 'Shelf', z7N: 8, z7Name: 'Drawer light' });
+  const eps = (await alexa.handle(discover, deps(fitted()))).event.payload.endpoints;
+  const name = id => eps.find(e => e.endpointId === id)?.friendlyName;
+  assert.equal(name(M.BACK_ID), 'Shantyman back light');          // the default name keeps its old device name
+  assert.equal(name('shantyman-zone-z2'), 'Shantyman shelf light');
+  assert.equal(name('shantyman-zone-z3'), 'Shantyman desk lamp');  // already says what it is
+  assert.equal(name('shantyman-zone-z5'), undefined);              // not fitted
+  assert.equal(name('shantyman-zone-z6'), 'Shantyman shelf light 2');  // same name twice: numbered
+  assert.equal(name('shantyman-zone-z7'), 'Shantyman drawer light 2'); // never the drawer's own name
+  assert.equal(M.zoneName({ backN: 5, backName: 'Mantel' }, 'back'), 'Shantyman mantel light');  // renamed: follows it
+  const sync = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.SYNC' }] }, 'ok', deps(fitted()));
+  const g = sync.body.payload.devices.find(x => x.id === 'shantyman-zone-z2');
+  assert.deepEqual(g.name.nicknames, ['Shantyman shelf light', 'shelf light']);
+  assert.equal(g.type, 'action.devices.types.LIGHT');
+  const at = (namespace, nm, payload = {}) => { const x = directive(namespace, nm, payload); x.directive.endpoint.endpointId = 'shantyman-zone-z2'; return x; };
+  let d = deps(fitted());
+  const r = await alexa.handle(at('Alexa.BrightnessController', 'SetBrightness', { brightness: 60 }), d);
+  assert.deepEqual(d.sent, [{ cmd: 'zoneLight', zone: 'z2', on: true }, { cmd: 'zoneBright', zone: 'z2', value: 153 }]);
+  assert.ok(r.context.properties.some(p => p.name === 'brightness' && p.value === 60));
+  d = deps(fitted());
+  await alexa.handle(at('Alexa.ColorController', 'SetColor', { color: { hue: 0, saturation: 1, brightness: 1 } }), d);
+  assert.deepEqual(d.sent, [{ cmd: 'lightColor', zone: 'z2', hex: '#ff0000' }]);
+  assert.equal(M.predict(fitted(), d.sent).z2On, true);
+  d = deps(fitted());
+  await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.EXECUTE', payload: { commands: [
+    { devices: [{ id: 'shantyman-zone-z3' }], execution: [{ command: 'action.devices.commands.OnOff', params: { on: false } }] },
+  ] } }] }, 'ok', d);
+  assert.deepEqual(d.sent, [{ cmd: 'zoneLight', zone: 'z3', on: false }]);
+  const q = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.QUERY', payload: { devices: [{ id: 'shantyman-zone-z2' }] } }] }, 'ok', deps(fitted()));
+  assert.deepEqual(q.body.payload.devices['shantyman-zone-z2'], { online: true, on: false, brightness: 0, color: { spectrumRgb: 0x00ff00 } });
+});
+
 test('bad input is refused cleanly, and the link page cannot be framed', async () => {
   const { handler } = await import('../index.mjs');
   const r = await handler({ requestContext: { http: { method: 'POST' } }, rawPath: '/google', headers: {}, body: '{not json' });

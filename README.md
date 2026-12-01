@@ -689,8 +689,8 @@ to expiring or failing to renew.
 count, order along the strip, reversed or not) or plain dimmable lamps on a controller pin (PWM).
 Each zone has its own on/off, brightness, colour and effect (music effects too), can stay on as a
 lamp with the radio off, and is part of every lighting scene. Builds that had the fixed back-wall
-and floor glows keep them as two zones. (Alexa and Google still offer just those two; the others
-are next.)
+and floor glows keep them as two zones. Alexa and Google offer every fitted zone as its own light,
+by its name ("Shelf" becomes "Shantyman shelf light").
 
 Setup → Settings → **Lighting scenes**: one tap sets every light — dial brightness, the drawer
 light, your light zones, and the color and effect for every mode. Built in: Classic, Warm glow, Night, Fireside,

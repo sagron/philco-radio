@@ -87,21 +87,14 @@ export function discovery(s) {
     description: 'The light in the radio\'s phono drawer (shines when the drawer is open)',
     displayCategories: ['LIGHT'],
     capabilities: lightCapabilities(s, false),
-  }, ...(M.hasBack(s) ? [{
-    endpointId: M.BACK_ID,
+  }, ...M.fittedZones(s).map(z => ({
+    endpointId: M.zoneId(z),
     manufacturerName: M.maker(),
-    friendlyName: M.backName(s),
-    description: 'The glow on the wall behind the radio',
+    friendlyName: M.zoneName(s, z),
+    description: z === 'back' ? 'The glow on the wall behind the radio' : z === 'floor' ? 'The glow on the floor under the radio' : 'A light the radio drives',
     displayCategories: ['LIGHT'],
     capabilities: lightCapabilities(s, false),
-  }] : []), ...(M.hasFloor(s) ? [{
-    endpointId: M.FLOOR_ID,
-    manufacturerName: M.maker(),
-    friendlyName: M.floorName(s),
-    description: 'The glow on the floor under the radio',
-    displayCategories: ['LIGHT'],
-    capabilities: lightCapabilities(s, false),
-  }] : []), ...M.allScenes(s).map((n, i) => ({
+  })), ...M.allScenes(s).map((n, i) => ({
     endpointId: M.sceneId(s, i),
     manufacturerName: M.maker(),
     friendlyName: M.sceneName(s, i),
@@ -125,7 +118,7 @@ function properties(s, online, endpointId = M.DEVICE_ID) {
     p('Alexa.ModeController', 'mode', `Effect.${s.fx || 'steady'}`, 'Lights.Effect'),
     ...(s.scene >= 0 ? [p('Alexa.ModeController', 'mode', `Scene.${s.scene}`, 'Lights.Scene')] : []),
   ];
-  const plain = M.PLAIN_LIGHTS[endpointId];
+  const plain = M.plainLight(endpointId);
   if (plain) return [
     health,
     p('Alexa.PowerController', 'powerState', plain.on(s) ? 'ON' : 'OFF'),
@@ -154,7 +147,7 @@ export function commandsFor(d, s) {
   const { namespace: ns, name } = d.header, p = d.payload || {}, inst = d.header.instance;
   const id = d.endpoint?.endpointId;
   if (M.isScene(id)) return ns === 'Alexa.SceneController' && name === 'Activate' ? M.sceneCmds(s, M.sceneIndexOf(s, id)) : null;
-  const plain = M.PLAIN_LIGHTS[id];
+  const plain = M.plainLight(id);
   if (id === M.LIGHTS_ID || plain) {
     const dial = id === M.LIGHTS_ID, zone = dial ? 'dial' : plain.zone;
     const cur = dial ? s.lights ?? 70 : plain.on(s) ? plain.pct(s) : 0;
