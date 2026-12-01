@@ -375,50 +375,148 @@
     }
     return p;
   })();
+  // ---------------------------------------------------------------- Textures for the realistic scenes
+  // Value noise and fractal noise, used once when a scene is painted (stone, wood grain, bark, ash),
+  // so nothing here runs per frame.
+  function noise2(seed) {
+    const p = new Uint8Array(512), r = (() => { let a = seed * 9301 + 49297; return () => ((a = (a * 9301 + 49297) % 233280) / 233280); })();
+    const perm = Array.from({ length: 256 }, (_, i) => i).sort(() => r() - 0.5);
+    for (let i = 0; i < 512; i++) p[i] = perm[i & 255];
+    const val = new Float32Array(256).map(() => r());
+    const sm = t => t * t * (3 - 2 * t);
+    return (x, y) => {
+      const xi = Math.floor(x), yi = Math.floor(y), xf = sm(x - xi), yf = sm(y - yi), X = xi & 255, Y = yi & 255;
+      const a = val[p[p[X] + Y]], b = val[p[p[X + 1] + Y]], c = val[p[p[X] + Y + 1]], d = val[p[p[X + 1] + Y + 1]];
+      return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf;
+    };
+  }
+  const N1 = noise2(7), N2 = noise2(13);
+  const fbm = (n, x, y, oct = 4) => { let v = 0, amp = 0.5, f = 1; for (let i = 0; i < oct; i++) { v += amp * n(x * f, y * f); f *= 2; amp *= 0.5; } return v; };
+  // A canvas filled pixel by pixel: fn(x, y) → [r, g, b, a?]; drawn at 1/q size and scaled up.
+  function texture(w, h, q, fn) {
+    const W = Math.max(1, Math.ceil(w / q)), H = Math.max(1, Math.ceil(h / q)), c = offscreen(W, H), g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = fn(x * q, y * q), i = (y * W + x) * 4; d[i] = v[0]; d[i + 1] = v[1]; d[i + 2] = v[2]; d[i + 3] = v.length > 3 ? v[3] : 255; }
+    g.putImageData(img, 0, 0); return c;
+  }
+  const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+  // Wood grain (boards, mantel): stretched noise rings in warm browns.
+  const woodColor = (x, y, s = 1, base = [92, 58, 34]) => {
+    const g = fbm(N1, x * 0.004 * s, y * 0.06 * s, 4), ring = 0.5 + 0.5 * Math.sin((y * 0.08 * s + g * 14) * 1.3), k = 0.72 + ring * 0.22 + (fbm(N2, x * 0.05, y * 0.05, 2) - 0.5) * 0.1;
+    return [base[0] * k, base[1] * k, base[2] * k];
+  };
+
+  // ---------------------------------------------------------------- Fireplace scene (realistic)
+  // Stacked stone surround, a wooden mantel beam, sooty firebrick, an iron grate, an ash bed with
+  // coals, and real-looking logs: bark with ridges, charred where the fire touches them, cut ends
+  // with growth rings, and ember cracks that glow (animated separately).
   function paintFirebox(env) {
     const { w, h } = env, s = env.state, c = offscreen(w, h), g = c.getContext('2d');
-    const box = s.box = { x: w * 0.14, y: h * 0.16, w: w * 0.72, h: h * 0.66 }, floor = box.y + box.h;
-    g.fillStyle = '#0d0705'; g.fillRect(0, 0, w, h);
-    // surround: stone mantel
-    const st = g.createLinearGradient(0, 0, 0, h); st.addColorStop(0, '#2b2420'); st.addColorStop(1, '#171210');
-    g.fillStyle = st; g.fillRect(box.x - w * 0.08, box.y - h * 0.1, box.w + w * 0.16, box.h + h * 0.1);
-    g.fillStyle = '#3a312b'; g.fillRect(box.x - w * 0.1, box.y - h * 0.13, box.w + w * 0.2, h * 0.035);
-    // firebox: soot-dark bricks, rows in perspective-free courses
-    g.save(); g.beginPath(); g.rect(box.x, box.y, box.w, box.h); g.clip();
-    g.fillStyle = '#120a07'; g.fillRect(box.x, box.y, box.w, box.h);
-    const bh = Math.max(10, box.h / 11), bw = bh * 2.4;
-    for (let row = 0; row * bh < box.h; row++) for (let col = -1; col * bw < box.w + bw; col++) {
-      const x = box.x + col * bw + (row % 2 ? bw / 2 : 0), y = box.y + row * bh, v = 22 + Math.random() * 14;
-      g.fillStyle = `rgb(${v + 14},${v * 0.55},${v * 0.4})`; g.fillRect(x + 1.5, y + 1.5, bw - 3, bh - 3);
+    const box = s.box = { x: w * 0.2, y: h * 0.24, w: w * 0.6, h: h * 0.6 }, floor = box.y + box.h;
+    // wall behind
+    g.drawImage(texture(w, h, 4, (x, y) => { const v = 0.55 + fbm(N2, x * 0.01, y * 0.01, 3) * 0.3; return [46 * v, 34 * v, 28 * v]; }), 0, 0, w, h);
+    // stone surround: irregular courses of stones, each its own colour, with texture and bevels
+    const sx = box.x - w * 0.12, sy = box.y - h * 0.12, sw = box.w + w * 0.24, shh = floor - sy;
+    const grain = texture(sw, shh, 2, (x, y) => { const v = 0.7 + (fbm(N1, x * 0.03, y * 0.03, 5) - 0.5) * 0.6 + (N2(x * 0.4, y * 0.4) - 0.5) * 0.12; return [255 * v, 255 * v, 255 * v]; });
+    g.fillStyle = '#1b1714'; g.fillRect(sx, sy, sw, shh);  // mortar
+    let yy = sy;
+    while (yy < floor - 4) {
+      const rowH = Math.min(floor - yy, rnd(0.07, 0.11) * h);
+      let xx = sx;
+      while (xx < sx + sw - 4) {
+        const sWid = Math.min(sx + sw - xx, rowH * rnd(1.1, 2.4)), gap = Math.max(2, h * 0.005);
+        {  // (the firebox is painted over the opening afterwards)
+          const tone = rnd(0.75, 1.15), hue = [[118, 108, 96], [104, 96, 88], [128, 112, 92], [96, 90, 84]][Math.floor(Math.random() * 4)];
+          g.save(); g.beginPath(); g.roundRect(xx + gap, yy + gap, sWid - gap * 2, rowH - gap * 2, rowH * 0.18); g.clip();
+          g.fillStyle = `rgb(${hue[0] * tone},${hue[1] * tone},${hue[2] * tone})`; g.fillRect(xx, yy, sWid, rowH);
+          g.globalCompositeOperation = 'multiply'; g.drawImage(grain, sx, sy, sw, shh); g.globalCompositeOperation = 'source-over';
+          const bev = g.createLinearGradient(xx, yy, xx + sWid * 0.3, yy + rowH);  // light from above-left, shadow below-right
+          bev.addColorStop(0, 'rgba(255,240,220,.18)'); bev.addColorStop(0.5, 'rgba(0,0,0,0)'); bev.addColorStop(1, 'rgba(0,0,0,.35)');
+          g.fillStyle = bev; g.fillRect(xx, yy, sWid, rowH); g.restore();
+        }
+        xx += sWid;
+      }
+      yy += rowH;
     }
-    const soot = g.createLinearGradient(0, box.y, 0, floor); soot.addColorStop(0, 'rgba(0,0,0,.85)'); soot.addColorStop(0.7, 'rgba(0,0,0,.35)'); soot.addColorStop(1, 'rgba(0,0,0,.6)');
+    // mantel beam: wood grain, rounded front edge, shadow under it
+    const mx = sx - w * 0.03, my = sy - h * 0.06, mw = sw + w * 0.06, mh = h * 0.07;
+    g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(mx + 6, my + mh, mw - 12, h * 0.02);
+    g.drawImage(texture(mw, mh, 2, (x, y) => woodColor(x, y, 1, [104, 66, 38])), mx, my, mw, mh);
+    const me = g.createLinearGradient(0, my, 0, my + mh); me.addColorStop(0, 'rgba(255,230,200,.2)'); me.addColorStop(0.15, 'rgba(0,0,0,0)'); me.addColorStop(0.85, 'rgba(0,0,0,.15)'); me.addColorStop(1, 'rgba(0,0,0,.55)');
+    g.fillStyle = me; g.fillRect(mx, my, mw, mh);
+    // firebox: firebrick, soot, darker toward the back top
+    g.save(); g.beginPath(); g.rect(box.x, box.y, box.w, box.h); g.clip();
+    const bh = Math.max(9, box.h / 12), bw = bh * 2.6;
+    const brickTex = texture(box.w, box.h, 2, (x, y) => { const v = 0.75 + (fbm(N2, x * 0.05, y * 0.05, 4) - 0.5) * 0.5; return [255 * v, 255 * v, 255 * v]; });
+    g.fillStyle = '#140c09'; g.fillRect(box.x, box.y, box.w, box.h);
+    for (let row = 0; row * bh < box.h; row++) for (let col = -1; col * bw < box.w + bw; col++) {
+      const x = box.x + col * bw + (row % 2 ? bw / 2 : 0), y = box.y + row * bh, v = rnd(0.8, 1.2);
+      g.fillStyle = `rgb(${86 * v},${44 * v},${30 * v})`; g.fillRect(x + 1.5, y + 1.5, bw - 3, bh - 3);
+    }
+    g.globalCompositeOperation = 'multiply'; g.drawImage(brickTex, box.x, box.y, box.w, box.h); g.globalCompositeOperation = 'source-over';
+    const soot = g.createLinearGradient(0, box.y, 0, floor); soot.addColorStop(0, 'rgba(0,0,0,.92)'); soot.addColorStop(0.55, 'rgba(0,0,0,.5)'); soot.addColorStop(1, 'rgba(0,0,0,.65)');
     g.fillStyle = soot; g.fillRect(box.x, box.y, box.w, box.h);
+    const sides = g.createLinearGradient(box.x, 0, box.x + box.w, 0); sides.addColorStop(0, 'rgba(0,0,0,.6)'); sides.addColorStop(0.2, 'rgba(0,0,0,0)'); sides.addColorStop(0.8, 'rgba(0,0,0,0)'); sides.addColorStop(1, 'rgba(0,0,0,.6)');
+    g.fillStyle = sides; g.fillRect(box.x, box.y, box.w, box.h);
+    // ash bed
+    const ashY = floor - box.h * 0.06;
+    g.drawImage(texture(box.w, box.h * 0.08, 2, (x, y) => { const v = 0.35 + fbm(N1, x * 0.08, y * 0.3, 4) * 0.5; return [120 * v, 112 * v, 104 * v]; }), box.x, ashY, box.w, box.h * 0.08);
     g.restore();
-    // hearth
-    const hf = g.createLinearGradient(0, floor, 0, h); hf.addColorStop(0, '#2a221d'); hf.addColorStop(1, '#0e0b09');
-    g.fillStyle = hf; g.fillRect(box.x - w * 0.12, floor, box.w + w * 0.24, h - floor);
+    // hearth slab
+    const hy = floor, hh = h - floor;
+    g.drawImage(texture(sw + w * 0.08, hh, 2, (x, y) => { const v = 0.55 + (fbm(N2, x * 0.02, y * 0.05, 5) - 0.5) * 0.4; return [92 * v, 86 * v, 80 * v]; }), sx - w * 0.04, hy, sw + w * 0.08, hh);
+    const he = g.createLinearGradient(0, hy, 0, hy + hh); he.addColorStop(0, 'rgba(255,240,220,.18)'); he.addColorStop(0.08, 'rgba(0,0,0,0)'); he.addColorStop(1, 'rgba(0,0,0,.6)');
+    g.fillStyle = he; g.fillRect(sx - w * 0.04, hy, sw + w * 0.08, hh);
     s.bg = c;
-    // logs: bark with grain and a charred, glowing underside (drawn on their own layer)
-    const L = offscreen(w, h), lg = L.getContext('2d'), cx = w / 2, ly = floor - box.h * 0.08;
-    const log = (x, y, len, r, ang) => {
-      lg.save(); lg.translate(x, y); lg.rotate(ang);
-      const bark = lg.createLinearGradient(0, -r, 0, r); bark.addColorStop(0, '#5a3b22'); bark.addColorStop(0.45, '#3a2414'); bark.addColorStop(1, '#120a05');
-      lg.fillStyle = bark; lg.beginPath(); lg.roundRect(-len / 2, -r, len, r * 2, r); lg.fill();
-      lg.strokeStyle = 'rgba(0,0,0,.35)'; lg.lineWidth = 1;
-      for (let i = 0; i < 18; i++) { const yy = -r + Math.random() * r * 2; lg.beginPath(); lg.moveTo(-len / 2 + r, yy); lg.bezierCurveTo(-len / 6, yy + rnd(-3, 3), len / 6, yy + rnd(-3, 3), len / 2 - r, yy); lg.stroke(); }
-      const end = lg.createRadialGradient(len / 2 - r * 0.2, 0, 1, len / 2 - r * 0.2, 0, r);  // cut end with rings
-      end.addColorStop(0, '#b98a5a'); end.addColorStop(0.7, '#7a5332'); end.addColorStop(1, '#2a180b');
-      lg.fillStyle = end; lg.beginPath(); lg.ellipse(len / 2 - r * 0.2, 0, r * 0.45, r * 0.95, 0, 0, TAU); lg.fill();
-      lg.restore();
+
+    // logs, on their own layer, with an ember-crack glow layer beside them
+    const L = offscreen(w, h), lg = L.getContext('2d'), E = offscreen(w, h), eg = E.getContext('2d'), cx = w / 2, ly = ashY - box.h * 0.03;
+    // iron grate behind the logs
+    lg.strokeStyle = '#111'; lg.lineWidth = Math.max(3, box.h * 0.012); lg.lineCap = 'round';
+    for (let i = 0; i < 7; i++) { const gx = cx - box.w * 0.3 + i * box.w * 0.1; lg.beginPath(); lg.moveTo(gx, ly - box.h * 0.02); lg.lineTo(gx, ly + box.h * 0.05); lg.stroke(); }
+    lg.beginPath(); lg.moveTo(cx - box.w * 0.32, ly + box.h * 0.04); lg.lineTo(cx + box.w * 0.32, ly + box.h * 0.04); lg.stroke();
+    const log = (x, y, len, r, ang, seed, split) => {
+      const tw = Math.ceil(len), th = Math.ceil(r * 2), N = noise2(seed);
+      const bark = texture(tw, th, 1, (u, v0) => {
+        const v = (v0 / th) * 2 - 1, round = Math.sqrt(Math.max(0, 1 - v * v));            // cylinder shading
+        const ridge = Math.abs(Math.sin((v * 9 + fbm(N, u * 0.012, v * 3, 3) * 3) * Math.PI)); // bark ridges along the log
+        const fine = fbm(N, u * 0.08, v * 12, 3);
+        let col = split && v < -0.1 ? woodColor(u, v * 40, 1.4, [150, 112, 74]) : [78 - ridge * 30, 52 - ridge * 22, 34 - ridge * 15];
+        const charred = clamp01((v + 0.15) * 1.6 + (fine - 0.5) * 1.2 - (split ? 0.6 : 0));  // underside, toward the fire, burnt black
+        col = col.map((c0, i) => c0 * (1 - charred) + [22, 17, 14][i] * charred);
+        const light = 0.35 + round * 0.65 + (v < -0.75 ? (-0.75 - v) * 1.2 : 0);             // rim light on the top from the flames
+        return [col[0] * light * (1 + (fine - 0.5) * 0.3), col[1] * light, col[2] * light];
+      });
+      const embers = texture(tw, th, 1, (u, v0) => {  // glowing cracks in the charred part
+        const v = (v0 / th) * 2 - 1, crack = Math.abs(N(u * 0.05, v * 1.6) - 0.5), patch = fbm(N, u * 0.02 + 3, v * 2, 3);
+        const glow = v > 0.25 && patch > 0.52 ? clamp01(1 - crack / 0.012) * clamp01((v - 0.25) * 2.5) * clamp01((patch - 0.52) * 8) : 0;
+        return [255, 70 + glow * 70, 15, glow * 200];
+      });
+      for (const [ctx2, img] of [[lg, bark], [eg, embers]]) {
+        ctx2.save(); ctx2.translate(x, y); ctx2.rotate(ang);
+        ctx2.beginPath(); ctx2.roundRect(-len / 2, -r, len, r * 2, r * 0.9); ctx2.clip();
+        ctx2.drawImage(img, -len / 2, -r, len, r * 2); ctx2.restore();
+      }
+      // cut end: growth rings, bark edge
+      lg.save(); lg.translate(x, y); lg.rotate(ang); lg.translate(len / 2 - r * 0.25, 0);
+      const ringC = texture(r * 2, r * 2, 1, (px, py) => {
+        const dx = (px - r) / r, dy = (py - r) / r, d = Math.sqrt(dx * dx + dy * dy) + (N(px * 0.2, py * 0.2) - 0.5) * 0.08;
+        if (d > 1) return [0, 0, 0, 0];
+        if (d > 0.88) return [48, 32, 20];
+        const ring = 0.5 + 0.5 * Math.sin(d * 38), k = 0.78 + ring * 0.18, char = clamp01((d - 0.6) * 2);
+        return [(186 * k) * (1 - char * 0.6), (142 * k) * (1 - char * 0.65), (96 * k) * (1 - char * 0.7)];
+      });
+      lg.scale(0.5, 1); lg.drawImage(ringC, -r, -r, r * 2, r * 2); lg.restore();
+      // contact shadow on the ash
+      const sh = lg.createRadialGradient(x, y + r * 0.9, 1, x, y + r * 0.9, len * 0.5); sh.addColorStop(0, 'rgba(0,0,0,.45)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+      lg.save(); lg.globalCompositeOperation = 'destination-over'; lg.fillStyle = sh; lg.fillRect(x - len / 2, y, len, r * 1.4); lg.restore();
     };
-    log(cx - box.w * 0.05, ly, box.w * 0.62, box.h * 0.06, 0.07);
-    log(cx + box.w * 0.06, ly + box.h * 0.02, box.w * 0.58, box.h * 0.055, -0.1);
-    log(cx, ly - box.h * 0.07, box.w * 0.5, box.h * 0.05, 0.02);
-    s.logs = L;
-    // fire grid over the logs
-    s.gw = 140; s.gh = 110; s.cool = null; s.heat = new Uint8Array(s.gw * s.gh); s.img = new ImageData(s.gw, s.gh); s.fc = offscreen(s.gw, s.gh);
+    log(cx - box.w * 0.06, ly, box.w * 0.62, box.h * 0.065, 0.06, 3, false);
+    log(cx + box.w * 0.07, ly + box.h * 0.025, box.w * 0.58, box.h * 0.06, -0.09, 5, true);
+    log(cx - box.w * 0.01, ly - box.h * 0.075, box.w * 0.5, box.h * 0.055, 0.03, 9, false);
+    s.logs = L; s.ember = E;
+    s.coals = Array.from({ length: 60 }, () => ({ x: cx + rnd(-box.w * 0.34, box.w * 0.34), y: ashY + rnd(0, box.h * 0.05), r: rnd(1.5, 4), ph: Math.random() * TAU }));
     s.fire = { x: box.x + box.w * 0.08, y: box.y + box.h * 0.02, w: box.w * 0.84, h: box.h * 0.86 };
-    s.cracks = Array.from({ length: 26 }, () => ({ x: cx + rnd(-box.w * 0.28, box.w * 0.28), y: ly + rnd(-box.h * 0.1, box.h * 0.05), l: rnd(4, 14), ph: Math.random() * TAU }));
+    s.cracks = [];
   }
   // Hugo Elias's flame model: heat rises and averages; a smooth, scrolling "cooling map" takes heat
   // away unevenly, which is what tears the fire into flickering tongues.
@@ -508,7 +606,7 @@
       fx.globalCompositeOperation = 'lighter';
       for (const p of s.p) {
         const a = p.life / p.max; if (a >= 1) continue;
-        const tint = Math.min(4, Math.floor(Math.pow(a, 0.7 + (p.hot || 0) * 0.8) * 5.2)), r = p.r * (1 - a * 0.6) / Q, al = (a < 0.08 ? a / 0.08 : 1 - Math.pow(a, 1.6)) * (0.2 + a * 0.12);
+        const tint = Math.min(4, Math.floor(Math.pow(a, 0.7 + (p.hot || 0) * 0.8) * 5.2)), r = p.r * (1 - a * 0.6) / Q, al = (a < 0.12 ? a / 0.12 : 1 - Math.pow(a, 1.6)) * (0.13 + a * 0.16);
         fx.globalAlpha = Math.max(0, al); fx.drawImage(flameSprites[tint], (p.x - b.x) / Q - r, (p.y - b.y) / Q - r * 1.25, r * 2, r * 2.5);
       }
       const drawFlames = (alpha, grow, clipH) => {
@@ -531,12 +629,16 @@
       drawFlames(1, 1);                      // the flames themselves (enlarged, so soft-edged)
       ctx.restore();
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      ctx.globalCompositeOperation = 'lighter';
+      for (const c of s.coals || []) {  // coals in the ash
+        const k = 0.5 + 0.5 * Math.sin(t * 0.9 + c.ph) * (0.7 + music.bass * 0.6), gr = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.r * 3);
+        gr.addColorStop(0, `rgba(255,${120 + k * 80},40,${0.5 + k * 0.5})`); gr.addColorStop(1, 'rgba(255,60,0,0)'); ctx.fillStyle = gr; ctx.fillRect(c.x - c.r * 3, c.y - c.r * 3, c.r * 6, c.r * 6);
+      }
+      ctx.globalCompositeOperation = 'source-over';
       ctx.drawImage(s.logs, 0, 0, w, h);
       ctx.globalCompositeOperation = 'lighter';
-      for (const c of s.cracks) {  // embers glowing in the bark
-        const k = 0.5 + 0.5 * Math.sin(t * 1.7 + c.ph);
-        ctx.strokeStyle = `rgba(255,${80 + k * 90},20,${0.3 + k * 0.5})`; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(c.x + c.l, c.y); ctx.stroke();
+      if (s.ember) {  // the cracks in the charred bark breathe with the fire, and with the music
+        ctx.globalAlpha = Math.min(0.85, 0.35 + 0.2 * Math.sin(t * 1.3) + music.level * 0.3 + (s.flare || 0) * 0.2); ctx.drawImage(s.ember, 0, 0, w, h); ctx.globalAlpha = 1;
       }
       ctx.save(); ctx.beginPath(); ctx.rect(b.x, b.y, b.w, s.fuel[0].y - b.y + 6 * scale); ctx.clip();  // flames licking up in front of the top log
       drawFlames(0.5, 1);
@@ -556,8 +658,16 @@
   // with shaded glass ornaments, presents and a warm room; only the lights and the star move.
   function paintTree(env) {
     const { w, h } = env, s = env.state, c = offscreen(w, h), g = c.getContext('2d');
-    const room = g.createRadialGradient(w * 0.5, h * 0.45, 10, w * 0.5, h * 0.5, Math.max(w, h) * 0.8);
-    room.addColorStop(0, '#2a1a10'); room.addColorStop(1, '#0a0605'); g.fillStyle = room; g.fillRect(0, 0, w, h);
+    const floorY = h * 0.88;
+    g.drawImage(texture(w, floorY, 3, (x, y) => { const v = 0.8 + (fbm(N2, x * 0.006, y * 0.006, 4) - 0.5) * 0.25; return [74 * v, 52 * v, 40 * v]; }), 0, 0, w, floorY);  // plaster
+    const lamp = g.createRadialGradient(w * 0.5, h * 0.4, 10, w * 0.5, h * 0.45, Math.max(w, h) * 0.75);
+    lamp.addColorStop(0, 'rgba(255,190,120,.18)'); lamp.addColorStop(0.6, 'rgba(0,0,0,.35)'); lamp.addColorStop(1, 'rgba(0,0,0,.8)'); g.fillStyle = lamp; g.fillRect(0, 0, w, floorY);
+    g.drawImage(texture(w, h - floorY, 2, (x, y) => {  // floorboards with grain, a seam every so often
+      const board = Math.floor(x / (w * 0.16) + Math.floor(y / 30) * 0.5), seam = (x % (w * 0.16)) < 2 ? 0.55 : 1, c0 = woodColor(x + board * 400, y * 3, 1.2, [96, 62, 38]);
+      return [c0[0] * seam, c0[1] * seam, c0[2] * seam];
+    }), 0, floorY, w, h - floorY);
+    const fl = g.createLinearGradient(0, floorY, 0, h); fl.addColorStop(0, 'rgba(0,0,0,.55)'); fl.addColorStop(0.3, 'rgba(0,0,0,.15)'); fl.addColorStop(1, 'rgba(0,0,0,.5)'); g.fillStyle = fl; g.fillRect(0, floorY, w, h - floorY);
+    g.fillStyle = '#2a1c14'; g.fillRect(0, floorY - h * 0.03, w, h * 0.03); g.fillStyle = 'rgba(255,220,180,.08)'; g.fillRect(0, floorY - h * 0.03, w, 2);  // baseboard
     for (let i = 0; i < 40; i++) {  // soft out-of-focus lights far behind
       const x = Math.random() * w, y = Math.random() * h * 0.7, r = rnd(10, 40), b = g.createRadialGradient(x, y, 0, x, y, r);
       b.addColorStop(0, `rgba(255,${170 + Math.random() * 60},90,.10)`); b.addColorStop(1, 'rgba(255,180,90,0)'); g.fillStyle = b; g.fillRect(x - r, y - r, r * 2, r * 2);
@@ -575,10 +685,18 @@
       g.lineWidth = Math.max(2, W0.w * 0.025); g.beginPath(); g.moveTo(W0.x + W0.w / 2, W0.y); g.lineTo(W0.x + W0.w / 2, W0.y + W0.h); g.moveTo(W0.x, W0.y + W0.h / 2); g.lineTo(W0.x + W0.w, W0.y + W0.h / 2); g.stroke();
       g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(W0.x - 6, W0.y + W0.h + 2, W0.w + 12, 8);
     }
-    const floor = h * 0.9; g.fillStyle = '#1a0f09'; g.fillRect(0, floor, w, h - floor);
+    const floor = h * 0.93;
     const cx = w / 2, top = h * 0.1, bot = h * 0.86, H = bot - top, half = Math.min(w * 0.3, H * 0.42);
     s.tree = { cx, top, bot, H, half };
-    g.fillStyle = '#3b2213'; g.fillRect(cx - half * 0.06, bot - H * 0.04, half * 0.12, H * 0.08);  // trunk
+    { // velvet tree skirt with folds, then the trunk
+      const ky = bot + H * 0.04, kr = half * 1.05, sk = g.createRadialGradient(cx, ky - kr * 0.1, kr * 0.1, cx, ky, kr);
+      sk.addColorStop(0, '#5a0d14'); sk.addColorStop(0.8, '#8c1520'); sk.addColorStop(1, '#3a070c');
+      g.fillStyle = sk; g.beginPath(); g.ellipse(cx, ky, kr, kr * 0.16, 0, 0, TAU); g.fill();
+      for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI, fx = cx + Math.cos(a) * kr * 0.95; g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx + Math.cos(a) * kr * 0.3, ky); g.lineTo(fx, ky + Math.sin(a) * kr * 0.15); g.stroke(); }
+      g.fillStyle = '#efe8dc'; g.beginPath(); g.ellipse(cx, ky + kr * 0.16 - 3, kr * 0.97, 4, 0, 0, Math.PI); g.fill();  // fur trim
+    }
+    const bark = g.createLinearGradient(cx - half * 0.06, 0, cx + half * 0.06, 0); bark.addColorStop(0, '#1e120a'); bark.addColorStop(0.5, '#4a2c18'); bark.addColorStop(1, '#1e120a');
+    g.fillStyle = bark; g.fillRect(cx - half * 0.06, bot - H * 0.04, half * 0.12, H * 0.08);  // trunk
     // branches in tiers, back (dark) to front (light)
     for (const layer of [0, 1, 2]) {
       const tiers = 26;
@@ -601,20 +719,70 @@
     const sh = g.createRadialGradient(cx - half * 0.2, top + H * 0.45, half * 0.1, cx, top + H * 0.55, half * 1.3);
     sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.45)');
     g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = sh; g.fillRect(0, 0, w, h); g.restore();
-    // glass ornaments
-    const cols = [['#c81d25', '#5a0a0f'], ['#d4a52c', '#6b4a0b'], ['#c9ced6', '#5b616b'], ['#1f4fa8', '#0b1c45']];
-    for (let i = 0; i < 26; i++) {
-      const k = rnd(0.15, 0.95), y = top + H * k, x = cx + (Math.random() - 0.5) * half * 1.7 * k, r = rnd(5, 10) * (0.7 + k * 0.5), [c1, c2] = cols[i % 4];
-      const o = g.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r); o.addColorStop(0, '#fff'); o.addColorStop(0.18, c1); o.addColorStop(1, c2);
-      g.fillStyle = o; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
-      g.fillStyle = '#b8a26a'; g.fillRect(x - r * 0.18, y - r * 1.15, r * 0.36, r * 0.25);
+    // gold tinsel garland: swags across the tree, made of short glinting strands
+    for (let sw = 0; sw < 5; sw++) {
+      const k0 = 0.2 + sw * 0.16, y0 = top + H * k0, reach = half * (0.15 + k0 * 0.9), sag = H * 0.05;
+      for (let u = 0; u <= 1; u += 0.004) {
+        const x = cx - reach + reach * 2 * u, y = y0 + Math.sin(u * Math.PI) * sag + (u - 0.5) * H * 0.06;
+        for (let j = 0; j < 3; j++) {
+          const a = rnd(0, TAU), l = rnd(2, 6), b = rnd(0.5, 1);
+          g.strokeStyle = `rgba(${230 * b + 25},${190 * b + 20},${90 * b},${rnd(0.5, 0.95)})`; g.lineWidth = 1;
+          g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l + 2); g.stroke();
+        }
+      }
     }
-    // presents under the tree
-    const gift = (x, gw, gh, c1, rib) => {
-      const gy = floor - gh, gg = g.createLinearGradient(x, gy, x + gw, gy + gh); gg.addColorStop(0, c1); gg.addColorStop(1, '#000');
-      g.fillStyle = gg; g.fillRect(x, gy, gw, gh); g.fillStyle = rib; g.fillRect(x + gw * 0.45, gy, gw * 0.1, gh); g.fillRect(x, gy + gh * 0.4, gw, gh * 0.12);
+    // glass ornaments: shaded spheres with a soft window reflection, a dark rim and a metal cap
+    const cols = [['#d0202a', '#4a070c'], ['#e0b034', '#5b3d08'], ['#cfd4dc', '#4c525c'], ['#2558b8', '#0a1a40'], ['#2e8a46', '#0a2a14']];
+    for (let i = 0; i < 30; i++) {
+      const k = rnd(0.15, 0.95), y = top + H * k, x = cx + (Math.random() - 0.5) * half * 1.6 * k, r = rnd(6, 11) * (0.7 + k * 0.5), [c1, c2] = cols[i % cols.length];
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x + r * 0.3, y + r * 0.6, r * 0.9, r * 0.5, 0, 0, TAU); g.fill();  // shadow on the needles
+      const o = g.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.05, x, y, r);
+      o.addColorStop(0, c1); o.addColorStop(0.7, c1); o.addColorStop(1, c2); g.fillStyle = o; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(x - r * 0.38, y - r * 0.4, r * 0.18, r * 0.12, -0.6, 0, TAU); g.fill();  // highlight
+      g.fillStyle = 'rgba(255,220,170,.25)'; g.beginPath(); g.ellipse(x + r * 0.35, y + r * 0.4, r * 0.25, r * 0.12, 0.5, 0, TAU); g.fill();  // warm bounce light
+      const cap = g.createLinearGradient(x - r * 0.25, 0, x + r * 0.25, 0); cap.addColorStop(0, '#6b5a2c'); cap.addColorStop(0.5, '#f0dc94'); cap.addColorStop(1, '#6b5a2c');
+      g.fillStyle = cap; g.fillRect(x - r * 0.22, y - r * 1.12, r * 0.44, r * 0.26);
+    }
+    // presents: boxes in three-quarter view, patterned wrapping paper lit from the tree, ribbons and bows
+    const paper = (kind, c1, c2) => {
+      const t0 = offscreen(24, 24), pg = t0.getContext('2d'); pg.fillStyle = c1; pg.fillRect(0, 0, 24, 24); pg.fillStyle = c2;
+      if (kind === 'stripes') for (let i = -24; i < 48; i += 8) { pg.beginPath(); pg.moveTo(i, 0); pg.lineTo(i + 4, 0); pg.lineTo(i + 28, 24); pg.lineTo(i + 24, 24); pg.fill(); }
+      else if (kind === 'dots') for (const [dx, dy] of [[6, 6], [18, 18]]) { pg.beginPath(); pg.arc(dx, dy, 2.6, 0, TAU); pg.fill(); }
+      else { pg.globalAlpha = 0.5; pg.fillRect(0, 9, 24, 6); pg.fillRect(9, 0, 6, 24); }
+      return g.createPattern(t0, 'repeat');
     };
-    gift(cx - half * 0.9, half * 0.45, H * 0.09, '#7a1420', '#d8b65a'); gift(cx + half * 0.35, half * 0.5, H * 0.11, '#14415a', '#e8e3d6'); gift(cx - half * 0.3, half * 0.35, H * 0.07, '#2c5a22', '#c81d25');
+    const present = (x, bw, bh, bd, pat, rib) => {
+      const y = floor, dx = bd * 0.7, dy = bd * 0.45;
+      const sh = g.createRadialGradient(x + bw / 2 + dx / 2, y + 2, 2, x + bw / 2 + dx / 2, y + 2, bw * 0.9); sh.addColorStop(0, 'rgba(0,0,0,.55)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = sh; g.fillRect(x - bw * 0.3, y - bw * 0.2, bw * 1.8, bw * 0.5);
+      const face = (pts, shade) => {
+        g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) g.lineTo(p[0], p[1]); g.closePath();
+        g.fillStyle = pat; g.fill(); g.fillStyle = shade; g.fill();
+      };
+      const front = [[x, y - bh], [x + bw, y - bh], [x + bw, y], [x, y]], side = [[x + bw, y - bh], [x + bw + dx, y - bh - dy], [x + bw + dx, y - dy], [x + bw, y]], topF = [[x, y - bh], [x + dx, y - bh - dy], [x + bw + dx, y - bh - dy], [x + bw, y - bh]];
+      const fg = g.createLinearGradient(x, y - bh, x, y); fg.addColorStop(0, 'rgba(255,230,190,.12)'); fg.addColorStop(1, 'rgba(0,0,0,.35)');
+      face(front, fg); face(side, 'rgba(0,0,0,.45)'); face(topF, 'rgba(255,235,200,.2)');
+      // ribbon: down the front and side, across the top both ways
+      const rw = Math.min(bw, bd) * 0.12, rg = (x0, y0, x1, y1) => { const r0 = g.createLinearGradient(x0, y0, x1, y1); r0.addColorStop(0, rib); r0.addColorStop(0.5, '#fff8'); r0.addColorStop(1, rib); return r0; };
+      g.fillStyle = rib; g.fillRect(x + bw / 2 - rw / 2, y - bh, rw, bh);
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.moveTo(x + bw, y - bh * 0.5 - rw / 2); g.lineTo(x + bw + dx, y - bh * 0.5 - rw / 2 - dy); g.lineTo(x + bw + dx, y - bh * 0.5 + rw / 2 - dy); g.lineTo(x + bw, y - bh * 0.5 + rw / 2); g.closePath();
+      g.save(); g.fillStyle = rib; g.fill(); g.fillStyle = 'rgba(0,0,0,.35)'; g.fill(); g.restore();
+      g.fillStyle = rib; g.fillRect(x, y - bh * 0.5 - rw / 2, bw, rw);
+      g.beginPath(); g.moveTo(x + bw / 2 - rw / 2, y - bh); g.lineTo(x + bw / 2 - rw / 2 + dx, y - bh - dy); g.lineTo(x + bw / 2 + rw / 2 + dx, y - bh - dy); g.lineTo(x + bw / 2 + rw / 2, y - bh); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(x, y - bh - 0); g.moveTo(x + dx / 2 - rw * 0.3, y - bh - dy / 2); g.lineTo(x + bw + dx / 2 - rw * 0.3, y - bh - dy / 2); g.lineTo(x + bw + dx / 2 + rw * 0.3, y - bh - dy / 2 + rw * 0.3); g.lineTo(x + dx / 2 + rw * 0.3, y - bh - dy / 2 + rw * 0.3); g.closePath(); g.fill();
+      // bow: two loops and tails, shaded
+      const bx = x + bw / 2 + dx / 2, by = y - bh - dy / 2, L0 = Math.min(bw, bd) * 0.32;
+      for (const sd of [-1, 1]) {
+        g.fillStyle = rg(bx, by - L0, bx + sd * L0, by); g.beginPath(); g.moveTo(bx, by);
+        g.bezierCurveTo(bx + sd * L0 * 1.3, by - L0 * 1.1, bx + sd * L0 * 1.5, by - L0 * 0.1, bx, by); g.fill();
+        g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 1; g.stroke();
+        g.fillStyle = rib; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + sd * L0 * 0.7, by + L0 * 0.6); g.lineTo(bx + sd * L0 * 0.45, by + L0 * 0.65); g.closePath(); g.fill();
+      }
+      g.fillStyle = rib; g.beginPath(); g.arc(bx, by, rw * 0.7, 0, TAU); g.fill();
+    };
+    present(cx - half * 1.05, half * 0.5, H * 0.1, half * 0.3, paper('stripes', '#8e1520', '#e9dcc0'), '#d9b44a');
+    present(cx + half * 0.3, half * 0.55, H * 0.13, half * 0.32, paper('dots', '#163f5c', '#e8e3d6'), '#c9ced6');
+    present(cx - half * 0.35, half * 0.4, H * 0.075, half * 0.26, paper('plaid', '#25502a', '#c81d25'), '#c81d25');
     s.bg = c;
     // light positions on the front of the tree, in loose spirals
     s.lights = [];
@@ -654,7 +822,7 @@
       s.sparkles = s.sparkles.filter(p => p.life > 0);
       // star on top: swells with the music
       const sk = 0.6 + 0.15 * Math.sin(t * 1.3) + music.level * 0.9 + (s.waves.length ? 0.2 : 0), sg = ctx.createRadialGradient(T.cx, T.top, 0, T.cx, T.top, 60 * sk);
-      sg.addColorStop(0, 'rgba(255,230,150,.9)'); sg.addColorStop(1, 'rgba(255,200,90,0)'); ctx.fillStyle = sg; ctx.fillRect(T.cx - 70, T.top - 70, 140, 140);
+      sg.addColorStop(0, 'rgba(255,230,150,.9)'); sg.addColorStop(1, 'rgba(255,200,90,0)'); ctx.fillStyle = sg; const sr = 62 * sk; ctx.fillRect(T.cx - sr, T.top - sr, sr * 2, sr * 2);
       ctx.globalCompositeOperation = 'source-over';
       ctx.save(); ctx.translate(T.cx, T.top); const st = ctx.createLinearGradient(-18, -18, 18, 18); st.addColorStop(0, '#fff3c0'); st.addColorStop(0.5, '#e8b83a'); st.addColorStop(1, '#8a6414');
       ctx.fillStyle = st; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU - Math.PI / 2, r = i % 2 ? 8 : 20; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.fill(); ctx.restore();
