@@ -10,9 +10,11 @@
 #
 #   bash cf-setup.sh             set up / update
 #   bash cf-setup.sh --replace   also replace existing DNS records on those five names
+#   bash cf-setup.sh --skip-records   leave the protective records alone (added by hand)
 set -uo pipefail
 APP=shantyman.app DEV=shantyman.dev BUCKET=shantyman-scapes FN=shantyman-voice REGION=us-east-1
-REPLACE=0; [[ "${1:-}" == "--replace" ]] && REPLACE=1
+REPLACE=0 RECORDS=1
+for a in "$@"; do case "$a" in --replace) REPLACE=1 ;; --skip-records) RECORDS=0 ;; *) echo "unknown option $a"; exit 1 ;; esac; done
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 die() { printf '\n\033[31m%s\033[0m\n' "$*"; exit 1; }
 command -v node >/dev/null || die "node is missing (CloudShell has it; elsewhere install Node 20+)"
@@ -105,8 +107,10 @@ protect() {  # zone id, domain, CA list, no-wildcard?
 }
 # Any CAA record turns the restriction on; Cloudflare then adds its own certificate authorities
 # automatically (per the zone's SSL/TLS settings), so only Let's Encrypt needs listing here.
+if (( RECORDS )); then
 protect "$ZAPP" "$APP" "letsencrypt.org" 0
 [[ -n "$ZDEV" ]] && protect "$ZDEV" "$DEV" "letsencrypt.org" 1  # radios: Let's Encrypt only, never wildcards
+else echo "  skipped (--skip-records)"; fi
 
 say "Checking (new names and certificates can take a few minutes)"
 check() { local u=$1 want=$2 i code; for i in $(seq 1 18); do code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$u"); [[ "$code" == "$want" ]] && { echo "  ok   $u"; return; }; sleep 10; done; echo "  not yet ($code)  $u"; }
