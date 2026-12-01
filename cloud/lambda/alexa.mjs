@@ -85,8 +85,8 @@ const partOfRadio = { isControlledBy: [{ endpointId: M.DEVICE_ID }] };
 // One radio's endpoints on a link with several: ids (and the radio each part points at) get a prefix.
 export const prefixed = (e, pre) => ({
   ...e, endpointId: pre + e.endpointId,
-  ...(e.relationships ? { relationships: { ...e.relationships,
-    isControlledBy: (e.relationships.isControlledBy || []).map(r => ({ ...r, endpointId: pre + r.endpointId })) } } : {}),
+  ...(e.relationships ? { relationships: Object.fromEntries(Object.entries(e.relationships)
+    .map(([k, list]) => [k, list.map(r => ({ ...r, endpointId: pre + r.endpointId }))])) } : {}),
 });
 
 export function discovery(s) {
@@ -98,8 +98,11 @@ export function discovery(s) {
     displayCategories: ['SPEAKER'],
     capabilities: capabilities(s),
   };
-  // Scenes stay as they are: the Alexa app lists them under Scenes, not with devices.
-  return [radio, ...parts(s).map(e => (e.displayCategories[0] === 'LIGHT' ? { ...e, relationships: partOfRadio } : e))];
+  // Scenes stay as they are: the Alexa app lists them under Scenes, not with devices. The radio lists
+  // its lights too (isClusterOf, as Amazon's soundbar example does from the parent's side).
+  const all = parts(s), lights = all.filter(e => e.displayCategories[0] === 'LIGHT');
+  return [{ ...radio, relationships: { isClusterOf: lights.map(e => ({ endpointId: e.endpointId })) } },
+    ...all.map(e => (e.displayCategories[0] === 'LIGHT' ? { ...e, relationships: partOfRadio } : e))];
 }
 
 function parts(s) {
