@@ -415,7 +415,7 @@
   // (all positions are fractions of the picture). Plates are looked for first beside the page (an app
   // that bundles them on the display device), then on the radio; with none, the painted scene is used.
   const PLATE_BASES = (window.SHANTYMAN_PLATES || ['plates/', 'vis/plates/']).slice();
-  try { const sb = localStorage.getItem('shantymanScapes.base') || window.SHANTYMAN_SCAPES; if (sb && !window.SHANTYMAN_PLATES) PLATE_BASES.push(sb.replace(/\/?$/, '/') + 'plates/'); } catch (e) {}  // plates hosted with the scene packs
+  try { const sb = localStorage.getItem('shantymanScapes.base') || window.SHANTYMAN_SCAPES || 'https://scapes.shantyman.app/'; if (sb && !window.SHANTYMAN_PLATES) PLATE_BASES.push(sb.replace(/\/?$/, '/') + 'plates/'); } catch (e) {}  // plates hosted with the scene packs
   const PLATES = {}, platesOff = /[?&]plates=0/.test(location.search);
   function plate(id) {
     if (platesOff) return null;

@@ -26,9 +26,9 @@ const op = (r, o, extra = {}) => reg.radioApi({ radio: r.radio, secret: r.secret
 
 test('a radio gets its own name and points it at its home address', async () => {
   const r = await radio();
-  assert.deepEqual((await op(r, 'dns-name')).body, { name: `${r.radio}.shantyman.app` });
+  assert.deepEqual((await op(r, 'dns-name')).body, { name: `${r.radio}.r.shantyman.app` });
   assert.equal((await op(r, 'dns-addr', { ip: '192.168.1.42' })).status, 200);
-  assert.deepEqual(recs.map(x => [x.type, x.name, x.content, x.proxied]), [['A', `${r.radio}.shantyman.app`, '192.168.1.42', false]]);
+  assert.deepEqual(recs.map(x => [x.type, x.name, x.content, x.proxied]), [['A', `${r.radio}.r.shantyman.app`, '192.168.1.42', false]]);
   await op(r, 'dns-addr', { ip: '192.168.1.77' });  // a new DHCP address: the same record, changed
   assert.deepEqual(recs.map(x => x.content), ['192.168.1.77']);
   assert.equal((await op(r, 'dns-addr', { ip: '8.8.8.8' })).status, 400, 'only home-network addresses');
@@ -37,7 +37,7 @@ test('a radio gets its own name and points it at its home address', async () => 
 test('certificate check records: only well-formed values, only under its own name, removed after', async () => {
   const r = await radio(), v = 'a'.repeat(43);
   assert.equal((await op(r, 'dns-txt', { value: v })).status, 200);
-  assert.deepEqual(recs.map(x => [x.type, x.name, x.content]), [['TXT', `_acme-challenge.${r.radio}.shantyman.app`, `"${v}"`]]);
+  assert.deepEqual(recs.map(x => [x.type, x.name, x.content]), [['TXT', `_acme-challenge.${r.radio}.r.shantyman.app`, `"${v}"`]]);
   assert.equal((await op(r, 'dns-txt', { value: 'evil" ; other' })).status, 400);
   await op(r, 'dns-untxt');
   assert.deepEqual(recs, []);
@@ -46,5 +46,14 @@ test('certificate check records: only well-formed values, only under its own nam
 test('only the radio itself, with its secret', async () => {
   const r = await radio();
   assert.equal((await reg.radioApi({ radio: r.radio, secret: 'wrong', op: 'dns-addr', ip: '192.168.1.5' })).status, 401);
+  assert.equal(recs.length, 0);
+});
+
+test('the service never touches names outside the radios\' corner', async () => {
+  const cf = await import('../cloudflare.mjs');
+  for (const n of ['shantyman.app', 'scapes.shantyman.app', 'www.shantyman.app', 'abcdefgh12.shantyman.app', '_acme-challenge.shantyman.app', 'x.abcdefgh12.r.shantyman.app'])
+    await assert.rejects(cf.setRecord('A', n, '192.168.1.2'), /not a radio name/, n);
+  await assert.rejects(cf.removeRecords('TXT', '_acme-challenge.find.shantyman.app'), /not a radio name/);
+  await assert.rejects(cf.radioName('scapes'), /not a radio id/);
   assert.equal(recs.length, 0);
 });

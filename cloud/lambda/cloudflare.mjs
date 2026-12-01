@@ -37,6 +37,20 @@ export async function radioZone() {
   return (zone = { id: list[0].id, name: list[0].name });
 }
 
+// Radios live in their own corner of the domain, <radio id>.r.<domain>, apart from the names we use
+// for ourselves (the website, scapes., find., api. …; see cloud/README.md). The token can edit the
+// whole zone, so this is the guard: the service writes and deletes only records of that shape.
+const LABEL = (process.env.RADIO_SUBDOMAIN || 'r').toLowerCase();
+if (!/^[a-z0-9-]{1,20}$/.test(LABEL)) throw new Error('RADIO_SUBDOMAIN must be one plain label');
+export async function radioName(id) {
+  if (!/^[a-z0-9]{8,40}$/.test(String(id))) throw new Error('not a radio id');
+  return `${id}.${LABEL}.${(await radioZone()).name}`;
+}
+async function guard(name) {
+  const z = await radioZone(), suffix = `.${LABEL}.${z.name}`.replace(/\./g, '\\.');
+  if (!new RegExp(`^(_acme-challenge\\.)?[a-z0-9]{8,40}${suffix}$`).test(name)) throw new Error(`refusing to touch ${name}: not a radio name`);
+}
+
 async function records(type, name) {
   const z = await radioZone();
   return (await call('GET', `/zones/${z.id}/dns_records?type=${type}&name=${encodeURIComponent(name)}`)) || [];
@@ -44,6 +58,7 @@ async function records(type, name) {
 
 // Exactly one record of this type and name, with this content (made, changed or left alone).
 export async function setRecord(type, name, content, ttl = 60) {
+  await guard(name);
   const z = await radioZone(), have = await records(type, name);
   const body = { type, name, content, ttl, proxied: false, comment: 'Shantyman radio (managed by the voice service)' };
   if (have.length === 1 && have[0].content === content) return;
@@ -53,6 +68,7 @@ export async function setRecord(type, name, content, ttl = 60) {
 }
 
 export async function removeRecords(type, name) {
+  await guard(name);
   const z = await radioZone();
   for (const r of await records(type, name)) await call('DELETE', `/zones/${z.id}/dns_records/${r.id}`);
 }

@@ -1,4 +1,4 @@
-// A radio's own internet name, <radio id>.<domain> (e.g. 9nm4vwa83j7u.shantyman.app), pointing at
+// A radio's own internet name, <radio id>.r.<domain> (e.g. 9nm4vwa83j7u.r.shantyman.app), pointing at
 // its address on the home network, so it can have a real certificate and browsers stop warning.
 // The radio makes its own key and runs Let's Encrypt itself; the service only writes the DNS
 // records Let's Encrypt checks (the radio has no Cloudflare token, and can only touch its own name).
@@ -15,7 +15,7 @@ export async function radioDns(id, body) {
     console.log('radio names off:', e.message);
     return { status: 503, body: { error: 'Secure names aren\'t set up on this voice service.' } };
   }
-  const name = `${id}.${z.name}`, challenge = `_acme-challenge.${name}`;
+  const name = await cf.radioName(id), challenge = `_acme-challenge.${name}`;
   try {
     switch (body.op) {
       case 'dns-name':

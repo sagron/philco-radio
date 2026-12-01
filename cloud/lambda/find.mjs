@@ -43,11 +43,12 @@ async function foundRadios(ip) {
 
 // One radio by its id, still only among those on the asker's own connection: the app and setup
 // page use it to follow their radio to a new address. The id narrows the list; it opens nothing.
-// A radio's own name (<12-character id>.<RADIO_DOMAIN>), when it has a certificate for it: links use
-// it so the browser doesn't warn. Only names on our own domain, so the page can't send people elsewhere.
+// A radio's own name (<12-character id>.r.<RADIO_DOMAIN>), when it has a certificate for it: links use
+// it so the browser doesn't warn. Only radio names on our own domain, so the page can't send people
+// elsewhere (nor to our own service names).
 function okName(n) {
-  const d = (process.env.RADIO_DOMAIN || '').toLowerCase().replace(/[^a-z0-9.-]/g, '');
-  return !!d && new RegExp(`^[a-z2-9]{12}\\.${d.replace(/\./g, '\\.')}$`).test(String(n || ''));
+  const d = (process.env.RADIO_DOMAIN || '').toLowerCase().replace(/[^a-z0-9.-]/g, ''), l = (process.env.RADIO_SUBDOMAIN || 'r').toLowerCase().replace(/[^a-z0-9-]/g, '');
+  return !!d && new RegExp(`^[a-z2-9]{12}\\.${l}\\.${d.replace(/\./g, '\\.')}$`).test(String(n || ''));
 }
 const cleanId = s => String(s || '').replace(/[^0-9a-f]/gi, '').toLowerCase().slice(0, 32);
 export async function where(id, ip) {

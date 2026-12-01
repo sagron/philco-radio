@@ -71,12 +71,14 @@ test('following one radio by id: only on its own connection, and only to a plain
 test('a radio with its own name: links use the name, only on our domain', async () => {
   process.env.RADIO_DOMAIN = 'shantyman.app';
   const id = 'abcdefabcdefabcdefabcdefabcdefab';
-  await find.announce({ ip: '192.168.1.42', id, name: '9nm4vwa83j7u.shantyman.app' }, '1.2.3.4');
+  await find.announce({ ip: '192.168.1.42', id, name: '9nm4vwa83j7u.r.shantyman.app' }, '1.2.3.4');
   await find.announce({ ip: '192.168.1.43', id: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', name: 'login.evil.example' }, '1.2.3.4');
-  assert.deepEqual(await find.where(id, '1.2.3.4'), { ip: '192.168.1.42', name: '9nm4vwa83j7u.shantyman.app' });
+  await find.announce({ ip: '192.168.1.44', id: 'cccccccccccccccccccccccccccccccc', name: 'scapesxxxxxx.shantyman.app' }, '1.2.3.4');
+  assert.deepEqual(await find.where('cccccccccccccccccccccccccccccccc', '1.2.3.4'), { ip: '192.168.1.44' }, 'not outside the radios\' corner');
+  assert.deepEqual(await find.where(id, '1.2.3.4'), { ip: '192.168.1.42', name: '9nm4vwa83j7u.r.shantyman.app' });
   assert.deepEqual(await find.where('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', '1.2.3.4'), { ip: '192.168.1.43' });
   const page = (await find.findPage('1.2.3.4')).html;
-  assert.match(page, /href="https:\/\/9nm4vwa83j7u\.shantyman\.app\/"/);
+  assert.match(page, /href="https:\/\/9nm4vwa83j7u\.r\.shantyman\.app\/"/);
   assert.doesNotMatch(page, /evil/);
   delete process.env.RADIO_DOMAIN;
 });

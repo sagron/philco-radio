@@ -639,7 +639,7 @@ void begin() {
 
 void renewNow() { wantNow = true; }
 
-// The voice service gave this radio its own name (<radio id>.shantyman.app): use it, unless an
+// The voice service gave this radio its own name (<radio id>.r.shantyman.app): use it, unless an
 // admin set up a certificate for their own domain (that stays theirs).
 void useServiceName(const String& name) {
   if (!shantyman::validCertDomain(name.c_str())) return;
