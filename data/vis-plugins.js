@@ -410,6 +410,7 @@
   // drawn on top. Each plate is a small JSON file naming the picture and where its lights are:
   //   { "image": "fireplace.jpg" | "video": "fireplace.mp4", "credit": "...", "license": "CC0",
   //     "focus": [u,v], "ambient": 0.45, "firebox": [x,y,w,h], "fuel": 0.85, "lights": "auto" | [[u,v],...],
+  //     "images": { "1920": "fireplace-1080.jpg", "3840": "fireplace-4k.jpg" } (or "videos"; the smallest sharp one is used),
   //     "lightsIn": [x,y,w,h], "star": [u,v], "window": [x,y,w,h], "wicks": [[u,v] x9], "shamash": 4, "flame": 0.05 }
   // (all positions are fractions of the picture). Plates are looked for first beside the page (an app
   // that bundles them on the display device), then on the radio; with none, the painted scene is used.
@@ -424,6 +425,11 @@
         for (const base of PLATE_BASES) {
           let meta;
           try { const r = await fetch(base + id + '.json', { cache: 'force-cache' }); if (!r.ok) continue; meta = await r.json(); } catch (e) { continue; }
+          // pick the smallest version that is still sharp on this screen (device pixels, with room for the drift)
+          const need = Math.max(innerWidth, innerHeight) * Math.min(2, devicePixelRatio || 1) * 1.1;
+          const pick = set => { const ks = Object.keys(set || {}).map(Number).sort((a, b) => a - b); return ks.length ? set[ks.find(k => k >= need) || ks[ks.length - 1]] : null; };
+          if (meta.videos) meta.video = pick(meta.videos) || meta.video;
+          if (meta.images) meta.image = pick(meta.images) || meta.image;
           const ok = await new Promise(done => {
             if (meta.video) {
               const v = document.createElement('video');
@@ -434,12 +440,26 @@
               img.onload = () => done(img); img.onerror = () => done(null); img.src = base + (meta.image || id + '.jpg');
             }
           });
-          if (ok) { p.img = ok; p.meta = meta; p.iw = ok.videoWidth || ok.naturalWidth; p.ih = ok.videoHeight || ok.naturalHeight; p.ready = true; return; }
+          if (ok) {
+            p.src = p.img = ok; p.meta = meta; p.iw = ok.videoWidth || ok.naturalWidth; p.ih = ok.videoHeight || ok.naturalHeight;
+            if (!meta.video) await fitPlate(p);
+            p.ready = true; return;
+          }
         }
       })();
     }
     return p.ready ? p : null;
   }
+  // A 4K photo drawn every frame is slow on a tablet: keep a copy resized (high quality, once) to
+  // what this screen actually shows, and redo it if the screen size changes.
+  async function fitPlate(p) {
+    const dpr = Math.min(2, devicePixelRatio || 1), z = Math.max(innerWidth / p.iw, innerHeight / p.ih) * dpr * 1.1;
+    p.fitFor = innerWidth + 'x' + innerHeight;
+    if (z >= 1 || !window.createImageBitmap) { p.img = p.src; return; }
+    try { p.img = await createImageBitmap(p.src, { resizeWidth: Math.round(p.iw * z), resizeHeight: Math.round(p.ih * z), resizeQuality: 'high' }); }
+    catch (e) { p.img = p.src; }
+  }
+  addEventListener('resize', () => { for (const p of Object.values(PLATES)) if (p.ready && !p.meta.video && p.fitFor !== innerWidth + 'x' + innerHeight) fitPlate(p); });
   // Cover the screen with the plate, with a slow camera drift (a gentle push-in and sway), and map
   // plate coordinates to the screen.
   function plateView(env, p) {

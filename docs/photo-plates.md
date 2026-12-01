@@ -48,28 +48,56 @@ Each plate needs a `<id>.json` file, plus the image or video it names. The ids a
 
 (The comments are for explanation only. Real JSON can't contain comments.)
 
+## Resolution
+
+Plates are made at **1080p (1920×1080)** and, where the photo allows, **4K (3840×2160)**. The display picks the smallest version that is still sharp on its screen: it measures in device pixels, up to 2× on high-density tablets, with 10% spare for the camera drift. It then keeps a copy resized to the screen, so a 4K photo costs no more per frame than a 1080p one.
+
+| Version | Typical size | Where it fits |
+|---|---|---|
+| 1080p JPEG | 300–600 KB | radio (2–3 fit) or app |
+| 4K JPEG | 1.2–3 MB | app only |
+| 1080p video loop (10–20 s, H.264/VP9 ~5 Mb/s) | 6–12 MB | app only |
+| 4K video loop (HEVC/AV1 ~15 Mb/s) | 20–40 MB | app only |
+
+`tools/make-plate.py` makes them from an original photo. It crops to 16:9 around a focus point, writes `-1080.jpg` and `-4k.jpg`, and converts your marked positions into the plate JSON. It refuses anything under 1920 px wide after the crop.
+
+```
+tools/make-plate.py fireplace original.jpg --focus 0.5 0.55 --credit "Name, URL" --license CC0 \
+    --firebox 0.31 0.48 0.38 0.36 --fuel 0.85
+```
+
 ## Choosing photos
 
 - **Unlit is best.** Pick a cold fireplace, a menorah with fresh candles, or a tree with its lights in the photo. The fire and candle flames are drawn live, so a photo with flames already in it shows a frozen fire under the moving one. `boxDark` hides some of that, but an unlit hearth looks far better.
-- **Landscape, at least 1920 px wide, low and warm light, nothing in the lower-left corner.** The track title sits in the lower left.
-- **Compress to about 150–250 KB** (JPEG, quality ~75) for the radio. Larger files are fine in an app.
-- **Licence must allow use in a product:** CC0 or public domain only. "Free to use" stock sites have their own licences, and Unsplash photos are CC0 only if published before 5 June 2017. Put the credit and licence in the JSON, and list it in `CREDITS` below.
-- **Your own photos are the best option.** Shoot your fireplace, tree and menorah on a tripod with the room lights low. You own those outright, and they'll match the radio's home.
+- **High resolution only.** At least 1920×1080 after a 16:9 crop. For 4K the original must be at least 3840 wide (a 4000×3000 camera photo crops to 4000×2250).
+- **Landscape, low warm light, nothing important in the lower-left corner,** where the track title sits.
+- **Licence must allow use in a product:**
+  - CC0 or public domain, or
+  - CC BY, provided the credit is shown (in the JSON and in `CREDITS` below).
 
-## Shortlist (Wikimedia Commons, licence checked on each page)
+  Avoid CC BY-SA (share-alike) and "free to use" stock licences. Unsplash photos are CC0 only if published before 5 June 2017.
+- **Your own photos are the best option.** Shoot your fireplace, tree and menorah with a modern phone or camera on a tripod, room lights low. That gives 4K or more, and you own it outright.
 
-| Scene | File | Licence | Notes |
-|---|---|---|---|
-| Fireplace (unlit) | Fireplace – Turkish Smoking Room – Strawberry Hill House – DSC07962.jpg | Public domain | Historic unlit fireplace; would need firebox coordinates |
-| Fireplace | Stoking-the-fire.JPG | CC0 | Portrait 1224×1632; lit |
-| Fireplace | Fireplace Burning.jpg | Public domain | Brick, lit; only 971×730 |
-| Christmas fireplace | 047 Stockings hung above fireplace – USACE-p15141coll5-9512.jpeg | *Check:* US Army Corps of Engineers work, likely public domain | 8140×5844 |
-| Tree | Xmas4 (Unsplash).jpg | CC0 (pre-2017 Unsplash) | Tree with fairy lights |
-| Tree | Beaulieu Christmas Trees (Unsplash).jpg | CC0 (pre-2017 Unsplash) | Two lit trees, 4000×3037 |
-| Tree | White Christmas Tree Lights at Night.jpg | CC0 | Outdoor plaza tree |
-| Menorah (unlit) | Hanukkah menorah, Russia, 1890, brass, NMAJH.JPG | CC0 | Museum piece; would need wick coordinates |
-| Menorah (unlit) | Hanukkah menorah, 1864, Hungarian Jewish Museum.jpg | Public domain | Museum piece |
-| Menorah | Hanukkah candles and latkes.jpg | CC0 | All eight lit, so it can't show the night count |
+## Shortlist: high resolution only (Wikimedia Commons)
+
+Licences were read from each file page in search results. Mark anything mentioned with *check* as verified before shipping.
+
+| Scene | File | Size | Licence | Notes |
+|---|---|---|---|---|
+| Fireplace (unlit) | Stone fireplace in homestead cabin (cf69694f-….JPG) | 4000×3000 → 4K | *check:* National Park Service, normally public domain | Log cabin, grey stone; strong unlit candidate |
+| Fireplace | Fire, Fireplace, Rostov-on-Don, Russia.jpg | 4912×3264 → 4K | CC BY 4.0 (credit Vyacheslav Argenberg) | Lit wood fire |
+| Fireplace | Fireplace, Wood fire, Rostov-on-Don, Russia.jpg | 4774×3264 → 4K | CC BY 4.0 (credit Vyacheslav Argenberg) | Lit wood fire |
+| Fireplace | Crackling Fire.jpg | 4272×2848 → 4K | *check* | Home fireplace with sparks |
+| Fireplace video | Fantastic-fireplace-fire-chimney-hearth-….webm | 1920×1080, 30 s | CC BY 3.0 on the page (described as CC0) | Real fire loop for the app |
+| Christmas fireplace | 047 Stockings hung above fireplace – USACE-p15141coll5-9512.jpeg | 8140×5844 → 4K | *check:* US Army Corps of Engineers, normally public domain | Stockings on the mantel |
+| Tree | Beaulieu Christmas Trees (Unsplash).jpg | 4000×3037 → 4K | CC0 (pre-2017 Unsplash) | Two lit firs |
+| Tree | Trees with lights.jpg | 4242×2828 → 4K | CC0 | Lit trees |
+| Tree | Christmas Tree.png | 3264×2448 → 1080p | CC0 | Artificial tree |
+| Tree | White Christmas Tree Lights at Night.jpg | 3840×5120 portrait → 4K crop | CC0 | Outdoor plaza tree, white lights |
+| Tree / mantel detail | Christmas ornaments on tree (Unsplash).jpg | 5760×3840 → 4K | CC0 (pre-2017 Unsplash) | Close-up ornaments |
+| Menorah | Hanukkah candles and latkes.jpg | 3024×4032 portrait → 1080p crop | CC0 | All eight lit (can't show the night count); no high-res unlit menorah found |
+
+The best high-resolution menorah will almost certainly be one you photograph yourself.
 
 ## CREDITS
 
