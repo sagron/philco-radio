@@ -204,7 +204,7 @@ test('google sync, query and execute', async () => {
   const sync = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.SYNC' }] }, 'ok', d);
   const dev = sync.body.payload.devices[0];
   assert.equal(dev.type, 'action.devices.types.SPEAKER');
-  assert.equal(dev.name.name, 'Shantyman');
+  assert.equal(dev.name.name, 'Shantyman radio');
   assert.ok(dev.attributes.availableChannels.some(c => c.number === '98.7'));
   const q = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.QUERY' }] }, 'ok', d);
   assert.equal(q.body.payload.devices[M.DEVICE_ID].currentVolume, 30);
@@ -384,4 +384,12 @@ test('alexa never hands over a reserved word as a name (it would drop the whole 
   assert.ok(said.includes('Music profile'));
   assert.ok(said.includes('Time scene'));
   assert.equal(alexa.spoken('Vintage', 'profile'), 'Vintage');
+});
+
+test('the radio is "<name> radio" by voice, its lights "<name> …"', () => {
+  assert.equal(M.radioName({ name: 'Shantyman' }), 'Shantyman radio');
+  assert.equal(M.radioName({ name: 'Living room radio' }), 'Living room radio');
+  assert.equal(M.radioName({}), 'Shantyman radio');
+  assert.equal(M.drawerName({ name: 'Shantyman' }), 'Shantyman drawer light');
+  assert.equal(alexa.discovery({ name: 'Philco' })[0].friendlyName, 'Philco radio');
 });

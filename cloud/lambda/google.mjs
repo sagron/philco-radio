@@ -14,7 +14,7 @@ const reports = () => process.env.GOOGLE_REPORT_STATE === '1';
 export const syncDevices = (s, version = '') => [syncDevice(s, version), lightsDevice(s), drawerDevice(s), ...zoneDevices(s), ...sceneDevices(s)];
 
 export function syncDevice(s, swVersion = '') {
-  const name = M.displayName(s);
+  const name = M.radioName(s);
   const profiles = s.profiles?.length ? s.profiles : ['Vintage', 'Music', 'Voice', 'Late night'];
   const channels = [];
   (s.stations || []).forEach((st, i) => {
@@ -27,7 +27,7 @@ export function syncDevice(s, swVersion = '') {
     id: M.DEVICE_ID,
     type: 'action.devices.types.SPEAKER',
     traits: [T('OnOff'), T('Volume'), T('InputSelector'), T('TransportControl'), T('Channel'), T('Modes'), T('Toggles'), T('Timer')],
-    name: { name, defaultNames: ['Shantyman radio'], nicknames: [name, 'radio'] },
+    name: { name, defaultNames: ['Shantyman radio'], nicknames: [...new Set([name, M.displayName(s), 'radio'])] },
     willReportState: reports(),
     deviceInfo: { manufacturer: M.maker(), model: '46-1209', swVersion: String(swVersion || '') },
     attributes: {

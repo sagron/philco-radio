@@ -10,7 +10,7 @@ export const enabled = () => !!process.env.REVIEW_CODE;
 const KEY = 'demo-radio';
 
 export const initial = () => ({
-  name: 'Living Room Radio', power: true, volume: 30, muted: false, src: 'FM', khz: 97300, station: 'Classic FM', playing: false,
+  name: 'Shantyman', power: true, volume: 30, muted: false, src: 'FM', khz: 97300, station: 'Classic FM', playing: false,
   profile: 0, profiles: ['Vintage', 'Music', 'Voice', 'Late night'], treble: 0, bass: 0, subOn: true, sleepMin: 0, lights: 70,
   stations: [{ n: 'Classic FM', b: 'FM', k: 97300, f: 1 }, { n: 'News Talk', b: 'AM', k: 780, f: 1 }, { n: 'Jazz 88', b: 'FM', k: 88100, f: 1 }],
   inet: ['World News', 'Indie Mix'],

@@ -83,7 +83,7 @@ export function discovery(s) {
   return [{
     endpointId: M.DEVICE_ID,
     manufacturerName: M.maker(),
-    friendlyName: M.displayName(s),
+    friendlyName: M.radioName(s),
     description: 'Vintage radio-phonograph',
     displayCategories: ['SPEAKER'],
     capabilities: capabilities(s),
