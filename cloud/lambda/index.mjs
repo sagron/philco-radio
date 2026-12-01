@@ -258,6 +258,10 @@ const json = (status, body) => ({ statusCode: status, headers: { 'content-type':
 // (ORIGIN_SECRET), so a request sent straight to the function URL can't claim another address.
 export function clientIp(event) {
   const h = event.headers || {}, secret = process.env.ORIGIN_SECRET || '', direct = event.requestContext?.http?.sourceIp || '?';
+  // Through our Cloudflare Worker (find.shantyman.app, api.shantyman.app): it passes the visitor's
+  // address, trusted only with the shared secret (cloud/edge, set by cloud/cf-setup.sh).
+  const edge = process.env.EDGE_SECRET || '', passed = String(h['x-shantyman-client-ip'] || '');
+  if (edge && passed && safeEqual(h['x-shantyman-edge'] || '', edge) && /^[0-9a-f.:]{3,45}$/i.test(passed)) return passed;
   const viewer = h['cloudfront-viewer-address'];
   if (!secret || !viewer || !safeEqual(h['x-origin-verify'] || '', secret)) return direct;
   return String(viewer).replace(/:\d+$/, '').replace(/^\[|\]$/g, '');  // "203.0.113.5:4433", "[2001:db8::1]:4433"

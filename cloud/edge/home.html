@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shantyman</title>
+<meta name="description" content="A 1946 Philco cabinet radio, rebuilt with modern sound: streaming, vinyl, Bluetooth and voice control behind the original knobs.">
+<meta name="theme-color" content="#2a1a10">
+<style>
+  :root { --bg: #1d1209; --panel: #2a1a10; --ink: #f3e6d0; --dim: #c9b393; --amber: #e8a33c; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: radial-gradient(120% 90% at 50% 0%, #3a2414 0%, var(--bg) 60%); color: var(--ink);
+    font: 17px/1.55 Georgia, "Iowan Old Style", "Palatino Linotype", serif; min-height: 100vh; }
+  main { max-width: 680px; margin: 0 auto; padding: 12vh 24px 48px; }
+  .dial { width: 108px; height: 108px; border-radius: 50%; margin-bottom: 28px; position: relative;
+    background: radial-gradient(circle at 50% 45%, #f6c56d 0, #c98a2a 38%, #6b4415 70%, #2a1a10 72%);
+    box-shadow: 0 0 60px rgba(232,163,60,.35), inset 0 -6px 14px rgba(0,0,0,.4); }
+  .dial::after { content: ""; position: absolute; left: 50%; top: 14px; width: 3px; height: 40px; margin-left: -1.5px; background: #2a1a10; border-radius: 2px; transform-origin: 50% 40px; transform: rotate(32deg); }
+  h1 { font-size: 46px; letter-spacing: .5px; margin: 0 0 6px; font-weight: normal; }
+  h1 i { color: var(--amber); font-style: italic; }
+  .lede { font-size: 20px; color: var(--dim); margin: 0 0 32px; }
+  .btn { display: inline-block; background: var(--amber); color: #241509; text-decoration: none; padding: 13px 22px; border-radius: 10px;
+    font: 600 17px system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .note { font: 14px system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--dim); margin-top: 10px; }
+  ul { padding: 0; list-style: none; margin: 40px 0 0; display: grid; gap: 14px; }
+  li { background: rgba(42,26,16,.75); border: 1px solid rgba(232,163,60,.18); border-radius: 12px; padding: 14px 16px; }
+  li b { color: var(--amber); font-weight: normal; font-style: italic; }
+  footer { margin-top: 48px; font: 13px system-ui, -apple-system, "Segoe UI", sans-serif; color: #8d775c; }
+</style>
+</head>
+<body>
+<main>
+  <div class="dial" aria-hidden="true"></div>
+  <h1>Shanty<i>man</i></h1>
+  <p class="lede">A 1946 Philco cabinet radio, rebuilt inside with modern sound and still played with its original knobs.</p>
+  <a class="btn" href="https://find.shantyman.app/">Find my radio</a>
+  <p class="note">On your home Wi-Fi, this finds your Shantyman and opens it.</p>
+  <ul>
+    <li><b>Listen</b>: internet radio, streaming, Bluetooth, and the record player in the drawer.</li>
+    <li><b>Control</b>: the original power, volume and tuning knobs, a remote in any phone's browser, Alexa and Google.</li>
+    <li><b>Set the mood</b>: one tap sets music, lights and the screen for dinner, a party, bedtime or the holidays.</li>
+  </ul>
+  <footer>Shantyman</footer>
+</main>
+</body>
+</html>

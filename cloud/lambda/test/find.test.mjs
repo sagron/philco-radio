@@ -49,6 +49,20 @@ test('behind CloudFront the viewer address counts only with the origin secret', 
   delete process.env.ORIGIN_SECRET;
 });
 
+test('through our Cloudflare Worker the visitor address counts only with the edge secret', async () => {
+  const { clientIp } = await import('../index.mjs');
+  const ev = headers => ({ headers, requestContext: { http: { sourceIp: '172.70.1.1' } } });
+  delete process.env.EDGE_SECRET;
+  assert.equal(clientIp(ev({ 'x-shantyman-client-ip': '1.2.3.4', 'x-shantyman-edge': 'x' })), '172.70.1.1', 'no secret set: never trusted');
+  process.env.EDGE_SECRET = 'edge-secret-value';
+  assert.equal(clientIp(ev({ 'x-shantyman-client-ip': '1.2.3.4' })), '172.70.1.1', 'a forged claim');
+  assert.equal(clientIp(ev({ 'x-shantyman-client-ip': '1.2.3.4', 'x-shantyman-edge': 'wrong' })), '172.70.1.1');
+  assert.equal(clientIp(ev({ 'x-shantyman-client-ip': '1.2.3.4', 'x-shantyman-edge': 'edge-secret-value' })), '1.2.3.4');
+  assert.equal(clientIp(ev({ 'x-shantyman-client-ip': '2001:db8::1', 'x-shantyman-edge': 'edge-secret-value' })), '2001:db8::1');
+  assert.equal(clientIp(ev({ 'x-shantyman-client-ip': '<script>', 'x-shantyman-edge': 'edge-secret-value' })), '172.70.1.1');
+  delete process.env.EDGE_SECRET;
+});
+
 test('following one radio by id: only on its own connection, and only to a plain path', async () => {
   const id = '0123456789abcdef0123456789abcdef';
   await find.announce({ ip: '192.168.1.77', id }, '1.2.3.4');

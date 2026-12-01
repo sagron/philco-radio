@@ -1,0 +1,12 @@
+#!/usr/bin/env python3
+"""Builds cloud/cf-setup.sh (one file to upload to CloudShell) from setup.sh.in and the edge files."""
+import base64, os
+here = os.path.dirname(os.path.abspath(__file__))
+parts = []
+for name in ['worker.mjs', 'home.html', 'wrangler.toml', 'r2-cors.json']:
+    b = base64.encodebytes(open(os.path.join(here, name), 'rb').read()).decode()
+    parts.append(f"unpack {name} <<'B64'\n{b}B64")
+src = open(os.path.join(here, 'setup.sh.in')).read().replace('@@FILES@@', '\n'.join(parts))
+out = os.path.join(here, '..', 'cf-setup.sh')
+open(out, 'w').write(src); os.chmod(out, 0o755)
+print(out)
