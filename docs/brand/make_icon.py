@@ -71,91 +71,93 @@ def note(x, y, s, double=False):
             f'<path d="M5,-28 L27.6,-32 L27.6,-26 L5,-22 z" fill="{ROPE}"/></g>')
 
 
-def ship():
-    """A three-masted square-rigger (the merchant ships shanties were sung on), bow to the left.
-    Local units: deck at y=0, waterline at y=20, bow at x=-112."""
-    o = [f'<g fill="{SIL}">']
-    # hull with sheer, a raised forecastle and a counter stern
-    o.append('<path d="M-112,-10 Q-104,8 -86,20 L84,20 Q98,12 104,-6 L104,-14 L88,-12 L-70,-4 L-80,-14 L-112,-16 Z"/>')
-    # bowsprit and jib-boom
-    o.append('<path d="M-108,-14 L-158,-36 L-157,-33 L-106,-10 Z"/>')
-    # masts
-    for x, h in [(-58, 128), (2, 146), (60, 112)]:
-        o.append(f'<rect x="{x - 2}" y="{-h}" width="4" height="{h}"/>')
-
-    # square sails: course, topsail, topgallant on each mast, bellied, gaps between them
-    def sails(x, h, w):
-        out = []
-        tiers = [(-h * 0.30, -h * 0.05, w), (-h * 0.60, -h * 0.34, w * 0.86), (-h * 0.86, -h * 0.64, w * 0.68)]
-        for top, bot, ww in tiers:
-            l, r, m = x - ww / 2, x + ww / 2, (top + bot) / 2
-            out.append(f'<path d="M{l:.1f},{top:.1f} L{r:.1f},{top:.1f} Q{r + 3:.1f},{m:.1f} {r - 2:.1f},{bot:.1f} '
-                       f'Q{x:.1f},{bot + 6:.1f} {l + 2:.1f},{bot:.1f} Q{l - 3:.1f},{m:.1f} {l:.1f},{top:.1f} Z"/>')
-            out.append(f'<rect x="{l - 4:.1f}" y="{top - 2:.1f}" width="{ww + 8:.1f}" height="2.5"/>')  # yard
-        return out
-    o += sails(-58, 128, 46) + sails(2, 146, 52) + sails(60, 112, 40)
-    # jibs from the jib-boom to the foremast
-    # one slim jib high on the forestay, so the moon stays clear behind the singer
-    o.append('<path d="M-150,-35 L-62,-120 L-70,-104 Z"/>')
-    o.append('<line x1="-150" y1="-35" x2="-60" y2="-122" stroke="#05090e" stroke-width="1.6"/>')
-    # spanker on the mizzen
-    o.append('<path d="M62,-92 L98,-30 L62,-28 Z"/>')
+def bow():
+    """Close in on a square-rigger's bow from the side (the ship runs off to the right, past the
+    glass): stem, bulwark, bowsprit, the foremast with its course and topsail, stays."""
+    o = [f'<g fill="{SIL}" stroke="{SIL}" stroke-linejoin="round">']
+    # hull: stem rising to the bow, sheer falling aft, waterline at 344
+    o.append('<path d="M206,298 Q212,326 232,346 L420,346 L420,318 Q320,312 222,302 Z" stroke-width="1"/>')
+    # cutwater and figurehead knee
+    o.append('<path d="M206,298 Q198,306 200,318 Q206,312 214,306 Z" stroke-width="1"/>')
+    # bowsprit and jib-boom, tapering out over the water
+    o.append('<path d="M214,299 L140,268 L139,271 L212,305 Z" stroke-width="1"/>')
+    # bulwark rail and stanchions along the forecastle
+    o.append('<path d="M222,302 Q320,311 420,317" fill="none" stroke-width="2.5"/>')
+    # the foremast, its yards and sails (only their lower parts fit in the glass)
+    o.append('<rect x="304" y="100" width="6" height="214" stroke-width="0"/>')
+    o.append('<path d="M252,252 L392,252 L392,256 L252,256 Z" stroke-width="0"/>')                    # fore yard
+    o.append('<path d="M258,256 L384,256 Q388,282 380,300 Q318,291 264,298 Q256,280 258,256 Z" stroke-width="1"/>')  # course
+    o.append('<path d="M260,168 L372,168 L372,172 L260,172 Z" stroke-width="0"/>')                    # topsail yard
+    o.append('<path d="M266,172 L366,172 Q370,206 364,238 Q316,230 272,236 Q264,206 266,172 Z" stroke-width="1"/>')  # topsail
     o.append('</g>')
+    # rigging lines: fore stays to the bowsprit, a bobstay under it
+    for x1, y1, x2, y2, w in [(142, 269, 306, 112, 1.6), (176, 283, 306, 150, 1.4), (150, 272, 206, 322, 1.4)]:
+        o.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{SIL}" stroke-width="{w}"/>')
     return '\n'.join(o)
 
 
-def shantyman():
-    """The shantyman in a captain's long coat and tricorn, one arm raised to lead the song.
-    Feet at (0,0), about 60 units tall."""
-    g = f'<g fill="{SIL}" stroke="{SIL}" stroke-linejoin="round" stroke-linecap="round">'
-    g += '<path d="M-9,0 L-3,0 L-1,-21 L-7,-21 Z" stroke-width="1"/>'                      # left leg, boot
-    g += '<path d="M3,0 L10,0 L6,-21 L0,-21 Z" stroke-width="1"/>'                         # right leg, boot
-    g += '<path d="M-12,-14 Q-10,-28 -7,-38 Q0,-41 7,-38 Q10,-28 12,-14 Q0,-11 -12,-14 Z" stroke-width="1"/>'  # long coat
-    g += '<path d="M-3,-38 L3,-38 L2.5,-42 L-2.5,-42 Z"/>'                                 # neck
-    g += '<ellipse cx="0" cy="-46" rx="4.6" ry="5.4"/>'                                    # head
-    g += '<path d="M-12,-49 Q-8,-56 0,-58 Q8,-56 12,-49 Q6,-52 0,-51 Q-6,-52 -12,-49 Z" stroke-width="1.5"/>'  # tricorn
-    g += '<path d="M6,-37 Q14,-44 14,-58" fill="none" stroke-width="4.5"/>'                # raised arm
-    g += '<circle cx="14" cy="-59.5" r="2.6"/>'                                            # fist
-    g += '<path d="M-6,-37 Q-15,-30 -9,-24" fill="none" stroke-width="4.2"/>'              # hand on hip
+def shantyman(x, y, s=1.0):
+    """The shantyman: tricorn, long coat with flared skirts, breeches and boots, one hand on his hip
+    and the other raised to lead the song. Feet at (x, y); 62 units tall (eight heads)."""
+    S = SIL
+    g = f'<g transform="translate({x},{y}) scale({s})" fill="{S}" stroke="{S}" stroke-linecap="round" stroke-linejoin="round">'
+    # legs in breeches and stockings, boots with a cuff, a slight stance
+    g += '<path d="M-1.5,-22 L-5,-2" fill="none" stroke-width="3.6"/>'
+    g += '<path d="M1.5,-22 L4.5,-2" fill="none" stroke-width="3.6"/>'
+    g += '<path d="M-7.2,-13 L-3.2,-12 L-3.6,-1 L-9.5,0.6 L-9.6,-1.8 L-6.4,-2.6 Z" stroke-width="0.8"/>'   # left boot, toe forward
+    g += '<path d="M2.4,-12 L6.4,-13 L6.8,-2.6 L9.8,-1.8 L9.6,0.6 L3.4,-1 Z" stroke-width="0.8"/>'        # right boot
+    # torso and long coat: narrow waist, skirts flaring to the knee, a vent between them
+    g += '<path d="M-8,-49.5 C-8.4,-44 -6.4,-38 -5.4,-34 L-9.6,-18.5 L-1,-20.5 L0,-24 L1,-20.5 L9.6,-18.5 L5.4,-34 C6.4,-38 8.4,-44 8,-49.5 Q0,-52.5 -8,-49.5 Z" stroke-width="0.8"/>'
+    # neck and head
+    g += '<path d="M-1.6,-50 L1.6,-50 L1.4,-53.5 L-1.4,-53.5 Z" stroke-width="0.6"/>'
+    g += '<ellipse cx="0" cy="-57" rx="3.4" ry="4.1" stroke-width="0"/>'
+    g += '<path d="M-3.2,-55.5 Q-4.6,-53 -2.8,-51.5" fill="none" stroke-width="1.6"/>'          # queue of hair
+    # tricorn: a wide brim cocked up, a low crown
+    g += '<path d="M-7.6,-59.2 L-9.8,-63.6 Q-5.4,-61.4 -2.8,-62.6 Q0,-66.4 2.8,-62.6 Q5.4,-61.4 9.8,-63.6 L7.6,-59.2 Q0,-61 -7.6,-59.2 Z" stroke-width="0.8"/>'
+    # right arm raised toward the bow: upper arm, forearm, fist
+    g += '<path d="M-7,-48.5 Q-11.5,-55 -12,-61" fill="none" stroke-width="3.2"/>'
+    g += '<path d="M-12,-61 Q-12.4,-66 -10.8,-70.5" fill="none" stroke-width="2.6"/>'
+    g += '<ellipse cx="-10.6" cy="-71.6" rx="1.8" ry="2.1" stroke-width="0"/>'
+    # left hand on the hip, elbow out
+    g += '<path d="M7,-48.5 Q12,-44 11.5,-39 Q8.6,-36.5 5.6,-36" fill="none" stroke-width="3"/>'
+    # a cutlass hanging at his side
+    g += '<path d="M-5.6,-33 Q-9,-24 -8,-16" fill="none" stroke-width="1.3"/>'
     return g + '</g>'
 
 
 def scene():
     o = ['<g clip-path="url(#glassClip)">']
     o.append(f'<rect x="{C - 140}" y="{C - 140}" width="280" height="280" fill="url(#sky)"/>')
-    for x, y, r in [(-90, -86, 1.8), (-58, -112, 1.2), (78, -98, 1.6), (106, -62, 1.1), (-116, -40, 1.2), (44, -122, 1.0), (98, -20, 1.0)]:
+    for x, y, r in [(-90, -86, 1.8), (-58, -112, 1.2), (-116, -40, 1.2), (-30, -122, 1.0), (-104, -70, 0.9)]:
         o.append(f'<circle cx="{C + x}" cy="{C + y}" r="{r}" fill="#fff6dc" opacity=".8"/>')
-    # lantern moon low over the horizon, behind the ship's bow
-    mx, my = C - 34, C - 4
-    o.append(f'<circle cx="{mx}" cy="{my}" r="132" fill="url(#halo)"/>')
-    o.append(f'<circle cx="{mx}" cy="{my}" r="66" fill="url(#moon)"/>')
-    # the sea from the horizon down, with the moon's path on it
-    hz = C + 46
+    # lantern moon low over the horizon, behind the bow
+    mx, my = 222, 246
+    o.append(f'<circle cx="{mx}" cy="{my}" r="128" fill="url(#halo)"/>')
+    o.append(f'<circle cx="{mx}" cy="{my}" r="60" fill="url(#moon)"/>')
+    # the sea from the horizon down, the moon's path on it
+    hz = 300
     o.append(f'<rect x="{C - 150}" y="{hz}" width="300" height="120" fill="url(#sea)"/>')
     o.append(f'<rect x="{C - 150}" y="{hz - 1}" width="300" height="2" fill="#2c4660" opacity=".8"/>')
-    for dy, w, op in [(4, 64, .55), (10, 46, .45), (16, 30, .35)]:
+    for dy, w, op in [(5, 58, .55), (12, 42, .45), (19, 28, .35), (26, 16, .25)]:
         o.append(f'<rect x="{mx - w / 2}" y="{hz + dy}" width="{w}" height="3" rx="1.5" fill="{AMBER_HI}" opacity="{op}"/>')
-    # the ship, its waterline on the near swell, the shantyman on the forecastle
-    wl = C + 70
-    o.append(f'<g transform="translate({C + 14},{wl - 20}) scale(0.78)">')
-    o.append(ship())
-    o.append(f'<g transform="translate(-102,-13) scale(-1.3,1.3)">{shantyman()}</g>')
-    o.append('</g>')
-    # near swell over the waterline: dark water in front, its crest the cream sound wave
-    near = wave(wl - 2, 6, 4, 1.1)
+    # the ship's bow, and the shantyman standing at it, leading the song
+    o.append(bow())
+    o.append(shantyman(228, 302, 1.05))
+    # near swell along the waterline: dark water in front, its crest the cream sound wave
+    near = wave(342, 5, 4, 1.1)
     o.append(f'<path d="M{near[0][0]},{near[0][1]:.1f} ' + ' '.join(f'L{x},{y:.1f}' for x, y in near[1:])
              + f' L{C + 160},{C + 170} L{C - 160},{C + 170} Z" fill="url(#seaNear)"/>')
     o.append('<polyline points="' + ' '.join(f'{x},{y:.1f}' for x, y in near) + f'" fill="none" stroke="{ROPE}" stroke-width="5" stroke-linecap="round" opacity=".9"/>')
-    deep = wave(wl + 26, 5, 4, 2.0)
+    deep = wave(368, 4, 4, 2.0)
     o.append('<polyline points="' + ' '.join(f'{x},{y:.1f}' for x, y in deep) + f'" fill="none" stroke="{ROPE}" stroke-width="3" opacity=".35"/>')
-    # notes rising from the singer
-    o.append(note(C - 56, C - 52, 1.0))
-    o.append(note(C - 22, C - 88, 0.95, double=True))
-    o.append(note(C + 30, C - 104, 0.8))
+    # notes rising from the singer, drifting off to the open sky on the left
+    o.append(note(208, 214, 0.9))
+    o.append(note(176, 184, 0.85, double=True))
+    o.append(note(150, 222, 0.7))
     o.append('</g>')
     o.append(f'<circle cx="{C}" cy="{C}" r="{R_GLASS}" fill="url(#glassTint)"/>')
-    o.append(f'<path d="M{C - 112},{C - 30} A118,118 0 0 1 {C - 30},{C - 114}" fill="none" stroke="#fff" stroke-opacity=".24" stroke-width="10" stroke-linecap="round"/>')
-    o.append(f'<path d="M{C + 70},{C + 96} A118,118 0 0 0 {C + 104},{C + 60}" fill="none" stroke="#fff" stroke-opacity=".10" stroke-width="6" stroke-linecap="round"/>')
+    o.append(f'<path d="M{C + 30},{C - 114} A118,118 0 0 1 {C + 112},{C - 30}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="10" stroke-linecap="round"/>')
+    o.append(f'<path d="M{C - 104},{C + 60} A118,118 0 0 0 {C - 70},{C + 96}" fill="none" stroke="#fff" stroke-opacity=".10" stroke-width="6" stroke-linecap="round"/>')
     o.append(f'<circle cx="{C}" cy="{C}" r="{R_GLASS}" fill="none" stroke="#000" stroke-opacity=".6" stroke-width="6"/>')
     return '\n'.join(o)
 
