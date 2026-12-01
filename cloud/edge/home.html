@@ -119,7 +119,8 @@
   .does p { margin: 0; color: var(--mist); font-size: 16px; }
 
   footer { padding: 36px 0 48px; border-top: 1px solid color-mix(in srgb, var(--rope) 10%, transparent); color: var(--mist); font-size: 14px;
-    display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    display: flex; gap: 16px 22px; flex-wrap: wrap; }
+  footer .copy { margin-left: auto; }
 
   @media (max-width: 900px) {
     .hero, .screen, .build { grid-template-columns: 1fr; gap: 40px; }
@@ -266,6 +267,7 @@
     <a href="https://find.shantyman.app/">Find my radio</a>
     <a href="/room">Virtual room</a>
     <a href="/privacy">Privacy</a>
+    <span class="copy">© 2026 The Software Nexus</span>
   </footer>
 </div>
 <script src="/js/home.js"></script>
