@@ -50,6 +50,8 @@ static bool reserved(int p) {
   const int used[] = {PIN_I2C_SDA, PIN_I2C_SCL, PIN_MCP_INT, PIN_STEP, PIN_DIR, PIN_STEPPER_EN, PIN_LED_DATA, PIN_I2S_MCLK,
                       PIN_I2S_BCK, PIN_I2S_LRCK, PIN_I2S_DIN, PIN_IOT_RELAY, PIN_SUB_RELAY, PIN_SI4732_RESET, PIN_INPUT_RELAY};
   for (int u : used) if (u == p) return true;
+  if ((p >= 14 && p <= 19) || p == 54) return true;  // the onboard Wi-Fi chip (ESP32-C6) link
+  if (p == PIN_RECOVERY_BTN) return true;             // BOOT: admin password recovery
   return p < 0 || p > 54;
 }
 
@@ -100,6 +102,8 @@ void configure(const shantyman::ControlMap& m) {
       else pinMode(pin[i], INPUT_PULLUP);
     }
 }
+
+bool pinReserved(int p) { return reserved(p); }
 
 bool pinBusy(int p) {
   if (reserved(p) || p == irPin) return true;

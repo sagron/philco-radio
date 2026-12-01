@@ -16,6 +16,7 @@ namespace selftest {
 static bool on = false;
 static uint32_t lastActivity = 0;
 static int32_t knobTotal[KNOB_COUNT] = {0};
+static int potLevel[KNOB_COUNT] = {-1, -1, -1, -1};  // sliders: the last level 0..1000 (-1: not moved yet)
 static uint16_t presses[BTN_COUNT] = {0};
 static uint16_t drawerChanges = 0;
 static Leds ledMode = Leds::Off;
@@ -71,6 +72,12 @@ void loop(uint32_t now, const InputEvents& ev) {
     if (ev.knob[k]) {
       knobTotal[k] += ev.knob[k];
       lastEvent = String(KNOB_NAMES[k]) + (ev.knob[k] > 0 ? " clockwise" : " anticlockwise");
+      any = true;
+    }
+  for (int k = 0; k < KNOB_COUNT; k++)
+    if (ev.pot[k] >= 0) {
+      potLevel[k] = ev.pot[k];
+      lastEvent = String(KNOB_NAMES[k]) + " at " + ev.pot[k];
       any = true;
     }
   for (int b = 0; b < BTN_COUNT; b++)
@@ -155,6 +162,11 @@ void addStatus(JsonObject o) {
   if (!on) return;
   JsonArray k = o["knobs"].to<JsonArray>();
   for (int i = 0; i < KNOB_COUNT; i++) k.add(knobTotal[i]);
+  JsonArray pl = o["pots"].to<JsonArray>();  // a slider's level, or null for other knobs
+  for (int i = 0; i < KNOB_COUNT; i++) {
+    if (inputs::isPot(i)) pl.add(potLevel[i]);
+    else pl.add(nullptr);
+  }
   JsonArray b = o["buttons"].to<JsonArray>();
   JsonArray p = o["presses"].to<JsonArray>();
   for (int i = 0; i < BTN_COUNT; i++) {
