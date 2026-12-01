@@ -97,31 +97,33 @@ def bow():
 
 
 def shantyman(x, y, s=1.0):
-    """The shantyman: tricorn, long coat with flared skirts, breeches and boots, one hand on his hip
-    and the other raised to lead the song. Feet at (x, y); 62 units tall (eight heads)."""
+    """The shantyman in a captain's stance on the forecastle deck: one boot up on the bow, a hand
+    on that knee, the other fist raised to lead the song. Tricorn, long coat, breeches, boots.
+    Standing foot at (x, y), behind the bulwark; 62 units tall (eight heads)."""
     S = SIL
     g = f'<g transform="translate({x},{y}) scale({s})" fill="{S}" stroke="{S}" stroke-linecap="round" stroke-linejoin="round">'
-    # legs in breeches and stockings, boots with a cuff, a slight stance
-    g += '<path d="M-1.5,-22 L-5,-2" fill="none" stroke-width="3.6"/>'
-    g += '<path d="M1.5,-22 L4.5,-2" fill="none" stroke-width="3.6"/>'
-    g += '<path d="M-7.2,-13 L-3.2,-12 L-3.6,-1 L-9.5,0.6 L-9.6,-1.8 L-6.4,-2.6 Z" stroke-width="0.8"/>'   # left boot, toe forward
-    g += '<path d="M2.4,-12 L6.4,-13 L6.8,-2.6 L9.8,-1.8 L9.6,0.6 L3.4,-1 Z" stroke-width="0.8"/>'        # right boot
-    # torso and long coat: narrow waist, skirts flaring to the knee, a vent between them
-    g += '<path d="M-8,-49.5 C-8.4,-44 -6.4,-38 -5.4,-34 L-9.6,-18.5 L-1,-20.5 L0,-24 L1,-20.5 L9.6,-18.5 L5.4,-34 C6.4,-38 8.4,-44 8,-49.5 Q0,-52.5 -8,-49.5 Z" stroke-width="0.8"/>'
-    # neck and head
-    g += '<path d="M-1.6,-50 L1.6,-50 L1.4,-53.5 L-1.4,-53.5 Z" stroke-width="0.6"/>'
-    g += '<ellipse cx="0" cy="-57" rx="3.4" ry="4.1" stroke-width="0"/>'
-    g += '<path d="M-3.2,-55.5 Q-4.6,-53 -2.8,-51.5" fill="none" stroke-width="1.6"/>'          # queue of hair
-    # tricorn: a wide brim cocked up, a low crown
-    g += '<path d="M-7.6,-59.2 L-9.8,-63.6 Q-5.4,-61.4 -2.8,-62.6 Q0,-66.4 2.8,-62.6 Q5.4,-61.4 9.8,-63.6 L7.6,-59.2 Q0,-61 -7.6,-59.2 Z" stroke-width="0.8"/>'
-    # right arm raised toward the bow: upper arm, forearm, fist
-    g += '<path d="M-7,-48.5 Q-11.5,-55 -12,-61" fill="none" stroke-width="3.2"/>'
-    g += '<path d="M-12,-61 Q-12.4,-66 -10.8,-70.5" fill="none" stroke-width="2.6"/>'
-    g += '<ellipse cx="-10.6" cy="-71.6" rx="1.8" ry="2.1" stroke-width="0"/>'
-    # left hand on the hip, elbow out
-    g += '<path d="M7,-48.5 Q12,-44 11.5,-39 Q8.6,-36.5 5.6,-36" fill="none" stroke-width="3"/>'
-    # a cutlass hanging at his side
-    g += '<path d="M-5.6,-33 Q-9,-24 -8,-16" fill="none" stroke-width="1.3"/>'
+    # standing leg (its foot hidden behind the bulwark)
+    g += '<path d="M2,-23 L3,0" fill="none" stroke-width="3.8"/>'
+    # raised leg: thigh forward, knee bent, boot planted on the bow
+    g += '<path d="M-2,-23 Q-7,-29 -12.5,-31" fill="none" stroke-width="4.2"/>'               # thigh
+    g += '<path d="M-12.5,-31 Q-15,-24 -16.4,-18" fill="none" stroke-width="3.5"/>'          # shin
+    g += '<path d="M-19,-22 L-14,-22.6 L-14.6,-15.2 L-21.6,-13.6 L-21.6,-15.6 L-18,-16.6 Z" stroke-width="0.8"/>'  # boot, toe forward
+    # torso and long coat, leaning a little toward the bow; the front skirt rides over the raised thigh
+    g += '<path d="M-8.4,-49 C-9,-44 -7.4,-38 -6.6,-34 L-12,-24 L-3,-23 L0,-27 L1.5,-22 L9.6,-18.5 L5.4,-34 C6.2,-38 8,-44 7.6,-49.5 Q-0.4,-52.6 -8.4,-49 Z" stroke-width="0.8"/>'
+    # neck and head, tricorn, queue
+    g += '<path d="M-2.2,-50 L1.2,-50 L0.8,-53.5 L-2,-53.5 Z" stroke-width="0.6"/>'
+    g += '<ellipse cx="-0.8" cy="-57" rx="3.4" ry="4.1" stroke-width="0"/>'
+    g += '<path d="M2.2,-56 Q3.8,-53.4 2.2,-51.6" fill="none" stroke-width="1.6"/>'
+    g += '<path d="M-8.4,-59.2 L-10.6,-63.6 Q-6.2,-61.4 -3.6,-62.6 Q-0.8,-66.4 2,-62.6 Q4.6,-61.4 9,-63.6 L6.8,-59.2 Q-0.8,-61 -8.4,-59.2 Z" stroke-width="0.8"/>'
+    # near arm: hand resting on the raised knee
+    g += '<path d="M-7,-48 Q-11.5,-41 -12.4,-33.5" fill="none" stroke-width="3"/>'
+    g += '<ellipse cx="-12.6" cy="-32.6" rx="2.1" ry="1.9" stroke-width="0"/>'
+    # far arm: fist raised to lead the song
+    g += '<path d="M6,-48.5 Q9.5,-56 9,-62" fill="none" stroke-width="3.1"/>'
+    g += '<path d="M9,-62 Q8.8,-67 7.2,-71" fill="none" stroke-width="2.6"/>'
+    g += '<ellipse cx="6.8" cy="-72.2" rx="1.8" ry="2.1" stroke-width="0"/>'
+    # cutlass hanging at his hip, behind
+    g += '<path d="M5.6,-33 Q9,-24 8,-15" fill="none" stroke-width="1.3"/>'
     return g + '</g>'
 
 
@@ -142,7 +144,7 @@ def scene():
         o.append(f'<rect x="{mx - w / 2}" y="{hz + dy}" width="{w}" height="3" rx="1.5" fill="{AMBER_HI}" opacity="{op}"/>')
     # the ship's bow, and the shantyman standing at it, leading the song
     o.append(bow())
-    o.append(shantyman(228, 302, 1.05))
+    o.append(shantyman(232, 314, 1.0))
     # near swell along the waterline: dark water in front, its crest the cream sound wave
     near = wave(342, 5, 4, 1.1)
     o.append(f'<path d="M{near[0][0]},{near[0][1]:.1f} ' + ' '.join(f'L{x},{y:.1f}' for x, y in near[1:])
