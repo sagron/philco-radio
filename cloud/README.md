@@ -70,6 +70,20 @@ Internet tab. Settings, accounts, the network, firmware and guests can't be chan
 > `AWS_REGION=us-east-2 LAMBDA_REGION=us-east-1 ./cloud/deploy.sh` keeps the radios' connection and
 > the codes table in Ohio and puts only the function in N. Virginia.)
 
+**Updating later, from AWS CloudShell** (no uploads): clone this repo once, then pull and run
+the script you need.
+
+```
+git clone https://github.com/sagron/philco-radio.git ~/shantyman     # once
+cd ~/shantyman && git pull
+bash cloud/update-voice.sh     # new voice-service code only (keeps every setting, secret and link)
+bash cloud/cf-setup.sh         # homepage, privacy page, room, Find my radio (temporary Cloudflare token)
+bash cloud/push-setup.sh       # live-update credentials (Enter skips any prompt)
+```
+
+Don't re-run `deploy.sh` from a fresh clone: its secrets live in `cloud/out/` on the machine that
+first ran it, and without them it makes new ones, which signs every Alexa and Google link out.
+
 1. **AWS** — make an account (Paid plan), install the AWS CLI and run `aws configure`.
 2. **Deploy** — from the repo: `./cloud/deploy.sh`. It makes the radios' shared IoT policy, the
    table, the Lambda function and the secrets, and writes the Alexa and Google settings to
