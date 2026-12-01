@@ -71,12 +71,14 @@ export function redirectAllowed(uri) {
 }
 
 // The voice service's own pages (the Alexa/Google sign-in, Find my radio) in shantyman.app's colours,
-// with its header and footer. opts.site adds the site's menu (Find my radio is part of the site); the
+// with its header and footer. Through shantyman.app the Cloudflare Worker re-dresses them in the site's
+// current look (cloud/edge/voice.html, between the <!--content--> marks), so a change of look ships
+// with cf-setup.sh; this copy is the fallback when the function is reached directly. opts.site adds the site's menu (Find my radio is part of the site); the
 // sign-in page, opened inside the Alexa or Google app, keeps only the name so nobody wanders off mid-link.
 const MARK = '<img src="https://shantyman.app/icon-96.png" width="36" height="36" alt="">';
 const SITE = 'https://shantyman.app';
 export const page = (title, inner, opts = {}) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${title}</title><link rel="icon" type="image/png" href="https://shantyman.app/icon-64.png"><style>
+<title>${title}</title><meta name="shantyman-page" content="${opts.site ? 'site' : 'plain'}"><link rel="icon" type="image/png" href="https://shantyman.app/icon-64.png"><style>
 :root{--ink:#0e1a24;--deep:#08121a;--rope:#e9dfc9;--mist:#9fb0b8;--glow:#f2a541;--glow2:#f7c67a;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column;font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--rope);background:linear-gradient(180deg,var(--ink),var(--deep))}
 .wrap{width:min(1160px,100% - 40px);margin:0 auto}
@@ -97,7 +99,7 @@ footer.site{display:flex;flex-wrap:wrap;gap:10px 22px;padding:24px 0 36px;border
 </style></head>
 <body><div class="wrap"><header class="site"><a class="mark" href="${SITE}/"${opts.site ? '' : ' target="_blank" rel="noopener"'}>${MARK}${esc(process.env.BRAND || 'Shantyman')}</a>${opts.site
   ? `<nav><a href="${SITE}/screen">The Screen</a><a href="${SITE}/build">Build It In</a><a href="${SITE}/room">Virtual Room</a><a href="https://find.shantyman.app/">Find My Radio</a></nav>` : ''}</header></div>
-<main><div class="wrap" style="display:grid;place-items:center">${inner}</div></main>
+<main><div class="wrap" style="display:grid;place-items:center"><!--content-->${inner}<!--/content--></div></main>
 <div class="wrap"><footer class="site">${opts.site ? `<a href="${SITE}/">Shantyman</a><a href="${SITE}/screen">The Screen</a><a href="${SITE}/build">Build It In</a><a href="${SITE}/room">Virtual Room</a><a href="https://find.shantyman.app/">Find My Radio</a>` : ''}<a href="${SITE}/privacy"${opts.site ? '' : ' target="_blank" rel="noopener"'}>Privacy</a><span class="copy">© 2026 ${esc(process.env.PUBLISHER || 'The Software Nexus')}</span></footer></div></body></html>`;
 export const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const brand = () => esc(env('BRAND') || 'Shantyman');

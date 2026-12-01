@@ -8,7 +8,9 @@
 # (cloud/deploy.sh is for setting the service up; run in a fresh clone it would make new secrets,
 # which signs everyone out. This script never touches them.)
 set -euo pipefail
-FN=${FN:-shantyman-voice} REGION=${AWS_REGION:-us-east-1}
+# The function lives in N. Virginia (where Alexa calls it), whatever region CloudShell opened in
+# (CloudShell sets AWS_REGION to the console's region). VOICE_REGION picks another.
+FN=${FN:-shantyman-voice} REGION=${VOICE_REGION:-us-east-1}
 cd "$(dirname "$0")/lambda"
 command -v zip >/dev/null || { echo "zip is missing"; exit 1; }
 aws lambda get-function --region "$REGION" --function-name "$FN" --query Configuration.FunctionName --output text >/dev/null \
