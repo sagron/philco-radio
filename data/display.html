@@ -1666,11 +1666,11 @@ function startDemo() {
         profiles: ['Vintage', 'Music', 'Voice', 'Late night'], profile: 1, sleepMin: 0,
         scenes: { list: [['classic', 'Classic'], ['warm-glow', 'Warm glow'], ['night', 'Night'], ['fireside', 'Fireside'], ['party', 'Party'], ['rainbow', 'Rainbow'], ['velvet', 'Velvet']].map(([id, name]) => ({ id, name, builtIn: true })).concat([{ id: 's00000002', name: 'Glow party', owner: 'p-kids', ownerName: 'Kids', shared: true }]), current: 'classic' },
         moods: { current: '', list: [{ id: 'classic', name: 'Classic', scene: 'classic', music: 'radio', value: '', profile: 'Vintage' }, { id: 'party', name: 'Party', scene: 'rainbow', value: 'dance', volume: 60 }, { id: 'dinner', name: 'Dinner', scene: 'warm-glow', value: 'jazz', volume: 30 },
-          { id: 'bedtime', name: 'Bedtime', scene: 'night', value: 'ambient', volume: 18, sleep: 30 }, { id: 'sexy-time', name: 'Sexy time', scene: 'velvet', value: 'rnb', volume: 28, sleep: 60 }]
+          { id: 'bedtime', name: 'Bedtime', scene: 'night', value: 'ambient', volume: 18, sleep: 30 }, { id: 'romantic', name: 'Romantic', scene: 'velvet', value: 'rnb', volume: 28, sleep: 60 }]
           .concat([['christmas', 'Christmas', 'christmas', 'xmas-tree', '1125-1226'], ['hanukkah', 'Hanukkah', 'hanukkah', 'menorah', '1120-105'], ['new-years-eve', "New Year's Eve", 'new-year', 'fireworks', '1226-102'],
             ['valentines-day', "Valentine's Day", 'valentine', 'hearts', '207-215'], ['st-patricks-day', "St. Patrick's Day", 'shamrock', 'shamrocks', '310-318'], ['fourth-of-july', 'Fourth of July', 'fireworks', 'fireworks-usa', '628-705'],
             ['halloween', 'Halloween', 'halloween', 'pumpkins', '1001-1101'], ['thanksgiving', 'Thanksgiving', 'harvest', 'leaves', '1115-1130']].map(([id, name, scene, vis, season]) => ({ id, name, scene, value: 'holiday', volume: 35, vis, season })))
-          .map(m => ({ ...m, builtIn: true, vis: m.vis || { classic: 'vu', party: 'tunnel', dinner: 'fireplace', 'sexy-time': 'lava' }[m.id] })) },
+          .map(m => ({ ...m, builtIn: true, vis: m.vis || { classic: 'vu', party: 'tunnel', dinner: 'fireplace', romantic: 'lava' }[m.id] })) },
         my: { account: 'demo', active: ['p-me'], scenes: [{ id: 's00000001', name: 'Reading', owner: 'p-me', shared: false }], moods: [] } };
   window.demoCmdLocal = window.demoCmd = o => {
     if (o.cmd === 'setPlace') {

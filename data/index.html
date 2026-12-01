@@ -823,7 +823,7 @@ const DEMO_MOODS = () => [
   { id: 'party', name: 'Party', scene: 'rainbow', music: 'genre', value: 'dance', profile: 'Music', volume: 60, sleep: 0 },
   { id: 'dinner', name: 'Dinner', scene: 'warm-glow', music: 'genre', value: 'jazz', profile: 'Music', volume: 30, sleep: 0 },
   { id: 'bedtime', name: 'Bedtime', scene: 'night', music: 'genre', value: 'ambient', profile: '', volume: 18, sleep: 30 },
-  { id: 'sexy-time', name: 'Sexy time', scene: 'velvet', music: 'genre', value: 'rnb', profile: 'Music', volume: 28, sleep: 60 }].map(m => ({ ...m, builtIn: true }))
+  { id: 'romantic', name: 'Romantic', scene: 'velvet', music: 'genre', value: 'rnb', profile: 'Music', volume: 28, sleep: 60 }].map(m => ({ ...m, builtIn: true }))
   .concat(HOLIDAYS.map(h => ({ id: h[0], name: h[1], scene: h[2], music: 'genre', value: h[4], profile: 'Music', volume: 35, sleep: 0, builtIn: true, season: h[5] })));
 
 // ---------- demo mode: no radio needed (?demo, or a page built with SHANTYMAN_DEMO)
@@ -2604,7 +2604,7 @@ $('#mdVol').oninput = mdShow;
 $('#mdNew').onclick = () => mdOpen({ music: 'genre', volume: -1, sleep: 0 });
 $('#mdEdit').onclick = () => { mdEditing = !mdEditing; renderMoods(); };
 $('#mdCancel').onclick = () => { $('#mdForm').hidden = true; mdForm = null; };
-$('#mdReset').onclick = async () => { if (await uiAsk('Put back the built-in moods (Classic, Party, Dinner, Bedtime, Sexy time and the holidays)? Radio-wide moods are removed; each profile\'s own stay.', 'Put back', true)) send({ cmd: 'moodsReset' }); };
+$('#mdReset').onclick = async () => { if (await uiAsk('Put back the built-in moods (Classic, Party, Dinner, Bedtime, Romantic and the holidays)? Radio-wide moods are removed; each profile\'s own stay.', 'Put back', true)) send({ cmd: 'moodsReset' }); };
 $('#mdDel').onclick = async () => {
   if (!mdForm || mdForm.id === undefined) return;
   if (!await uiAsk(`Delete the ${mdForm.name} mood?`, 'Delete', true)) return;
