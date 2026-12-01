@@ -9,6 +9,15 @@ import * as M from './model.mjs';
 export const enabled = () => !!process.env.REVIEW_CODE;
 const KEY = 'demo-radio';
 
+// The demo's moods, as a real radio would apply them: a mood turns the radio on and sets the
+// lights, sound and music in one go. "Evening": Warm glow, the Vintage profile, volume 25, Classic FM.
+const MOODS = {
+  Evening: [{ cmd: 'power', on: true }, { cmd: 'lightScene', index: 1 }, { cmd: 'profile', index: 0 }, { cmd: 'volume', value: 25 },
+    { cmd: 'source', name: 'FM' }, { cmd: 'tune', khz: 97300 }],
+};
+// A mood command → the commands it stands for (anything else passes through).
+export const expand = cmds => cmds.flatMap(c => (c.cmd === 'mood' && MOODS[c.name] ? MOODS[c.name] : [c]));
+
 export const initial = () => ({
   name: 'Shantyman', power: true, volume: 30, muted: false, src: 'FM', khz: 97300, station: 'Classic FM', playing: false,
   profile: 0, profiles: ['Vintage', 'Music', 'Voice', 'Late night'], treble: 0, bass: 0, subOn: true, sleepMin: 0, lights: 70,
@@ -18,6 +27,7 @@ export const initial = () => ({
   backN: 30, backName: 'Back-wall glow', backOn: true, backPct: 47, backHex: '#ffb060',
   z2N: 24, z2Name: 'Shelf', z2On: false, z2Pct: 50, z2Hex: '#ffd090',
   scenes: ['Classic', 'Warm glow', 'Night'], scene: 0,
+  moods: Object.keys(MOODS),
 });
 
 // Storage is swappable for tests.
@@ -43,7 +53,8 @@ async function ddb() {
 export function useStore(s) { store = s; }
 
 async function load() {
-  try { return (await (await ddb()).get()) || initial(); }
+  // A demo saved before it had moods gets them (the rest of its state stays).
+  try { const s = await (await ddb()).get(); return s ? { moods: initial().moods, ...s } : initial(); }
   catch (e) { console.log('demo load failed:', e.name || e.message); return initial(); }
 }
 
@@ -54,7 +65,7 @@ export function deps(verify) {
     version: 'demo',
     getState: async () => ({ state: await load(), online: true }),
     async send(cmds) {
-      const next = M.predict(await load(), cmds);
+      const next = M.predict(await load(), expand(cmds));
       try { await (await ddb()).put(next); } catch (e) { console.log('demo save failed:', e.name || e.message); }
     },
   };
