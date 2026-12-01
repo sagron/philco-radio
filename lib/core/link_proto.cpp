@@ -67,7 +67,7 @@ bool commandAllowed(Role r, const char* cmd) {
                                         "lightFx", "drawerLight", "drawerBright", "backLight", "backBright", "floorLight", "zoneLight", "zoneBright",
                                         "floorBright", "mood", nullptr};
   static const char* const adminOnly[] = {"wifiReset", "setWiim", "ampFind", "setHostName", "setSubnets", "guest",
-                                          "guestNewKey", "fwCheck", "fwInstall", "fwAuto", "controlsReset", "knobZero", "test", "irLearn",
+                                          "guestNewKey", "fwCheck", "fwInstall", "fwAuto", "controlsReset", "knobZero", "test", "irLearn", "matterForget",
                                           "setTz", "setZip", "setLocation", "locationAuto",
                                           "haConfig", "alertDismiss", "castConfig", "wiimName", nullptr};  // Home Assistant and notifications are admin pages
   switch (r) {
