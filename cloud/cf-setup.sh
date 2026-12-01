@@ -205,6 +205,10 @@ eHBvc2VIZWFkZXJzIjogWyJDb250ZW50LUxlbmd0aCIsICJDb250ZW50LVR5cGUiLCAiRVRhZyJd
 LAogICAgICAibWF4QWdlU2Vjb25kcyI6IDg2NDAwCiAgICB9CiAgXQp9Cg==
 B64
 
+say "Getting the newest Wrangler 4"   # a fresh install each run: npx would reuse an old cached copy
+npm install --prefix "$WORK/wr" --no-audit --no-fund --loglevel=error wrangler@4 >/dev/null || die "Couldn't install Wrangler."
+WR="$WORK/wr/node_modules/.bin/wrangler"; echo "  $("$WR" --version 2>/dev/null | tail -1)"
+
 if [[ -f "$HOME/shantyman-voice.zip" ]]; then
   say "Updating the voice service code (~/shantyman-voice.zip)"
   aws lambda update-function-code --region $REGION --function-name $FN --zip-file "fileb://$HOME/shantyman-voice.zip" --query CodeSha256 --output text || die "Code update failed."
@@ -220,17 +224,17 @@ aws lambda wait function-updated --region $REGION --function-name $FN
 echo "  set on the voice service"
 
 say "Deploying the Worker (homepage, www, find, api)"
-( cd "$WORK" && npx -y wrangler@4 deploy --config wrangler.toml ) || die "Worker deploy failed (see above)."
-( cd "$WORK" && printf '%s' "$EDGE" | npx -y wrangler@4 secret put EDGE_SECRET --config wrangler.toml ) || die "Couldn't store the Worker's secret."
+( cd "$WORK" && "$WR" deploy --config wrangler.toml ) || die "Worker deploy failed (see above)."
+( cd "$WORK" && printf '%s' "$EDGE" | "$WR" secret put EDGE_SECRET --config wrangler.toml ) || die "Couldn't store the Worker's secret."
 
 say "Scene library: R2 bucket $BUCKET on scapes.$APP"
-out=$(cd "$WORK" && npx -y wrangler@4 r2 bucket create $BUCKET 2>&1); echo "$out" | tail -2
+out=$(cd "$WORK" && "$WR" r2 bucket create $BUCKET 2>&1); echo "$out" | tail -2
 if echo "$out" | grep -qi "enable R2\|10042"; then die "Turn on R2 first: Cloudflare dashboard › R2 Object Storage › Purchase/enable (free tier), then rerun."; fi
-( cd "$WORK" && npx -y wrangler@4 r2 bucket cors set $BUCKET --file r2-cors.json --force ) || echo "  (CORS: set it by hand from cloud/r2-cors.json if this failed)"
-( cd "$WORK" && npx -y wrangler@4 r2 bucket domain add $BUCKET --domain scapes.$APP --zone-id $ZAPP --force 2>&1 | tail -3 ) || true
+( cd "$WORK" && "$WR" r2 bucket cors set $BUCKET --file r2-cors.json --force ) || echo "  (CORS: set it by hand from cloud/r2-cors.json if this failed)"
+( cd "$WORK" && "$WR" r2 bucket domain add $BUCKET --domain scapes.$APP --zone-id $ZAPP --force 2>&1 | tail -3 ) || true
 echo '{"version":1,"packs":[]}' > "$WORK/index.json"
 if ! curl -sf "https://scapes.$APP/index.json" >/dev/null; then
-  ( cd "$WORK" && npx -y wrangler@4 r2 object put $BUCKET/index.json --file index.json --content-type application/json --cache-control "public, max-age=300" --remote >/dev/null ) && echo "  empty index.json uploaded"
+  ( cd "$WORK" && "$WR" r2 object put $BUCKET/index.json --file index.json --content-type application/json --cache-control "public, max-age=300" --remote >/dev/null ) && echo "  empty index.json uploaded"
 fi
 
 say "Protective records"
