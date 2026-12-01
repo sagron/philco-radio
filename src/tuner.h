@@ -5,6 +5,9 @@
 #include <Arduino.h>
 
 #include "bands.h"
+#include "tuner_logic.h"
+
+#include <vector>
 
 namespace tuner {
 
@@ -21,5 +24,15 @@ struct Signal {
 void poll(uint32_t now);    // signal and RDS, about 4 times a second while playing
 Signal signal();
 String rdsName();           // an FM station's own name, "" until it comes through
+
+// Scanning a band for stations (in the background, from poll): the audio is muted meanwhile, and
+// afterwards the receiver goes back to `backBand`/`backKhz`.
+bool startScan(shantyman::Band b, shantyman::Band backBand, uint32_t backKhz);
+void stopScan();
+bool scanning();
+int scanPercent();
+shantyman::Band scanBand();                        // the band of the scan running or last finished
+const std::vector<shantyman::ScanHit>& scanFound();  // the last finished scan's stations
+bool scanDone();                                   // a scan has finished since start-up
 
 }  // namespace tuner

@@ -203,6 +203,20 @@ static String stateJson() {
       tn["bars"] = shantyman::tunerBars(state.band, g.rssi, g.snr);
       if (g.stereo) tn["stereo"] = true;
     }
+    if (tuner::scanning() || tuner::scanDone()) {  // the band scan: progress, then what it found
+      JsonObject sc = tn["scan"].to<JsonObject>();
+      shantyman::Band sb = tuner::scanBand();
+      sc["band"] = shantyman::bandInfo(sb).name;
+      if (tuner::scanning()) sc["pct"] = tuner::scanPercent();
+      JsonArray f = sc["found"].to<JsonArray>();
+      for (const auto& h : tuner::scanFound()) {
+        JsonObject o = f.add<JsonObject>();
+        o["khz"] = h.khz;
+        o["bars"] = shantyman::tunerBars(sb, h.rssi, h.snr);
+        String n = radio::stationNameAt(sb, h.khz);
+        if (n.length()) o["name"] = n;
+      }
+    }
   }
   d["drawerBright"] = state.drawerBright;
   for (int a = 0; a < AMB_COUNT; a++) state.amb[a].toJson(d[ambName(a)].to<JsonObject>());  // each light zone's look
@@ -696,6 +710,12 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   else if (!strcmp(c, "localNow")) local::updateNow();
   else if (!strcmp(c, "localAuto")) local::setAuto(d["on"] | true);
   else if (!strcmp(c, "wifiReset")) pendingWifiReset = true;
+  else if (!strcmp(c, "tunerScan")) {  // {band}: look for stations the receiver picks up
+    shantyman::Band b;
+    if (tuner::fitted() && shantyman::bandFromName(d["band"] | "", b)) radio::scan(b);
+    touchState(false);
+  }
+  else if (!strcmp(c, "tunerScanStop")) { tuner::stopScan(); touchState(false); }
   else if (!strcmp(c, "tunerBands")) {  // {bands: bit per band (AM 1, SW 2, FM 4) played over the air}
     state.tunerBands = (uint8_t)(d["bands"] | (int)state.tunerBands) & 0x07;
     touchState();

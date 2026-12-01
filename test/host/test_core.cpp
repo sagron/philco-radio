@@ -1101,6 +1101,23 @@ static void testTuner() {
   // RDS text
   CHECK(cleanRds("  WXRT  ", 8) == "WXRT" && cleanRds("KEXP\x01\x02 90.3", 16) == "KEXP 90.3" && cleanRds("", 8).empty() && cleanRds(nullptr, 8).empty());
   CHECK(cleanRds("ABCDEFGHIJ", 8) == "ABCDEFGH" && cleanRds("a  <b>  c", 16) == "a b> c");
+  // Scan plans: whole band on AM/FM, broadcast segments on shortwave.
+  auto fm = scanPlan(Band::FM), am = scanPlan(Band::AM), sw = scanPlan(Band::SW);
+  CHECK(fm.size() == 201 && fm.front() == 88000 && fm.back() == 108000);
+  CHECK(am.size() == 116 && am.front() == 550 && am.back() == 1700);
+  CHECK(sw.size() < 400 && sw.front() == 9400 && sw.back() == 15500);
+  for (uint32_t k : sw) CHECK(k >= bandInfo(Band::SW).minKhz && k <= bandInfo(Band::SW).maxKhz);
+  // Peaks: a strong FM station spilling onto both sides counts once, at its strongest; noise is dropped;
+  // two separate stations stay two.
+  std::vector<ScanHit> r = {{97100, 10, 2}, {97200, 30, 10}, {97300, 52, 28}, {97400, 31, 11}, {97500, 12, 3},
+                            {101100, 40, 22}, {104500, 18, 9}};
+  auto pk = scanPeaks(Band::FM, r);
+  CHECK(pk.size() == 2 && pk[0].khz == 97300 && pk[0].rssi == 52 && pk[1].khz == 101100);
+  // AM stations 20 kHz apart both stay; next-door channels merge.
+  std::vector<ScanHit> a2 = {{780, 50, 20}, {790, 30, 8}, {810, 45, 18}};
+  auto pa = scanPeaks(Band::AM, a2);
+  CHECK(pa.size() == 2 && pa[0].khz == 780 && pa[1].khz == 810);
+  CHECK(scanPeaks(Band::SW, {}).empty() && scanSettleMs(Band::FM) < scanSettleMs(Band::AM));
 }
 
 static void testLocation() {

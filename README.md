@@ -13,7 +13,10 @@ in through a relay on GPIO 48 (on = receiver, off = turntable). The knob tunes i
 static between stations; your station list and the local list still name what's there, FM stations
 add their own RDS name, and the app shows signal bars and stereo. Each band plays over the air or as
 streams (Setup → Stations → Over the air or streams); a band on streams plays over the air while the
-internet is down. Without the receiver nothing changes.
+internet is down. **Find stations** scans a band (about 15 s; shortwave's broadcast bands 30 s) and
+lists what the receiver picks up where you are, with signal bars and names from your lists, to tune
+with one tap; the tune knob's next-station press stops on them too. Without the receiver nothing
+changes.
 
 ## What's here
 

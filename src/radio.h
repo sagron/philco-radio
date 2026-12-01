@@ -28,6 +28,8 @@ void playGenre(const String& tag, const String& label);  // a genre on the Inter
 bool playingGenre();
 void resume();                           // replay current station (after power-on / source change)
 bool overTheAir();                       // Stage 2: the receiver is playing (not a stream)
+void scan(shantyman::Band b);            // Stage 2: look for stations on a band (tuner.h)
+String stationNameAt(shantyman::Band b, uint32_t khz);  // the station list's name there, now ("" none)
 
 const shantyman::StationTable& table();
 int utcMinute();                         // -1 until NTP has set the clock
