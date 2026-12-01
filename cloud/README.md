@@ -51,7 +51,7 @@ sync my devices".
 | Back-wall glow ("Shantyman back light", once its LED count is set) | "turn on Shantyman back light", "set Shantyman back light to 30 percent", "make Shantyman back light purple" | same |
 | Floor glow ("Shantyman floor light", once its LED count is set) | "turn on Shantyman floor light", "set it to 20 percent", "make it warm white" | same |
 | Any other light zone, by the name you gave it ("Shelf" → "Shantyman shelf light"; "Desk lamp" stays "Shantyman desk lamp"), once it's fitted. Two zones with one name get numbers | "turn off Shantyman shelf light", "set Shantyman desk lamp to 40 percent", "make Shantyman shelf light blue" | same |
-| Lighting scenes (one scene device each, e.g. "Shantyman Night") | "turn on Shantyman Night", "set Shantyman dial lights scene to Fireside" | "activate Shantyman Party", "set Shantyman to night mode" (the radio's mood setting) |
+| Lighting scenes (one scene device each, e.g. "Shantyman Night") | "turn on Shantyman Night", "set Shantyman radio mood to Fireside", "set Shantyman radio to night mode" | "activate Shantyman Party", "set Shantyman to night mode" (the radio's mood setting) |
 
 Stations by name come from your favorites and the named stations in the station list, plus the
 Internet tab. Settings, accounts, the network, firmware and guests can't be changed by voice.

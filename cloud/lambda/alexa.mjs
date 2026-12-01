@@ -51,6 +51,15 @@ function capabilities(s) {
     iface('Alexa.EqualizerController', ['bands'], {
       configurations: { bands: { supported: [{ name: 'BASS' }, { name: 'TREBLE' }], range: { minimum: -10, maximum: 10 } } },
     }),
+    // Lighting scenes and moods belong to the whole radio ("Alexa, set Shantyman radio to night mode"):
+    // moods first, a scene only where no mood has its name (M.allScenes). The dial lights keep effects.
+    ...(M.allScenes(s).length ? [iface('Alexa.ModeController', ['mode'], {
+      instance: 'Radio.Mood', capabilityResources: names('mood', 'scene', 'lighting scene'),
+      configuration: { ordered: false, supportedModes: M.allScenes(s).map((n, i) => {
+        const said = spoken(n, 'mood');
+        return { value: `Mood.${i}`, modeResources: names(...new Set([said, `${said} mode`])) };
+      }) },
+    })] : []),
     range('Radio.SleepTimer', 'sleep timer', 0, 180, 5, ['sleep']),
     iface('Alexa.ToggleController', ['toggleState'], { instance: 'Radio.Subwoofer', capabilityResources: names('subwoofer', 'sub') }),
     iface('Alexa.EndpointHealth', ['connectivity']),
@@ -66,11 +75,6 @@ function lightCapabilities(s, dial) {
     caps.push(iface('Alexa.ModeController', ['mode'], {
       instance: 'Lights.Effect', capabilityResources: names('effect', 'light effect', 'pattern'),
       configuration: { ordered: false, supportedModes: M.EFFECTS.map(([k, label]) => ({ value: `Effect.${k}`, modeResources: names(spoken(label, 'effect')) })) },
-    }));
-    const sc = s.scenes?.length ? s.scenes : ['Classic'];
-    caps.push(iface('Alexa.ModeController', ['mode'], {
-      instance: 'Lights.Scene', capabilityResources: names('scene', 'lighting', 'lighting scene'),
-      configuration: { ordered: false, supportedModes: sc.map((n, i) => ({ value: `Scene.${i}`, modeResources: names(spoken(n, 'scene')) })) },
     }));
   }
   return caps;
@@ -138,6 +142,13 @@ function parts(s) {
   }))];
 }
 
+// The lighting scene now on, as the radio's mood (moods aren't reported as on, so only scenes).
+function currentMood(s) {
+  const i = s.scene >= 0 ? M.sceneEntries(s).findIndex(e => !e.mood && e.index === s.scene) : -1;
+  return i >= 0 ? [{ namespace: 'Alexa.ModeController', name: 'mode', value: `Mood.${i}`, instance: 'Radio.Mood',
+    timeOfSample: new Date().toISOString(), uncertaintyInMilliseconds: 500 }] : [];
+}
+
 export function properties(s, online, endpointId = M.DEVICE_ID) {
   const t = new Date().toISOString(), p = (namespace, name, value, instance) => ({
     namespace, name, value, timeOfSample: t, uncertaintyInMilliseconds: 500, ...(instance ? { instance } : {}),
@@ -149,7 +160,6 @@ export function properties(s, online, endpointId = M.DEVICE_ID) {
     p('Alexa.BrightnessController', 'brightness', s.lights ?? 70),
     p('Alexa.ColorController', 'color', M.hexToHsb(s.dialHex)),
     p('Alexa.ModeController', 'mode', `Effect.${s.fx || 'steady'}`, 'Lights.Effect'),
-    ...(s.scene >= 0 ? [p('Alexa.ModeController', 'mode', `Scene.${s.scene}`, 'Lights.Scene')] : []),
   ];
   const plain = M.plainLight(endpointId);
   if (plain) return [
@@ -168,6 +178,7 @@ export function properties(s, online, endpointId = M.DEVICE_ID) {
     ...(src ? [p('Alexa.InputController', 'input', src.alexa)] : []),
     p('Alexa.ChannelController', 'channel', { number: M.freqLabel(s.src, s.khz) || '0', callSign: s.station || '', affiliateCallSign: '' }),
     p('Alexa.ModeController', 'mode', `Profile.${s.profile ?? 0}`, 'Radio.SoundProfile'),
+    ...currentMood(s),
     p('Alexa.EqualizerController', 'bands', [{ name: 'BASS', value: s.bass ?? 0 }, { name: 'TREBLE', value: s.treble ?? 0 }]),
     p('Alexa.RangeController', 'rangeValue', s.sleepMin ?? 0, 'Radio.SleepTimer'),
     p('Alexa.ToggleController', 'toggleState', s.subOn === false ? 'OFF' : 'ON', 'Radio.Subwoofer'),
@@ -198,7 +209,6 @@ export function commandsFor(d, s) {
     if (dial && ns === 'Alexa.ModeController' && name === 'SetMode') {
       const [kind, v] = String(p.mode).split('.');
       if (inst === 'Lights.Effect' && kind === 'Effect') return M.effectCmds(v);
-      if (inst === 'Lights.Scene' && kind === 'Scene') return M.lightSceneCmds(s, parseInt(v, 10));
     }
     return null;
   }
@@ -223,6 +233,7 @@ export function commandsFor(d, s) {
       return null;
     case 'Alexa.ModeController':
       if (inst === 'Radio.SoundProfile' && name === 'SetMode') return M.profileCmds(s, parseInt(String(p.mode).split('.')[1], 10));
+      if (inst === 'Radio.Mood' && name === 'SetMode') return M.sceneCmds(s, parseInt(String(p.mode).split('.')[1], 10));
       return null;
     case 'Alexa.ToggleController':
       if (inst === 'Radio.Subwoofer') return M.subCmds(name === 'TurnOn');
