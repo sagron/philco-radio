@@ -496,7 +496,7 @@ bool radioCall(const char* op, JsonDocument& body, JsonDocument& reply, String& 
   return false;
 }
 
-// This radio's own internet name (<radio id>.r.shantyman.app) from the voice service: it points at
+// This radio's own internet name (<radio id>.r.shantyman.dev) from the voice service: it points at
 // the radio's home address, kept up to date (a new DHCP address too), and the radio gets a Let's
 // Encrypt certificate for it, so browsers stop warning. Some routers refuse internet names that
 // lead to home addresses ("DNS rebinding protection"), so the radio checks the name works here
