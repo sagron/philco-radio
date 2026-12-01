@@ -493,3 +493,17 @@ test('the TV source: offered only where a TV input is wired, and the Movie mood 
   assert.equal(saved.scenes[saved.scene], 'Cinema');
   assert.equal(saved.volume, 40);
 });
+
+test('what is connected: no turntable hides Phono; a missing USB drive or library is skipped but can still be asked for', () => {
+  const inputs = s => alexa.discovery(s)[0].capabilities.find(c => c.interface === 'Alexa.InputController').inputs.map(i => i.name);
+  assert.ok(inputs({ ...S() }).includes('PHONO'));
+  assert.ok(!inputs({ ...S(), phono: false }).includes('PHONO'));
+  assert.ok(!google.syncDevice({ ...S(), phono: false }).attributes.availableInputs.some(i => i.key === 'PHONO'));
+  assert.equal(M.sourceCmds({ ...S(), phono: false }, 'PHONO'), null);
+  // A USB drive that wasn't found: asking by name still goes to the radio (it looks again)…
+  assert.deepEqual(M.sourceCmds({ ...S(), power: true, usb: false }, 'USB'), [{ cmd: 'source', name: 'USB' }]);
+  // …but stepping through inputs passes it (and the library) by.
+  const step = s => google.commandsFor({ command: 'action.devices.commands.NextInput', params: {} }, s);
+  assert.deepEqual(step({ ...S(), power: true, src: 'BT', usb: false, lib: false }), [{ cmd: 'source', name: 'INTERNET' }]);
+  assert.deepEqual(step({ ...S(), power: true, src: 'BT' }), [{ cmd: 'source', name: 'USB' }]);
+});

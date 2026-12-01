@@ -159,7 +159,7 @@ export function commandsFor(c, s) {
     case 'mute': return M.volumeCmds(s, { mute: p.mute });
     case 'SetInput': return M.sourceCmds(s, p.newInput);
     case 'NextInput': case 'PreviousInput': {
-      const list = M.sourcesOf(s), i = list.findIndex(x => x.code === s.src), k = list.length;
+      const list = M.presentOf(s), i = list.findIndex(x => x.code === s.src), k = list.length;
       return M.sourceCmds(s, list[(i + (n === 'NextInput' ? 1 : -1) + k) % k].code);
     }
     case 'mediaNext': return M.transportCmds(s, 'next');

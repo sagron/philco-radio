@@ -724,6 +724,22 @@ Party, Rainbow, Velvet, Cinema (dim warm amber dial, a soft back-wall wash). Set
 (or over an old one), remove scenes, or bring the built-in ones back. Changing any light by hand
 leaves the scene. Scenes are in backups and work by voice ("Alexa, turn on Shantyman Night").
 
+## What's connected
+
+Not every build has every part, so the app, the display and Alexa and Google only offer what's there
+(Setup → Settings → **What's Connected**):
+
+- **Turntable** and **Subwoofer** can't be detected, so they're switches (both on by default). With the
+  turntable off, Phono is hidden everywhere: app, display, voice, and the Phono key and drawer do nothing.
+  With the sub off, its controls are hidden, the sub output and relay stay off, and the main speakers get
+  the full range.
+- **USB drive** and **media servers** are found automatically: the drive every 2 minutes while the radio
+  is on (and just after it's switched on), media servers at start-up and every 10 minutes. While one is
+  missing its button is greyed; tapping it looks again (USB then plays if a drive is there now), and
+  "Check now" does the same. Asking Alexa or Google for USB by name works the same way; stepping through
+  inputs skips the missing ones.
+- **TV** appears once its input is set (below).
+
 ## TV and other inputs
 
 Not every build has one, but the software supports a TV or other outside audio source wired into the

@@ -58,16 +58,20 @@ export const SOURCES = [
   { code: 'FM', label: 'FM', alexa: 'TUNER', names: ['FM', 'FM radio', 'Radio'] },
   { code: 'AM', label: 'AM', alexa: 'LINE 1', names: ['AM', 'AM radio'] },
   { code: 'SW', label: 'Shortwave', alexa: 'LINE 2', names: ['Shortwave', 'Short wave', 'SW'] },
-  { code: 'PHONO', label: 'Phono', alexa: 'PHONO', names: ['Phono', 'Record player', 'Turntable', 'Records'] },
+  { code: 'PHONO', label: 'Phono', alexa: 'PHONO', names: ['Phono', 'Record player', 'Turntable', 'Records'], phono: true },
   { code: 'BT', label: 'Bluetooth', alexa: 'AUX 1', names: ['Bluetooth'] },
-  { code: 'USB', label: 'USB', alexa: 'AUX 2', names: ['USB', 'USB drive'] },
-  { code: 'NET', label: 'Music library', alexa: 'MEDIA PLAYER', names: ['Music library', 'Network', 'Plex', 'Library'] },
+  { code: 'USB', label: 'USB', alexa: 'AUX 2', names: ['USB', 'USB drive'], comes: 'usb' },
+  { code: 'NET', label: 'Music library', alexa: 'MEDIA PLAYER', names: ['Music library', 'Network', 'Plex', 'Library'], comes: 'lib' },
   { code: 'INTERNET', label: 'Internet radio', alexa: 'AUX 3', names: ['Internet radio', 'Internet', 'Streaming'] },
   // An outside input (a TV, console or computer); only for radios that report one is wired (state.tv).
   { code: 'TV', label: 'TV', alexa: 'TV', names: ['TV', 'Television'], tv: true },
 ];
-// The sources this radio has: TV only where it's wired.
-export const sourcesOf = s => SOURCES.filter(x => !x.tv || s?.tv);
+// The sources this radio has: TV only where it's wired, Phono unless the owner says there's no
+// turntable (neither can be detected, so they're set in the app).
+export const sourcesOf = s => SOURCES.filter(x => (!x.tv || s?.tv) && (!x.phono || s?.phono !== false));
+// …and the ones there right now: a USB drive or media server that wasn't found is skipped when
+// stepping through inputs. Asking for one by name still goes to the radio, which looks again.
+export const presentOf = s => sourcesOf(s).filter(x => !x.comes || s?.[x.comes] !== false);
 export const BANDS = ['AM', 'FM', 'SW'];
 const LIVE = new Set(['AM', 'FM', 'SW', 'INTERNET', 'PHONO', 'TV']);  // can't pause: play/pause mutes
 

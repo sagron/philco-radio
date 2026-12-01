@@ -2,6 +2,7 @@
 #include "library.h"
 
 #include <HTTPClient.h>
+#include <WiFiClientSecure.h>
 #include <Preferences.h>
 #include <WiFi.h>
 #include <WiFiUdp.h>
@@ -9,6 +10,7 @@
 #include <vector>
 
 #include "app_state.h"
+#include "commands.h"
 #include "net_task.h"
 #include "upnp.h"
 #include "url_util.h"
@@ -18,7 +20,7 @@ namespace library {
 
 using shantyman::LibEntry;
 
-enum class Op : uint8_t { Discover, Browse, UsbList, PlayDlna, PlayUsb };
+enum class Op : uint8_t { Discover, Browse, UsbList, PlayDlna, PlayUsb, ProbeServers, ProbeUsb };
 struct Req {
   Op op;
   uint32_t seq;
@@ -57,6 +59,10 @@ static std::vector<UsbTrack> usb;
 static String m3u;
 static String m3uToken;  // the WiiM fetches the queue with it; a new one per queue
 static volatile int8_t pendingSource = -1;  // set here, applied by the main loop (it owns `state`)
+// What the quiet checks found, handed to the main loop: -1 not checked yet.
+static volatile int8_t foundUsb = -1;      // 0 no drive (or nothing on it), 1 a drive with music
+static volatile int16_t foundServers = -1;  // media servers answering
+static volatile bool playUsbIfFound = false;  // USB was picked while it looked missing: play it if it turns up
 
 // Reads at most `cap` bytes of a response body (a misbehaving device on the network can't make the
 // radio run out of memory). False if the body was bigger or the read failed.
@@ -121,7 +127,7 @@ static void saveManual() {
 static const char* KNOWN_DESC[] = {":32469/DeviceDescription.xml", ":8200/rootDesc.xml", ":50001/desc/device.xml",
                                    ":8096/dlna/description.xml", ":8895/deviceDescription", ":9000/TMSDeviceDescription.xml"};
 
-static void doDiscover() {
+static std::vector<Server> findServers() {
   std::vector<String> locations;
   std::vector<String> direct;  // manual entries that are full description URLs
   std::vector<IPAddress> hosts;
@@ -203,6 +209,12 @@ static void doDiscover() {
     http.end();
   }
   log_i("library: %u media server(s)", (unsigned)found.size());
+  return found;
+}
+
+static void doDiscover() {
+  std::vector<Server> found = findServers();
+  foundServers = (int16_t)found.size();
   Guard g;
   servers = found;
   view = "servers";
@@ -294,6 +306,48 @@ static uint32_t parseLen(const String& s) {
   return (uint32_t)s.toInt();  // documented as ms
 }
 
+// The background check: finds servers without disturbing what the app is showing (a browse
+// refers to servers by position, so the list is only replaced while the app is on the list).
+static void doProbeServers() {
+  std::vector<Server> found = findServers();
+  foundServers = (int16_t)found.size();
+  Guard g;
+  if (view.isEmpty() || view == "servers") servers = found;
+}
+
+// Is there a USB drive with music in the WiiM? Reads only the start of the answer: a big drive's
+// whole file list isn't needed to know it's there.
+static void doProbeUsb() {
+  String host = net::ampHost();
+  if (host.isEmpty()) return;
+  WiFiClientSecure tls;
+  tls.setInsecure();  // self-signed certs on LinkPlay devices; LAN only
+  HTTPClient http;
+  http.setTimeout(3000);
+  if (!http.begin(tls, "https://" + host + "/httpapi.asp?command=getLocalPlayList")) return;
+  int8_t got = -1;
+  if (http.GET() == 200) {
+    char buf[96];
+    WiFiClient* s = http.getStreamPtr();
+    size_t n = 0;
+    uint32_t t0 = millis();
+    while (s && n < sizeof buf - 1 && millis() - t0 < 2000) {
+      int c = s->read();
+      if (c < 0) { if (!s->connected()) break; delay(5); continue; }
+      buf[n++] = (char)c;
+    }
+    buf[n] = 0;
+    String head(buf);
+    if (head.indexOf("no music") >= 0 || head.indexOf("unknown") >= 0) got = 0;
+    else if (head.indexOf("locallist") >= 0 || head.indexOf("num") >= 0) got = 1;
+  }
+  http.end();
+  if (got < 0) return;  // couldn't tell: keep what we knew
+  foundUsb = got;
+  if (got == 1 && playUsbIfFound) pendingSource = (int8_t)Source::Usb;
+  playUsbIfFound = false;
+}
+
 static void doUsbList() {
   String host = net::ampHost(), body;
   std::vector<UsbTrack> list;
@@ -372,6 +426,8 @@ static void task(void*) {
       case Op::UsbList: doUsbList(); break;
       case Op::PlayDlna: doPlayDlna(r); break;
       case Op::PlayUsb: doPlayUsb(r); break;
+      case Op::ProbeServers: doProbeServers(); break;
+      case Op::ProbeUsb: doProbeUsb(); break;
     }
     Guard g;
     answered = r.seq;
@@ -429,6 +485,11 @@ uint32_t browse(int server, const String& id, uint32_t start) { return post(Op::
 uint32_t usbList() { return post(Op::UsbList, -1, "", 0); }
 uint32_t playDlna(int server, const String& id, uint32_t index) { return post(Op::PlayDlna, server, id, index); }
 uint32_t playUsb(uint32_t index) { return post(Op::PlayUsb, -1, "", index); }
+void checkUsb(bool thenPlay) {
+  if (thenPlay) playUsbIfFound = true;
+  post(Op::ProbeUsb, -1, "", 0);
+}
+void checkServers() { post(Op::ProbeServers, -1, "", 0); }
 
 String queueM3u(const String& token) {
   Guard g;
@@ -437,9 +498,32 @@ String queueM3u(const String& token) {
 }
 
 void loop() {
+  // Keep an eye on what comes and goes: the USB drive every 2 minutes and media servers every
+  // 10 while the radio is on, both soon after it's switched on, and the servers once at start-up.
+  static uint32_t lastUsb = 0, lastSrv = 0;
+  static bool wasOn = false, booted = false;
+  uint32_t now = millis();
+  bool on = state.power;
+  if (WiFi.status() == WL_CONNECTED) {
+    if (on && !wasOn) { lastUsb = now - 115000; lastSrv = now - 595000; }  // ~5 s after switching on
+    if (on && now - lastUsb > 120000) { lastUsb = now; checkUsb(false); }
+    if ((on || !booted) && now - lastSrv > 600000) { lastSrv = now; booted = true; checkServers(); }
+    if (!booted && now > 20000) { booted = true; lastSrv = now; checkServers(); }
+  }
+  wasOn = on;
+
+  int8_t u = foundUsb;
+  if (u >= 0 && (uint8_t)(u + 1) != state.usbDrive) { state.usbDrive = u + 1; touchState(false); }
+  int16_t sv = foundServers;
+  if (sv >= 0 && sv != state.mediaServers) { state.mediaServers = sv; touchState(false); }
+
   int8_t s = pendingSource;
   if (s < 0) return;
   pendingSource = -1;
+  if ((Source)s == Source::Usb && state.source != Source::Usb) {  // a drive turned up after USB was picked
+    cmd::selectSource(Source::Usb);
+    return;
+  }
   state.source = (Source)s;
   touchState(false);
 }

@@ -62,7 +62,7 @@ void update(uint32_t now) {
     digitalWrite(PIN_IOT_RELAY, testOutlet ? HIGH : LOW);
     return;
   }
-  shantyman::PowerOutputs o = seq.update(now, spinning, state.subOn);
+  shantyman::PowerOutputs o = seq.update(now, spinning, state.subOn && state.hasSub);
 
   // Order matters: on the way down, mute and open the sub relay before the outlet drops;
   // on the way up the sequencer has already waited for the Fosi to settle.
