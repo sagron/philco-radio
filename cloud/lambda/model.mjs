@@ -64,7 +64,7 @@ export const SOURCES = [
   { code: 'NET', label: 'Music library', alexa: 'MEDIA PLAYER', names: ['Music library', 'Network', 'Plex', 'Library'] },
   { code: 'INTERNET', label: 'Internet radio', alexa: 'AUX 3', names: ['Internet radio', 'Internet', 'Streaming'] },
 ];
-const BANDS = ['AM', 'FM', 'SW'];
+export const BANDS = ['AM', 'FM', 'SW'];
 const LIVE = new Set(['AM', 'FM', 'SW', 'INTERNET', 'PHONO']);  // can't pause: play/pause mutes
 
 const norm = t => String(t ?? '').toLowerCase().replace(/[^a-z0-9.]+/g, ' ').trim();
