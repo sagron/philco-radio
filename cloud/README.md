@@ -93,7 +93,7 @@ project (Viewer). Publishing removes both limits.
 
 ## Each radio's own name and certificate (no browser warning)
 
-With a domain on Cloudflare (e.g. `shantyman.app`), every set-up radio gets its own name,
+With a device domain on Cloudflare (ours is `shantyman.dev`), every set-up radio gets its own name,
 `<radio id>.r.shantyman.dev`, pointing at its address on the home network, and a real Let's Encrypt
 certificate for it, so browsers and phones stop warning. The radio makes its own key and runs Let's
 Encrypt itself; the voice service only writes the two DNS records involved (the name's address and
