@@ -43,12 +43,22 @@
   // ---- the radio
   const S = { power: true, muted: false, vol: 30, mood: 'dinner', lights: {} };
   for (const l of LIGHTS) S.lights[l.id] = { on: true, color: 'amber', bright: .6, fx: 'steady', level: 0 };
+  // Power is the whole system: off silences it, darkens the screen and puts every light out; on brings
+  // back the music and the lights that were on. A light or volume command touches only that light or
+  // the volume, as on a real radio.
+  let litBefore = null;
+  function setPower(on) {
+    if (on === S.power) return;
+    S.power = on;
+    if (!on) { litBefore = LIGHTS.filter(l => S.lights[l.id].on).map(l => l.id); for (const l of LIGHTS) S.lights[l.id].on = false; }
+    else if (litBefore) { for (const id of litBefore) S.lights[id].on = true; litBefore = null; }
+  }
   const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
   const said = (html) => { $('#said').innerHTML = html; };
 
   function setMood(id, by) {
     const m = MOODS[id]; if (!m) return;
-    S.mood = id; S.power = true; S.vol = m.vol; S.muted = false;
+    S.mood = id; S.power = true; litBefore = null; S.vol = m.vol; S.muted = false;
     for (const [lid, [color, bright, fx]] of Object.entries(m.lights)) Object.assign(S.lights[lid], { color, bright: bright || S.lights[lid].bright, on: bright > 0, fx });
     said(`<b>${by}</b> · ${m.said}`);
     render();
@@ -65,9 +75,9 @@
     </div>`).join('');
     for (const row of $$('#lights .row')) {
       const id = row.dataset.light, L = S.lights[id], name = LIGHTS.find(x => x.id === id).name;
-      row.querySelector('[data-on]').onclick = () => { L.on = !L.on; custom(); if (L.on) S.power = true; changed('App', `${name} ${L.on ? 'on' : 'off'}.`); };
-      row.querySelector('[data-bright]').oninput = e => { L.bright = e.target.value / 100; L.on = true; S.power = true; custom(); changed('App', `${name} at ${e.target.value}%.`); };
-      for (const b of row.querySelectorAll('[data-color]')) b.onclick = () => { L.color = b.dataset.color; L.on = true; L.fx = 'steady'; S.power = true; custom(); changed('App', `${name} set to ${b.dataset.color}.`); };
+      row.querySelector('[data-on]').onclick = () => { L.on = !L.on; custom(); changed('App', `${name} ${L.on ? 'on' : 'off'}.`); };
+      row.querySelector('[data-bright]').oninput = e => { L.bright = e.target.value / 100; L.on = true; custom(); changed('App', `${name} at ${e.target.value}%.`); };
+      for (const b of row.querySelectorAll('[data-color]')) b.onclick = () => { L.color = b.dataset.color; L.on = true; L.fx = 'steady'; custom(); changed('App', `${name} set to ${b.dataset.color}.`); };
     }
   }
   function render() {
@@ -93,7 +103,7 @@
   function remote(key) {
     irFlash();
     const step = d => { S.power = true; S.muted = false; S.vol = Math.max(0, Math.min(100, S.vol + d)); changed('Remote', `volume ${S.vol}.`); };
-    if (key === 'power') { S.power = !S.power; changed('Remote', S.power ? 'on, back where it was.' : 'off: the lights fade and the screen goes dark.'); }
+    if (key === 'power') { setPower(!S.power); changed('Remote', S.power ? 'on, back where it was.' : 'off: the lights fade and the screen goes dark.'); }
     else if (key === 'volUp') step(4);
     else if (key === 'volDown') step(-4);
     else if (key === 'mute') { S.muted = !S.muted; changed('Remote', S.muted ? 'muted.' : 'sound back.'); }
@@ -122,13 +132,13 @@
   // ---- voice: the phrases change with what makes sense now
   function phrases() {
     const list = [];
-    list.push(S.power ? ['Hey Google, turn off Shantyman.', () => { S.power = false; return 'OK, turning off Shantyman.'; }]
-                      : ['Alexa, turn on Shantyman.', () => { S.power = true; return 'OK.'; }]);
+    list.push(S.power ? ['Hey Google, turn off Shantyman.', () => { setPower(false); return 'OK, turning off Shantyman.'; }]
+                      : ['Alexa, turn on Shantyman.', () => { setPower(true); return 'OK.'; }]);
     list.push(S.mood === 'party' ? ['Alexa, turn on Shantyman Dinner.', () => { setMood('dinner', 'Alexa'); return 'OK.'; }]
                                  : ['Alexa, turn on Shantyman Party.', () => { setMood('party', 'Alexa'); return 'OK.'; }]);
-    list.push(['Hey Google, make the shelf light blue.', () => { Object.assign(S.lights.shelf, { color: 'sea', on: true, fx: 'steady' }); S.power = true; custom(); return 'OK, making Shantyman shelf light blue.'; }]);
-    list.push(['Alexa, set the back light to 20 percent.', () => { Object.assign(S.lights.back, { bright: .2, on: true }); S.power = true; custom(); return 'OK.'; }]);
-    list.push(['Hey Google, turn it down on Shantyman.', () => { S.power = true; S.vol = Math.max(0, S.vol - 10); return `OK, volume ${S.vol}.`; }]);
+    list.push(['Hey Google, make the shelf light blue.', () => { Object.assign(S.lights.shelf, { color: 'sea', on: true, fx: 'steady' }); custom(); return 'OK, making Shantyman shelf light blue.'; }]);
+    list.push(['Alexa, set the back light to 20 percent.', () => { Object.assign(S.lights.back, { bright: .2, on: true }); custom(); return 'OK.'; }]);
+    list.push(['Hey Google, turn it down on Shantyman.', () => { S.vol = Math.max(0, S.vol - 10); return S.power ? `OK, volume ${S.vol}.` : `OK, volume ${S.vol} for when it's on.`; }]);
     return list;
   }
   function buildPhrases() {
@@ -182,7 +192,7 @@
       else if (L.fx === 'breathe') k = .6 + .4 * Math.sin(t * 1.3);
       else if (L.fx === 'cycle') col = hexRot(col, t * 40);
       else if (L.fx === 'twinkle') { const ph = Math.floor(t * 1.4 + LIGHTS.indexOf(l)) % 2; col = ph ? C[L.color] : (L.color === 'red' ? C.moss : C.red); k = .75 + .25 * Math.abs(Math.sin(t * 5 + LIGHTS.indexOf(l))); }
-      const want = S.power && L.on ? L.bright * k : 0;
+      const want = L.on ? L.bright * k : 0;
       L.level += (want - L.level) * Math.min(1, dt * (want > L.level ? 6 : 2.5));  // fade up fast, down slowly, like the radio
       room.style.setProperty(`--${l.id}`, col);
       room.style.setProperty(`--${l.id}-a`, L.level.toFixed(3));
@@ -232,7 +242,7 @@
   addEventListener('DOMContentLoaded', () => {
     buildLights(); wireRemote();
     for (const b of $$('[data-mood]')) b.onclick = () => { setMood(b.dataset.mood, 'App'); if (still.matches) settle(); };
-    $('#appPower').onclick = () => { S.power = !S.power; changed('App', S.power ? 'on.' : 'off.'); if (still.matches) settle(); };
+    $('#appPower').onclick = () => { setPower(!S.power); changed('App', S.power ? 'on.' : 'off.'); if (still.matches) settle(); };
     $('#vol').oninput = e => { S.vol = +e.target.value; S.muted = false; S.power = true; changed('App', `volume ${S.vol}.`); };
     for (const l of LIGHTS) Object.assign(S.lights[l.id], { level: 0 });
     const m = MOODS.dinner;

@@ -131,13 +131,21 @@
         <linearGradient id="dialG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--dial,#f2a541)" stop-opacity=".95"/><stop offset="1" style="stop-color:var(--dial,#f2a541)" stop-opacity=".55"/></linearGradient>
         <radialGradient id="dialHalo" cx=".5" cy=".5" r=".5"><stop offset="0" style="stop-color:var(--dial,#f2a541)" stop-opacity=".5"/><stop offset="1" style="stop-color:var(--dial,#f2a541)" stop-opacity="0"/></radialGradient>
         <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="16"/></filter>
+        <filter id="backNear" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="22"/></filter>
+        <filter id="backWide" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="44"/></filter>
+        <clipPath id="wallOnly"><rect width="1200" height="534"/></clipPath>
       </defs>
       <!-- wall and floor -->
       <rect width="1200" height="540" fill="url(#wall)"/>
       <rect y="540" width="1200" height="180" fill="url(#floor)"/>
       <rect y="532" width="1200" height="10" fill="#0a131a"/>
       <!-- back-wall glow (behind the cabinet) -->
-      <ellipse cx="560" cy="420" rx="360" ry="260" fill="url(#gBack)" style="opacity:var(--back-a,0)"/>
+      <!-- the strip on the cabinet's back lights the wall in the cabinet's own shape: a close, bright
+           halo round its arched top and sides, and a softer wash beyond it, stopping at the floor -->
+      <g clip-path="url(#wallOnly)" style="opacity:var(--back-a,0)">
+        <path d="M352 540 L352 312 Q352 210 462 210 L658 210 Q768 210 768 312 L768 540 Z" style="fill:var(--back,#f2a541)" opacity=".28" filter="url(#backWide)"/>
+        <path d="M402 540 L402 324 Q402 256 470 256 L650 256 Q718 256 718 324 L718 540 Z" style="fill:var(--back,#f2a541)" opacity=".75" filter="url(#backNear)"/>
+      </g>
       <!-- shelf with its strip lighting the wall below it -->
       <path d="M104 266 L380 266 L420 470 L64 470 Z" fill="url(#gShelf)" filter="url(#soft)" style="opacity:var(--shelf-a,0)"/>
       <g>
