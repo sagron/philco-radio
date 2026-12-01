@@ -126,9 +126,9 @@ constexpr const char* INTERNET_CHECK_URL = "http://connectivitycheck.gstatic.com
 #define FW_VERSION "dev"
 #endif
 
-// The Shantyman voice service (cloud/deploy.sh prints its address). Radios set themselves up
+// The Shantyman voice service: api.shantyman.app (a Cloudflare Worker in front of the AWS Lambda; cloud/cf-setup.sh). Radios set themselves up
 // here, and Alexa and Google reach them through it. A radio can be pointed elsewhere under
 // Settings → Alexa & Google → Advanced (for example a copy you run yourself).
 #ifndef VOICE_SERVICE_URL
-#define VOICE_SERVICE_URL "https://xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.lambda-url.us-east-1.on.aws"
+#define VOICE_SERVICE_URL "https://api.shantyman.app"
 #endif
