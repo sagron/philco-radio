@@ -205,8 +205,22 @@ eHBvc2VIZWFkZXJzIjogWyJDb250ZW50LUxlbmd0aCIsICJDb250ZW50LVR5cGUiLCAiRVRhZyJd
 LAogICAgICAibWF4QWdlU2Vjb25kcyI6IDg2NDAwCiAgICB9CiAgXQp9Cg==
 B64
 
+# New Wrangler releases need a current Node; npm quietly falls back to an old Wrangler on an old Node.
+# CloudShell's Node can lag, so use our own Node 22 (kept in ~/.local, which CloudShell keeps).
+NODE_MAJOR=$(node -p 'process.versions.node.split(".")[0]')
+if (( NODE_MAJOR < 22 )); then
+  say "Node $(node -v) is old for the newest Wrangler: using Node 22"
+  ND="$HOME/.local/node22"
+  if [[ ! -x "$ND/bin/node" ]]; then
+    V=$(curl -fsS https://nodejs.org/dist/index.json | jq -r '[.[] | select(.version|startswith("v22."))][0].version') || die "Couldn't look up Node 22."
+    ARCH=$(uname -m); [[ "$ARCH" == "aarch64" ]] && ARCH=arm64 || ARCH=x64
+    mkdir -p "$ND" && curl -fsSL "https://nodejs.org/dist/$V/node-$V-linux-$ARCH.tar.xz" | tar -xJ -C "$ND" --strip-components=1 || die "Couldn't download Node 22."
+  fi
+  export PATH="$ND/bin:$PATH"; echo "  $(node -v)"
+fi
+
 say "Getting the newest Wrangler 4"   # a fresh install each run: npx would reuse an old cached copy
-npm install --prefix "$WORK/wr" --no-audit --no-fund --loglevel=error wrangler@4 >/dev/null || die "Couldn't install Wrangler."
+npm install --prefix "$WORK/wr" --prefer-online --no-audit --no-fund --loglevel=error wrangler@4 >/dev/null || die "Couldn't install Wrangler."
 WR="$WORK/wr/node_modules/.bin/wrangler"; echo "  $("$WR" --version 2>/dev/null | tail -1)"
 
 if [[ -f "$HOME/shantyman-voice.zip" ]]; then
