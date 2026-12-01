@@ -39,7 +39,7 @@ export function syncDevice(s, swVersion = '') {
     deviceInfo: { manufacturer: M.maker(), model: '46-1209', swVersion: String(swVersion || '') },
     attributes: {
       volumeMaxLevel: 100, volumeCanMuteAndUnmute: true, levelStepSize: 5, commandOnlyVolume: false,
-      availableInputs: M.SOURCES.map(x => ({ key: x.code, names: syn(x.label, ...x.names.filter(n => n !== x.label)) })),
+      availableInputs: M.sourcesOf(s).map(x => ({ key: x.code, names: syn(x.label, ...x.names.filter(n => n !== x.label)) })),
       orderedInputs: true,
       transportControlSupportedCommands: ['NEXT', 'PREVIOUS', 'PAUSE', 'RESUME', 'STOP'],
       availableChannels: channels.slice(0, 100),
@@ -159,8 +159,8 @@ export function commandsFor(c, s) {
     case 'mute': return M.volumeCmds(s, { mute: p.mute });
     case 'SetInput': return M.sourceCmds(s, p.newInput);
     case 'NextInput': case 'PreviousInput': {
-      const i = M.SOURCES.findIndex(x => x.code === s.src), k = M.SOURCES.length;
-      return M.sourceCmds(s, M.SOURCES[(i + (n === 'NextInput' ? 1 : -1) + k) % k].code);
+      const list = M.sourcesOf(s), i = list.findIndex(x => x.code === s.src), k = list.length;
+      return M.sourceCmds(s, list[(i + (n === 'NextInput' ? 1 : -1) + k) % k].code);
     }
     case 'mediaNext': return M.transportCmds(s, 'next');
     case 'mediaPrevious': return M.transportCmds(s, 'previous');

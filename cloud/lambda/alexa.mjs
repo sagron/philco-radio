@@ -35,7 +35,7 @@ function capabilities(s) {
     iface('Alexa.PowerController', ['powerState']),
     iface('Alexa.Speaker', ['volume', 'muted']),
     iface('Alexa.InputController', ['input'], {
-      inputs: M.SOURCES.map(x => ({ name: x.alexa, friendlyNames: x.names.filter(n => n.toUpperCase() !== x.alexa && !reserved(n)) })),
+      inputs: M.sourcesOf(s).map(x => ({ name: x.alexa, friendlyNames: x.names.filter(n => n.toUpperCase() !== x.alexa && !reserved(n)) })),
     }),
     iface('Alexa.PlaybackController', null, { supportedOperations: ['Play', 'Pause', 'Stop', 'Next', 'Previous'] }),
     iface('Alexa.ChannelController', ['channel']),

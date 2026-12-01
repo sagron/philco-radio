@@ -9,7 +9,10 @@
 #include "ambient.h"
 #include "config.h"
 
-enum class Source : uint8_t { Radio, Phono, Bluetooth, Usb, Network, Internet };
+// Tv: an outside input (a TV, console or computer) on the streamer's optical, HDMI ARC, coaxial or second
+// line input; offered only when Setup says which one is wired (state.tvInput). New sources go at the end
+// (the number is saved).
+enum class Source : uint8_t { Radio, Phono, Bluetooth, Usb, Network, Internet, Tv };
 
 const char* sourceName(Source s);
 bool sourceFromName(const char* n, Source& out);
@@ -68,6 +71,7 @@ struct AppState {
   bool bassToMains = false;  // also send bass to the main speakers (no low-cut on them)
   // Room audio system
   bool roomOutput = false;   // audio out the WiiM's USB audio out (to a receiver) instead of the speakers
+  uint8_t tvInput = 0;       // where a TV comes in: 0 none (no TV source), 1 optical, 2 HDMI ARC, 3 coaxial, 4 second line in
   bool fixedVolume = false;  // while on the room system: full level, the receiver sets loudness
   // Music played straight to the WiiM ("Hey Google, play jazz on Shantyman", AirPlay, Spotify…)
   bool castWake = true;      // the radio turns on for it

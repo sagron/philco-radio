@@ -149,6 +149,9 @@ static std::vector<Scene> builtIns() {
   list.push_back(withBack(builtIn("Fireworks", 240, 200, 0xFF000000, 0x0000FF00, F::Chase, 90, 70), 220, 0x0000FF30, F::Twinkle, 100, 85));
   // Halloween: flickering orange, purple behind.
   list.push_back(withBack(builtIn("Halloween", 170, 120, 0xFF400000, 0x6000A000, F::Flicker, 70, 55), 140, 0x7000C000, F::Flicker, 60, 45));
+  // Cinema (the Movie mood): the dial barely lit, the drawer off, a low neutral-white glow on the wall
+  // behind (bias lighting, kinder to the eyes than a dark room around a bright screen).
+  list.push_back(withBack(builtIn("Cinema", 18, 0, 0x14100820, 0, F::Steady), 50, 0x08080AA0, F::Steady));
   // Harvest: warm amber, a low fire-like glow behind (Thanksgiving).
   list.push_back(withBack(builtIn("Harvest", 180, 150, 0xC0500020, 0x80300030, F::Drift, 35, 25), 130, 0x9A3000A0, F::Flicker, 35, 30));
   return list;
@@ -192,9 +195,9 @@ void begin() {
   Preferences p;
   p.begin("scenes", false);
   cur = p.getChar("cur", -1);
-  // Built-ins added in a later version (the holidays, v2) appear once on radios that already had a
-  // list; one an admin removed later stays removed.
-  if (p.getUChar("bv", 1) < 2) {
+  // Built-ins added in a later version (the holidays v2, Cinema v3) appear once on radios that already
+  // had a list; one an admin removed later stays removed.
+  if (p.getUChar("bv", 1) < 3) {
     bool added = false;
     for (auto& b : builtIns()) {
       String id = slug(b.name);
@@ -204,7 +207,7 @@ void begin() {
       added = true;
     }
     if (added) persist();
-    p.putUChar("bv", 2);
+    p.putUChar("bv", 3);
   }
   p.end();
   if (cur >= (int)list.size()) cur = -1;

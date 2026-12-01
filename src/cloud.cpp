@@ -592,6 +592,7 @@ void loop(uint32_t now) {
   d["volume"] = state.volume;
   d["muted"] = state.muted;
   d["src"] = sourceCode();
+  if (state.tvInput) d["tv"] = true;  // a TV input is wired: Alexa and Google offer a TV source
   d["khz"] = state.currentKhz();
   d["station"] = state.castFrom.length() ? state.castFrom : state.stationName;  // "Google Cast" while one plays
   d["playing"] = state.npPlaying;

@@ -15,7 +15,7 @@ import argparse, os, subprocess, tempfile
 CLIPS = [  # id, words as the announcer says them
     ("am", "A.M. Radio"), ("sw", "Shortwave"), ("fm", "F.M. Radio"), ("phono", "Phonograph"),
     ("bluetooth", "Bluetooth"), ("usb", "Music from U.S.B."), ("network", "Music library"),
-    ("internet", "Internet radio"),
+    ("internet", "Internet radio"), ("tv", "T.V."),
 ]
 # Spelled out phonetically (the model's own phoneme set, misaki) so every voice says each word
 # the same way. The main fix: the model reads the last "o" of "radio" unstressed and cuts it
@@ -29,13 +29,13 @@ PHONEMES = {
           "bluetooth": [("Bluetooth", "blˈutˌuθ")],
           "usb": [("Music", "mjˈuzɪk"), ("from", "fɹʌm"), ("U.S.B.", "jˌuˌɛsbˈiː")],
           "network": [("Music", "mjˈuzɪk"), ("library", "lˈIbɹˌɛɹiː")],
-          "internet": [("Internet", "ˈɪntəɹnˌɛt"), ("radio", "ɹˈAdiˈOːː")]},
+          "internet": [("Internet", "ˈɪntəɹnˌɛt"), ("radio", "ɹˈAdiˈOːː")], "tv": [("T.V.", "tˌiːvˈiːː")]},
     "b": {"am": [("A.M.", "ˈA ˈɛm"), ("Radio", "ɹˈAdiˈQːː")], "sw": [("Shortwave", "ʃˈɔːtwˌAv")],
           "fm": [("F.M.", "ˌɛfˈɛm"), ("Radio", "ɹˈAdiˈQːː")], "phono": [("Phonograph", "fˈQnəɡɹˌɑːf")],
           "bluetooth": [("Bluetooth", "blˈuːtˌuːθ")],
           "usb": [("Music", "mjˈuːzɪk"), ("from", "fɹɒm"), ("U.S.B.", "jˌuːˌɛsbˈiːː")],
           "network": [("Music", "mjˈuːzɪk"), ("library", "lˈIbɹəɹiː")],
-          "internet": [("Internet", "ˈɪntənˌɛt"), ("radio", "ɹˈAdiˈQːː")]},
+          "internet": [("Internet", "ˈɪntənˌɛt"), ("radio", "ɹˈAdiˈQːː")], "tv": [("T.V.", "tˌiːvˈiːː")]},
 }
 
 

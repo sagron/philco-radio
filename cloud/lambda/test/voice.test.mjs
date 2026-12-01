@@ -432,8 +432,8 @@ test('the demo radio has the built-in scenes and moods, and a mood sets everythi
   demo.useStore({ get: async () => saved, put: async s => { saved = s; } });
   const d = demo.deps(async () => true);
   const s = (await d.getState()).state;
-  assert.equal(s.scenes.length, 15);
-  assert.equal(s.moods.length, 13);
+  assert.equal(s.scenes.length, 16);
+  assert.equal(s.moods.length, 14);
   const all = M.allScenes(s);
   assert.equal(all[0], 'Classic');                      // moods first
   assert.equal(all.filter(n => n === 'Party').length, 1);  // a mood hides the scene of the same name
@@ -472,4 +472,24 @@ test('alexa: scenes and moods are a mood mode of the radio, not of the dial ligh
   await alexa.handle(directive('Alexa.ModeController', 'SetMode', { mode: 'Mood.2' }, 'Radio.Mood'), d);
   assert.deepEqual(d.sent, [{ cmd: 'lightScene', index: 0 }]);
   assert.equal(alexa.properties({ ...s, moods: ['Party'] }, true).find(p => p.instance === 'Radio.Mood').value, 'Mood.2');
+});
+
+test('the TV source: offered only where a TV input is wired, and the Movie mood switches to it', async () => {
+  const none = alexa.discovery({ ...S() })[0].capabilities.find(c => c.interface === 'Alexa.InputController').inputs.map(i => i.name);
+  assert.ok(!none.includes('TV'));
+  const tv = alexa.discovery({ ...S(), tv: true })[0].capabilities.find(c => c.interface === 'Alexa.InputController').inputs;
+  assert.deepEqual(tv.find(i => i.name === 'TV').friendlyNames, ['Television']);
+  assert.ok(google.syncDevice({ ...S(), tv: true }).attributes.availableInputs.some(i => i.key === 'TV'));
+  assert.ok(!google.syncDevice({ ...S() }).attributes.availableInputs.some(i => i.key === 'TV'));
+  assert.equal(M.sourceCmds({ ...S() }, 'TV'), null);
+  assert.deepEqual(M.sourceCmds({ ...S(), power: true, tv: true }, 'TV'), [{ cmd: 'source', name: 'TV' }]);
+  const demo = await import('../demo.mjs');
+  let saved = { ...demo.initial(), power: false };
+  demo.useStore({ get: async () => saved, put: async s => { saved = s; } });
+  const d = demo.deps(async () => true), s = (await d.getState()).state;
+  await d.send(M.sceneCmds(s, M.allScenes(s).indexOf('Movie')));
+  assert.equal(saved.power, true);
+  assert.equal(saved.src, 'TV');
+  assert.equal(saved.scenes[saved.scene], 'Cinema');
+  assert.equal(saved.volume, 40);
 });

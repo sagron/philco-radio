@@ -720,9 +720,18 @@ by its name ("Shelf" becomes "Shantyman shelf light").
 
 Setup → Settings → **Lighting scenes**: one tap sets every light — dial brightness, the drawer
 light, your light zones, and the color and effect for every mode. Built in: Classic, Warm glow, Night, Fireside,
-Party, Rainbow, Velvet. Set the lights up the way you like and *Save the current look as…* a new scene
+Party, Rainbow, Velvet, Cinema (dim warm amber dial, a soft back-wall wash). Set the lights up the way you like and *Save the current look as…* a new scene
 (or over an old one), remove scenes, or bring the built-in ones back. Changing any light by hand
 leaves the scene. Scenes are in backups and work by voice ("Alexa, turn on Shantyman Night").
+
+## TV and other inputs
+
+Not every build has one, but the software supports a TV or other outside audio source wired into the
+WiiM: Setup → Settings → **TV and other inputs** picks which input it is on (optical, HDMI ARC,
+co-axial or the second line in; none by default). Once set, a **TV** source appears in the app, on the
+display and in Alexa and Google ("Alexa, change the input on Shantyman to TV"); the announcement says
+"T.V.". Without an input set, TV stays hidden and moods that use it leave the music alone. The WiiM
+`switchmode` names (`optical`, `HDMI`, `co-axial`, `line-in2`) still need a bench check.
 
 ## Moods
 
@@ -731,7 +740,7 @@ the sound profile, volume and a sleep timer. Built in: **Classic** (the radio as
 lights, Vintage sound, back to the dial), **Party** (Rainbow lights, dance music,
 volume 60), **Dinner** (Warm glow, jazz, 30), **Bedtime** (Night, ambient, 18, 30-minute sleep
 timer) and **Romantic** (Velvet: low deep red and magenta breathing slowly, R&B, 28, an hour's
-sleep timer). Music can be a **genre** (the most-listened working stations with that tag in
+sleep timer) and **Movie** (Cinema lights, the TV input, Voice sound, 40; only on radios with a TV input set). Music can be a **genre** (the most-listened working stations with that tag in
 Radio Browser; ⏭ picks another one), one of your internet stations, a dial station, the dial's
 last band, or whatever's playing. Members and admins make and edit moods (Setup → Lights → Moods); **anyone can turn one
 on**, guests too, from the display's ✦ button or by voice ("Alexa, turn on Shantyman Party").

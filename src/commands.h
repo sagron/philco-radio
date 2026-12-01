@@ -33,6 +33,8 @@ void setSubDelay(int ms);
 void setBassToMains(bool on);
 void setRoomOutput(bool on);
 void setFixedVolume(bool on);
+void setTvInput(int which);  // 0 none, 1 optical, 2 HDMI ARC, 3 coaxial, 4 second line in
+const char* tvMode();        // the streamer mode for it, or nullptr
 void applySpeakerSetup();        // send everything (at power-on and after a restore)
 
 }  // namespace cmd

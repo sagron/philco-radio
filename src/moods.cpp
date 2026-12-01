@@ -97,6 +97,8 @@ static std::vector<Mood> builtInsRaw() {
       m("dinner", "Dinner", "warm-glow", "genre", "jazz", "Music", 30, 0),
       m("bedtime", "Bedtime", "night", "genre", "ambient", "", 18, 30),
       m("romantic", "Romantic", "velvet", "genre", "rnb", "Music", 28, 60),
+      // Movie: the TV input (where one is wired), lights down to Cinema, the Voice profile for clear dialogue.
+      m("movie", "Movie", "cinema", "tv", "", "Voice", 40, 0),
       // Holidays: offered up front in their season (holidays.cpp). Music is a Radio Browser tag.
       m("christmas", "Christmas", "christmas", "genre", "christmas", "Music", 35, 0),
       m("hanukkah", "Hanukkah", "hanukkah", "genre", "jewish", "Music", 32, 0),
@@ -125,7 +127,7 @@ static std::vector<Mood> builtIns() {
 }
 
 static bool builtInId(const String& id) {
-  for (const char* b : {"classic", "party", "dinner", "bedtime", "romantic", "christmas", "hanukkah", "new-years-eve", "valentines-day",
+  for (const char* b : {"classic", "party", "dinner", "bedtime", "romantic", "movie", "christmas", "hanukkah", "new-years-eve", "valentines-day",
                         "st-patricks-day", "fourth-of-july", "halloween", "thanksgiving"})
     if (id == b) return true;
   return false;
@@ -161,9 +163,9 @@ static bool fromJson(JsonVariantConst o, Mood& m, String& err) {
   m.profile = (const char*)(o["profile"] | "");
   m.volume = o["volume"] | -1;
   m.sleep = o["sleep"] | 0;
-  if (m.music != "keep" && m.music != "genre" && m.music != "internet" && m.music != "station" && m.music != "radio")
+  if (m.music != "keep" && m.music != "genre" && m.music != "internet" && m.music != "station" && m.music != "radio" && m.music != "tv")
     return err = "Unknown kind of music.", false;
-  if (m.music != "keep" && m.music != "radio" && !m.value.length()) return err = "Say what to play (a genre, a station…).", false;
+  if (m.music != "keep" && m.music != "radio" && m.music != "tv" && !m.value.length()) return err = "Say what to play (a genre, a station…).", false;
   if (m.value.length() > 60 || m.profile.length() > 30) return err = "That's too long.", false;
   if (m.volume < -1 || m.volume > 100) m.volume = -1;
   if (m.sleep < 0 || m.sleep > 180) m.sleep = 0;
@@ -227,6 +229,15 @@ void begin() {
     if (changed) persist();
     p.putUChar("bv", 3);
   }
+  if (p.getUChar("bv", 1) < 4) {  // v4: the Movie mood (TV input, Cinema lights) appears once
+    for (auto& b : builtIns())
+      if (b.id == "movie" && findId("movie") < 0 && list.size() < MAX_MOODS && nameFree(b.name, "", true, "")) {
+        b.vis = builtInVis(b.id);
+        list.push_back(b);
+        persist();
+      }
+    p.putUChar("bv", 4);
+  }
   p.end();
 }
 
@@ -275,6 +286,8 @@ bool applyId(const char* id, const Mine& mine, bool guest) {
     shantyman::Band b = state.band;
     if (m.value.length()) shantyman::bandFromName(m.value.c_str(), b);
     radio::selectBand(b);
+  } else if (m.music == "tv") {  // the TV input; with none wired the mood still sets the lights and sound
+    if (state.tvInput) cmd::selectSource(Source::Tv);
   } else if (m.music == "station") {  // "FM:97300"
     int c = m.value.indexOf(':');
     shantyman::Band b;
