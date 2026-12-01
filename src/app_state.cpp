@@ -24,12 +24,12 @@ static bool persistPending = false;
 static uint32_t lastTouch = 0;
 static volatile bool broadcastPending = true;
 
-static const char* SOURCE_NAMES[] = {"RADIO", "PHONO", "BT", "USB", "NET", "INTERNET"};
+static const char* SOURCE_NAMES[] = {"RADIO", "PHONO", "BT", "USB", "NET", "INTERNET", "TV"};
 
 const char* sourceName(Source s) { return SOURCE_NAMES[static_cast<int>(s)]; }
 
 bool sourceFromName(const char* n, Source& out) {
-  for (int i = 0; i < 6; i++)
+  for (int i = 0; i < (int)(sizeof(SOURCE_NAMES) / sizeof(SOURCE_NAMES[0])); i++)
     if (strcmp(n, SOURCE_NAMES[i]) == 0) {
       out = static_cast<Source>(i);
       return true;
@@ -105,6 +105,7 @@ void stateLoad() {
   prefs.begin("shantyman", true);
   state.power = prefs.getBool("power", false);
   state.source = static_cast<Source>(prefs.getUChar("source", 0));
+  if (state.source > Source::Tv) state.source = Source::Radio;
   state.band = static_cast<Band>(prefs.getUChar("band", 2) % BAND_COUNT);
   for (int b = 0; b < BAND_COUNT; b++) {
     char key[8];
@@ -188,6 +189,8 @@ void stateLoad() {
   state.bassToMains = prefs.getBool("bassMain", false);
   state.roomOutput = prefs.getBool("roomOut", false);
   state.fixedVolume = prefs.getBool("fixVol", false);
+  state.tvInput = min<uint8_t>(prefs.getUChar("tvIn", 0), 4);
+  if (state.source == Source::Tv && !state.tvInput) state.source = Source::Radio;
   state.castWake = prefs.getBool("castWake", true);
   state.castOffMin = constrain(prefs.getUChar("castOff", 15), 1, 240);
   state.wiimName = prefs.getString("wiimName", "");
@@ -281,6 +284,7 @@ static void stateSave() {
   prefs.putBool("bassMain", state.bassToMains);
   prefs.putBool("roomOut", state.roomOutput);
   prefs.putBool("fixVol", state.fixedVolume);
+  prefs.putUChar("tvIn", state.tvInput);
   prefs.putBool("castWake", state.castWake);
   prefs.putUChar("castOff", state.castOffMin);
   prefs.putString("wiimName", state.wiimName);

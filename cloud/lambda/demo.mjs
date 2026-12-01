@@ -14,14 +14,15 @@ const KEY = 'demo-radio';
 // then its lighting scene, sound profile, volume, sleep timer and music (a genre plays as internet
 // radio, "radio" goes back to the dial).
 export const SCENES = ['Classic', 'Warm glow', 'Night', 'Fireside', 'Party', 'Rainbow', 'Velvet', 'Christmas', 'Hanukkah',
-  'New Year', 'Valentine', 'Shamrock', 'Fireworks', 'Halloween', 'Harvest'];
-// [name, scene, music, value, profile, volume (-1 = leave), sleep minutes]
+  'New Year', 'Valentine', 'Shamrock', 'Fireworks', 'Halloween', 'Cinema', 'Harvest'];
+// [name, scene, music, value, profile, volume (-1 = leave), sleep minutes]; music 'tv' = the TV input
 export const MOODS = [
   ['Classic', 'Classic', 'radio', '', 'Vintage', -1, 0],
   ['Party', 'Rainbow', 'genre', 'dance', 'Music', 60, 0],
   ['Dinner', 'Warm glow', 'genre', 'jazz', 'Music', 30, 0],
   ['Bedtime', 'Night', 'genre', 'ambient', '', 18, 30],
   ['Romantic', 'Velvet', 'genre', 'rnb', 'Music', 28, 60],
+  ['Movie', 'Cinema', 'tv', '', 'Voice', 40, 0],
   ['Christmas', 'Christmas', 'genre', 'christmas', 'Music', 35, 0],
   ['Hanukkah', 'Hanukkah', 'genre', 'jewish', 'Music', 32, 0],
   ["New Year's Eve", 'New Year', 'genre', 'party', 'Music', 60, 0],
@@ -48,6 +49,7 @@ export function applyMood(s, name) {
   if (music === 'radio') cmds.push({ cmd: 'source', name: M.BANDS.includes(s.src) ? s.src : s.khz < 2000 ? 'AM' : s.khz < 30000 ? 'SW' : 'FM' });
   const n = M.predict(s, cmds);
   if (music === 'genre') return { ...n, src: 'INTERNET', station: value.replace(/\b\w/g, c => c.toUpperCase()), playing: true };
+  if (music === 'tv') return n.tv ? { ...n, src: 'TV', station: '', playing: true } : n;
   if (music === 'radio') { const st = (n.stations || []).find(v => v.b === n.src && v.k === n.khz); return { ...n, station: st ? st.n : n.station }; }
   return n;
 }
@@ -62,6 +64,7 @@ export const initial = () => ({
   dialHex: '#ff8040', fx: 'steady', drawerOn: false, drawerPct: 60, drawerHex: '#ffffff',
   backN: 30, backName: 'Back-wall glow', backOn: true, backPct: 47, backHex: '#ffb060',
   z2N: 24, z2Name: 'Shelf', z2On: false, z2Pct: 50, z2Hex: '#ffd090',
+  tv: true,  // the demo has a TV input, so reviewers see the TV source and the Movie mood at work
   scenes: [...SCENES], scene: 0,
   moods: MOODS.map(m => m[0]),
 });
@@ -91,7 +94,7 @@ export function useStore(s) { store = s; }
 async function load() {
   // The scene and mood lists are always the built-in ones (a demo saved with older lists gets them;
   // the first three scenes kept their places).
-  try { const s = await (await ddb()).get(); return s ? { ...s, scenes: [...SCENES], moods: MOODS.map(m => m[0]) } : initial(); }
+  try { const s = await (await ddb()).get(); return s ? { ...s, tv: true, scenes: [...SCENES], moods: MOODS.map(m => m[0]) } : initial(); }
   catch (e) { console.log('demo load failed:', e.name || e.message); return initial(); }
 }
 

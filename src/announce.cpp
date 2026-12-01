@@ -10,7 +10,7 @@
 
 namespace announce {
 
-static const char* const IDS[] = {"am", "sw", "fm", "phono", "bluetooth", "usb", "network", "internet"};
+static const char* const IDS[] = {"am", "sw", "fm", "phono", "bluetooth", "usb", "network", "internet", "tv"};
 
 // Voices on the radio (folders under data/announce/), with what the app shows.
 static const char* const VOICES[][2] = {
@@ -44,6 +44,7 @@ const char* idForSource(int source) {
     case Source::Usb: return "usb";
     case Source::Network: return "network";
     case Source::Internet: return "internet";
+    case Source::Tv: return "tv";
     default: return "";
   }
 }

@@ -9,6 +9,17 @@
 
 namespace cmd {
 
+// The streamer's mode for the TV input (LinkPlay switchmode names; VERIFY each on the bench).
+const char* tvMode() {
+  switch (state.tvInput) {
+    case 1: return "optical";
+    case 2: return "HDMI";
+    case 3: return "co-axial";
+    case 4: return "line-in2";
+    default: return nullptr;
+  }
+}
+
 static void applySourceToAmp() {
   switch (state.source) {
     case Source::Radio: radio::resume(); break;  // radio::update starts the stream
@@ -17,6 +28,7 @@ static void applySourceToAmp() {
     case Source::Usb: net::post(net::JobType::SwitchMode, "udisk"); break;
     case Source::Network: net::post(net::JobType::SwitchMode, "wifi"); break;  // DLNA renderer
     case Source::Internet: radio::resume(); break;  // last Internet-tab station (none saved: follow the WiiM app)
+    case Source::Tv: if (const char* m = tvMode()) net::post(net::JobType::SwitchMode, m); break;
   }
 }
 
@@ -92,6 +104,7 @@ void setCastWake(bool on, int offMin) {
 }
 
 void selectSource(Source s) {
+  if (s == Source::Tv && !state.tvInput) return;  // no TV input wired
   if (!state.power) setPower(true);
   state.castFrom = "";  // picking a source takes over from whatever was cast
   state.castWoke = false;
@@ -210,6 +223,13 @@ void setRoomOutput(bool on) {
   touchState();
 }
 
+void setTvInput(int which) {
+  state.tvInput = constrain(which, 0, 4);
+  if (!state.tvInput && state.source == Source::Tv) selectSource(Source::Radio);
+  else if (state.source == Source::Tv && state.power) applySourceToAmp();
+  touchState();
+}
+
 void setFixedVolume(bool on) {
   state.fixedVolume = on;
   fx::applyNow();
@@ -232,7 +252,7 @@ void trackSkip(int dir) { net::post(dir > 0 ? net::JobType::Next : net::JobType:
 
 namespace cmd {
 void playPause() {
-  if (state.source == Source::Radio || state.source == Source::Internet || state.source == Source::Phono) setMute(!state.muted);
+  if (state.source == Source::Radio || state.source == Source::Internet || state.source == Source::Phono || state.source == Source::Tv) setMute(!state.muted);
   else net::post(net::JobType::PlayPause);
 }
 }  // namespace cmd

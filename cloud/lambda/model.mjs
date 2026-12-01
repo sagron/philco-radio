@@ -63,9 +63,13 @@ export const SOURCES = [
   { code: 'USB', label: 'USB', alexa: 'AUX 2', names: ['USB', 'USB drive'] },
   { code: 'NET', label: 'Music library', alexa: 'MEDIA PLAYER', names: ['Music library', 'Network', 'Plex', 'Library'] },
   { code: 'INTERNET', label: 'Internet radio', alexa: 'AUX 3', names: ['Internet radio', 'Internet', 'Streaming'] },
+  // An outside input (a TV, console or computer); only for radios that report one is wired (state.tv).
+  { code: 'TV', label: 'TV', alexa: 'TV', names: ['TV', 'Television'], tv: true },
 ];
+// The sources this radio has: TV only where it's wired.
+export const sourcesOf = s => SOURCES.filter(x => !x.tv || s?.tv);
 export const BANDS = ['AM', 'FM', 'SW'];
-const LIVE = new Set(['AM', 'FM', 'SW', 'INTERNET', 'PHONO']);  // can't pause: play/pause mutes
+const LIVE = new Set(['AM', 'FM', 'SW', 'INTERNET', 'PHONO', 'TV']);  // can't pause: play/pause mutes
 
 const norm = t => String(t ?? '').toLowerCase().replace(/[^a-z0-9.]+/g, ' ').trim();
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
@@ -91,7 +95,7 @@ const on = s => (s.power ? [] : [{ cmd: 'power', on: true }]);
 export function powerCmds(want) { return [{ cmd: 'power', on: !!want }]; }
 
 export function sourceCmds(s, code) {
-  if (!SOURCES.some(x => x.code === code)) return null;
+  if (!sourcesOf(s).some(x => x.code === code)) return null;
   return [...on(s), { cmd: 'source', name: code }];
 }
 
