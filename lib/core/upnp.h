@@ -27,6 +27,18 @@ std::string ssdpLocation(const std::string& response);
 // The M-SEARCH request for media servers.
 std::string ssdpSearch();
 
+// A device announcing itself ("NOTIFY * HTTP/1.1"): ssdp:alive when it appears (and every so often
+// after), ssdp:byebye when it goes. Only media-server announcements count (MediaServer device or
+// ContentDirectory service); anything else, or anything that isn't a NOTIFY, gives ok = false.
+struct SsdpNotify {
+  bool ok = false;
+  bool alive = false;    // false: byebye
+  std::string usn;       // the announcer's unique name (the same in alive and byebye)
+  std::string location;  // device description URL (alive only)
+  std::string host;      // host part of the location ("" for byebye)
+};
+SsdpNotify parseSsdpNotify(const std::string& msg);
+
 struct MediaServer {
   std::string name;        // friendlyName
   std::string controlUrl;  // absolute ContentDirectory control URL
