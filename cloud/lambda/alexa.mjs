@@ -2,12 +2,21 @@
 // brightness, color, color temperature; the dial also effect and scene), one scene device per
 // lighting scene ("Alexa, turn on Shantyman Night"), and the radio, as a speaker with power,
 // volume/mute, inputs (sources), play/pause/next/previous, channels (stations by frequency,
-// name or favorite number), sound profile, bass, treble, sleep timer and subwoofer.
+// name or favorite number), sound profile, bass and treble (the equalizer), sleep timer and subwoofer.
 import { randomUUID } from 'node:crypto';
 import * as M from './model.mjs';
 
 const text = (t, locale = 'en-US') => ({ '@type': 'text', value: { text: t, locale } });
-const names = (...list) => ({ friendlyNames: list.map(t => text(t)) });
+// Alexa drops a whole device from discovery, without saying why, if any of its friendly names is
+// one of its reserved words (Amazon's "resources and assets" page). A sound profile called "Music"
+// was enough to lose the radio, so every name we hand over goes through spoken().
+const RESERVED = new Set(['alarm', 'alarms', 'all alarms', 'away mode', 'bass', 'camera', 'date', 'date today', 'day',
+  'do not disturb', 'drop in', 'music', 'night light', 'notification', 'playing', 'sleep sounds', 'time', 'timer',
+  'today in music', 'treble', 'volume', 'way f. m.']);
+export const reserved = t => RESERVED.has(String(t).trim().toLowerCase().replace(/\s+/g, ' '));
+// A name Alexa will take: a reserved one gets the kind added ("Music" → "Music profile").
+export const spoken = (t, kind) => (reserved(t) ? `${String(t).trim()} ${kind}` : t);
+const names = (...list) => ({ friendlyNames: list.filter(t => !reserved(t)).map(t => text(t)) });
 
 function capabilities(s) {
   const iface = (name, props, extra = {}) => ({
@@ -26,7 +35,7 @@ function capabilities(s) {
     iface('Alexa.PowerController', ['powerState']),
     iface('Alexa.Speaker', ['volume', 'muted']),
     iface('Alexa.InputController', ['input'], {
-      inputs: M.SOURCES.map(x => ({ name: x.alexa, friendlyNames: x.names.filter(n => n.toUpperCase() !== x.alexa) })),
+      inputs: M.SOURCES.map(x => ({ name: x.alexa, friendlyNames: x.names.filter(n => n.toUpperCase() !== x.alexa && !reserved(n)) })),
     }),
     iface('Alexa.PlaybackController', null, { supportedOperations: ['Play', 'Pause', 'Stop', 'Next', 'Previous'] }),
     iface('Alexa.ChannelController', ['channel']),
@@ -35,11 +44,13 @@ function capabilities(s) {
       capabilityResources: names('sound profile', 'profile', 'sound'),
       configuration: {
         ordered: false,
-        supportedModes: profiles.map((p, i) => ({ value: `Profile.${i}`, modeResources: names(p) })),
+        supportedModes: profiles.map((p, i) => ({ value: `Profile.${i}`, modeResources: names(spoken(p, 'profile')) })),
       },
     }),
-    range('Radio.Bass', 'bass', -10, 10, 1, []),
-    range('Radio.Treble', 'treble', -10, 10, 1, []),
+    // Bass and treble are reserved words for a range's name, so they go through Alexa's own equalizer.
+    iface('Alexa.EqualizerController', ['bands'], {
+      configurations: { bands: { supported: [{ name: 'BASS' }, { name: 'TREBLE' }], range: { minimum: -10, maximum: 10 } } },
+    }),
     range('Radio.SleepTimer', 'sleep timer', 0, 180, 5, ['sleep']),
     iface('Alexa.ToggleController', ['toggleState'], { instance: 'Radio.Subwoofer', capabilityResources: names('subwoofer', 'sub') }),
     iface('Alexa.EndpointHealth', ['connectivity']),
@@ -54,12 +65,12 @@ function lightCapabilities(s, dial) {
   if (dial) {
     caps.push(iface('Alexa.ModeController', ['mode'], {
       instance: 'Lights.Effect', capabilityResources: names('effect', 'light effect', 'pattern'),
-      configuration: { ordered: false, supportedModes: M.EFFECTS.map(([k, label]) => ({ value: `Effect.${k}`, modeResources: names(label) })) },
+      configuration: { ordered: false, supportedModes: M.EFFECTS.map(([k, label]) => ({ value: `Effect.${k}`, modeResources: names(spoken(label, 'effect')) })) },
     }));
     const sc = s.scenes?.length ? s.scenes : ['Classic'];
     caps.push(iface('Alexa.ModeController', ['mode'], {
       instance: 'Lights.Scene', capabilityResources: names('scene', 'lighting', 'lighting scene'),
-      configuration: { ordered: false, supportedModes: sc.map((n, i) => ({ value: `Scene.${i}`, modeResources: names(n) })) },
+      configuration: { ordered: false, supportedModes: sc.map((n, i) => ({ value: `Scene.${i}`, modeResources: names(spoken(n, 'scene')) })) },
     }));
   }
   return caps;
@@ -138,8 +149,7 @@ export function properties(s, online, endpointId = M.DEVICE_ID) {
     ...(src ? [p('Alexa.InputController', 'input', src.alexa)] : []),
     p('Alexa.ChannelController', 'channel', { number: M.freqLabel(s.src, s.khz) || '0', callSign: s.station || '', affiliateCallSign: '' }),
     p('Alexa.ModeController', 'mode', `Profile.${s.profile ?? 0}`, 'Radio.SoundProfile'),
-    p('Alexa.RangeController', 'rangeValue', s.bass ?? 0, 'Radio.Bass'),
-    p('Alexa.RangeController', 'rangeValue', s.treble ?? 0, 'Radio.Treble'),
+    p('Alexa.EqualizerController', 'bands', [{ name: 'BASS', value: s.bass ?? 0 }, { name: 'TREBLE', value: s.treble ?? 0 }]),
     p('Alexa.RangeController', 'rangeValue', s.sleepMin ?? 0, 'Radio.SleepTimer'),
     p('Alexa.ToggleController', 'toggleState', s.subOn === false ? 'OFF' : 'ON', 'Radio.Subwoofer'),
   ];
@@ -198,16 +208,25 @@ export function commandsFor(d, s) {
     case 'Alexa.ToggleController':
       if (inst === 'Radio.Subwoofer') return M.subCmds(name === 'TurnOn');
       return null;
+    case 'Alexa.EqualizerController': {
+      // "turn up the bass" comes without a levelDelta: one step of 2, like the app's tone buttons.
+      const out = [];
+      for (const b of p.bands || []) {
+        const kind = { BASS: 'bass', TREBLE: 'treble' }[b.name];
+        if (!kind) continue;
+        const cur = s[kind] ?? 0;
+        const v = name === 'SetBands' ? b.value : name === 'ResetBands' ? 0
+          : name === 'AdjustBands' ? cur + (b.levelDirection === 'DOWN' ? -1 : 1) * (b.levelDelta ?? 2) : undefined;
+        if (typeof v === 'number' && Number.isFinite(v)) out.push(...M.toneCmds(kind, v));
+      }
+      return out.length ? out : null;
+    }
     case 'Alexa.RangeController': {
-      const cur = { 'Radio.Bass': s.bass ?? 0, 'Radio.Treble': s.treble ?? 0, 'Radio.SleepTimer': s.sleepMin ?? 0 }[inst];
-      if (cur === undefined) return null;
-      const step = { 'Radio.Bass': 2, 'Radio.Treble': 2, 'Radio.SleepTimer': 15 }[inst];
+      if (inst !== 'Radio.SleepTimer') return null;
+      const cur = s.sleepMin ?? 0;
       const v = name === 'SetRangeValue' ? p.rangeValue
-        : name === 'AdjustRangeValue' ? cur + (p.rangeValueDeltaDefault ? Math.sign(p.rangeValueDelta) * step : p.rangeValueDelta) : undefined;
-      if (v === undefined) return null;
-      if (inst === 'Radio.Bass') return M.toneCmds('bass', v);
-      if (inst === 'Radio.Treble') return M.toneCmds('treble', v);
-      return M.sleepCmds(v);
+        : name === 'AdjustRangeValue' ? cur + (p.rangeValueDeltaDefault ? Math.sign(p.rangeValueDelta) * 15 : p.rangeValueDelta) : undefined;
+      return v === undefined ? null : M.sleepCmds(v);
     }
   }
   return null;
