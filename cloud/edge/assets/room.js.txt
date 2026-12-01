@@ -1,0 +1,248 @@
+// The virtual room (shantyman.app/room): one made-up radio whose state the phone, the remote and
+// the voice phrases all change, drawn as the room's lights and the wall screen, which plays
+// Shantyman's own visualizers (vis-plugins.js) to a made-up beat. Nothing leaves the page.
+(function () {
+  'use strict';
+  const reg = [];
+  window.SHANTYMAN_PLATES = [];
+  window.ShantymanVis = { register: p => reg.push(p), plugin: id => reg.find(p => p.id === id) };
+
+  const C = { amber: '#f2a541', rose: '#e8589f', sea: '#3fa9e0', moss: '#5fbf6a', snow: '#f4efe4', red: '#e2533f', indigo: '#6d78d8' };
+  const DOTS = ['amber', 'rose', 'sea', 'moss', 'snow'];
+  // Lights: the dial and the back wall are on the main strip, the shelf on its own pin, the lamp a dimmable lamp.
+  const LIGHTS = [
+    { id: 'dial', name: 'Dial lights' },
+    { id: 'back', name: 'Back wall' },
+    { id: 'shelf', name: 'Shelf' },
+    { id: 'lamp', name: 'Floor lamp', lamp: true },
+  ];
+  // A mood sets everything at once: music feel, the screen, and each light (colour, level, effect).
+  const MOODS = {
+    dinner:   { name: 'Dinner',   bpm: 84,  level: .42, hue: 30,  vol: 30, fx: () => 'fireplace',
+      lights: { dial: ['amber', .8, 'steady'], back: ['amber', .55, 'steady'], shelf: ['amber', .6, 'steady'], lamp: ['snow', .7, 'steady'] },
+      said: 'Dinner is on: warm light, the fire on the screen, music at a low murmur.' },
+    party:    { name: 'Party',    bpm: 124, level: .9,  hue: null, vol: 70, fx: () => 'tunnel',
+      lights: { dial: ['rose', 1, 'beat'], back: ['rose', .9, 'cycle'], shelf: ['sea', .9, 'beat'], lamp: ['snow', .15, 'steady'] },
+      said: 'Party: lights on the beat, colours rolling round the room, volume up.' },
+    bedtime:  { name: 'Bedtime',  bpm: 62,  level: .25, hue: 232, vol: 14, fx: () => 'ripples',
+      lights: { dial: ['indigo', .3, 'breathe'], back: ['indigo', .22, 'breathe'], shelf: ['indigo', 0, 'steady'], lamp: ['snow', 0, 'steady'] },
+      said: 'Bedtime: everything low and slow, the shelf and lamp off.' },
+    holidays: { name: 'Holidays', bpm: 100, level: .6,  hue: 0,   vol: 40, fx: holiday,
+      lights: { dial: ['red', .9, 'twinkle'], back: ['moss', .6, 'twinkle'], shelf: ['red', .8, 'twinkle'], lamp: ['snow', .5, 'steady'] },
+      said: 'Holidays: red and green twinkling, and the season\'s own scene on the screen.' },
+  };
+  const ORDER = ['dinner', 'party', 'bedtime', 'holidays'];
+  function holiday(t) {
+    const d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
+    if (md >= 1227 || md <= 102) return 'fireworks';
+    if (md >= 207 && md <= 215) return 'hearts';
+    if (md >= 1001 && md <= 1101) return 'pumpkins';
+    return Math.floor(t / 20) % 2 && md >= 1201 && md <= 1226 ? 'menorah' : 'xmas-tree';
+  }
+
+  // ---- the radio
+  const S = { power: true, muted: false, vol: 30, mood: 'dinner', lights: {} };
+  for (const l of LIGHTS) S.lights[l.id] = { on: true, color: 'amber', bright: .6, fx: 'steady', level: 0 };
+  const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
+  const said = (html) => { $('#said').innerHTML = html; };
+
+  function setMood(id, by) {
+    const m = MOODS[id]; if (!m) return;
+    S.mood = id; S.power = true; S.vol = m.vol; S.muted = false;
+    for (const [lid, [color, bright, fx]] of Object.entries(m.lights)) Object.assign(S.lights[lid], { color, bright: bright || S.lights[lid].bright, on: bright > 0, fx });
+    said(`<b>${by}</b> · ${m.said}`);
+    render();
+  }
+  function changed(by, what) { said(`<b>${by}</b> · ${what}`); render(); }
+  const custom = () => { S.mood = ''; };
+
+  // ---- the controls, kept in step with the radio
+  function buildLights() {
+    $('#lights').innerHTML = LIGHTS.map(l => `<div class="row" data-light="${l.id}">
+      <span class="name">${l.name}</span><button class="sw" data-on aria-label="${l.name} on or off"></button>
+      <input type="range" min="1" max="100" data-bright aria-label="${l.name} brightness">
+      ${l.lamp ? '' : `<div class="dots" role="group" aria-label="${l.name} colour">${DOTS.map(c => `<button data-color="${c}" style="background:${C[c]}" aria-label="${c}"></button>`).join('')}</div>`}
+    </div>`).join('');
+    for (const row of $$('#lights .row')) {
+      const id = row.dataset.light, L = S.lights[id], name = LIGHTS.find(x => x.id === id).name;
+      row.querySelector('[data-on]').onclick = () => { L.on = !L.on; custom(); if (L.on) S.power = true; changed('App', `${name} ${L.on ? 'on' : 'off'}.`); };
+      row.querySelector('[data-bright]').oninput = e => { L.bright = e.target.value / 100; L.on = true; S.power = true; custom(); changed('App', `${name} at ${e.target.value}%.`); };
+      for (const b of row.querySelectorAll('[data-color]')) b.onclick = () => { L.color = b.dataset.color; L.on = true; L.fx = 'steady'; S.power = true; custom(); changed('App', `${name} set to ${b.dataset.color}.`); };
+    }
+  }
+  function render() {
+    $('#appPower').setAttribute('aria-pressed', S.power); $('#appPower').textContent = S.power ? 'On' : 'Off';
+    for (const b of $$('[data-mood]')) b.setAttribute('aria-pressed', S.power && S.mood === b.dataset.mood);
+    $('#vol').value = S.vol; $('#volN').textContent = S.muted ? 'muted' : S.vol;
+    $('#npSub').textContent = S.power ? 'The Night Watch · Vinyl' : 'Off';
+    for (const row of $$('#lights .row')) {
+      const L = S.lights[row.dataset.light];
+      row.querySelector('[data-on]').setAttribute('aria-pressed', L.on);
+      row.querySelector('[data-bright]').value = Math.round(L.bright * 100);
+      for (const b of row.querySelectorAll('[data-color]')) b.setAttribute('aria-pressed', L.color === b.dataset.color);
+    }
+    buildPhrases();
+  }
+
+  // ---- the remote
+  function irFlash() {
+    const led = $('#irLed'), beam = $('#beam');
+    led.classList.add('on'); setTimeout(() => led.classList.remove('on'), 120);
+    beam.classList.remove('on'); void beam.getBBox(); beam.classList.add('on');
+  }
+  function remote(key) {
+    irFlash();
+    const step = d => { S.power = true; S.muted = false; S.vol = Math.max(0, Math.min(100, S.vol + d)); changed('Remote', `volume ${S.vol}.`); };
+    if (key === 'power') { S.power = !S.power; changed('Remote', S.power ? 'on, back where it was.' : 'off: the lights fade and the screen goes dark.'); }
+    else if (key === 'volUp') step(4);
+    else if (key === 'volDown') step(-4);
+    else if (key === 'mute') { S.muted = !S.muted; changed('Remote', S.muted ? 'muted.' : 'sound back.'); }
+    else if (key === 'mood+' || key === 'mood-') {
+      const i = ORDER.indexOf(S.mood), n = ORDER[(i < 0 ? 0 : i + (key === 'mood+' ? 1 : ORDER.length - 1)) % ORDER.length];
+      setMood(n, 'Remote');
+    } else if (key === 'lights') {
+      const any = LIGHTS.some(l => S.lights[l.id].on);
+      for (const l of LIGHTS) S.lights[l.id].on = !any;
+      custom(); changed('Remote', any ? 'all the lights off; the music plays on.' : 'all the lights on.');
+    }
+  }
+  function wireRemote() {
+    for (const b of $$('[data-key]')) {
+      let hold = 0, rep = 0;
+      const stop = () => { clearTimeout(hold); clearInterval(rep); hold = rep = 0; };
+      b.addEventListener('pointerdown', e => {
+        e.preventDefault(); remote(b.dataset.key);
+        if (b.dataset.key === 'volUp' || b.dataset.key === 'volDown') hold = setTimeout(() => { rep = setInterval(() => remote(b.dataset.key), 150); }, 450);
+      });
+      for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, stop);
+      b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); remote(b.dataset.key); } });
+    }
+  }
+
+  // ---- voice: the phrases change with what makes sense now
+  function phrases() {
+    const list = [];
+    list.push(S.power ? ['Hey Google, turn off Shantyman.', () => { S.power = false; return 'OK, turning off Shantyman.'; }]
+                      : ['Alexa, turn on Shantyman.', () => { S.power = true; return 'OK.'; }]);
+    list.push(S.mood === 'party' ? ['Alexa, turn on Shantyman Dinner.', () => { setMood('dinner', 'Alexa'); return 'OK.'; }]
+                                 : ['Alexa, turn on Shantyman Party.', () => { setMood('party', 'Alexa'); return 'OK.'; }]);
+    list.push(['Hey Google, make the shelf light blue.', () => { Object.assign(S.lights.shelf, { color: 'sea', on: true, fx: 'steady' }); S.power = true; custom(); return 'OK, making Shantyman shelf light blue.'; }]);
+    list.push(['Alexa, set the back light to 20 percent.', () => { Object.assign(S.lights.back, { bright: .2, on: true }); S.power = true; custom(); return 'OK.'; }]);
+    list.push(['Hey Google, turn it down on Shantyman.', () => { S.power = true; S.vol = Math.max(0, S.vol - 10); return `OK, volume ${S.vol}.`; }]);
+    return list;
+  }
+  function buildPhrases() {
+    const box = $('#phrases'), list = phrases();
+    box.innerHTML = list.map(([p], i) => `<button data-say="${i}">“${p.replace(/\.$/, '')}”</button>`).join('');
+    for (const b of box.querySelectorAll('[data-say]')) b.onclick = () => {
+      const [p, act] = list[+b.dataset.say], who = p.startsWith('Alexa') ? 'Alexa' : 'Google';
+      const ring = $('#echoRing'); ring.style.opacity = 1; $('#reply').textContent = 'Listening…';
+      setTimeout(() => {
+        const before = $('#said').innerHTML, answer = act(); ring.style.opacity = 0;
+        $('#reply').textContent = `${who}: “${answer}”`;
+        if ($('#said').innerHTML === before) changed(who, p.replace(/^(Alexa|Hey Google), /, '').replace(/^./, c => c.toUpperCase()));
+        else render();
+      }, 650);
+    };
+  }
+
+  // ---- the beat, the lights and the screen
+  const music = { present: true, active: true, level: 0, bass: 0, mid: 0, treble: 0, bands: new Array(8).fill(0), raw: new Array(8).fill(0), beat: false, beats: 0, energy: .3 };
+  let beatAt = 0;
+  function fakeMusic(t, dt) {
+    const m = MOODS[S.mood] || MOODS.dinner, spb = 60 / m.bpm, ph = (t % spb) / spb;
+    const L = S.power && !S.muted ? m.level * (0.35 + S.vol / 100 * 0.9) : 0;
+    music.beat = false;
+    if (L > 0 && t - beatAt >= spb) { beatAt = t - (t % spb); music.beat = true; music.beats++; }
+    const kick = Math.exp(-ph * 6), hat = Math.exp(-(((ph + .5) % 1)) * 9);
+    for (let i = 0; i < 8; i++) {
+      const mel = .5 + .5 * Math.sin(t * (.9 + i * .37) + i * 1.7) * Math.sin(t * .23 + i);
+      const v = L * (i < 2 ? .35 + kick * .65 : i > 5 ? .2 + hat * .6 : .25 + mel * .55);
+      music.raw[i] = v; music.bands[i] += (v - music.bands[i]) * Math.min(1, dt * (v > music.bands[i] ? 14 : 5));
+    }
+    music.bass = (music.bands[0] + music.bands[1]) / 2; music.mid = (music.bands[3] + music.bands[4]) / 2; music.treble = (music.bands[6] + music.bands[7]) / 2;
+    music.level = music.bands.reduce((a, b) => a + b, 0) / 8; music.energy += (music.level - music.energy) * Math.min(1, dt * .8);
+    music.active = L > 0;
+    return L > 0 ? kick : 0;
+  }
+  function hexRot(hex, deg) {  // hue-rotate a colour for the "cycle" effect
+    let [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0;
+    if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h = ((h * 60 + deg) % 360 + 360) % 360; const s = mx ? d / mx : 0, v = mx;
+    const f = n => { const k = (n + h / 60) % 6; return Math.round((v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255); };
+    return '#' + [f(5), f(3), f(1)].map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+  function drawLights(t, dt, kick) {
+    const room = $('#room');
+    for (const l of LIGHTS) {
+      const L = S.lights[l.id];
+      let k = 1, col = C[L.color];
+      if (L.fx === 'beat') k = .45 + kick * .55;
+      else if (L.fx === 'breathe') k = .6 + .4 * Math.sin(t * 1.3);
+      else if (L.fx === 'cycle') col = hexRot(col, t * 40);
+      else if (L.fx === 'twinkle') { const ph = Math.floor(t * 1.4 + LIGHTS.indexOf(l)) % 2; col = ph ? C[L.color] : (L.color === 'red' ? C.moss : C.red); k = .75 + .25 * Math.abs(Math.sin(t * 5 + LIGHTS.indexOf(l))); }
+      const want = S.power && L.on ? L.bright * k : 0;
+      L.level += (want - L.level) * Math.min(1, dt * (want > L.level ? 6 : 2.5));  // fade up fast, down slowly, like the radio
+      room.style.setProperty(`--${l.id}`, col);
+      room.style.setProperty(`--${l.id}-a`, L.level.toFixed(3));
+    }
+    $('#pointer').setAttribute('x1', 486 + S.vol * 1.54); $('#pointer').setAttribute('x2', 486 + S.vol * 1.54);
+  }
+
+  let canvas, ctx, env, cur = null, curId = '', last = 0, raf = 0, visible = true, dark = 0;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  function fit() {
+    const r = canvas.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    canvas.width = Math.max(1, Math.round(r.width * dpr)); canvas.height = Math.max(1, Math.round(r.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (env) { env.w = r.width; env.h = r.height; env.dpr = dpr; if (cur && cur.resize) cur.resize(env); }
+  }
+  function use(id) {
+    const p = reg.find(x => x.id === id); if (!p || id === curId) return;
+    if (cur && cur.destroy) try { cur.destroy(env); } catch (e) {}
+    cur = p; curId = id;
+    const r = canvas.getBoundingClientRect();
+    env = { canvas, ctx, w: r.width, h: r.height, dpr: Math.min(2, devicePixelRatio || 1), t: env ? env.t : 0, dt: 0, music, hue: 30, np: { title: 'Harbour Lights', artist: 'The Night Watch' }, state: {} };
+    ctx.setTransform(env.dpr, 0, 0, env.dpr, 0, 0);
+    try { p.init && p.init(env); } catch (e) { console.warn(e); }
+  }
+  function frame(now) {
+    raf = 0;
+    const dt = Math.min(.05, last ? (now - last) / 1000 : .016); last = now;
+    const t = (env ? env.t : 0) + dt;
+    const kick = fakeMusic(t, dt);
+    drawLights(t, dt, kick);
+    if (env) { env.t = t; env.dt = dt; }
+    const m = MOODS[S.mood];
+    if (m) use(m.fx(t)); else if (!cur) use('fireplace');
+    if (m) env.hue = m.hue == null ? (env.hue + dt * 40) % 360 : m.hue;
+    dark += ((S.power ? 0 : 1) - dark) * Math.min(1, dt * 3);
+    ctx.save(); try { cur.frame(env); } catch (e) { console.warn(e); } ctx.restore();
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    if (dark > .01) { ctx.fillStyle = `rgba(0,0,0,${dark.toFixed(3)})`; ctx.fillRect(0, 0, env.w, env.h); }
+    const room = $('#room'), lead = S.lights.dial;
+    room.style.setProperty('--scr', (1 - dark).toFixed(2));
+    room.style.setProperty('--scrc', C[lead.color] + '44');
+    if (!still.matches && visible) raf = requestAnimationFrame(frame);
+  }
+  function go() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
+  function settle() { for (let i = 0; i < 90; i++) frame(performance.now() + i * 16); }  // reduced motion: jump to the end state
+
+  addEventListener('DOMContentLoaded', () => {
+    buildLights(); wireRemote();
+    for (const b of $$('[data-mood]')) b.onclick = () => { setMood(b.dataset.mood, 'App'); if (still.matches) settle(); };
+    $('#appPower').onclick = () => { S.power = !S.power; changed('App', S.power ? 'on.' : 'off.'); if (still.matches) settle(); };
+    $('#vol').oninput = e => { S.vol = +e.target.value; S.muted = false; S.power = true; changed('App', `volume ${S.vol}.`); };
+    for (const l of LIGHTS) Object.assign(S.lights[l.id], { level: 0 });
+    const m = MOODS.dinner;
+    for (const [lid, [color, bright, fx]] of Object.entries(m.lights)) Object.assign(S.lights[lid], { color, bright, on: bright > 0, fx });
+    render();
+    canvas = $('#screen'); ctx = canvas.getContext('2d');
+    if (!reg.length) return;
+    use('fireplace'); fit();
+    new ResizeObserver(fit).observe(canvas);
+    new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible) go(); }).observe($('#room'));
+    if (still.matches) { settle(); for (const el of $$('button, input')) el.addEventListener('click', () => setTimeout(settle, 700)); } else go();
+  });
+})();
