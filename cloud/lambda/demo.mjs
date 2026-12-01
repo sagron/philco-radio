@@ -21,7 +21,7 @@ export const MOODS = [
   ['Party', 'Rainbow', 'genre', 'dance', 'Music', 60, 0],
   ['Dinner', 'Warm glow', 'genre', 'jazz', 'Music', 30, 0],
   ['Bedtime', 'Night', 'genre', 'ambient', '', 18, 30],
-  ['Sexy time', 'Velvet', 'genre', 'rnb', 'Music', 28, 60],
+  ['Romantic', 'Velvet', 'genre', 'rnb', 'Music', 28, 60],
   ['Christmas', 'Christmas', 'genre', 'christmas', 'Music', 35, 0],
   ['Hanukkah', 'Hanukkah', 'genre', 'jewish', 'Music', 32, 0],
   ["New Year's Eve", 'New Year', 'genre', 'party', 'Music', 60, 0],

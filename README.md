@@ -730,7 +730,7 @@ leaves the scene. Scenes are in backups and work by voice ("Alexa, turn on Shant
 the sound profile, volume and a sleep timer. Built in: **Classic** (the radio as it was: Classic
 lights, Vintage sound, back to the dial), **Party** (Rainbow lights, dance music,
 volume 60), **Dinner** (Warm glow, jazz, 30), **Bedtime** (Night, ambient, 18, 30-minute sleep
-timer) and **Sexy time** (Velvet: low deep red and magenta breathing slowly, R&B, 28, an hour's
+timer) and **Romantic** (Velvet: low deep red and magenta breathing slowly, R&B, 28, an hour's
 sleep timer). Music can be a **genre** (the most-listened working stations with that tag in
 Radio Browser; ⏭ picks another one), one of your internet stations, a dial station, the dial's
 last band, or whatever's playing. Members and admins make and edit moods (Setup → Lights → Moods); **anyone can turn one
@@ -753,7 +753,7 @@ one an admin deletes stays deleted. VERIFY: each genre tag finds good stations i
 **Mood visuals.** Each mood also picks the now-playing display's full-screen visual: a Christmas tree
 with twinkling lights and snow, a menorah, fireworks (red, white and blue for the Fourth), hearts,
 shamrocks, jack-o'-lanterns with bats, falling autumn leaves, a fireplace for Dinner, a lava lamp for
-Sexy time, the VU meters for Classic (Bedtime leaves it alone). While the mood plays, the visual stays
+Romantic, the VU meters for Classic (Bedtime leaves it alone). While the mood plays, the visual stays
 on that effect (no cycling), the screensaver and the ⛶ button start with it, and a display nobody has
 touched for a minute switches to it straight away. Your own moods can pick any visual in the editor.
 In season, the display's top bar also has a **holiday button** with the holiday's picture (the next

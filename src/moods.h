@@ -4,7 +4,7 @@
 // on), and optionally the sound profile, volume and a sleep timer.
 //
 // Like scenes, a mood belongs to the radio (the five built-ins: Classic, Party, Dinner, Bedtime,
-// Sexy time, and ones saved for everyone) or to the profile that saved it, which can share it with
+// Romantic, and ones saved for everyone) or to the profile that saved it, which can share it with
 // everyone, guests too. Each has an id that never changes; names are unique within what anyone
 // can see (voice picks by name). Anyone who can see a mood can turn it on (a guest's volume stays
 // within the guest limit); its owner, or for the radio's moods any member, edits it; admins any.

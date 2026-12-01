@@ -96,7 +96,7 @@ static std::vector<Mood> builtInsRaw() {
       m("party", "Party", "rainbow", "genre", "dance", "Music", 60, 0),
       m("dinner", "Dinner", "warm-glow", "genre", "jazz", "Music", 30, 0),
       m("bedtime", "Bedtime", "night", "genre", "ambient", "", 18, 30),
-      m("sexy-time", "Sexy time", "velvet", "genre", "rnb", "Music", 28, 60),
+      m("romantic", "Romantic", "velvet", "genre", "rnb", "Music", 28, 60),
       // Holidays: offered up front in their season (holidays.cpp). Music is a Radio Browser tag.
       m("christmas", "Christmas", "christmas", "genre", "christmas", "Music", 35, 0),
       m("hanukkah", "Hanukkah", "hanukkah", "genre", "jewish", "Music", 32, 0),
@@ -110,7 +110,7 @@ static std::vector<Mood> builtInsRaw() {
 }
 // Each built-in mood's visualizer on the now-playing display (vis-plugins.js).
 static const char* builtInVis(const String& id) {
-  static const char* const map[][2] = {{"classic", "vu"}, {"party", "tunnel"}, {"dinner", "fireplace"}, {"sexy-time", "lava"},
+  static const char* const map[][2] = {{"classic", "vu"}, {"party", "tunnel"}, {"dinner", "fireplace"}, {"romantic", "lava"},
                                        {"christmas", "xmas-tree"}, {"hanukkah", "menorah"}, {"new-years-eve", "fireworks"},
                                        {"valentines-day", "hearts"}, {"st-patricks-day", "shamrocks"}, {"fourth-of-july", "fireworks-usa"},
                                        {"halloween", "pumpkins"}, {"thanksgiving", "leaves"}};
@@ -125,7 +125,7 @@ static std::vector<Mood> builtIns() {
 }
 
 static bool builtInId(const String& id) {
-  for (const char* b : {"classic", "party", "dinner", "bedtime", "sexy-time", "christmas", "hanukkah", "new-years-eve", "valentines-day",
+  for (const char* b : {"classic", "party", "dinner", "bedtime", "romantic", "christmas", "hanukkah", "new-years-eve", "valentines-day",
                         "st-patricks-day", "fourth-of-july", "halloween", "thanksgiving"})
     if (id == b) return true;
   return false;
