@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include <string>
+#include <vector>
 
 #include "bands.h"
 
@@ -33,5 +34,19 @@ int tunerBars(Band b, uint8_t rssi, uint8_t snr);
 // RDS text (an FM station's name or its scrolling text): printable characters only, spaces
 // trimmed and squeezed, at most `max` characters. Empty when nothing useful came through.
 std::string cleanRds(const char* s, size_t max);
+
+// Scanning a band for stations the receiver can pick up.
+struct ScanHit {
+  uint32_t khz;
+  uint8_t rssi, snr;
+};
+// The dial frequencies a scan visits: the whole band on AM and FM; on shortwave only its broadcast
+// bands (31, 25, 22 and 19 m), so a scan takes seconds rather than minutes.
+std::vector<uint32_t> scanPlan(Band b);
+// How long to wait after tuning before the signal reading settles (ms).
+uint32_t scanSettleMs(Band b);
+// The stations among a scan's readings, in frequency order: readings good enough to stop on, and of
+// neighbours (a strong station spills onto the channels next to it) only the strongest.
+std::vector<ScanHit> scanPeaks(Band b, const std::vector<ScanHit>& readings);
 
 }  // namespace shantyman

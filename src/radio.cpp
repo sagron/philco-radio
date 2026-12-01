@@ -173,6 +173,7 @@ String stationsJson() {
 void begin() { loadStations(); }
 
 static void markTuned() {
+  tuner::stopScan();  // turning the knob ends a scan
   if (onAir) tuner::tune(state.band, state.currentKhz());  // real radio answers the knob at once
   if (playing) fx::dip();                    // drifting off the station
   else if (staticPlaying) updateStaticLevel();  // static follows the pointer
@@ -220,9 +221,30 @@ void nextStation(int dir) {
     };
     if (ahead(l) < ahead(s)) s = l;
   }
-  if (!s) return;
-  tuneTo(s->khz);
+  uint32_t target = s ? s->khz : 0;
+  // Over the air, the stations the last scan of this band found count too.
+  if (onAir && tuner::scanDone() && tuner::scanBand() == state.band) {
+    uint32_t cur = state.currentKhz(), span = shantyman::bandInfo(state.band).maxKhz - shantyman::bandInfo(state.band).minKhz + 1;
+    auto ahead = [&](uint32_t k) -> uint32_t {
+      uint32_t d = dir > 0 ? (k > cur ? k - cur : k + span - cur) : (k < cur ? cur - k : cur + span - k);
+      return d % span == 0 ? span : d % span;
+    };
+    for (const auto& h : tuner::scanFound())
+      if (h.khz != cur && (!target || ahead(h.khz) < ahead(target))) target = h.khz;
+  }
+  if (!target) return;
+  tuneTo(target);
   lastTuneAt = millis() - TUNE_SETTLE_MS;  // jump straight there, no settle wait
+}
+
+void scan(Band b) { tuner::startScan(b, state.band, state.currentKhz()); }
+
+String stationNameAt(Band b, uint32_t khz) {
+  int m = utcMinute();
+  int32_t d = utcDay();
+  const Station* s = stations.find(b, khz, m, d);
+  if (!s && local::enabled() && b != Band::SW) s = local::table().find(b, khz, m, d);
+  return s ? String(s->name.c_str()) : String();
 }
 
 void toggleFavorite() {
@@ -385,6 +407,13 @@ void update(uint32_t now) {
     state.noInternet = inetDown;
     touchState(false);
     if (!inetDown && state.power && (state.source == Source::Radio || state.source == Source::Internet)) resume();
+  }
+  tuner::poll(now);  // a band scan runs whether or not the receiver is playing
+  {  // the app follows a scan's progress, and hears when it's done
+    static bool wasScanning = false;
+    static uint32_t lastScanPush = 0;
+    bool sc = tuner::scanning();
+    if (sc != wasScanning || (sc && now - lastScanPush > 700)) { wasScanning = sc; lastScanPush = now; touchState(false); }
   }
   // Over the air or streams: switch the WiiM's input and the relay when that changes.
   bool air = wantAir();

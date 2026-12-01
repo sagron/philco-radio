@@ -55,4 +55,34 @@ std::string cleanRds(const char* s, size_t max) {
   return out;
 }
 
+std::vector<uint32_t> scanPlan(Band b) {
+  std::vector<uint32_t> out;
+  const BandInfo& i = bandInfo(b);
+  if (b != Band::SW) {
+    for (uint32_t k = i.minKhz; k <= i.maxKhz; k += i.stepKhz) out.push_back(k);
+    return out;
+  }
+  static const uint32_t SEG[][2] = {{9400, 9900}, {11600, 12100}, {13570, 13870}, {15100, 15500}};
+  for (auto& s : SEG)
+    for (uint32_t k = s[0]; k <= s[1]; k += i.stepKhz) out.push_back(k);
+  return out;
+}
+
+uint32_t scanSettleMs(Band b) { return b == Band::FM ? 70 : 90; }
+
+std::vector<ScanHit> scanPeaks(Band b, const std::vector<ScanHit>& readings) {
+  std::vector<ScanHit> out;
+  uint32_t near = bandInfo(b).stepKhz * (b == Band::FM ? 2 : 1);  // FM spills further
+  for (const ScanHit& h : readings) {
+    if (!tunerOnStation(b, h.rssi, h.snr)) continue;
+    if (!out.empty() && h.khz - out.back().khz <= near) {  // the same station seen next door
+      ScanHit& p = out.back();
+      if (h.rssi > p.rssi || (h.rssi == p.rssi && h.snr > p.snr)) p = h;
+      continue;
+    }
+    out.push_back(h);
+  }
+  return out;
+}
+
 }  // namespace shantyman

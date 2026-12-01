@@ -17,6 +17,16 @@ static Signal sig;
 static String rds;
 static uint32_t lastPoll = 0;
 
+// The scan: one frequency at a time, reading the signal once it settles.
+static struct {
+  bool running = false, done = false, wasMuted = true;
+  Band band = Band::FM, backBand = Band::FM;
+  uint32_t backKhz = 0, at = 0;
+  size_t i = 0;
+  std::vector<uint32_t> plan;
+  std::vector<shantyman::ScanHit> readings, found;
+} sc;
+
 // The band's own settings on the chip: FM with RDS and the region's de-emphasis; AM with a 6 kHz
 // filter for broadcast stations, 4 kHz on shortwave (less splatter from neighbours). Soft mute is
 // kept light so the noise between stations is heard, as on the original set.
@@ -76,7 +86,57 @@ void route(bool receiver) {
   if (PIN_INPUT_RELAY >= 0) digitalWrite(PIN_INPUT_RELAY, receiver ? HIGH : LOW);
 }
 
+static void scanStep(uint32_t now) {
+  if (now - sc.at < shantyman::scanSettleMs(sc.band)) return;
+  rx.getCurrentReceivedSignalQuality();
+  sc.readings.push_back({sc.plan[sc.i], rx.getCurrentRSSI(), rx.getCurrentSNR()});
+  if (++sc.i < sc.plan.size()) {
+    tune(sc.band, sc.plan[sc.i]);
+    sc.at = now;
+    return;
+  }
+  sc.found = shantyman::scanPeaks(sc.band, sc.readings);
+  sc.readings.clear();
+  sc.running = false;
+  sc.done = true;
+  tune(sc.backBand, sc.backKhz);
+  mute(sc.wasMuted);
+  log_i("Scan found %u stations", (unsigned)sc.found.size());
+}
+
+bool startScan(Band b, Band backBand, uint32_t backKhz) {
+  if (!ok) return false;
+  if (!sc.running) sc.wasMuted = muted;
+  sc.running = true;
+  sc.band = b;
+  sc.backBand = backBand;
+  sc.backKhz = backKhz;
+  sc.plan = shantyman::scanPlan(b);
+  sc.readings.clear();
+  sc.readings.reserve(sc.plan.size());
+  sc.i = 0;
+  mute(true);  // signal readings work with the audio muted
+  tune(b, sc.plan[0]);
+  sc.at = millis();
+  return true;
+}
+
+void stopScan() {
+  if (!sc.running) return;
+  sc.running = false;
+  sc.readings.clear();
+  tune(sc.backBand, sc.backKhz);
+  mute(sc.wasMuted);
+}
+
+bool scanning() { return sc.running; }
+int scanPercent() { return sc.plan.empty() ? 0 : (int)(sc.i * 100 / sc.plan.size()); }
+Band scanBand() { return sc.band; }
+const std::vector<shantyman::ScanHit>& scanFound() { return sc.found; }
+bool scanDone() { return sc.done; }
+
 void poll(uint32_t now) {
+  if (ok && sc.running) return scanStep(now);
   if (!ok || muted || now - lastPoll < 250) return;
   lastPoll = now;
   rx.getCurrentReceivedSignalQuality();
