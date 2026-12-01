@@ -722,6 +722,13 @@ flames are the eight bands (the shamash follows the overall level). The menorah 
 candles for the night of Hanukkah (first at nightfall on the eve), only the shamash in the weeks
 before, all eight after.
 
+There are two fireplaces: the everyday one (Dinner) and a Christmas one with knitted stockings and a
+lit garland whose bulbs follow the music. The fireplaces, tree and menorah can also sit on a real
+photo or looping video (a *plate*) with the live light drawn over it, a slow camera drift and a film
+look; with no plate they use the painted scenes. Plates are looked for beside the display page first
+(a display app can bundle them on the tablet), then on the radio. See
+[docs/photo-plates.md](docs/photo-plates.md) for the format, licensing and a shortlist.
+
 **Hidden surprises**, every few minutes at random: Santa's sleigh across the moon in the window by
 the tree, a log settling with a burst of sparks (and in December, Santa's boots coming down the
 chimney), a dreidel spinning across the table and falling, a witch crossing the Halloween moon or a

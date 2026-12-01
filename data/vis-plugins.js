@@ -405,6 +405,236 @@
     return [base[0] * k, base[1] * k, base[2] * k];
   };
 
+  // ---------------------------------------------------------------- Photo plates (optional)
+  // A scene can sit on a real photograph (or a short looping video) with the live, music-driven light
+  // drawn on top. Each plate is a small JSON file naming the picture and where its lights are:
+  //   { "image": "fireplace.jpg" | "video": "fireplace.mp4", "credit": "...", "license": "CC0",
+  //     "focus": [u,v], "ambient": 0.45, "firebox": [x,y,w,h], "fuel": 0.85, "lights": "auto" | [[u,v],...],
+  //     "lightsIn": [x,y,w,h], "star": [u,v], "window": [x,y,w,h], "wicks": [[u,v] x9], "shamash": 4, "flame": 0.05 }
+  // (all positions are fractions of the picture). Plates are looked for first beside the page (an app
+  // that bundles them on the display device), then on the radio; with none, the painted scene is used.
+  const PLATE_BASES = (window.SHANTYMAN_PLATES || ['plates/', 'vis/plates/']).slice();
+  const PLATES = {}, platesOff = /[?&]plates=0/.test(location.search);
+  function plate(id) {
+    if (platesOff) return null;
+    let p = PLATES[id];
+    if (!p) {
+      p = PLATES[id] = { ready: false };
+      (async () => {
+        for (const base of PLATE_BASES) {
+          let meta;
+          try { const r = await fetch(base + id + '.json', { cache: 'force-cache' }); if (!r.ok) continue; meta = await r.json(); } catch (e) { continue; }
+          const ok = await new Promise(done => {
+            if (meta.video) {
+              const v = document.createElement('video');
+              Object.assign(v, { muted: true, loop: true, playsInline: true, autoplay: true, preload: 'auto' });
+              v.oncanplay = () => { v.play().catch(() => {}); done(v); }; v.onerror = () => done(null); v.src = base + meta.video;
+            } else {
+              const img = new Image(); img.decoding = 'async';
+              img.onload = () => done(img); img.onerror = () => done(null); img.src = base + (meta.image || id + '.jpg');
+            }
+          });
+          if (ok) { p.img = ok; p.meta = meta; p.iw = ok.videoWidth || ok.naturalWidth; p.ih = ok.videoHeight || ok.naturalHeight; p.ready = true; return; }
+        }
+      })();
+    }
+    return p.ready ? p : null;
+  }
+  // Cover the screen with the plate, with a slow camera drift (a gentle push-in and sway), and map
+  // plate coordinates to the screen.
+  function plateView(env, p) {
+    const { w, h, t } = env, m = p.meta, drift = m.drift === false ? 0 : (m.drift ?? 1);
+    const z = Math.max(w / p.iw, h / p.ih) * (1.05 + 0.03 * drift * Math.sin(t * 0.045));
+    const dw = p.iw * z, dh = p.ih * z, f = m.focus || [0.5, 0.5];
+    let ox = w / 2 - f[0] * dw + Math.sin(t * 0.037) * drift * w * 0.012, oy = h / 2 - f[1] * dh + Math.cos(t * 0.029) * drift * h * 0.01;
+    ox = Math.min(0, Math.max(w - dw, ox)); oy = Math.min(0, Math.max(h - dh, oy));
+    return { x: ox, y: oy, w: dw, h: dh, at: (u, v) => [ox + u * dw, oy + v * dh], rect: r => r && { x: ox + r[0] * dw, y: oy + r[1] * dh, w: r[2] * dw, h: r[3] * dh } };
+  }
+  // The room is dark except where the scene's lights reach: a darkness layer (made small, so it's
+  // cheap, then enlarged, so it's soft) with holes cut where each light is, sized by the music.
+  function lightPlate(env, p, view, lights, ambient, tint) {
+    const { ctx, w, h } = env, s = env.state, q = 4, mw = Math.ceil(w / q), mh = Math.ceil(h / q);
+    ctx.drawImage(p.img, view.x, view.y, view.w, view.h);
+    if (!s.dark || s.dark.width !== mw || s.dark.height !== mh) s.dark = offscreen(mw, mh);
+    const m = s.dark.getContext('2d');
+    m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, mw, mh);
+    m.fillStyle = `rgba(4,3,2,${1 - ambient})`; m.fillRect(0, 0, mw, mh);
+    m.globalCompositeOperation = 'destination-out';
+    for (const L of lights) {
+      const g = m.createRadialGradient(L.x / q, L.y / q, 0, L.x / q, L.y / q, L.r / q);
+      g.addColorStop(0, `rgba(0,0,0,${Math.min(1, L.k)})`); g.addColorStop(0.45, `rgba(0,0,0,${Math.min(1, L.k) * 0.45})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+      m.fillStyle = g; m.fillRect((L.x - L.r) / q, (L.y - L.r) / q, (L.r * 2) / q, (L.r * 2) / q);
+    }
+    ctx.drawImage(s.dark, 0, 0, w, h);
+    if (tint) {  // the light's colour on the room
+      ctx.globalCompositeOperation = 'soft-light';
+      for (const L of lights) {
+        const g = ctx.createRadialGradient(L.x, L.y, 0, L.x, L.y, L.r);
+        g.addColorStop(0, `rgba(${tint},${0.5 * Math.min(1, L.k)})`); g.addColorStop(1, `rgba(${tint},0)`);
+        ctx.fillStyle = g; ctx.fillRect(L.x - L.r, L.y - L.r, L.r * 2, L.r * 2);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+  }
+  // Find the little lights in a photo of a lit tree or garland (bright local peaks), so a plain
+  // photo can be made to twinkle without marking every bulb by hand.
+  function findLights(p) {
+    if (p.found) return p.found;
+    const m = p.meta, W = 260, H = Math.max(1, Math.round(W * p.ih / p.iw)), c = offscreen(W, H), g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(p.img, 0, 0, W, H);
+    const d = g.getImageData(0, 0, W, H).data, lum = new Float32Array(W * H);
+    for (let i = 0; i < W * H; i++) lum[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.55 + d[i * 4 + 2] * 0.15;
+    const R = m.lightsIn || [0, 0, 1, 1], sorted = Float32Array.from(lum).sort(), thr = Math.max(150, sorted[Math.floor(sorted.length * 0.985)]);
+    let pts = [];
+    for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
+      const u = x / W, v = y / H, l = lum[y * W + x];
+      if (l < thr || u < R[0] || v < R[1] || u > R[0] + R[2] || v > R[1] + R[3]) continue;
+      let peak = true;
+      for (let dy = -2; dy <= 2 && peak; dy++) for (let dx = -2; dx <= 2; dx++) if ((dx || dy) && lum[(y + dy) * W + x + dx] > l) { peak = false; break; }
+      if (peak) { const i = (y * W + x) * 4; pts.push({ u, v, l, c: [d[i], d[i + 1], d[i + 2]] }); }
+    }
+    pts.sort((a, b) => b.l - a.l);
+    const keep = [];
+    for (const q of pts) { if (keep.length >= (m.maxLights || 180)) break; if (keep.every(k => Math.hypot((k.u - q.u) * W, (k.v - q.v) * H) > 3.5)) keep.push(q); }
+    return p.found = keep.map((q, i) => ({ ...q, ph: Math.random() * TAU, sp: rnd(0.8, 2.4) }));
+  }
+  function plateLights(p) {
+    const L = p.meta.lights;
+    if (L === 'auto') return findLights(p);
+    if (!Array.isArray(L)) return [];
+    return p.list || (p.list = L.map(([u, v, col]) => ({ u, v, c: col || [255, 200, 120], ph: Math.random() * TAU, sp: rnd(0.8, 2.4) })));
+  }
+  // Twinkle a plate's lights with the music: each light follows the band for its height (bass low,
+  // treble high); a beat runs a wave of light up through them.
+  function twinkle(env, view, pts, waves) {
+    const { ctx, music, t } = env;
+    ctx.globalCompositeOperation = 'lighter';
+    const base = Math.max(6, view.h * 0.012);
+    for (const L of pts) {
+      const band = music.bands[Math.min(7, Math.floor((1 - L.v) * 8))] || 0;
+      const wave = (waves || []).reduce((m0, y) => Math.max(m0, 1 - Math.abs((1 - L.v) - y) * 6), 0);
+      const k = 0.25 + 0.2 * Math.sin(t * L.sp + L.ph) + band * 0.9 + Math.max(0, wave) * 0.7, [x, y] = view.at(L.u, L.v), r = base * (0.8 + k), col = L.c.map(v => Math.min(255, v + 40)).join(',');
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(255,252,240,${Math.min(1, 0.7 * k)})`); g.addColorStop(0.25, `rgba(${col},${0.5 * k})`); g.addColorStop(1, `rgba(${col},0)`);
+      ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  // The film look: a soft vignette and fine moving grain.
+  const grainTile = (() => {
+    const c = offscreen(160, 160), g = c.getContext('2d'), im = g.createImageData(160, 160);
+    for (let i = 0; i < im.data.length; i += 4) { const v = 128 + (Math.random() - 0.5) * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+    g.putImageData(im, 0, 0); return c;
+  })();
+  function filmLook(env, vignette = 0.6, grain = 0.07) {
+    const { ctx, w, h } = env;
+    const vg = ctx.createRadialGradient(w / 2, h * 0.48, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.78);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${vignette})`); ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+    if (grain > 0) {
+      const pat = ctx.createPattern(grainTile, 'repeat');
+      if (pat.setTransform) pat.setTransform(new DOMMatrix().translate(Math.random() * 160, Math.random() * 160));
+      ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = grain; ctx.fillStyle = pat; ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    }
+  }
+
+  // ---------------------------------------------------------------- Christmas mantel
+  // Knitted stockings on brass hooks either side of the opening, and a fir garland swagged along the
+  // mantel with pine cones, berries and warm bulbs (the bulbs are lit live, with the music).
+  function stocking(g, x, y, W, L, main, acc, seed) {
+    const N = noise2(40 + seed), tw = Math.ceil(W * 2), th = Math.ceil(L + 2), cuff = L * 0.2;
+    const knit = texture(tw, th, 1, (u, v) => {   // rows of little knit Vs, a patterned band, a little fuzz
+      const row = Math.floor(v / 3), st = Math.abs((((u / 3) + (row % 2) * 0.5) % 1) - 0.5) * 2;
+      const f = (0.8 + 0.2 * Math.sin(((v % 3) / 3) * Math.PI) * (1 - st * 0.5)) * (0.92 + (N(u * 0.3, v * 0.3) - 0.5) * 0.14);
+      const b0 = L * 0.34, b1 = L * 0.46, band = v > b0 && v < b1, edge = Math.abs(v - b0) < 1.4 || Math.abs(v - b1) < 1.4;
+      const du = (u % 10) - 5, dv = ((v - b0) % 10) - 5, motif = band && Math.abs(du) + Math.abs(dv) < 3.2;
+      const c = edge || motif ? acc : main;
+      return [c[0] * f, c[1] * f, c[2] * f];
+    });
+    const path = () => {  // leg, heel, foot, toe pointing left
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, L * 0.7);
+      g.bezierCurveTo(W, L * 0.97, W * 0.72, L, W * 0.32, L); g.lineTo(-W * 0.42, L);
+      g.bezierCurveTo(-W * 0.8, L, -W * 0.82, L * 0.73, -W * 0.42, L * 0.71); g.lineTo(0, L * 0.66); g.closePath();
+    };
+    g.save(); g.translate(x, y);
+    g.save(); g.translate(W * 0.1, L * 0.035); path(); try { g.filter = 'blur(5px)'; } catch (e) {} g.fillStyle = 'rgba(0,0,0,.45)'; g.fill(); g.restore();
+    path(); g.save(); g.clip();
+    g.drawImage(knit, -W, 0);
+    const round = g.createLinearGradient(-W * 0.8, 0, W, 0);  // a soft, filled sock: dark at the edges
+    round.addColorStop(0, 'rgba(0,0,0,.5)'); round.addColorStop(0.45, 'rgba(255,240,220,.1)'); round.addColorStop(0.7, 'rgba(0,0,0,0)'); round.addColorStop(1, 'rgba(0,0,0,.45)');
+    g.fillStyle = round; g.fillRect(-W, 0, W * 2, L);
+    const fold = g.createLinearGradient(0, cuff, 0, L);  // a little shadow under the cuff, warmth from the fire low down
+    fold.addColorStop(0, 'rgba(0,0,0,.45)'); fold.addColorStop(0.12, 'rgba(0,0,0,0)'); fold.addColorStop(0.85, 'rgba(255,120,40,0)'); fold.addColorStop(1, 'rgba(255,120,40,.18)');
+    g.fillStyle = fold; g.fillRect(-W, 0, W * 2, L);
+    g.restore();
+    const fur = texture(Math.ceil(W * 1.2), Math.ceil(cuff), 1, (u, v) => { const k = 0.82 + (N(u * 0.5 + 9, v * 0.5) - 0.5) * 0.35 - (v / cuff) * 0.12; return [240 * k, 234 * k, 222 * k]; });
+    g.save(); g.beginPath(); g.roundRect(-W * 0.1, -cuff * 0.05, W * 1.2, cuff, cuff * 0.35); g.clip();
+    g.drawImage(fur, -W * 0.1, -cuff * 0.05);
+    const fs = g.createLinearGradient(0, 0, 0, cuff); fs.addColorStop(0, 'rgba(255,255,255,.15)'); fs.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = fs; g.fillRect(-W * 0.1, 0, W * 1.2, cuff);
+    g.restore();
+    g.strokeStyle = '#c9a24a'; g.lineWidth = Math.max(2, W * 0.06); g.lineCap = 'round';  // brass hook and the loop
+    g.beginPath(); g.moveTo(W * 0.5, -L * 0.02); g.lineTo(W * 0.5, -L * 0.07); g.stroke();
+    g.restore();
+  }
+  function paintMantelDecor(env, g, M) {
+    const { w, h } = env, s = env.state, { mx, my, mw, mh, sx, box } = M, sideW = box.x - sx;
+    const kinds = [[[150, 22, 26], [236, 230, 218]], [[30, 86, 50], [196, 30, 34]], [[236, 228, 214], [160, 24, 28]], [[168, 24, 30], [30, 90, 52]]];
+    const sW = sideW * 0.3, sL = Math.min(h * 0.26, box.y + box.h * 0.5 - (my + mh));
+    [sx + sideW * 0.36, sx + sideW * 0.8, box.x + box.w + sideW * 0.36, box.x + box.w + sideW * 0.8]
+      .forEach((x0, i) => stocking(g, x0 - sW / 2, my + mh + sL * 0.06, sW, sL, kinds[i][0], kinds[i][1], i));
+    // garland: thousands of fir needles along a run on the mantel top and swags hanging off the front
+    const swags = 5, thick = h * 0.022, sc = h / 700, line = [], run = [];
+    for (let i = 0; i <= 300; i++) {
+      const u = i / 300, x = mx + mw * (0.02 + u * 0.96), seg = (u * swags) % 1;
+      run.push([x, my - thick * 0.2, u]); line.push([x, my + mh * 0.35 + Math.sin(seg * Math.PI) * h * 0.05, u]);
+    }
+    g.lineCap = 'round';
+    for (const [pts, depth] of [[run, 0.75], [line, 1]]) for (let pass = 0; pass < 3; pass++) for (const [x, y] of pts) for (let k = 0; k < 3; k++) {
+      const shade = (0.45 + pass * 0.25 + Math.random() * 0.2) * depth, a = Math.random() * TAU, len = rnd(5, 11) * sc, ox = rnd(-thick, thick) * 0.8, oy = rnd(-thick, thick) * 0.6;
+      g.strokeStyle = `rgb(${(18 + Math.random() * 18) * shade},${(52 + Math.random() * 40) * shade},${(30 + Math.random() * 16) * shade})`; g.lineWidth = Math.max(1, 1.3 * sc);
+      g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(x + ox + Math.cos(a) * len, y + oy + Math.sin(a) * len); g.stroke();
+    }
+    for (let k = 0; k <= swags; k++) {  // at each swag point: two pine cones and a cluster of berries
+      const x = mx + mw * (0.02 + (k / swags) * 0.96), y = my + mh * 0.35;
+      for (const [dx, ang] of [[-thick * 0.6, -0.5], [thick * 0.5, 0.4]]) {
+        g.save(); g.translate(x + dx, y + thick * 0.6); g.rotate(ang);
+        const cl = thick * 1.3, cw2 = thick * 0.6, cg = g.createLinearGradient(-cw2, 0, cw2, 0); cg.addColorStop(0, '#2a1708'); cg.addColorStop(0.5, '#7a4a22'); cg.addColorStop(1, '#2a1708');
+        g.fillStyle = cg; g.beginPath(); g.ellipse(0, 0, cw2, cl, 0, 0, TAU); g.fill();
+        g.strokeStyle = 'rgba(20,10,4,.8)'; g.lineWidth = 1;
+        for (let r = -cl * 0.8; r < cl; r += cl * 0.25) { g.beginPath(); g.moveTo(-cw2 * 0.9, r); g.quadraticCurveTo(0, r + cl * 0.15, cw2 * 0.9, r); g.stroke(); }
+        g.restore();
+      }
+      for (let b = 0; b < 6; b++) {
+        const bx = x + rnd(-thick, thick) * 0.6, by = y - thick * 0.3 + rnd(-thick, thick) * 0.4, br = thick * rnd(0.22, 0.3), bg = g.createRadialGradient(bx - br * 0.3, by - br * 0.3, 0, bx, by, br);
+        bg.addColorStop(0, '#ff8a80'); bg.addColorStop(0.35, '#c4161c'); bg.addColorStop(1, '#4a0508'); g.fillStyle = bg; g.beginPath(); g.arc(bx, by, br, 0, TAU); g.fill();
+      }
+    }
+    s.bulbs = [];
+    for (const [pts, every] of [[line, 7], [run, 9]]) for (let i = 3; i < pts.length; i += every) {
+      const [x, y, u] = pts[i], bx = x + rnd(-thick, thick) * 0.5, by = y + rnd(-thick, thick) * 0.4;
+      g.fillStyle = '#1c2a1c'; g.fillRect(bx - 1.5 * sc, by - 4 * sc, 3 * sc, 3 * sc);  // socket
+      s.bulbs.push({ x: bx, y: by, u, band: Math.min(7, Math.floor(Math.abs(u - 0.5) * 16)), r: 2.4 * sc, ph: Math.random() * TAU, sp: rnd(0.7, 2) });
+    }
+  }
+  function stepWaves(env) {
+    const s = env.state;
+    if (env.music.beat) (s.waves = s.waves || []).push(0);
+    s.waves = (s.waves || []).map(y => y + env.dt * 1.5).filter(y => y < 1.3);
+    return s.waves;
+  }
+  function mantelLights(env) {  // the garland bulbs: each follows a band; a beat runs a wave along the mantel
+    const { ctx, music, t } = env, s = env.state, waves = stepWaves(env);
+    ctx.globalCompositeOperation = 'lighter';
+    for (const B of s.bulbs) {
+      const band = music.bands[B.band] || 0, wave = waves.reduce((m0, x) => Math.max(m0, 1 - Math.abs(B.u - x) * 7), 0);
+      const k = 0.4 + 0.15 * Math.sin(t * B.sp + B.ph) + band * 0.8 + Math.max(0, wave) * 0.7, r = B.r * (3 + k * 4);
+      const gl = ctx.createRadialGradient(B.x, B.y, 0, B.x, B.y, r);
+      gl.addColorStop(0, `rgba(255,236,190,${Math.min(1, 0.9 * k)})`); gl.addColorStop(0.3, `rgba(255,170,80,${0.45 * k})`); gl.addColorStop(1, 'rgba(255,140,50,0)');
+      ctx.fillStyle = gl; ctx.fillRect(B.x - r, B.y - r, r * 2, r * 2);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
   // ---------------------------------------------------------------- Fireplace scene (realistic)
   // Stacked stone surround, a wooden mantel beam, sooty firebrick, an iron grate, an ash bed with
   // coals, and real-looking logs: bark with ridges, charred where the fire touches them, cut ends
@@ -466,6 +696,7 @@
     g.drawImage(texture(sw + w * 0.08, hh, 2, (x, y) => { const v = 0.55 + (fbm(N2, x * 0.02, y * 0.05, 5) - 0.5) * 0.4; return [92 * v, 86 * v, 80 * v]; }), sx - w * 0.04, hy, sw + w * 0.08, hh);
     const he = g.createLinearGradient(0, hy, 0, hy + hh); he.addColorStop(0, 'rgba(255,240,220,.18)'); he.addColorStop(0.08, 'rgba(0,0,0,0)'); he.addColorStop(1, 'rgba(0,0,0,.6)');
     g.fillStyle = he; g.fillRect(sx - w * 0.04, hy, sw + w * 0.08, hh);
+    if (s.xmas) paintMantelDecor(env, g, { mx, my, mw, mh, sx, box });
     s.bg = c;
 
     // logs, on their own layer, with an ember-crack glow layer beside them
@@ -568,14 +799,22 @@
     const f = s.fire, pts = [];
     for (let i = 0; i < 14; i++) {
       const u = (i + 0.5) / 14, band = Math.min(7, Math.floor(Math.abs(u - 0.5) * 2 * 8));  // bass in the middle, treble at the ends
-      pts.push({ x: f.x + f.w * (0.12 + u * 0.76), y: f.y + f.h * rnd(0.86, 0.94), heat: 0.4 + 0.6 * Math.sin(u * Math.PI), band, ph: Math.random() * TAU });
+      pts.push({ u: 0.12 + u * 0.76, vv: rnd(0.86, 0.94), heat: 0.4 + 0.6 * Math.sin(u * Math.PI), band, ph: Math.random() * TAU });
     }
-    s.fuel = pts;
+    s.fuel = pts; placeFuel(s);
   }
-  V.register({ id: 'fireplace', name: 'Fireplace', author: 'Shantyman',
-    init(env) { const s = env.state; s.sparks = []; s.p = []; s.smoke = []; paintFirebox(env); fuelPoints(s); },
+  function placeFuel(s) { const f = s.fire; for (const q of s.fuel) { q.x = f.x + f.w * q.u; q.y = f.y + f.h * q.vv; } }
+  // Two of them: the everyday fireplace, and one dressed for Christmas. Either sits on a photo plate
+  // when there is one (plates/fireplace.json, plates/fireplace-xmas.json).
+  function fireplace(id, name, xmas) { V.register({ id, name, author: 'Shantyman',
+    init(env) { const s = env.state; s.xmas = xmas; s.plateId = id; s.sparks = []; s.p = []; s.smoke = []; paintFirebox(env); fuelPoints(s); },
     resize(env) { paintFirebox(env); fuelPoints(env.state); env.state.p = []; },
     frame(env) {
+      const s0 = env.state, P = plate(s0.plateId), view = P && plateView(env, P);
+      if (P) {  // the opening and the log tops come from the plate (they drift with the camera)
+        const fb = view.rect(P.meta.firebox || [0.3, 0.45, 0.4, 0.4]);
+        s0.box = fb; s0.fire = { x: fb.x + fb.w * 0.04, y: fb.y, w: fb.w * 0.92, h: fb.h * (P.meta.fuel ?? 0.85) }; placeFuel(s0);
+      }
       const { ctx, w, h, music, t, dt } = env, s = env.state, f = s.fire, b = s.box, scale = f.w / 700;
       // emit: each hot spot breathes on its own, more with the music's bass
       // The music drives it: each hot spot follows one frequency band (bass in the middle, treble at
@@ -592,10 +831,16 @@
       }
       if (s.p.length > 1400) s.p.splice(0, s.p.length - 1400);
       const lit = Math.min(1.4, 0.6 + s.p.length / 1400 + Math.sin(t * 9) * 0.04);
-      ctx.drawImage(s.bg, 0, 0, w, h);
-      const gl = ctx.createRadialGradient(w / 2, b.y + b.h * 0.75, 10, w / 2, b.y + b.h * 0.75, Math.max(w, h) * 0.75);
-      gl.addColorStop(0, `rgba(255,130,40,${0.4 * lit})`); gl.addColorStop(0.5, `rgba(200,70,20,${0.1 * lit})`); gl.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gl; ctx.fillRect(0, 0, w, h);
+      if (P) {  // the photo, dark except where the firelight reaches; the opening dimmed so the live flames lead
+        lightPlate(env, P, view, [{ x: b.x + b.w / 2, y: b.y + b.h * 0.7, r: Math.max(w, h) * (0.5 + 0.3 * lit), k: 0.5 + 0.45 * lit }], P.meta.ambient ?? 0.4, '255,140,60');
+        ctx.fillStyle = `rgba(0,0,0,${P.meta.boxDark ?? 0.35})`; ctx.fillRect(b.x, b.y, b.w, b.h);
+        ctx.globalCompositeOperation = 'lighter';
+      } else {
+        ctx.drawImage(s.bg, 0, 0, w, h);
+        const gl = ctx.createRadialGradient(w / 2, b.y + b.h * 0.75, 10, w / 2, b.y + b.h * 0.75, Math.max(w, h) * 0.75);
+        gl.addColorStop(0, `rgba(255,130,40,${0.4 * lit})`); gl.addColorStop(0.5, `rgba(200,70,20,${0.1 * lit})`); gl.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gl; ctx.fillRect(0, 0, w, h);
+      }
       // flames: move, then draw oldest (red, outer) first and hottest (white, core) last
       // the flames go onto a small layer (a third of the size) once per frame; enlarging it softens them,
       // and only that one picture gets blurred for the glow, which keeps it cheap on a wall tablet
@@ -629,6 +874,7 @@
       drawFlames(1, 1);                      // the flames themselves (enlarged, so soft-edged)
       ctx.restore();
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      if (!P) {  // painted logs, coals and embers (a photo has its own)
       ctx.globalCompositeOperation = 'lighter';
       for (const c of s.coals || []) {  // coals in the ash
         const k = 0.5 + 0.5 * Math.sin(t * 0.9 + c.ph) * (0.7 + music.bass * 0.6), gr = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.r * 3);
@@ -643,15 +889,24 @@
       ctx.save(); ctx.beginPath(); ctx.rect(b.x, b.y, b.w, s.fuel[0].y - b.y + 6 * scale); ctx.clip();  // flames licking up in front of the top log
       drawFlames(0.5, 1);
       ctx.restore();
+      }
       for (let k = music.beat ? 6 : 0; k > 0; k--) s.sparks.push({ x: f.x + f.w * rnd(0.35, 0.65), y: s.fuel[0].y - f.h * 0.15, vx: rnd(-40, 40), vy: rnd(-220, -110), life: 1 });  // a beat cracks the fire
       if (Math.random() < 0.04 + music.bass * 0.2) s.sparks.push({ x: f.x + f.w * rnd(0.3, 0.7), y: s.fuel[0].y - f.h * 0.2, vx: rnd(-20, 20), vy: rnd(-140, -60), life: 1 });
       ctx.globalAlpha = 1;
       for (const p of s.sparks) { p.vx += rnd(-40, 40) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 0.7; ctx.fillStyle = `rgba(255,${170 + 60 * p.life},90,${Math.max(0, p.life)})`; ctx.fillRect(p.x, p.y, 1.6, 1.6); }
       s.sparks = s.sparks.filter(p => p.life > 0 && p.y > b.y);
       ctx.globalCompositeOperation = 'source-over';
-      const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
-      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
-    } });
+      if (P) {
+        const pts = plateLights(P); if (pts.length) twinkle(env, view, pts, stepWaves(env));
+        filmLook(env);
+      } else {
+        if (s.xmas && s.bulbs) mantelLights(env);
+        const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
+        vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+      }
+    } }); }
+  fireplace('fireplace', 'Fireplace', false);
+  fireplace('fireplace-xmas', 'Christmas Fireplace', true);
 
   // ---------------------------------------------------------------- Christmas tree (realistic)
   // A fir painted once from thousands of needle strokes in layered greens (back branches darker),
@@ -792,10 +1047,23 @@
         band: Math.min(7, Math.floor((1 - k) * 8)), hk: k });  // bass at the bottom, treble at the top
     }
   }
+  function treePlate(env, P) {  // a photo of a lit tree: dark room, its own bulbs twinkling with the music
+    const { ctx, w, h, music, t } = env, s = env.state, view = plateView(env, P), m = P.meta, c = view.rect(m.lightsIn || [0.25, 0.1, 0.5, 0.8]);
+    lightPlate(env, P, view, [{ x: c.x + c.w / 2, y: c.y + c.h * 0.6, r: Math.max(w, h) * (0.45 + music.level * 0.3), k: 0.5 + music.level * 0.45 }], m.ambient ?? 0.45, '255,190,120');
+    twinkle(env, view, plateLights(P), stepWaves(env));
+    if (m.star) {
+      const [x, y] = view.at(m.star[0], m.star[1]), sk = 0.6 + 0.15 * Math.sin(t * 1.3) + music.level * 0.9, r = view.h * 0.08 * sk, g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, 'rgba(255,235,170,.85)'); g.addColorStop(1, 'rgba(255,200,90,0)');
+      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.globalCompositeOperation = 'source-over';
+    }
+    s.win = view.rect(m.window) || null;  // the sky Santa crosses, if the photo has a window
+    filmLook(env);
+  }
   V.register({ id: 'xmas-tree', name: 'Christmas Tree', author: 'Shantyman',
     init(env) { paintTree(env); env.state.waves = []; env.state.sparkles = []; },
     resize(env) { paintTree(env); },
     frame(env) {
+      const P0 = plate('xmas-tree'); if (P0) return treePlate(env, P0);
       const { ctx, w, h, music, t, dt } = env, s = env.state, T = s.tree;
       ctx.drawImage(s.bg, 0, 0, w, h);
       ctx.globalCompositeOperation = 'lighter';
@@ -886,9 +1154,19 @@
     frame(env) {
       const { ctx, w, h, music, t } = env, s = env.state;
       if (!s.nightAt || t - s.nightAt > 60) { s.nightAt = t; s.night = hanukkahNight(); }  // the count moves on at nightfall
-      ctx.drawImage(s.bg, 0, 0, w, h);
+      const P = plate('menorah'), M = P && P.meta.wicks && P, view = M && plateView(env, M);
+      if (M) {  // the candles are where the photo's wicks are (left to right; the shamash marked)
+        const sh = M.meta.shamash ?? 4; let n = 0;
+        s.candles = M.meta.wicks.map(([u, v], idx) => {
+          const [x, y] = view.at(u, v), shamash = idx === sh, i = shamash ? 0 : (n++ < 4 ? n - 5 : n - 4);
+          return { x, y, i, shamash, size: (M.meta.flame || 0.05) * view.h, ph: (s.candles && s.candles[idx] && s.candles[idx].ph) || Math.random() * TAU };
+        });
+        s.span = view.h * 0.9;
+      }
       // candles burn right to left from the shamash's view: tonight's are the rightmost n
       const order = [4, 3, 2, 1, -1, -2, -3, -4], lit = s.candles.filter(c => c.shamash || order.indexOf(c.i) < s.night);
+      if (M) lightPlate(env, M, view, lit.map(c => ({ x: c.x, y: c.y - c.size * 0.4, r: s.span * 0.45, k: 0.45 + music.level * 0.3 })), M.meta.ambient ?? 0.28, '255,160,70');
+      else ctx.drawImage(s.bg, 0, 0, w, h);
       ctx.globalCompositeOperation = 'lighter';
       for (const c of lit) {  // the warm light each flame throws on the metal and table
         const v = c.shamash ? music.level : music.bands[order.length - 1 - order.indexOf(c.i)] || 0, k = 0.7 + v * 0.7 + (s.jump || 0) * 0.3, r = s.span * 0.22 * k, gl = ctx.createRadialGradient(c.x, c.y - c.size * 0.4, 0, c.x, c.y - c.size * 0.4, r);
@@ -911,6 +1189,7 @@
         ctx.restore();
       }
       ctx.globalCompositeOperation = 'source-over';
+      if (M) filmLook(env);
     } });
 
   // ---------------------------------------------------------------- Hearts (Valentine's Day)
@@ -1048,7 +1327,7 @@
 
   // Fireplace: now and then a log settles with a burst of sparks; in December, Santa's boots come
   // down the chimney, wiggle, and think better of it.
-  egg('fireplace', env => {
+  const fireEgg = env => {
     const { ctx, t } = env, s = env.state, b = s.box, f = s.fire;
     const sh = rare(env, 'settle', 90, 240, 0.6);
     if (sh && sh.first) { s.flare = 1.6; for (let i = 0; i < 45; i++) s.sparks.push({ x: f.x + f.w * rnd(0.3, 0.7), y: s.fuel[0].y - 10, vx: rnd(-90, 90), vy: rnd(-320, -120), life: 1 }); }
@@ -1063,7 +1342,9 @@
       ctx.fillStyle = '#111'; ctx.beginPath(); ctx.roundRect(x - bw * 0.38, y + bw * 0.05, bw * 0.76, bw * 0.75, bw * 0.12); ctx.fill();  // boot
       ctx.beginPath(); ctx.ellipse(x + side * bw * 0.25, y + bw * 0.78, bw * 0.55, bw * 0.2, 0, 0, TAU); ctx.fill();   // toe
     }
-  });
+  };
+  egg('fireplace', fireEgg);
+  egg('fireplace-xmas', fireEgg);
 
   // Menorah: a dreidel spins across the table, slows, wobbles and falls on a letter.
   egg('menorah', env => {
