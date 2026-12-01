@@ -32,7 +32,9 @@ static void IRAM_ATTR onEdge() {
     started = level == 0;
     capN = 0;
   } else if (capN < CAP) {
-    cap[capN++] = d > 65535 ? 65535 : (uint16_t)d;
+    int i = capN;
+    cap[i] = d > 65535 ? 65535 : (uint16_t)d;
+    capN = i + 1;
   }
   portEXIT_CRITICAL_ISR(&mux);
 }

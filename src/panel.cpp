@@ -419,10 +419,10 @@ static bool parse(JsonVariantConst v, ControlMap& out) {
   }
   out.irPin = (int8_t)constrain((int)(v["irPin"] | -1), -1, 54);
   if (out.irPin >= 0) {  // the receiver's pin can't also be a button or a knob
-    for (int k = 0; k < KEY_COUNT; k++) if (out.keyWire[k].src == WireSrc::Gpio && out.keyWire[k].pin == out.irPin) return false;
+    for (int k = 0; k < KEY_COUNT; k++) if (out.keyWire[k].src == shantyman::WireSrc::Gpio && out.keyWire[k].pin == out.irPin) return false;
     for (int i = 0; i < KNOB_COUNT; i++) {
       const auto& w = out.knobWire[i];
-      if (w.a == out.irPin || w.b == out.irPin || (w.push == WireSrc::Gpio && w.pushPin == out.irPin)) return false;
+      if (w.a == out.irPin || w.b == out.irPin || (w.push == shantyman::WireSrc::Gpio && w.pushPin == out.irPin)) return false;
     }
   }
   out.irCount = 0;
