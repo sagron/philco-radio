@@ -382,7 +382,7 @@ test('alexa never hands over a reserved word as a name (it would drop the whole 
   assert.ok(said.length > 20);
   for (const t of said) assert.ok(!alexa.reserved(t), t);
   assert.ok(said.includes('Music profile'));
-  assert.ok(said.includes('Time scene'));
+  assert.ok(said.includes('Time mood'));  // a scene called Time, as one of the radio's moods
   assert.equal(alexa.spoken('Vintage', 'profile'), 'Vintage');
 });
 
@@ -454,4 +454,22 @@ test('the demo radio has the built-in scenes and moods, and a mood sets everythi
   await d.send(M.sceneCmds(saved, M.allScenes(saved).indexOf('Fireside')));  // a scene: only the lights
   assert.equal(saved.scene, 3);
   assert.equal(saved.src, 'AM');
+});
+
+test('alexa: scenes and moods are a mood mode of the radio, not of the dial lights', async () => {
+  const s = { ...S(), scenes: ['Classic', 'Night'], scene: 1, moods: ['Party', 'Night'] };
+  const eps = alexa.discovery(s);
+  const mood = eps[0].capabilities.find(c => c.instance === 'Radio.Mood');
+  const said = mood.configuration.supportedModes.map(m => m.modeResources.friendlyNames.map(f => f.value.text));
+  assert.deepEqual(said.map(x => x[0]), ['Party', 'Night', 'Classic']);  // the Night mood hides the Night scene
+  assert.ok(said[1].includes('Night mode'));
+  const dial = eps.find(e => e.endpointId === M.LIGHTS_ID);
+  assert.ok(!dial.capabilities.some(c => c.instance === 'Lights.Scene'));
+  let d = deps(s);
+  await alexa.handle(directive('Alexa.ModeController', 'SetMode', { mode: 'Mood.1' }, 'Radio.Mood'), d);
+  assert.deepEqual(d.sent, [{ cmd: 'mood', name: 'Night' }]);
+  d = deps(s);
+  await alexa.handle(directive('Alexa.ModeController', 'SetMode', { mode: 'Mood.2' }, 'Radio.Mood'), d);
+  assert.deepEqual(d.sent, [{ cmd: 'lightScene', index: 0 }]);
+  assert.equal(alexa.properties({ ...s, moods: ['Party'] }, true).find(p => p.instance === 'Radio.Mood').value, 'Mood.2');
 });
