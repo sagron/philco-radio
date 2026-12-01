@@ -15,6 +15,8 @@ export const initial = () => ({
   stations: [{ n: 'Classic FM', b: 'FM', k: 97300, f: 1 }, { n: 'News Talk', b: 'AM', k: 780, f: 1 }, { n: 'Jazz 88', b: 'FM', k: 88100, f: 1 }],
   inet: ['World News', 'Indie Mix'],
   dialHex: '#ff8040', fx: 'steady', drawerOn: false, drawerPct: 60, drawerHex: '#ffffff',
+  backN: 30, backName: 'Back-wall glow', backOn: true, backPct: 47, backHex: '#ffb060',
+  z2N: 24, z2Name: 'Shelf', z2On: false, z2Pct: 50, z2Hex: '#ffd090',
   scenes: ['Classic', 'Warm glow', 'Night'], scene: 0,
 });
 
