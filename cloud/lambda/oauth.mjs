@@ -76,7 +76,8 @@ form,div.box{background:#2a1a10;border:1px solid #4a3322;border-radius:14px;padd
 input,button{width:100%;box-sizing:border-box;font:inherit;padding:12px;border-radius:10px;border:1px solid #4a3322;margin-top:10px}input{background:#1c120b;color:#f2e6c9}
 input.code{font:600 22px ui-monospace,monospace;letter-spacing:.15em;text-align:center;text-transform:uppercase}
 button{background:#e8a33c;color:#241509;border:0;font-weight:600}p{color:#a8987a}.err{color:#ff9a7a}details{margin-top:12px;color:#a8987a}
-summary{cursor:pointer}</style></head><body>${inner}</body></html>`;
+summary{cursor:pointer}footer{margin-top:14px;text-align:center;font-size:13px;color:#a8987a}footer a{color:#a8987a}</style></head>
+<body><div>${inner}<footer>© 2026 ${esc(process.env.PUBLISHER || 'The Software Nexus')} · <a href="https://shantyman.app/privacy">Privacy</a></footer></div></body></html>`;
 export const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const brand = () => esc(env('BRAND') || 'Shantyman');
 
