@@ -299,8 +299,10 @@ void loop() {
 
   InputEvents ev;
   inputs::poll(now, ev);
-  if (selftest::active()) selftest::loop(now, ev);  // bench test: report, don't act
-  else if (!fwupdate::installing()) {
+  if (selftest::active()) {  // bench test: report, don't act
+    selftest::loop(now, ev);
+    ir::poll(now, false);
+  } else if (!fwupdate::installing()) {
     panel::handle(ev);
     ir::poll(now);
   }

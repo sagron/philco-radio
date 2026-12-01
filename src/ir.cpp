@@ -41,6 +41,7 @@ static void IRAM_ATTR onEdge() {
 
 static shantyman::IrPresses presses;
 static bool learning = false;
+static std::string lastSeen;
 static uint32_t learnUntil = 0;
 
 void begin(int pin) {
@@ -51,6 +52,8 @@ void begin(int pin) {
 }
 
 bool fitted() { return irPin >= 0; }
+int pin() { return irPin; }
+String lastCode() { return lastSeen.c_str(); }
 
 void learn(bool on) {
   learning = on && fitted();
@@ -63,7 +66,7 @@ static void say(const char* type, const std::string& code) {
   web::broadcast(js);
 }
 
-void poll(uint32_t now) {
+void poll(uint32_t now, bool act) {
   if (learning && (int32_t)(now - learnUntil) > 0) { learning = false; say("irLearnEnd", ""); }
   if (irPin < 0) return;
   uint16_t frame[CAP];
@@ -78,6 +81,8 @@ void poll(uint32_t now) {
   portEXIT_CRITICAL(&mux);
   if (!n) return;
   shantyman::IrResult r = shantyman::irDecode(frame, n);
+  if (!r.code.empty()) lastSeen = r.code;
+  if (!act) return;
   const shantyman::ControlMap& m = panel::map();
   std::string code = r.repeat ? presses.last : r.code;
   int idx = shantyman::irButton(m, code);
