@@ -526,15 +526,16 @@
     return p.list || (p.list = L.map(([u, v, col]) => ({ u, v, c: col || [255, 200, 120], ph: Math.random() * TAU, sp: rnd(0.8, 2.4) })));
   }
   // Twinkle a plate's lights with the music: each light follows the band for its height (bass low,
-  // treble high); a beat runs a wave of light up through them.
-  function twinkle(env, view, pts, waves) {
-    const { ctx, music, t } = env;
+  // treble high); a beat makes a scattering of them flash.
+  function twinkle(env, view, pts) {
+    const { ctx, music, t, dt } = env;
+    if (music.beat) for (const L of pts) if (Math.random() < 0.14) L.flare = 1;
     ctx.globalCompositeOperation = 'lighter';
     const base = Math.max(6, view.h * 0.012);
     for (const L of pts) {
       const band = music.bands[Math.min(7, Math.floor((1 - L.v) * 8))] || 0;
-      const wave = (waves || []).reduce((m0, y) => Math.max(m0, 1 - Math.abs((1 - L.v) - y) * 6), 0);
-      const k = 0.25 + 0.2 * Math.sin(t * L.sp + L.ph) + band * 0.9 + Math.max(0, wave) * 0.7, [x, y] = view.at(L.u, L.v), r = base * (0.8 + k), col = L.c.map(v => Math.min(255, v + 40)).join(',');
+      L.flare = Math.max(0, (L.flare || 0) - dt * 2.6);
+      const k = 0.25 + 0.2 * Math.sin(t * L.sp + L.ph) + band * 0.9 + L.flare * 0.8, [x, y] = view.at(L.u, L.v), r = base * (0.8 + k), col = L.c.map(v => Math.min(255, v + 40)).join(',');
       const g = ctx.createRadialGradient(x, y, 0, x, y, r);
       g.addColorStop(0, `rgba(255,252,240,${Math.min(1, 0.7 * k)})`); g.addColorStop(0.25, `rgba(${col},${0.5 * k})`); g.addColorStop(1, `rgba(${col},0)`);
       ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
@@ -918,7 +919,7 @@
       s.sparks = s.sparks.filter(p => p.life > 0 && p.y > b.y);
       ctx.globalCompositeOperation = 'source-over';
       if (P) {
-        const pts = plateLights(P); if (pts.length) twinkle(env, view, pts, stepWaves(env));
+        const pts = plateLights(P); if (pts.length) twinkle(env, view, pts);
         filmLook(env);
       } else {
         if (s.xmas && s.bulbs) mantelLights(env);
@@ -1071,7 +1072,7 @@
   function treePlate(env, P) {  // a photo of a lit tree: dark room, its own bulbs twinkling with the music
     const { ctx, w, h, music, t } = env, s = env.state, view = plateView(env, P), m = P.meta, c = view.rect(m.lightsIn || [0.25, 0.1, 0.5, 0.8]);
     lightPlate(env, P, view, [{ x: c.x + c.w / 2, y: c.y + c.h * 0.6, r: Math.max(w, h) * (0.45 + music.level * 0.3), k: 0.5 + music.level * 0.45 }], m.ambient ?? 0.45, '255,190,120');
-    twinkle(env, view, plateLights(P), stepWaves(env));
+    twinkle(env, view, plateLights(P));
     if (m.star) {
       const [x, y] = view.at(m.star[0], m.star[1]), sk = 0.6 + 0.15 * Math.sin(t * 1.3) + music.level * 0.9, r = view.h * 0.08 * sk, g = ctx.createRadialGradient(x, y, 0, x, y, r);
       g.addColorStop(0, 'rgba(255,235,170,.85)'); g.addColorStop(1, 'rgba(255,200,90,0)');
@@ -1089,29 +1090,31 @@
       ctx.drawImage(s.bg, 0, 0, w, h);
       ctx.globalCompositeOperation = 'lighter';
       // The music drives the lights: each one follows the band for its height (bass low, treble high),
-      // and every beat sends a wave of sparkle running up the tree.
-      if (music.beat) (s.waves = s.waves || []).push(0);
-      s.waves = (s.waves || []).map(y => y + dt * 1.6).filter(y => y < 1.3);
+      // and every beat makes a scattering of lights all over the tree flash and glint.
+      const sc = Math.min(1, Math.max(0.4, Math.min(w, h) / 700));  // light size follows the screen (small screens: smaller glows)
       if (!s.sparkles) s.sparkles = [];
+      if (music.beat) { s.starKick = 1; for (const L of s.lights) if (Math.random() < 0.14) L.flare = 1; }
+      s.starKick = Math.max(0, (s.starKick || 0) - dt * 2);
       for (const L of s.lights) {  // each light: a small hot core and a soft glow
-        const band = music.bands[L.band] || 0, wave = s.waves.reduce((m, y) => Math.max(m, 1 - Math.abs((1 - L.hk) - y) * 6), 0);
-        const k = 0.35 + 0.2 * Math.sin(t * L.sp + L.ph) + band * 0.9 + Math.max(0, wave) * 0.8;
-        if (wave > 0.6 && Math.random() < 0.15) s.sparkles.push({ x: L.x, y: L.y, life: 1 });
+        L.flare = Math.max(0, (L.flare || 0) - dt * 2.6);
+        const band = music.bands[L.band] || 0;
+        const k = 0.35 + 0.2 * Math.sin(t * L.sp + L.ph) + band * 0.9 + L.flare * 0.8;
+        if (L.flare > 0.9 && Math.random() < 0.35) s.sparkles.push({ x: L.x, y: L.y, life: 1 });
         const col = L.warm ? '255,190,110' : ['255,70,60', '80,170,255', '90,255,140'][(L.ph * 10 | 0) % 3];
-        const r = 14 * k, gl = ctx.createRadialGradient(L.x, L.y, 0, L.x, L.y, r);
+        const r = 14 * k * sc, gl = ctx.createRadialGradient(L.x, L.y, 0, L.x, L.y, r);
         gl.addColorStop(0, `rgba(${col},${0.55 * k})`); gl.addColorStop(1, `rgba(${col},0)`);
         ctx.fillStyle = gl; ctx.fillRect(L.x - r, L.y - r, r * 2, r * 2);
-        ctx.fillStyle = `rgba(255,250,235,${0.8 * k})`; ctx.beginPath(); ctx.arc(L.x, L.y, 1.6, 0, TAU); ctx.fill();
+        ctx.fillStyle = `rgba(255,250,235,${0.8 * k})`; ctx.beginPath(); ctx.arc(L.x, L.y, 1.6 * Math.max(0.6, sc), 0, TAU); ctx.fill();
       }
       for (const p of s.sparkles) {  // little star glints where the wave passed
-        p.life -= dt * 1.8; const r = 9 * p.life;
+        p.life -= dt * 1.8; const r = 9 * p.life * sc;
         ctx.strokeStyle = `rgba(255,255,240,${Math.max(0, p.life)})`; ctx.lineWidth = 1.2;
         ctx.beginPath(); ctx.moveTo(p.x - r, p.y); ctx.lineTo(p.x + r, p.y); ctx.moveTo(p.x, p.y - r); ctx.lineTo(p.x, p.y + r); ctx.stroke();
       }
       s.sparkles = s.sparkles.filter(p => p.life > 0);
       // star on top: swells with the music
-      const sk = 0.6 + 0.15 * Math.sin(t * 1.3) + music.level * 0.9 + (s.waves.length ? 0.2 : 0), sg = ctx.createRadialGradient(T.cx, T.top, 0, T.cx, T.top, 60 * sk);
-      sg.addColorStop(0, 'rgba(255,230,150,.9)'); sg.addColorStop(1, 'rgba(255,200,90,0)'); ctx.fillStyle = sg; const sr = 62 * sk; ctx.fillRect(T.cx - sr, T.top - sr, sr * 2, sr * 2);
+      const sk = 0.6 + 0.15 * Math.sin(t * 1.3) + music.level * 0.9 + s.starKick * 0.2, sg = ctx.createRadialGradient(T.cx, T.top, 0, T.cx, T.top, 60 * sk * sc);
+      sg.addColorStop(0, 'rgba(255,230,150,.9)'); sg.addColorStop(1, 'rgba(255,200,90,0)'); ctx.fillStyle = sg; const sr = 62 * sk * sc; ctx.fillRect(T.cx - sr, T.top - sr, sr * 2, sr * 2);
       ctx.globalCompositeOperation = 'source-over';
       ctx.save(); ctx.translate(T.cx, T.top); const st = ctx.createLinearGradient(-18, -18, 18, 18); st.addColorStop(0, '#fff3c0'); st.addColorStop(0.5, '#e8b83a'); st.addColorStop(1, '#8a6414');
       ctx.fillStyle = st; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU - Math.PI / 2, r = i % 2 ? 8 : 20; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.fill(); ctx.restore();
