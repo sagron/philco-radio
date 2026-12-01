@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The listening room · Shantyman</title>
+<meta name="description" content="Try Shantyman in a virtual room: set a mood, dim the shelf light, press the remote or ask Alexa, and watch the whole room follow.">
+<meta name="theme-color" content="#0e1a24">
+<style>
+  /* Same harbour-at-night palette as the homepage. One bold thing: the room itself, lit by its own lights. */
+  :root {
+    --ink: #0e1a24; --deep: #08121a; --rope: #e9dfc9; --mist: #9fb0b8; --brass: #b98a4b; --glow: #f2a541; --glow2: #f7c67a;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--deep); }
+  body { margin: 0; color: var(--rope); font: 17px/1.6 var(--sans); background: linear-gradient(180deg, var(--ink), var(--deep)); min-height: 100vh; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--glow2); outline-offset: 3px; border-radius: 6px; }
+  .wrap { width: min(1160px, 100% - 40px); margin: 0 auto; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 24px 0 8px; }
+  .mark { display: flex; align-items: center; gap: 12px; font: 600 22px/1 var(--serif); text-decoration: none; }
+  .mark svg { width: 28px; height: 28px; }
+  header nav a { font-size: 15px; color: var(--mist); text-decoration: none; margin-left: 22px; }
+  header nav a:hover { color: var(--rope); }
+  h1 { font: 500 clamp(36px, 5vw, 60px)/1.05 var(--serif); margin: 28px 0 10px; letter-spacing: -.01em; text-wrap: balance; }
+  .lede { color: var(--mist); font-size: 19px; max-width: 38em; margin: 0 0 28px; }
+
+  /* ---------- the room ---------- */
+  .room { position: relative; border-radius: 22px; overflow: hidden; background: #0b1720; box-shadow: 0 40px 80px -40px #000, inset 0 0 0 1px rgba(233,223,201,.06); }
+  .room svg { display: block; width: 100%; height: auto; }
+  #screen { position: absolute; left: 62.9%; top: 13.2%; width: 23.5%; height: 22.2%; border-radius: 6px; background: #000; display: block;
+    box-shadow: 0 0 calc(40px * var(--scr, 1)) calc(6px * var(--scr, 1)) var(--scrc, rgba(242,165,65,.25)); transition: box-shadow .4s; }
+  .beam { stroke: #ff4d4d; stroke-width: 3; stroke-dasharray: 6 14; opacity: 0; }
+  .beam.on { animation: beam .45s ease-out; }
+  @keyframes beam { 0% { opacity: .9; stroke-dashoffset: 0; } 100% { opacity: 0; stroke-dashoffset: -60; } }
+  #echoRing { transition: opacity .3s; }
+  .said { min-height: 1.6em; margin: 14px 4px 0; color: var(--mist); font-size: 15px; }
+  .said b { color: var(--rope); font-weight: 600; }
+
+  /* ---------- three ways in ---------- */
+  /* the room stays in view while you use the controls beside (or below) it */
+  .stage { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr); gap: 28px; align-items: start; margin-bottom: 40px; }
+  .view { position: sticky; top: 16px; }
+  .ways { display: grid; gap: 34px; align-items: start; }
+  .way h2 { font: 500 24px/1.2 var(--serif); margin: 0 0 4px; }
+  .way > p { color: var(--mist); font-size: 15px; margin: 0 0 14px; }
+  .card { background: #0f2230; border-radius: 22px; padding: 18px; box-shadow: inset 0 0 0 1px rgba(233,223,201,.08); }
+
+  /* the phone */
+  .phone { border-radius: 30px; padding: 16px 16px 20px; background: #131c22; box-shadow: inset 0 0 0 1px rgba(233,223,201,.1), 0 20px 40px -24px #000; }
+  .np { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .np .art { width: 44px; height: 44px; border-radius: 10px; background: radial-gradient(circle at 40% 35%, var(--glow2), var(--glow) 45%, #3a2410 46%, #1a1008 70%); flex: none; }
+  .np div { font-size: 14px; line-height: 1.3; } .np small { color: var(--mist); }
+  .np button { margin-left: auto; }
+  .moods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
+  button { font: 600 13px var(--sans); color: var(--rope); background: #1d2a33; border: 0; border-radius: 12px; padding: 10px 6px; cursor: pointer; transition: background .3s, color .3s, transform .1s; }
+  button:hover { background: #26363f; }
+  button:active { transform: translateY(1px); }
+  button[aria-pressed=true] { background: var(--glow); color: #1a0f05; }
+  .row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; padding: 10px 0; border-top: 1px solid rgba(233,223,201,.07); }
+  .row .name { font-size: 15px; }
+  .row input[type=range] { grid-column: 1 / -1; }
+  .dots { grid-column: 1 / -1; display: flex; gap: 8px; }
+  .dots button { width: 26px; height: 26px; border-radius: 50%; padding: 0; box-shadow: inset 0 0 0 2px rgba(0,0,0,.35); }
+  .dots button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--rope); }
+  .sw { width: 46px; height: 26px; border-radius: 13px; padding: 0; position: relative; }
+  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--mist); transition: left .2s, background .2s; }
+  .sw[aria-pressed=true]::after { left: 23px; background: #1a0f05; }
+  input[type=range] { width: 100%; accent-color: var(--glow); }
+  label.vol { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-size: 14px; color: var(--mist); margin-bottom: 4px; }
+
+  /* the remote */
+  .remote { width: 170px; margin: 0 auto; padding: 22px 18px 30px; border-radius: 40px 40px 52px 52px; background: linear-gradient(180deg, #2a2f33, #16191c);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 24px 40px -20px #000; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .remote .ir { grid-column: 1 / -1; justify-self: center; width: 22px; height: 8px; border-radius: 4px; background: #3a1414; margin-bottom: 4px; transition: background .1s; }
+  .remote .ir.on { background: #ff4d4d; box-shadow: 0 0 12px #ff4d4d; }
+  .remote button { border-radius: 50%; aspect-ratio: 1; background: #3a4146; font-size: 12px; box-shadow: 0 3px 0 #0c0e10; }
+  .remote button.wide { grid-column: 1 / -1; aspect-ratio: auto; border-radius: 14px; padding: 9px; }
+  .remote button.pwr { background: #8c2b22; }
+  .remote small { grid-column: 1 / -1; text-align: center; color: var(--mist); font-size: 11px; letter-spacing: .02em; margin-top: 4px; }
+
+  /* voice */
+  .phrases { display: grid; gap: 8px; }
+  .phrases button { text-align: left; font: italic 16px/1.35 var(--serif); padding: 12px 14px; border-radius: 14px; }
+  .reply { min-height: 1.5em; color: var(--mist); font-size: 14px; margin-top: 10px; }
+
+  .next { text-align: center; padding: 10px 0 80px; color: var(--mist); }
+  .next a.btn { display: inline-block; margin-top: 12px; padding: 14px 22px; border-radius: 999px; background: var(--glow); color: #1a0f05; text-decoration: none; font-weight: 600; }
+  footer { display: flex; gap: 22px; padding: 26px 0 40px; color: var(--mist); font-size: 14px; border-top: 1px solid rgba(233,223,201,.08); }
+  footer a { text-decoration: none; } footer a:hover { color: var(--rope); }
+  @media (max-width: 900px) {
+    .stage { grid-template-columns: 1fr; gap: 18px; }
+    .view { top: 0; z-index: 2; background: var(--deep); padding: 8px 0 2px; margin: 0 -20px; padding-left: 20px; padding-right: 20px; }
+    .room { border-radius: 14px; }
+    .said { font-size: 14px; margin-top: 8px; min-height: 3em; }
+    header nav a:not(:last-child) { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .beam.on { animation: none; } * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="mark" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="#b98a4b" stroke-width="2"/><path d="M8 19c3-6 13-6 16 0" fill="none" stroke="#f2a541" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="12" r="2.4" fill="#f7c67a"/></svg>Shantyman</a>
+    <nav><a href="/">Home</a><a href="/#build">Build it in</a><a href="https://find.shantyman.app/">Find my radio</a></nav>
+  </header>
+
+  <h1>The listening room</h1>
+  <p class="lede">One player runs the music, the lights and the screen. Try it here: set a mood on the phone, press the remote, or ask Alexa, and the whole room follows.</p>
+
+  <div class="stage">
+  <div class="view">
+  <figure class="room" id="room" style="margin:0">
+    <svg viewBox="0 0 1200 720" role="img" aria-label="A living room at night: a console cabinet with a glowing dial, a glow on the wall behind it, a lit shelf, a floor lamp and a wall screen.">
+      <defs>
+        <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#132632"/><stop offset="1" stop-color="#0c1922"/></linearGradient>
+        <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1510"/><stop offset="1" stop-color="#0b0806"/></linearGradient>
+        <radialGradient id="gBack" cx=".5" cy=".55" r=".5"><stop offset="0" style="stop-color:var(--back,#f2a541)" stop-opacity=".95"/><stop offset=".55" style="stop-color:var(--back,#f2a541)" stop-opacity=".35"/><stop offset="1" style="stop-color:var(--back,#f2a541)" stop-opacity="0"/></radialGradient>
+        <linearGradient id="gShelf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--shelf,#f2a541)" stop-opacity=".9"/><stop offset="1" style="stop-color:var(--shelf,#f2a541)" stop-opacity="0"/></linearGradient>
+        <radialGradient id="gLamp" cx=".5" cy=".5" r=".5"><stop offset="0" style="stop-color:var(--lamp,#ffd08a)" stop-opacity=".85"/><stop offset="1" style="stop-color:var(--lamp,#ffd08a)" stop-opacity="0"/></radialGradient>
+        <radialGradient id="gPool" cx=".5" cy=".5" r=".5"><stop offset="0" style="stop-color:var(--lamp,#ffd08a)" stop-opacity=".35"/><stop offset="1" style="stop-color:var(--lamp,#ffd08a)" stop-opacity="0"/></radialGradient>
+        <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b4527"/><stop offset=".55" stop-color="#4a2e18"/><stop offset="1" stop-color="#2e1c0f"/></linearGradient>
+        <linearGradient id="woodTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a5230"/><stop offset="1" stop-color="#55361d"/></linearGradient>
+        <linearGradient id="dialG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--dial,#f2a541)" stop-opacity=".95"/><stop offset="1" style="stop-color:var(--dial,#f2a541)" stop-opacity=".55"/></linearGradient>
+        <radialGradient id="dialHalo" cx=".5" cy=".5" r=".5"><stop offset="0" style="stop-color:var(--dial,#f2a541)" stop-opacity=".5"/><stop offset="1" style="stop-color:var(--dial,#f2a541)" stop-opacity="0"/></radialGradient>
+        <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="16"/></filter>
+      </defs>
+      <!-- wall and floor -->
+      <rect width="1200" height="540" fill="url(#wall)"/>
+      <rect y="540" width="1200" height="180" fill="url(#floor)"/>
+      <rect y="532" width="1200" height="10" fill="#0a131a"/>
+      <!-- back-wall glow (behind the cabinet) -->
+      <ellipse cx="560" cy="420" rx="360" ry="260" fill="url(#gBack)" style="opacity:var(--back-a,0)"/>
+      <!-- shelf with its strip lighting the wall below it -->
+      <path d="M104 266 L380 266 L420 470 L64 470 Z" fill="url(#gShelf)" filter="url(#soft)" style="opacity:var(--shelf-a,0)"/>
+      <g>
+        <rect x="132" y="196" width="16" height="62" rx="2" fill="#4b5d66"/><rect x="150" y="204" width="14" height="54" rx="2" fill="#7a4b3a"/>
+        <rect x="166" y="190" width="18" height="68" rx="2" fill="#2f4a3e"/><rect x="186" y="210" width="12" height="48" rx="2" fill="#8a7a5a"/>
+        <rect x="200" y="200" width="16" height="58" rx="2" transform="rotate(-8 208 258)" fill="#3c3a52"/>
+        <path d="M300 258c-6-30 8-46 22-52-6 18 0 34 4 52z" fill="#2c4a36"/><path d="M318 258c4-24 18-36 34-38-10 14-14 26-14 38z" fill="#386047"/>
+        <rect x="296" y="238" width="44" height="20" rx="4" fill="#5b4636"/>
+        <circle cx="252" cy="236" r="22" fill="#121212"/><circle cx="252" cy="236" r="7" fill="#b98a4b"/>
+      </g>
+      <rect x="96" y="258" width="292" height="12" rx="3" fill="#6a4a2c"/>
+      <!-- wall screen (the now-playing display); the canvas sits over this frame -->
+      <rect x="752" y="92" width="286" height="164" rx="10" fill="#05090c" stroke="#26343c" stroke-width="4"/>
+      <!-- rug -->
+      <ellipse cx="560" cy="650" rx="380" ry="46" fill="#162029"/>
+      <ellipse cx="560" cy="650" rx="330" ry="36" fill="none" stroke="#24323c" stroke-width="3"/>
+      <!-- floor lamp -->
+      <ellipse cx="1112" cy="662" rx="150" ry="36" fill="url(#gPool)" style="opacity:var(--lamp-a,0)"/>
+      <circle cx="1112" cy="300" r="240" fill="url(#gLamp)" style="opacity:var(--lamp-a,0)"/>
+      <line x1="1112" y1="330" x2="1112" y2="648" stroke="#8b7656" stroke-width="6"/>
+      <ellipse cx="1112" cy="652" rx="40" ry="9" fill="#3a3226"/>
+      <path d="M1066 330 L1080 262 L1144 262 L1158 330 Z" fill="#e8dcc0" style="opacity:calc(.45 + var(--lamp-a,0) * .55)"/>
+      <path d="M1066 330 L1080 262 L1144 262 L1158 330 Z" fill="none" stroke="#b9a882" stroke-width="2"/>
+      <!-- the cabinet -->
+      <g>
+        <rect x="420" y="628" width="280" height="14" rx="3" fill="#24160c"/>
+        <path d="M432 632 L432 330 Q432 288 474 288 L646 288 Q688 288 688 330 L688 632 Z" fill="url(#wood)"/>
+        <path d="M440 300 Q446 294 474 294 L646 294 Q674 294 680 300" fill="none" stroke="#8a6340" stroke-width="3" opacity=".6"/>
+        <ellipse cx="560" cy="336" rx="140" ry="48" fill="url(#dialHalo)" style="opacity:var(--dial-a,0)"/>
+        <rect x="466" y="314" width="188" height="44" rx="10" fill="#1b120a" stroke="#b98a4b" stroke-width="2"/>
+        <rect x="470" y="318" width="180" height="36" rx="8" fill="url(#dialG)" style="opacity:var(--dial-a,0)"/>
+        <g stroke="#2a1a0c" stroke-width="2" opacity=".75">
+          <line x1="486" y1="324" x2="486" y2="334"/><line x1="508" y1="324" x2="508" y2="330"/><line x1="530" y1="324" x2="530" y2="334"/><line x1="552" y1="324" x2="552" y2="330"/>
+          <line x1="574" y1="324" x2="574" y2="334"/><line x1="596" y1="324" x2="596" y2="330"/><line x1="618" y1="324" x2="618" y2="334"/><line x1="640" y1="324" x2="640" y2="330"/>
+          <line x1="486" y1="344" x2="640" y2="344"/>
+        </g>
+        <line id="pointer" x1="560" y1="320" x2="560" y2="352" stroke="#c0392b" stroke-width="3"/>
+        <circle cx="452" cy="336" r="11" fill="#2b1b0f" stroke="#b98a4b" stroke-width="2"/><circle cx="668" cy="336" r="11" fill="#2b1b0f" stroke="#b98a4b" stroke-width="2"/>
+        <rect x="466" y="380" width="188" height="184" rx="12" fill="#1c130c"/>
+        <g stroke="#6b4527" stroke-width="7">
+          <line x1="486" y1="388" x2="486" y2="556"/><line x1="508" y1="388" x2="508" y2="556"/><line x1="530" y1="388" x2="530" y2="556"/><line x1="552" y1="388" x2="552" y2="556"/>
+          <line x1="574" y1="388" x2="574" y2="556"/><line x1="596" y1="388" x2="596" y2="556"/><line x1="618" y1="388" x2="618" y2="556"/><line x1="640" y1="388" x2="640" y2="556"/>
+        </g>
+        <rect x="466" y="578" width="188" height="40" rx="6" fill="none" stroke="#2e1c0f" stroke-width="3"/>
+        <rect x="540" y="594" width="40" height="7" rx="3.5" fill="#b98a4b"/>
+        <!-- a smart speaker on top: its ring lights when someone talks to it -->
+        <ellipse cx="640" cy="288" rx="26" ry="7" fill="#1a2228"/>
+        <path d="M614 288 L614 270 Q640 262 666 270 L666 288 Z" fill="#2a343b"/>
+        <ellipse id="echoRing" cx="640" cy="270" rx="26" ry="6" fill="none" stroke="#3fc6ff" stroke-width="3" opacity="0"/>
+      </g>
+      <!-- the remote's beam -->
+      <path id="beam" class="beam" d="M1200 720 L700 470" fill="none"/>
+    </svg>
+    <canvas id="screen" aria-hidden="true"></canvas>
+  </figure>
+  <p class="said" id="said" aria-live="polite">Dinner is on: warm light, the fire on the screen, music at a low murmur.</p>
+  </div>
+
+  <div class="ways">
+    <section class="way" aria-labelledby="h-app">
+      <h2 id="h-app">The app</h2>
+      <p>On any phone, tablet or computer at home.</p>
+      <div class="phone">
+        <div class="np"><span class="art" aria-hidden="true"></span><div>Harbour Lights<br><small id="npSub">The Night Watch · Vinyl</small></div><button id="appPower" aria-pressed="true">On</button></div>
+        <div class="moods" role="group" aria-label="Moods">
+          <button data-mood="dinner">Dinner</button><button data-mood="party">Party</button><button data-mood="bedtime">Bedtime</button><button data-mood="holidays">Holidays</button>
+        </div>
+        <label class="vol">Volume <input type="range" id="vol" min="0" max="100" value="30"><span id="volN">30</span></label>
+        <div id="lights"></div>
+      </div>
+    </section>
+    <section class="way" aria-labelledby="h-remote">
+      <h2 id="h-remote">A remote</h2>
+      <p>Any TV remote, taught in a minute.</p>
+      <div class="remote" role="group" aria-label="Remote control">
+        <span class="ir" id="irLed" aria-hidden="true"></span>
+        <button class="pwr wide" data-key="power">Power</button>
+        <button data-key="volUp" aria-label="Volume up">Vol +</button><button data-key="mood+" aria-label="Next mood">Mood ▶</button>
+        <button data-key="volDown" aria-label="Volume down">Vol −</button><button data-key="mood-" aria-label="Previous mood">◀ Mood</button>
+        <button class="wide" data-key="mute">Mute</button>
+        <button class="wide" data-key="lights">Lights</button>
+        <small>Hold Vol to keep turning</small>
+      </div>
+    </section>
+    <section class="way" aria-labelledby="h-voice">
+      <h2 id="h-voice">Your voice</h2>
+      <p>Alexa and Google Assistant know each light by the name you give it.</p>
+      <div class="phrases" id="phrases"></div>
+      <div class="reply" id="reply" aria-live="polite"></div>
+    </section>
+  </div>
+  </div>
+
+  <div class="next">
+    Knobs, buttons, sliders, a touchscreen: Shantyman takes whatever controls your build has.
+    <br><a class="btn" href="/#build">See how it fits your setup</a>
+  </div>
+
+  <footer>
+    <span>Shantyman</span>
+    <a href="/">Home</a>
+    <a href="https://find.shantyman.app/">Find my radio</a>
+    <a href="/privacy">Privacy</a>
+  </footer>
+</div>
+<script src="/js/room.js"></script>
+<script src="/js/vis-plugins.js"></script>
+</body>
+</html>
