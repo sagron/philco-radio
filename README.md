@@ -597,6 +597,12 @@ laptops on the **main** network, visitors on an isolated **guest** network.
 
 ## Accounts, profiles and HTTPS
 
+**Risky admin actions ask for the password again**, even when signed in: restoring a backup,
+Wi-Fi setup and forgetting the Wi-Fi, installing firmware, accounts (adding, removing, roles,
+someone else's password), guest links, voice control setup, your own visualizer code, the
+certificate and Home Assistant settings. Once confirmed, that screen isn't asked again for 10
+minutes. Upload and renewal scripts with their own tokens aren't affected.
+
 Nothing is public: the app and the display need a sign-in, and guests need the passcode in the QR.
 Everything is served over HTTPS on **port 443 only**; port 80 is closed. The radio's internal
 web server listens on its own loopback address, behind the HTTPS front end, and the WiiM fetches

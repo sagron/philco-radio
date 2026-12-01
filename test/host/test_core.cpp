@@ -1099,6 +1099,13 @@ static void testPathSafety() {
         !plainPath(std::string("/a\nb")) && !plainPath("/api/lib/.hidden"));
   // Members can't reach admin paths by encoding or doubling slashes.
   CHECK(!requestAllowed(Role::Member, "GET", "/api/backup"));
+  // Risky admin actions ask for the password again; everyday ones and looking don't.
+  CHECK(commandNeedsConfirm("wifiReset") && commandNeedsConfirm("fwInstall") && commandNeedsConfirm("haConfig"));
+  CHECK(!commandNeedsConfirm("volume") && !commandNeedsConfirm("fwCheck") && !commandNeedsConfirm("") && !commandNeedsConfirm(nullptr));
+  CHECK(requestNeedsConfirm("POST", "/api/restore") && requestNeedsConfirm("DELETE", "/api/viscustom") && requestNeedsConfirm("PUT", "/api/tls"));
+  CHECK(requestNeedsConfirm("POST", "/api/guestlinks") && requestNeedsConfirm("POST", "/api/update?part=fs") && requestNeedsConfirm("POST", "/api/setup"));
+  CHECK(!requestNeedsConfirm("GET", "/api/restore") && !requestNeedsConfirm("GET", "/api/tls") && !requestNeedsConfirm("POST", "/api/stations"));
+  CHECK(!requestNeedsConfirm("POST", "/api/controls") && !requestNeedsConfirm(nullptr, "/api/setup"));
   CHECK(!requestAllowed(Role::Member, "GET", "/api/%62ackup") && !requestAllowed(Role::Member, "GET", "/api//backup") &&
         !requestAllowed(Role::Member, "POST", "/api/./restore") && !requestAllowed(Role::Admin, "GET", "/api/%62ackup"));
   CHECK(requestAllowed(Role::Member, "GET", "/api/state") && requestAllowed(Role::Admin, "GET", "/api/backup"));
