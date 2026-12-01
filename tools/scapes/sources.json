@@ -1,0 +1,41 @@
+{
+  "_about": "Scene sources for Shantyman Scapes. Only public domain, CC0 or CC BY (credit shown). 'commons' = a Wikimedia Commons file name; 'archive' = an archive.org item; 'page' = a web page whose video links are collected (NPS B-roll pages); 'match' keeps links whose text or URL contains it. 'shots' = how many separate scenes to take (longest steady shots first); 'segments' = [start, seconds] pairs to use instead. Check new sources' licences on their pages before adding them.",
+  "packs": [
+    { "id": "coast", "name": "Coastlines", "sources": [
+      { "id": "acadia-coast", "page": "https://npgallery.nps.gov/AssetDetail/6fc09aec-7fc2-47ed-b8cc-e1b10861dd3e", "title": "Coast, Acadia", "credit": "Courtesy of the National Park Service", "license": "Public domain", "shots": 4 }
+    ]},
+    { "id": "mountains", "name": "Mountains", "sources": [
+      { "id": "acadia-peaks", "page": "https://npgallery.nps.gov/AssetDetail/a84245c3-7109-46a0-bf28-0165a464c515", "title": "Peaks, Acadia", "credit": "Courtesy of the National Park Service", "license": "Public domain", "shots": 3 },
+      { "id": "grca-north-rim-winter", "page": "https://www.nps.gov/grca/learn/photosmultimedia/b-roll_hd04.htm", "title": "North Rim in winter, Grand Canyon", "credit": "Courtesy of the National Park Service", "license": "Public domain", "shots": 1, "max_files": 4 },
+      { "id": "grca-cliffs", "page": "https://www.nps.gov/grca/learn/photosmultimedia/b-roll_hd10.htm", "title": "Cliffs and temples, Grand Canyon", "credit": "Courtesy of the National Park Service", "license": "Public domain", "shots": 1, "max_files": 4 }
+    ]},
+    { "id": "water", "name": "Water", "sources": [
+      { "id": "kenilworth-lilies", "page": "https://npgallery.nps.gov/AssetDetail/322f7580-ec9d-47d5-80cb-d2226a30c5da", "title": "Lotus and water lilies, Kenilworth Aquatic Gardens", "credit": "Courtesy of the National Park Service", "license": "Public domain", "shots": 3 },
+      { "id": "espada-dam", "page": "https://www.nps.gov/saan/learn/photosmultimedia/videos.htm", "match": "dam", "title": "Espada Dam, San Antonio Missions", "credit": "Courtesy of the National Park Service", "license": "Public domain", "shots": 2, "max_files": 1 }
+    ]},
+    { "id": "forest", "name": "Forest", "sources": [
+      { "id": "acadia-foliage", "page": "https://npgallery.nps.gov/AssetDetail/1f2e862d-d3e1-49c5-ac76-133ddc631d82", "title": "Forest and meadow, Acadia", "credit": "Courtesy of the National Park Service", "license": "Public domain", "shots": 4 }
+    ]},
+    { "id": "desert", "name": "Desert", "sources": [
+      { "id": "death-valley", "page": "https://home.nps.gov/deva/learn/photosmultimedia/b-roll-footage.htm", "title": "Death Valley", "credit": "Courtesy of the National Park Service", "license": "Public domain", "shots": 1, "max_files": 6 },
+      { "id": "joshua-tree", "page": "https://www.nps.gov/jotr/learn/photosmultimedia/broll.htm", "title": "Joshua Tree", "credit": "Courtesy of the National Park Service", "license": "Public domain", "shots": 1, "max_files": 6 }
+    ]},
+    { "id": "space", "name": "Earth from space", "sources": [
+      { "id": "iss-earth-day-2017", "commons": "Earth Day 2017 - 4K Earth Views From Space.webm", "title": "Earth from the Space Station", "credit": "NASA", "license": "Public domain", "shots": 6 },
+      { "id": "iss-home", "commons": "'Home' - 4K Views from Space.webm", "title": "Earth from the Space Station", "credit": "NASA", "license": "Public domain", "shots": 4 },
+      { "id": "iss-expedition-65", "archive": "jsc2022m000172_Earth_in_4K_Expedition_65_Edition", "title": "Earth from the Space Station, Expedition 65", "credit": "NASA", "license": "Public domain", "shots": 6 }
+    ]},
+    { "id": "fire", "name": "Fireplaces", "sources": [
+      { "id": "hearth-loop", "commons": "Fantastic-fireplace-fire-chimney-hearth- background - texture - motion graphics - free video library.webm", "title": "Fireplace", "credit": "free video library, via Wikimedia Commons (CC BY 3.0)", "license": "CC BY 3.0", "shots": 1 },
+      { "id": "summit-fireplace", "commons": "ABOedit2015-Video-Fire.webm", "title": "Fireplace, Grand Summit Hotel", "credit": "BrillLyle, via Wikimedia Commons", "license": "CC0", "shots": 1 }
+    ]}
+  ],
+  "photos": [
+    { "plate": "fireplace", "commons": "Stone fireplace in homestead cabin (cf69694f-c0c3-431c-9c1d-916ed3e7d870).JPG", "credit": "National Park Service", "license": "Public domain (check)" },
+    { "plate": "fireplace", "commons": "Fire, Fireplace, Rostov-on-Don, Russia.jpg", "credit": "Vyacheslav Argenberg, CC BY 4.0", "license": "CC BY 4.0" },
+    { "plate": "fireplace-xmas", "commons": "047 Stockings hung above fireplace - USACE-p15141coll5-9512.jpeg", "credit": "US Army Corps of Engineers", "license": "Public domain (check)" },
+    { "plate": "xmas-tree", "commons": "Beaulieu Christmas Trees (Unsplash).jpg", "credit": "Annie Spratt (Unsplash, CC0)", "license": "CC0" },
+    { "plate": "xmas-tree", "commons": "Trees with lights.jpg", "credit": "Wikimedia Commons, CC0", "license": "CC0" },
+    { "plate": "menorah", "commons": "Hanukkah candles and latkes.jpg", "credit": "Eden Aviv, CC0", "license": "CC0" }
+  ]
+}

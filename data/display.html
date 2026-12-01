@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>/* Saved settings from before the rename to Shantyman: copied once. */try{for(const k of Object.keys(localStorage))if(k.startsWith('philco')){const n='shantyman'+k.slice(6);if(localStorage.getItem(n)===null)localStorage.setItem(n,localStorage.getItem(k));localStorage.removeItem(k)}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<link rel="manifest" href="manifest.json" crossorigin="use-credentials">
+<link rel="manifest" href="display-manifest.json" crossorigin="use-credentials">
 <meta name="theme-color" content="#140c07">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -551,7 +551,7 @@
 </div></div>
 <div id="set" role="dialog" aria-modal="true" aria-label="Display settings"><div class="sheet">
   <div class="hd"><button id="setBack" title="All settings" aria-label="All settings">‹</button><h3 id="setTitle">Settings</h3><button id="setClose" title="Close">✕</button></div>
-  <div class="tabs" role="tablist"><span class="tgrp">This screen</span><button data-pg="screen" class="on">Screen</button><button data-pg="saver">Screensaver</button><button data-pg="viz">Visualizer</button><button data-pg="theme">Theme</button><button data-pg="fx">Effects</button>
+  <div class="tabs" role="tablist"><span class="tgrp">This screen</span><button data-pg="screen" class="on">Screen</button><button data-pg="saver">Screensaver</button><button data-pg="viz">Visualizer</button><button data-pg="theme">Theme</button><button data-pg="fx">Effects</button><button data-pg="scenes">Scenes</button>
     <span class="tbrk ownerOnly"></span><span class="tgrp ownerOnly">Radio</span><button class="ownerOnly" data-pg="alerts" id="tabAlerts">Notifications</button><button class="ownerOnly" data-radio="sound">Sound</button><button class="ownerOnly" data-radio="stations">Stations</button><button class="ownerOnly" data-pg="guests">Guests</button><button class="ownerOnly" data-radio="schedules">Schedules</button><button class="ownerOnly" data-radio="lights">Lights</button><button class="ownerOnly" data-radio="smarthome">Smart home</button><button class="ownerOnly" data-radio="people">People &amp; access</button><button class="ownerOnly" data-radio="hardware">Hardware</button><button class="ownerOnly" data-radio="system">System</button></div>
   <section data-pg="screen">
     <div class="it"><span>24-hour clock</span><button class="sw" id="s24"></button></div>
@@ -573,6 +573,10 @@
     <div class="it"><span>Change full-screen effect automatically</span><button class="sw" id="sCycle"></button></div>
     <div class="it"><span>Change every</span>
       <select id="sCycleSecs"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select></div>
+  </section>
+  <section data-pg="scenes" hidden>
+    <div class="note" style="margin:6px 0 10px">Scenic video for the full screen (coastlines, mountains, Earth from space, real fireplaces), changing with the songs. Download packs to keep them on this screen.</div>
+    <div id="scapesSet"></div>
   </section>
   <section data-pg="alerts" hidden><div id="alertList"></div></section>
   <section data-pg="radio" hidden><div id="setRadio"></div></section>
@@ -628,6 +632,7 @@
 <script src="guestlinks.js"></script>
 <script src="vis.js"></script>
 <script src="vis-plugins.js"></script>
+<script src="scapes.js"></script>
 <script src="vis-custom.js" onerror="this.remove()"></script>
 <script>
 const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
@@ -1153,8 +1158,11 @@ function showPage(pg) {
   setPage = pg;
   $$('#set .sheet > .tabs button').forEach(b => b.classList.toggle('on', b.dataset.pg === pg));
   $$('#set .sheet > section').forEach(x => { x.hidden = x.dataset.pg !== pg; });  // not the radio app's own sections
+  if (pg === 'scenes' && window.ShantymanScapes) ShantymanScapes.renderSettings($('#scapesSet'));
   setMenu(false);
 }
+// Installable display app (works offline from its own copy); needs the radio's secure address.
+if ('serviceWorker' in navigator && window.isSecureContext) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 $$('#set .sheet > .tabs button').forEach(b => b.onclick = () => showPage(b.dataset.pg));
 function drawTheme() {
   const c = themeColors(), mod = Object.keys(THEME.custom || {}).length;
