@@ -434,6 +434,7 @@
   #bMood:active, #holiCtl button:active { background: var(--amber); color: var(--walnut); }
   #holiCtl button { order: 20; }  /* the span is display: contents, so its buttons sit in the header's row */
   body.noguest #bShare, body.guestoff #bShare, body.guest .ownerOnly { display: none !important; }
+  body.guest:not(.gshare) #bShare, body.guest:not(.gshare) #wmShare { display: none !important; }  /* saved-link guests: no passing their code on */
   #share { position: fixed; inset: 0; z-index: 36; display: none; align-items: center; justify-content: center; background: #000c; padding: 3vmin; }
   #share.open { display: flex; }
   /* Sized to the screen so it never needs scrolling: the codes shrink to fit beside each other. */
@@ -1255,6 +1256,7 @@ async function showGuestCode() {
   } catch (e) { $('#shareHint').textContent = e.message; $('#shareHint').hidden = false; }
 }
 function openShare(on) {
+  if (on && GUEST && !guestShare) return;
   $('#share').classList.toggle('open', on);
   clearInterval(shareTimer);
   if (!on) return;
@@ -1449,7 +1451,7 @@ if (GUEST) document.body.classList.add('guest');
 // ---------- sign-in and profiles (only when served over the radio's HTTPS front end)
 // The first selected profile's display settings (theme, clock, visualizers) follow the person
 // to any screen; the guest Wi-Fi password stays on this screen only.
-let authMe = null, prefsSent = '';
+let authMe = null, prefsSent = '', guestShare = false;  // guestShare: this guest came in with a short-lived QR code
 const signedIn = () => authMe && !authMe.legacy && !authMe.guest;
 function renderWho() {
   const b = $('#bWho'); b.hidden = !signedIn();
@@ -1659,6 +1661,8 @@ async function connect() {
         $('#warn').style.display = ''; setTimeout(connect, 15000); return;
       }
       t = (await r.json()).token; path = '/wsg'; guestToken = t;
+      try { guestShare = !!(await (await fetch('/api/me')).json()).shareable; } catch (e) { guestShare = false; }
+      document.body.classList.toggle('gshare', guestShare);
     } else {
       if (!authMe && window.ShantymanAuth) { authMe = await ShantymanAuth.check(); renderWho(); await pullPrefs(); }
       authReady(authMe || { legacy: true });

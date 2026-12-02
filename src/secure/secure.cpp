@@ -187,6 +187,9 @@ static String meJson(const accounts::Session& s) {
   JsonDocument d;
   d["signedIn"] = true;
   d["guest"] = s.account.empty();
+  // A guest may show the QR to friends only when they came in with a short-lived QR code (it passes
+  // on theirs and ends when it does): never a saved link's long-term code.
+  if (s.account.empty()) d["shareable"] = s.link.rfind("c:", 0) == 0;
   JsonDocument p;
   deserializeJson(p, accounts::personalJson(s));
   for (JsonPair kv : p.as<JsonObject>()) d[kv.key()] = kv.value();
