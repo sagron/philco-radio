@@ -166,7 +166,7 @@ otherwise. If renewal ever fails the radio keeps working, with the warning back 
 **The setup token between runs:** after checking a pasted token, the script offers to save it in AWS
 (`/shantyman-setup/cloudflare-token`, encrypted). Later runs, and `publish.sh`, use it without asking.
 It's deliberately outside `/shantyman/`, which the voice service can read, because this token can
-deploy the Worker and change DNS. `--ask-token` pastes a different one. `--forget-token` deletes the
+deploy the Worker and change DNS. `--ask-token` pastes a different one. A `CF_SETUP_TOKEN` environment variable, if set, is used first. `--forget-token` deletes the
 saved copy; then delete the token in Cloudflare too. Giving it an end date in Cloudflare (TTL) is a
 good backstop. If Cloudflare refuses the saved token (expired or deleted), the script stops and says
 how to replace it.

@@ -36,7 +36,10 @@ if (( FORGET )); then
 fi
 
 CF="" SAVED=0
-if (( !ASK )) && CF=$(aws ssm get-parameter --region "$REGION" --name "$TOKEN_PARAM" --with-decryption --query Parameter.Value --output text 2>/dev/null) && [[ -n "$CF" ]]; then
+if (( !ASK )) && [[ -n "${CF_SETUP_TOKEN:-}" ]]; then
+  CF=$CF_SETUP_TOKEN SAVED=2  # 2: from the environment (not offered for saving, not deleted)
+  echo "Using the Cloudflare setup token from CF_SETUP_TOKEN."
+elif (( !ASK )) && CF=$(aws ssm get-parameter --region "$REGION" --name "$TOKEN_PARAM" --with-decryption --query Parameter.Value --output text 2>/dev/null) && [[ -n "$CF" ]]; then
   SAVED=1
   echo "Using the Cloudflare setup token saved in AWS ($TOKEN_PARAM; --ask-token to paste another)."
 else
@@ -65,7 +68,7 @@ if ! ok <<<"$v"; then  # an account-owned token (Manage Account › API Tokens) 
   [[ -n "$ACCT" ]] && v=$(api GET "/accounts/$ACCT/tokens/verify")
 fi
 if ! ok <<<"$v" && (( SAVED )); then
-  die "Cloudflare refused the token saved in AWS (expired or deleted?). Run again with --ask-token to paste a new one, or --forget-token to remove it."
+  die "Cloudflare refused the saved token (expired or deleted?). Run again with --ask-token to paste a new one, or --forget-token to remove it."
 fi
 if ! ok <<<"$v"; then
   echo "  Cloudflare says: $(jq -r '[.errors[]? | "\(.code) \(.message)"] | join("; ")' <<<"$v" 2>/dev/null || echo "$v" | head -c 300)"
@@ -6025,7 +6028,9 @@ if (( FIREWALL && FW_SET == 2 )); then check "https://api.$APP/wp-login.php" 403
 elif (( FIREWALL )); then echo "  skipped the firewall check: the rules weren't set (see above)"; fi
 
 say "Done."
-if (( SAVED )); then
+if (( SAVED == 2 )); then
+  echo "The token came from CF_SETUP_TOKEN. When you're done: unset it, remove it from ~/.bashrc if it's there, and delete it in Cloudflare."
+elif (( SAVED )); then
   echo "The token stays saved in AWS for the next run. When you're done deploying:"
   echo "  bash cloud/cf-setup.sh --forget-token   and delete it in Cloudflare (My Profile › API Tokens)."
 else
