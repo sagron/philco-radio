@@ -4,7 +4,10 @@
 #include <esp_random.h>
 #include <time.h>
 
+#include "app_state.h"
 #include "hub_logic.h"
+
+#include <esp_timer.h>
 
 namespace guestlinks {
 
@@ -14,6 +17,13 @@ struct Link {
 };
 
 static std::vector<Link> links;
+
+struct Code {
+  String id, key, by;
+  uint32_t issued = 0;    // epoch seconds; 0 = before the clock, see up
+  uint32_t up = 0;        // seconds since start-up when issued (only while issued is 0)
+};
+static std::vector<Code> codes;
 static SemaphoreHandle_t mu;  // the HTTPS task checks codes while the main task edits the list
 struct Guard {
   Guard() { xSemaphoreTake(mu, portMAX_DELAY); }
@@ -33,6 +43,41 @@ static String randomText(int n) {
 }
 
 static bool live(const Link& l, uint32_t t) { return !l.expires || !t || l.expires > t; }
+
+static uint32_t upSecs() { return (uint32_t)(esp_timer_get_time() / 1000000ULL); }
+static uint32_t lifetime() { return (uint32_t)(state.guestHours ? state.guestHours : 24) * 3600; }
+static uint32_t codeExpires(const Code& c) { return c.issued ? c.issued + lifetime() : 0; }
+static bool live(const Code& c, uint32_t t) {
+  if (c.issued) return !t || c.issued + lifetime() > t;  // no clock after a restart: keep until it's back
+  return c.up + lifetime() > upSecs();
+}
+// Once the clock is known, codes made before it get their real issue time.
+static bool dateCodes(uint32_t t) {
+  if (!t) return false;
+  bool any = false;
+  uint32_t u = upSecs();
+  for (auto& c : codes)
+    if (!c.issued) c.issued = t - (u - c.up), any = true;
+  return any;
+}
+
+static void saveCodes() {  // caller holds the lock; only dated codes outlast a restart
+  JsonDocument d;
+  JsonArray a = d.to<JsonArray>();
+  for (auto& c : codes) {
+    if (!c.issued) continue;
+    JsonObject o = a.add<JsonObject>();
+    o["id"] = c.id;
+    o["k"] = c.key;
+    o["b"] = c.by;
+    o["i"] = c.issued;
+  }
+  File f = LittleFS.open("/guestcodes.json.tmp", "w");
+  if (!f) return;
+  serializeJson(d, f);
+  f.close();
+  LittleFS.rename("/guestcodes.json.tmp", "/guestcodes.json");
+}
 
 static void save() {  // caller holds the lock
   JsonDocument d;
@@ -56,6 +101,20 @@ void load() {
   if (!mu) mu = xSemaphoreCreateMutex();
   Guard g;
   links.clear();
+  codes.clear();
+  if (File c = LittleFS.open("/guestcodes.json", "r")) {
+    JsonDocument d;
+    if (!deserializeJson(d, c))
+      for (JsonObject o : d.as<JsonArray>()) {
+        Code x;
+        x.id = (const char*)(o["id"] | "");
+        x.key = (const char*)(o["k"] | "");
+        x.by = (const char*)(o["b"] | "");
+        x.issued = o["i"] | 0;
+        if (x.id.startsWith("c:") && x.key.length() >= 12 && x.issued && codes.size() < MAX_CODES) codes.push_back(x);
+      }
+    c.close();
+  }
   File f = LittleFS.open("/guestlinks.json", "r");
   if (!f) return;
   JsonDocument d;
@@ -78,6 +137,8 @@ String match(const char* key) {
   uint32_t t = now();
   for (auto& l : links)
     if (shantyman::sameSecret(key, l.key.c_str()) && live(l, t)) return l.id;
+  for (auto& c : codes)
+    if (shantyman::sameSecret(key, c.key.c_str()) && live(c, t)) return c.id;
   return "";
 }
 
@@ -86,6 +147,8 @@ bool exists(const String& id) {
   uint32_t t = now();
   for (auto& l : links)
     if (l.id == id) return live(l, t);
+  for (auto& c : codes)
+    if (c.id == id) return live(c, t);
   return false;
 }
 
@@ -93,7 +156,51 @@ uint32_t expiresOf(const String& id) {
   Guard g;
   for (auto& l : links)
     if (l.id == id) return l.expires;
+  for (auto& c : codes)
+    if (c.id == id) return codeExpires(c);
   return 0;
+}
+
+Issued issueCode(const String& by) {
+  Guard g;
+  uint32_t t = now();
+  dateCodes(t);
+  while (codes.size() >= MAX_CODES) codes.erase(codes.begin());  // the oldest goes (its guests keep their sign-in until it would have run out)
+  Code c;
+  c.id = "c:" + randomText(8);
+  c.key = randomText(14);
+  c.by = by.substring(0, 40);
+  c.issued = t;
+  c.up = t ? 0 : upSecs();
+  codes.push_back(c);
+  saveCodes();
+  return {c.id, c.key, codeExpires(c)};
+}
+
+std::vector<String> clearCodes() {
+  Guard g;
+  std::vector<String> ids;
+  for (auto& c : codes) ids.push_back(c.id);
+  codes.clear();
+  saveCodes();
+  return ids;
+}
+
+void codesJson(JsonArray out) {
+  Guard g;
+  uint32_t t = now(), u = upSecs();
+  for (auto& c : codes) {
+    if (!live(c, t)) continue;
+    JsonObject o = out.add<JsonObject>();
+    o["id"] = c.id;
+    o["by"] = c.by;
+    if (c.issued) {
+      o["issued"] = c.issued;
+      o["expires"] = codeExpires(c);
+    } else {
+      o["left"] = c.up + lifetime() - u;  // seconds, when the date isn't known yet
+    }
+  }
 }
 
 String add(const String& rawName, int days, String& err) {
@@ -126,6 +233,12 @@ bool remove(const String& id) {
       save();
       return true;
     }
+  for (auto it = codes.begin(); it != codes.end(); ++it)
+    if (it->id == id) {
+      codes.erase(it);
+      saveCodes();
+      return true;
+    }
   return false;
 }
 
@@ -145,8 +258,19 @@ void listJson(JsonArray out) {
 
 std::vector<String> pruneExpired(uint32_t t) {
   std::vector<String> gone;
-  if (!t) return gone;
   Guard g;
+  bool dated = dateCodes(t);
+  size_t before = codes.size();
+  for (auto it = codes.begin(); it != codes.end();)  // works without the clock too (start-up time)
+    if (!live(*it, t)) {
+      gone.push_back(it->id);
+      it = codes.erase(it);
+    } else {
+      ++it;
+    }
+  if (dated || codes.size() != before) saveCodes();
+  if (!t) return gone;
+  size_t codesGone = gone.size();
   for (auto it = links.begin(); it != links.end();)
     if (!live(*it, t)) {
       gone.push_back(it->id);
@@ -154,7 +278,7 @@ std::vector<String> pruneExpired(uint32_t t) {
     } else {
       ++it;
     }
-  if (!gone.empty()) save();
+  if (gone.size() > codesGone) save();
   return gone;
 }
 

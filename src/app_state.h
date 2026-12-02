@@ -88,9 +88,7 @@ struct AppState {
   bool guestOn = true;           // guest links work at all
   bool guestOpen = false;        // false (default): guests need the code in the QR; true: anyone on the Wi-Fi
   uint8_t guestMaxVol = 70;      // guests can't turn it up past this
-  String guestKey;               // the code in the guest link (made on first boot; "new link" changes it)
-  uint8_t guestRotateDays = 1;   // a new guest link every N days at 4 am (0 = only by hand); guests are signed out
-  uint32_t guestKeyDay = 0;      // local day number the current code was made (0 = not known yet)
+  uint8_t guestHours = 24;       // how long a guest QR code works from when it was shown (guestlinks)
   uint8_t volStep = 1;           // volume change per knob click or −/+ tap, 1..10
   bool announce = false;         // speak the mode when it changes ("A.M. Radio")
   bool announceOnPower = false;  // also when switching on

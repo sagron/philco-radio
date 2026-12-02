@@ -904,15 +904,21 @@ later limit guests to QR-code holders), which loads the display page in guest mo
   volume, up to a limit you choose (*Loudest guests can set*). Settings, stations and everything
   else stay with the owner: the radio only takes those commands on the password-protected socket.
   Guests also get your saved stations and the music library to pick from.
-- **Automatic guest link**: the QR code on the display, which changes by itself every day at
-  4 am (Settings → Guests → *Automatic guest link* → *Changes* can make it weekly, monthly or
-  only by hand). The old code stops working and the guests who used it are signed out; the QR on
-  the display and in the app update on their own, but a printed card needs reprinting (use a
-  saved link for a card). *Change it now* does the same at once. A sign-in through it lasts
-  24 hours or until it changes, whichever comes first, and ends when guest access is turned off.
+- **Guest QR codes**: the QR button on the display, and *Show a QR code* in the app's Setup → Guests,
+  make a **new code every time**, good for 24 hours from when it was shown (*Each code works for*:
+  1 hour to 1 week; changing it moves every live code's end). Guests who scanned it stay signed in
+  until it runs out and are signed out then; a photo or forwarded link stops working at the same
+  time. A QR left open on a wall screen refreshes every hour. The radio keeps a short list of the
+  codes it issued (id, code, issue time, which account asked; up to 50, dropped as they run out):
+  admins see the live ones under the QR and can *Cancel* one, which signs its guests out. *Sign out
+  all guests* ends every code at once (saved links keep theirs). *Print a card* prints a fresh code
+  with its end time on it, for an evening; for a card that lasts, use a saved link. A code made
+  before the radio knows the time counts from its start-up and gets a real date once the clock is
+  set (such a code doesn't survive a restart). Guests can show the QR to friends; it passes on the
+  code they came in with, so it ends when theirs does.
 - **Saved guest links** (admins, Settings → Guests): named links for people who come back —
   "Grandma", "Babysitter", a card by the door. Each has its own code and an expiry (1 week,
-  1 month, 3 months, 1 year or never), keeps working when the automatic link changes, and has its own
+  1 month, 3 months, 1 year or never), keeps working whatever happens to the QR codes, and has its own
   QR code, *Copy link* and *Remove*. Guests who came in through one stay signed in until it
   expires or is removed (90 days at a time; a restart doesn't sign them out). Up to 20; turning
   guest access off signs everyone out, saved links included.

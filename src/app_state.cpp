@@ -201,14 +201,11 @@ void stateLoad() {
   state.guestOn = prefs.getBool("gOn", true);
   state.guestOpen = prefs.getBool("gOpen", false);
   state.guestMaxVol = constrain(prefs.getUChar("gMaxV", 70), 5, 100);
-  state.guestKey = prefs.getString("gKey", "");
-  state.guestRotateDays = prefs.getUChar("gRotD", 1);  // daily by default (new key: an earlier weekly default is not kept)
-  state.guestKeyDay = prefs.getULong("gDay", 0);
-  if (state.guestKey.length() < 6) {  // first boot: make a code (no look-alike letters)
-    const char* abc = "abcdefghjkmnpqrstuvwxyz23456789";
-    state.guestKey = "";
-    for (int i = 0; i < 8; i++) state.guestKey += abc[esp_random() % 31];
-    prefs.putString("gKey", state.guestKey);
+  state.guestHours = constrain(prefs.getUChar("gHrs", 24), 1, 168);
+  if (prefs.isKey("gKey")) {  // the old shared daily code: gone, so cards printed with it stop working
+    prefs.remove("gKey");
+    prefs.remove("gRotD");
+    prefs.remove("gDay");
   }
   state.announce = prefs.getBool("annc", false);
   state.internetIdx = prefs.getUChar("netIdx", 0);
@@ -297,9 +294,7 @@ static void stateSave() {
   prefs.putBool("gOn", state.guestOn);
   prefs.putBool("gOpen", state.guestOpen);
   prefs.putUChar("gMaxV", state.guestMaxVol);
-  prefs.putString("gKey", state.guestKey);
-  prefs.putUChar("gRotD", state.guestRotateDays);
-  prefs.putULong("gDay", state.guestKeyDay);
+  prefs.putUChar("gHrs", state.guestHours);
   prefs.putBool("annc", state.announce);
   prefs.putBool("anncPwr", state.announceOnPower);
   prefs.putString("anncV", state.announceVoice);
