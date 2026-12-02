@@ -201,7 +201,7 @@ void stateLoad() {
   state.guestOn = prefs.getBool("gOn", true);
   state.guestOpen = prefs.getBool("gOpen", false);
   state.guestMaxVol = constrain(prefs.getUChar("gMaxV", 70), 5, 100);
-  state.guestHours = constrain(prefs.getUChar("gHrs", 24), 1, 168);
+  state.guestHours = constrain(prefs.getUChar("gHrs", 24), 0, 168);  // 0: codes don't run out
   if (prefs.isKey("gKey")) {  // the old shared daily code: gone, so cards printed with it stop working
     prefs.remove("gKey");
     prefs.remove("gRotD");

@@ -22,7 +22,8 @@ void listJson(JsonArray out);           // with codes: for admins only
 std::vector<String> pruneExpired(uint32_t now);  // removes expired links and guest codes, returns their ids
 
 // Guest QR codes: a new one each time a screen shows the QR, good for state.guestHours from when
-// it was issued (changing that setting moves every code's end). The radio keeps each one's id,
+// it was issued (changing that setting moves every code's end; 0 hours: they don't run out, and the
+// QR keeps showing the newest code). The radio keeps each one's id,
 // code, issue time and which screen asked; guests signed in through one stay until it runs out.
 // Issued before the radio knows the time, a code counts from the radio's start (and switches to
 // the clock once it has it; such a code doesn't survive a restart).

@@ -438,7 +438,7 @@
           <div class="row" style="margin-top:8px"><button id="gPrint">Print a card</button><button id="gNewA">Sign out all guests</button></div></div>
       </div>
       <div class="list" style="margin-top:10px">
-        <div class="item"><div>Each code works for</div><select id="gHrsA" style="flex:0 0 auto;width:auto;max-width:60%"><option value="1">1 hour</option><option value="4">4 hours</option><option value="8">8 hours</option><option value="12">12 hours</option><option value="24">24 hours</option><option value="48">2 days</option><option value="72">3 days</option><option value="168">1 week</option></select></div>
+        <div class="item adminOnly"><div>Each code works for<small>From when it was shown. Never: the QR stays the same, like a printed card</small></div><select id="gHrsA" style="flex:0 0 auto;width:auto;max-width:60%"><option value="1">1 hour</option><option value="4">4 hours</option><option value="8">8 hours</option><option value="12">12 hours</option><option value="24">24 hours</option><option value="48">2 days</option><option value="72">3 days</option><option value="168">1 week</option><option value="0">Never (permanent)</option></select></div>
       </div>
       <div class="adminOnly" id="gCodesA"></div>
     </div>
@@ -2750,11 +2750,12 @@ let demoCodes = [];
 // A new guest code each time one is shown; admins also get the list of live codes back.
 async function guestCode(body) {
   if (DEMO) {
-    const now = Math.floor(Date.now() / 1000), h = S.guest.hours || 24;
+    const now = Math.floor(Date.now() / 1000), h = S.guest.hours ?? 24;
     if (body && body.cancel) demoCodes = demoCodes.filter(c => c.id !== body.cancel);
-    else if (body) { demoCodes.push({ id: 'c:' + rndKey().slice(0, 8), by: 'demo', issued: now }); }
-    const codes = demoCodes.map(c => ({ ...c, expires: c.issued + h * 3600 })).filter(c => c.expires > now);
-    return body && !body.cancel ? { key: rndKey(), expires: now + h * 3600, hours: h, codes } : { codes };
+    else if (body && !(h === 0 && demoCodes.length)) demoCodes.push({ id: 'c:' + rndKey().slice(0, 8), key: rndKey(), by: 'demo', issued: now });
+    const codes = demoCodes.map(c => h ? { ...c, expires: c.issued + h * 3600 } : { ...c, never: true }).filter(c => c.never || c.expires > now);
+    const last = demoCodes[demoCodes.length - 1];
+    return body && !body.cancel ? { key: last.key, expires: h ? last.issued + h * 3600 : 0, hours: h, codes } : { codes };
   }
   const r = await fetch('/api/guestcode', body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
   const j = await r.json().catch(() => ({}));
@@ -2762,6 +2763,7 @@ async function guestCode(body) {
   return j;
 }
 function untilText(c) {
+  if (c && (c.hours === 0 || c.never)) return 'Works any time';
   if (!c || !c.expires) return c && c.hours ? `Works for ${c.hours} hour${c.hours === 1 ? '' : 's'}` : '';
   const d = new Date(c.expires * 1000), now = new Date(), t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const same = d.toDateString() === now.toDateString(), tmr = new Date(now.getTime() + 86400000).toDateString() === d.toDateString();
@@ -2770,7 +2772,7 @@ function untilText(c) {
 function drawCodes(list) {
   const el = $('#gCodesA'); if (!el || !list) return;
   el.innerHTML = list.length ? `<div class="np" style="margin-top:10px">Codes that still work</div><div class="list">${list.map(c =>
-    `<div class="item"><div>${c.issued ? new Date(c.issued * 1000).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : 'Just now'}${c.by ? ' · ' + esc(c.by) : ''}<small>${esc(untilText(c.expires ? c : { hours: Math.ceil((c.left || 0) / 3600) }))}</small></div><button data-cancel="${esc(c.id)}">Cancel</button></div>`).join('')}</div>` : '';
+    `<div class="item"><div>${c.issued ? new Date(c.issued * 1000).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : 'Just now'}${c.by ? ' · ' + esc(c.by) : ''}<small>${esc(untilText(c.expires || c.never ? c : { hours: Math.ceil((c.left || 0) / 3600) }))}</small></div><button data-cancel="${esc(c.id)}">Cancel</button></div>`).join('')}</div>` : '';
   el.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => { try { drawCodes((await guestCode({ cancel: b.dataset.cancel })).codes); } catch (e) { b.textContent = e.message; } });
 }
 let shownCode = null;
@@ -2791,7 +2793,7 @@ function renderGuests() {
   $('#gOnA').textContent = g.on ? 'On' : 'Off'; $('#gOnA').classList.toggle('on', g.on);
   $('#gOpenA').textContent = g.open ? 'On' : 'Off'; $('#gOpenA').classList.toggle('on', g.open);
   if (document.activeElement !== $('#gMaxA')) $('#gMaxA').value = String(Math.round(g.maxVol / 10) * 10);
-  if (document.activeElement !== $('#gHrsA')) $('#gHrsA').value = String(g.hours || 24);
+  if (document.activeElement !== $('#gHrsA')) $('#gHrsA').value = String(g.hours ?? 24);
   $('#gShortA').textContent = `${S.host || 'shantyman.local'}/guest`;
   $('#gQr').style.opacity = g.on ? 1 : .3;
   if (window.ShantymanGuestLinks && (DEMO || (authMe && authMe.role === 'admin'))) ShantymanGuestLinks.mount($('#gLinksA'), { demo: DEMO, base: () => guestLink().replace(/\/guest\?.*$/, '') });

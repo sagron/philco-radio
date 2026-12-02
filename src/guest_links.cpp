@@ -45,9 +45,10 @@ static String randomText(int n) {
 static bool live(const Link& l, uint32_t t) { return !l.expires || !t || l.expires > t; }
 
 static uint32_t upSecs() { return (uint32_t)(esp_timer_get_time() / 1000000ULL); }
-static uint32_t lifetime() { return (uint32_t)(state.guestHours ? state.guestHours : 24) * 3600; }
-static uint32_t codeExpires(const Code& c) { return c.issued ? c.issued + lifetime() : 0; }
+static uint32_t lifetime() { return (uint32_t)state.guestHours * 3600; }  // 0: no end
+static uint32_t codeExpires(const Code& c) { return c.issued && lifetime() ? c.issued + lifetime() : 0; }
 static bool live(const Code& c, uint32_t t) {
+  if (!lifetime()) return true;  // permanent (set by an admin)
   if (c.issued) return !t || c.issued + lifetime() > t;  // no clock after a restart: keep until it's back
   return c.up + lifetime() > upSecs();
 }
@@ -165,6 +166,8 @@ Issued issueCode(const String& by) {
   Guard g;
   uint32_t t = now();
   dateCodes(t);
+  // Permanent codes: the QR stays the same (the newest code is reused), like a printed card.
+  if (!lifetime() && !codes.empty()) return {codes.back().id, codes.back().key, 0};
   while (codes.size() >= MAX_CODES) codes.erase(codes.begin());  // the oldest goes (its guests keep their sign-in until it would have run out)
   Code c;
   c.id = "c:" + randomText(8);
@@ -194,7 +197,10 @@ void codesJson(JsonArray out) {
     JsonObject o = out.add<JsonObject>();
     o["id"] = c.id;
     o["by"] = c.by;
-    if (c.issued) {
+    if (!lifetime()) {
+      if (c.issued) o["issued"] = c.issued;
+      o["never"] = true;
+    } else if (c.issued) {
       o["issued"] = c.issued;
       o["expires"] = codeExpires(c);
     } else {

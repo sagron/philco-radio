@@ -597,7 +597,7 @@
       <div class="it"><span>Guests can</span><small style="flex:1;text-align:right;color:var(--dim)">turn it on and off, change the source and station, play/pause and skip, and set the volume — not settings</small></div>
       <div class="gl"><h4>Guest QR codes</h4>
         <p class="gl-note">The QR button at the top right shows a new code every time. Each code works for the time below from when it was shown, and guests who scanned it are signed out when it runs out. For people who come back, use a saved link.</p></div>
-      <div class="it"><span>Each code works for</span><select id="gHrs"><option value="1">1 hour</option><option value="4">4 hours</option><option value="8">8 hours</option><option value="12">12 hours</option><option value="24">24 hours</option><option value="48">2 days</option><option value="72">3 days</option><option value="168">1 week</option></select></div>
+      <div class="it"><span>Each code works for</span><select id="gHrs"><option value="1">1 hour</option><option value="4">4 hours</option><option value="8">8 hours</option><option value="12">12 hours</option><option value="24">24 hours</option><option value="48">2 days</option><option value="72">3 days</option><option value="168">1 week</option><option value="0">Never (permanent)</option></select></div>
       <div class="it"><span>Sign out all guests<small>Every QR code stops working; saved links keep theirs</small></span><button id="gNew">Sign out</button></div>
       <div id="gLinks"></div>
     </div>
@@ -1225,13 +1225,14 @@ function guestUrl(key) {
 // A new guest code each time the QR is shown (a guest passes on the one they came in with).
 async function newGuestCode() {
   if (GUEST) return { key: guestKey };
-  if (DEMO) { const h = (S.guest && S.guest.hours) || 24; return { key: Array.from({ length: 14 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join(''), expires: Math.floor(Date.now() / 1000) + h * 3600, hours: h }; }
+  if (DEMO) { const h = S.guest ? S.guest.hours ?? 24 : 24; if (h === 0 && window.demoPermKey) return { key: demoPermKey, expires: 0, hours: 0 }; if (h === 0) window.demoPermKey = Array.from({ length: 14 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join(''); return { key: h === 0 ? demoPermKey : Array.from({ length: 14 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join(''), expires: h ? Math.floor(Date.now() / 1000) + h * 3600 : 0, hours: h }; }
   const r = await fetch('/api/guestcode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.key) throw new Error(j.error || 'The radio didn’t make a code.');
   return j;
 }
 function untilText(c) {
+  if (c && (c.hours === 0 || c.never)) return 'Works any time';
   if (!c || !c.expires) return c && c.hours ? `Works for ${c.hours} hour${c.hours === 1 ? '' : 's'}` : '';
   const d = new Date(c.expires * 1000), now = new Date();
   const t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -1286,7 +1287,8 @@ function drawGuests() {
   const admin = DEMO || (authMe && authMe.role === 'admin');
   $('#gLinks').hidden = !admin;
   if (admin && window.ShantymanGuestLinks) ShantymanGuestLinks.mount($('#gLinks'), { demo: DEMO, base: () => guestUrl().replace(/\/guest\?.*$/, '') });
-  if (document.activeElement !== $('#gHrs')) $('#gHrs').value = String(g.hours || 24);
+  if (document.activeElement !== $('#gHrs')) $('#gHrs').value = String(g.hours ?? 24);
+  $('#gHrs').disabled = $('#gNew').disabled = !admin;  // admins only (the radio refuses the rest anyway)
   $('#gShort').textContent = `${(S && S.host) || 'shantyman.local'}/guest`;
   if (document.activeElement !== $('#wSsid')) $('#wSsid').value = GSET.ssid;
   if (document.activeElement !== $('#wPass')) $('#wPass').value = GSET.pass;
