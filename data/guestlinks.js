@@ -30,6 +30,20 @@
     const q = qrcode(0, 'M'); q.addData(text); q.make();
     return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
   };
+  // A printable card: the QR, who it's for, and how long it works. Opens the browser's print dialog.
+  function printCard({ name = '', link, line = '' }) {
+    const w = window.open('', '_blank'); if (!w) return false;
+    const q = typeof qrcode === 'function' ? (() => { const c = qrcode(0, 'M'); c.addData(link); c.make(); return c.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); })() : '';
+    w.document.write(`<!doctype html><title>Shantyman — guest remote${name ? ' · ' + esc(name) : ''}</title><style>body{font-family:Georgia,serif;text-align:center;padding:40px}
+      .c{display:inline-block;border:2px solid #2a1a10;border-radius:18px;padding:28px 36px;max-width:320px}h1{font-style:italic;color:#8a4b12;margin:0 0 6px}
+      h2{font:600 15px system-ui,sans-serif;color:#2a1a10;margin:2px 0 0}p{font-family:system-ui,sans-serif;color:#444;margin:6px 0}svg{width:220px;height:220px;margin:14px}
+      .u{font-size:10px;color:#777;word-break:break-all}</style>
+      <div class="c"><h1>Shantyman</h1>${name ? `<h2>${esc(name)}</h2>` : ''}<p>Scan to play the radio from your phone</p>${q}
+      ${line ? `<p style="font-size:12px">${esc(line)}</p>` : ''}<p class="u">${esc(link.replace(/^https?:\/\//, ''))}</p></div>
+      <script>setTimeout(()=>print(),300)<\/script>`);
+    w.document.close();
+    return true;
+  }
   const until = l => {
     if (!l.expires) return 'Never expires';
     const d = new Date(l.expires * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
@@ -80,6 +94,7 @@
       list.innerHTML = links.map(l => `<div class="gl-row" data-id="${esc(l.id)}">
         <div class="gl-name"><b>${esc(l.name)}</b><small class="${l.live === false ? 'gone' : ''}">${esc(until(l))}</small></div>
         <div class="gl-acts"><button data-act="qr">${open === l.id ? 'Hide code' : 'Show code'}</button><button data-act="copy">Copy link</button>
+          <button data-act="print"${l.live === false ? ' disabled' : ''}>Print a card</button>
           <button data-act="rm">${confirmId === l.id ? 'Tap again to remove' : 'Remove'}</button></div>
         ${open === l.id ? `<div class="gl-qr"><div class="code">${qr(linkUrl(l))}</div><div class="url">${esc(linkUrl(l).replace(/^https?:\/\//, ''))}</div></div>` : ''}
       </div>`).join('');
@@ -98,6 +113,9 @@
       const row = b.closest('.gl-row'); if (!row) return;
       const id = row.dataset.id, l = links.find(x => x.id === id); if (!l) return;
       if (b.dataset.act === 'qr') { open = open === id ? '' : id; draw(); }
+      else if (b.dataset.act === 'print') {
+        if (!printCard({ name: l.name, link: linkUrl(l), line: l.expires ? until(l).replace(/^Until/, 'Works until') : 'Works any time' })) say('Your browser blocked the card — allow pop-ups for this page and try again.');
+      }
       else if (b.dataset.act === 'copy') {
         try { await navigator.clipboard.writeText(linkUrl(l)); b.textContent = 'Copied'; }
         catch (x) { open = id; draw(); say('Copy isn’t allowed here — the link is shown under the name.'); }
