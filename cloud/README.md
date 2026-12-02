@@ -169,6 +169,17 @@ otherwise. If renewal ever fails the radio keeps working, with the warning back 
   - Both domains: null MX, SPF `-all` and DMARC reject, skipped on a domain that already has email.
   - `shantyman.app`: one CAA record (Let's Encrypt). Cloudflare automatically adds its own certificate authorities to match the zone's SSL/TLS settings.
   - `shantyman.dev`: CAA for Let's Encrypt only, with no wildcards.
+- **Firewall rules** (free plan), in place of **Bot Fight Mode, which stays off**: it challenges
+  Amazon's server-to-server call to `/token`, so Alexa account linking fails, and the free plan can't
+  exempt one address. The token needs *Zone → Zone WAF → Edit* as well. Rules are named
+  "Shantyman: …"; any others you add on the zone are kept. Skip with `--skip-firewall`.
+  - `api`: only the voice service's own addresses, each with its method (POST `/google`,
+    `/register`, `/radio`, `/announce`, `/token`, `/auth`; GET `/find`, `/find/where`, `/auth`).
+  - The homepage, `find` and `scapes`: read-only (GET, HEAD, OPTIONS).
+  - Common break-in probes (`/wp-`, `.php`, `/.env`, `/.git`, `/cgi-bin`) blocked before the Worker.
+  - Rate limit: `/auth`, `/find`, `/find/where`, `/where` at 30 requests per 10 seconds per address
+    (never `/token`, `/google` or `/radio`, where Amazon, Google and radios share addresses).
+  A new voice-service address has to be added to the first rule, or it's blocked.
 
 Edit the files in `edge/`, then rebuild the one-file script with `python3 cloud/edge/bundle.py`.
 
