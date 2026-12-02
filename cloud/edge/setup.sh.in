@@ -218,13 +218,19 @@ else
 fi
 
 say "Checking (new names and certificates can take a few minutes)"
-check() { local u=$1 want=$2 i code; for i in $(seq 1 18); do code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$u"); [[ "$code" == "$want" ]] && { echo "  ok   $u"; return; }; sleep 10; done; echo "  not yet ($code)  $u"; }
+# Tries for up to TRIES x 10 s (default 3 minutes), showing a dot per try so it doesn't look stuck.
+check() { local u=$1 want=$2 n=${3:-18} i code; printf '  …    %s ' "$u"
+  for i in $(seq 1 "$n"); do code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$u")
+    [[ "$code" == "$want" ]] && { printf '\r  ok   %s   \n' "$u"; return; }; printf '.'; (( i < n )) && sleep 10; done
+  printf '\r  not yet (%s)  %s\n' "$code" "$u"; }
 check "https://$APP/" 200
 check "https://www.$APP/" 301
 check "https://find.$APP/" 200
 check "https://api.$APP/find/where?id=00000000000000000000000000000000" 200
 check "https://scapes.$APP/index.json" 200
-(( FIREWALL )) && check "https://api.$APP/wp-login.php" 403  # the firewall answering
+# The firewall answering: only when this run set the rules (they apply within seconds, so a short wait).
+if (( FIREWALL && FW_SET == 2 )); then check "https://api.$APP/wp-login.php" 403 3
+elif (( FIREWALL )); then echo "  skipped the firewall check: the rules weren't set (see above)"; fi
 
 say "Done."
 echo "Now delete the temporary token: Cloudflare › My Profile › API Tokens."
