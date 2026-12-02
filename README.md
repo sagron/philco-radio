@@ -919,7 +919,7 @@ later limit guests to QR-code holders), which loads the display page in guest mo
 - **Saved guest links** (admins, Settings → Guests): named links for people who come back —
   "Grandma", "Babysitter", a card by the door. Each has its own code and an expiry (1 week,
   1 month, 3 months, 1 year or never), keeps working whatever happens to the QR codes, and has its own
-  QR code, *Copy link* and *Remove*. Guests who came in through one stay signed in until it
+  QR code, *Copy link*, *Print a card* (best from a PC signed in as an admin; it opens the browser's print dialog) and *Remove*. Guests who came in through one stay signed in until it
   expires or is removed (90 days at a time; a restart doesn't sign them out). Up to 20; turning
   guest access off signs everyone out, saved links included.
 - Guests need the code in the QR (the link carries it). *Anyone on the Wi-Fi* (off by default)
