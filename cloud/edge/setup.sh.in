@@ -219,11 +219,17 @@ firewall() {  # phase, JSON array of our rules
   local phase=$1 ours=$2 cur keep res
   cur=$(api GET "/zones/$ZAPP/rulesets/phases/$phase/entrypoint")
   if ok <<<"$cur"; then
-    keep=$(jq -c '[.result.rules[]? | select((.description // "") | startswith("Shantyman:") | not)
+    # Ours: named "Shantyman:", or the same expression added by hand under another name (--print-rules).
+    keep=$(jq -c --argjson n "$ours" '[.result.rules[]? | select((.description // "") | startswith("Shantyman:") | not)
+      | select(.expression as $e | [$n[].expression] | index($e) | not)
       | {description, expression, action, enabled} + (if .ratelimit then {ratelimit} else {} end) + (if .action_parameters then {action_parameters} else {} end)]' <<<"$cur")
   else keep='[]'; fi
   res=$(api PUT "/zones/$ZAPP/rulesets/phases/$phase/entrypoint" --data "$(jq -cn --argjson k "$keep" --argjson n "$ours" '{rules: ($k + $n)}')")
   if ok <<<"$res"; then FW_SET=$((FW_SET + 1)); echo "  $(jq length <<<"$ours") rule(s) set in $phase$( [[ "$keep" != "[]" ]] && echo " (kept $(jq length <<<"$keep") of yours)")"
+  elif grep -q "exceeded the maximum number of rules" <<<"$res"; then
+    echo "  couldn't set $phase: the plan has no room for ours next to the rule(s) already there:"
+    jq -r '.[] | "    - \(.description // "(no name)")\(if .enabled == false then " (off)" else "" end)"' <<<"$keep"
+    echo "    Delete one in Cloudflare › Security › WAF (rate limiting rules on the free plan: 1), then run this again."
   else
     echo "  couldn't set $phase: $(jq -r '[.errors[]? | .message] | join("; ")' <<<"$res" 2>/dev/null | head -c 300)"
     echo "  (the token needs Zone › Zone WAF › Edit (Firewall Services isn't enough), or add them by hand: bash cloud/cf-setup.sh --print-rules; the free plan allows 5 custom rules and 1 rate limit)"
