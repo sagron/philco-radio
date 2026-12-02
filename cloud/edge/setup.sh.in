@@ -161,6 +161,9 @@ firewall() {  # phase, JSON array of our rules
     echo "  (the token needs Zone › Zone WAF › Edit; the free plan allows 5 custom rules and 1 rate limit)"
   fi
 }
+# KEEP IN STEP: new voice-service addresses (cloud/lambda/index.mjs) go in POSTS or the GET list below
+# (cloud/lambda/test/firewall.test.mjs checks); a new name on the zone, or a site page that POSTs,
+# needs the read-only rule changed. Rebuild with bundle.py and rerun cf-setup.sh to apply.
 if (( FIREWALL )); then
 POSTS='"/google" "/register" "/radio" "/announce" "/token" "/auth"'
 CUSTOM=$(jq -cn --arg app "$APP" --arg posts "$POSTS" '[
