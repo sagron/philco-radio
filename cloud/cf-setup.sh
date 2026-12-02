@@ -14,15 +14,33 @@
 #   bash cf-setup.sh --replace   also replace existing DNS records on those five names
 #   bash cf-setup.sh --skip-records   leave the protective records alone (added by hand)
 #   bash cf-setup.sh --skip-firewall  leave the firewall rules alone
+#   bash cf-setup.sh --ask-token      ask for the token even if one is saved in AWS
+#   bash cf-setup.sh --forget-token   delete the token saved in AWS, and stop
 set -uo pipefail
 APP=shantyman.app DEV=shantyman.dev BUCKET=shantyman-scapes FN=shantyman-voice REGION=us-east-1
-REPLACE=0 RECORDS=1 FIREWALL=1
-for a in "$@"; do case "$a" in --replace) REPLACE=1 ;; --skip-records) RECORDS=0 ;; --skip-firewall) FIREWALL=0 ;; *) echo "unknown option $a"; exit 1 ;; esac; done
+REPLACE=0 RECORDS=1 FIREWALL=1 ASK=0 FORGET=0
+# The setup token can be kept in AWS between runs while developing. Deliberately NOT under /shantyman/:
+# the voice service may read everything there, and this token can deploy the Worker and change DNS.
+TOKEN_PARAM=/shantyman-setup/cloudflare-token
+for a in "$@"; do case "$a" in --replace) REPLACE=1 ;; --skip-records) RECORDS=0 ;; --skip-firewall) FIREWALL=0 ;; --ask-token) ASK=1 ;; --forget-token) FORGET=1 ;; *) echo "unknown option $a"; exit 1 ;; esac; done
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 die() { printf '\n\033[31m%s\033[0m\n' "$*"; exit 1; }
 command -v node >/dev/null || die "node is missing (CloudShell has it; elsewhere install Node 20+)"
 command -v jq >/dev/null || die "jq is missing"
 
+if (( FORGET )); then
+  aws ssm delete-parameter --region "$REGION" --name "$TOKEN_PARAM" >/dev/null 2>&1 \
+    && echo "Deleted the token saved in AWS. Delete it in Cloudflare too (My Profile › API Tokens)." \
+    || echo "No token saved in AWS."
+  exit 0
+fi
+
+CF="" SAVED=0
+if (( !ASK )) && CF=$(aws ssm get-parameter --region "$REGION" --name "$TOKEN_PARAM" --with-decryption --query Parameter.Value --output text 2>/dev/null) && [[ -n "$CF" ]]; then
+  SAVED=1
+  echo "Using the Cloudflare setup token saved in AWS ($TOKEN_PARAM; --ask-token to paste another)."
+else
+CF=""
 cat <<'TXT'
 Create a temporary Cloudflare token: My Profile › API Tokens › Create Token ›
 "Edit Cloudflare Workers" template, then ADD permissions:
@@ -32,6 +50,7 @@ and set Zone Resources to: Include › Specific zone › shantyman.app, and shan
 Mode gets turned back on. Paste it below; it isn't shown or saved.
 TXT
 read -rs -p "Cloudflare setup token: " CF; echo
+fi
 [[ -n "$CF" ]] || die "No token."
 export CLOUDFLARE_API_TOKEN="$CF"
 api() { local m=$1 p=$2; shift 2; curl -sS -X "$m" "https://api.cloudflare.com/client/v4$p" -H "Authorization: Bearer $CF" -H 'Content-Type: application/json' "$@"; }
@@ -45,12 +64,23 @@ ACCT=$(api GET '/accounts?per_page=5' | jq -r '.result[0].id // empty')
 if ! ok <<<"$v"; then  # an account-owned token (Manage Account › API Tokens) is checked under the account
   [[ -n "$ACCT" ]] && v=$(api GET "/accounts/$ACCT/tokens/verify")
 fi
+if ! ok <<<"$v" && (( SAVED )); then
+  die "Cloudflare refused the token saved in AWS (expired or deleted?). Run again with --ask-token to paste a new one, or --forget-token to remove it."
+fi
 if ! ok <<<"$v"; then
   echo "  Cloudflare says: $(jq -r '[.errors[]? | "\(.code) \(.message)"] | join("; ")' <<<"$v" 2>/dev/null || echo "$v" | head -c 300)"
   echo "  (token is ${#CF} characters; Cloudflare tokens are usually 40)"
   die "Cloudflare doesn't accept that token. Check it's copied whole, active (no start date in the future), and not limited to other IP addresses."
 fi
 echo "  token is $(jq -r '.result.status' <<<"$v")"
+if (( !SAVED )) && [[ -t 0 ]]; then
+  read -r -p "  Save it in AWS for the next runs (until you delete it)? [y/N] " yn
+  if [[ "$yn" =~ ^[Yy] ]]; then
+    aws ssm put-parameter --region "$REGION" --name "$TOKEN_PARAM" --type SecureString --value "$CF" --overwrite >/dev/null \
+      && SAVED=1 && echo "  saved as $TOKEN_PARAM (encrypted; the voice service can't read it)" \
+      || echo "  couldn't save it (AWS said no); carrying on"
+  fi
+fi
 [[ -n "$ACCT" ]] || die "The token can't see your account (add Account Settings: Read)."
 export CLOUDFLARE_ACCOUNT_ID="$ACCT"
 ZAPP=$(api GET "/zones?name=$APP" | jq -r '.result[0].id // empty'); [[ -n "$ZAPP" ]] || die "The token can't see $APP."
@@ -5995,5 +6025,10 @@ if (( FIREWALL && FW_SET == 2 )); then check "https://api.$APP/wp-login.php" 403
 elif (( FIREWALL )); then echo "  skipped the firewall check: the rules weren't set (see above)"; fi
 
 say "Done."
-echo "Now delete the temporary token: Cloudflare › My Profile › API Tokens."
+if (( SAVED )); then
+  echo "The token stays saved in AWS for the next run. When you're done deploying:"
+  echo "  bash cloud/cf-setup.sh --forget-token   and delete it in Cloudflare (My Profile › API Tokens)."
+else
+  echo "Now delete the temporary token: Cloudflare › My Profile › API Tokens."
+fi
 echo "The voice service keeps its own token, limited to $DEV."

@@ -163,6 +163,14 @@ otherwise. If renewal ever fails the radio keeps working, with the warning back 
 
 `cf-setup.sh`, run once in CloudShell with a temporary Cloudflare token, sets up the following. It's safe to run again.
 
+**The setup token between runs:** after checking a pasted token, the script offers to save it in AWS
+(`/shantyman-setup/cloudflare-token`, encrypted). Later runs, and `publish.sh`, use it without asking.
+It's deliberately outside `/shantyman/`, which the voice service can read, because this token can
+deploy the Worker and change DNS. `--ask-token` pastes a different one. `--forget-token` deletes the
+saved copy; then delete the token in Cloudflare too. Giving it an end date in Cloudflare (TTL) is a
+good backstop. If Cloudflare refuses the saved token (expired or deleted), the script stops and says
+how to replace it.
+
 - **One Worker** (`edge/worker.mjs`, free plan) on `shantyman.app` (homepage `edge/home.html`), `www` (redirects to the apex), `find` (Find my radio) and `api` (the voice service, unchanged paths). It forwards to the Lambda function URL. It also passes the visitor's real address in `x-shantyman-client-ip`, together with `x-shantyman-edge: EDGE_SECRET`. The voice service only believes that address when the secret matches (`clientIp` in `index.mjs`), so nobody can pretend to be on someone else's home network.
 - **R2 bucket `shantyman-scapes`** on `scapes.shantyman.app`, with CORS and an empty `index.json` (the scene library; `tools/scapes`).
 - **Protective records:**
