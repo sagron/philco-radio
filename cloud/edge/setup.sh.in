@@ -156,7 +156,7 @@ firewall() {  # phase, JSON array of our rules
       | {description, expression, action, enabled} + (if .ratelimit then {ratelimit} else {} end) + (if .action_parameters then {action_parameters} else {} end)]' <<<"$cur")
   else keep='[]'; fi
   res=$(api PUT "/zones/$ZAPP/rulesets/phases/$phase/entrypoint" --data "$(jq -cn --argjson k "$keep" --argjson n "$ours" '{rules: ($k + $n)}')")
-  if ok <<<"$res"; then echo "  $(jq length <<<"$ours") rule(s) set in $phase$( [[ "$keep" != "[]" ]] && echo " (kept $(jq length <<<"$keep") of yours)")"
+  if ok <<<"$res"; then FW_SET=$((FW_SET + 1)); echo "  $(jq length <<<"$ours") rule(s) set in $phase$( [[ "$keep" != "[]" ]] && echo " (kept $(jq length <<<"$keep") of yours)")"
   else
     echo "  couldn't set $phase: $(jq -r '[.errors[]? | .message] | join("; ")' <<<"$res" 2>/dev/null | head -c 300)"
     echo "  (the token needs Zone › Zone WAF › Edit; the free plan allows 5 custom rules and 1 rate limit)"
@@ -165,6 +165,7 @@ firewall() {  # phase, JSON array of our rules
 # KEEP IN STEP: new voice-service addresses (cloud/lambda/index.mjs) go in POSTS or the GET list below
 # (cloud/lambda/test/firewall.test.mjs checks); a new name on the zone, or a site page that POSTs,
 # needs the read-only rule changed. Rebuild with bundle.py and rerun cf-setup.sh to apply.
+FW_SET=0
 if (( FIREWALL )); then
 POSTS='"/google" "/register" "/radio" "/announce" "/token" "/auth"'
 CUSTOM=$(jq -cn --arg app "$APP" --arg posts "$POSTS" '[
@@ -189,12 +190,31 @@ LIMIT=$(jq -cn '[
 firewall http_request_firewall_custom "$CUSTOM"
 firewall http_ratelimit "$LIMIT"
 else echo "  skipped (--skip-firewall)"; fi
-# Only a look (Bot Management › Read, if the token has it): turning it back on breaks Alexa linking.
+# Protection check (looks only, never changes anything). Bot Fight Mode must be off (it breaks Alexa
+# linking), and with it off the firewall rules are what protect the site: warn on either problem.
+warn() { printf '  \033[31mWARNING\033[0m %s\n' "$*"; }
+rules_there() {  # are our rules on the zone? (when this run didn't set them)
+  local n=0 r
+  for ph in http_request_firewall_custom http_ratelimit; do
+    r=$(api GET "/zones/$ZAPP/rulesets/phases/$ph/entrypoint")
+    ok <<<"$r" || return 2  # can't read them
+    jq -e '[.result.rules[]? | select((.description // "") | startswith("Shantyman:"))] | length > 0' <<<"$r" >/dev/null && n=$((n + 1))
+  done
+  (( n == 2 ))
+}
+if (( FW_SET == 2 )); then fw=1; else rules_there; case $? in 0) fw=1 ;; 2) fw=? ;; *) fw=0 ;; esac; fi
 bm=$(api GET "/zones/$ZAPP/bot_management")
-if ok <<<"$bm"; then
-  if [[ "$(jq -r '.result.fight_mode' <<<"$bm")" == "true" ]]; then
-    printf '  \033[31mBot Fight Mode is ON\033[0m: Alexa account linking will fail. Turn it off in Security › Bots.\n'
-  else echo "  Bot Fight Mode is off (good)"; fi
+if ok <<<"$bm"; then bfm=$(jq -r '.result.fight_mode' <<<"$bm"); else bfm=?; fi
+if [[ "$bfm" == "true" ]]; then
+  warn "Bot Fight Mode is ON: Alexa account linking will fail. Turn it off in Security › Bots."
+elif [[ "$fw" == 0 ]]; then
+  warn "The firewall rules aren't in place$( [[ "$bfm" == false ]] && echo ", and Bot Fight Mode is off"): the site has neither. Rerun with a token that has Zone › Zone WAF › Edit."
+elif [[ "$fw" == "?" ]]; then
+  warn "Couldn't check the firewall rules (the token needs Zone › Zone WAF › Edit or Read)."
+elif [[ "$bfm" == "?" ]]; then
+  echo "  Firewall rules in place (add Zone › Bot Management › Read to the token to check Bot Fight Mode too)"
+else
+  echo "  Firewall rules in place and Bot Fight Mode off (good)"
 fi
 
 say "Checking (new names and certificates can take a few minutes)"
