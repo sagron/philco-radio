@@ -179,7 +179,8 @@ how to replace it.
   - `shantyman.dev`: CAA for Let's Encrypt only, with no wildcards.
 - **Firewall rules** (free plan), in place of **Bot Fight Mode, which stays off**: it challenges
   Amazon's server-to-server call to `/token`, so Alexa account linking fails, and the free plan can't
-  exempt one address. The token needs *Zone → Zone WAF → Edit* as well (if the dashboard doesn't list it, search for "WAF" or use *Zone → Firewall Services → Edit*), and optionally *Zone → Bot
+  exempt one address. The token needs *Zone → Zone WAF → Edit* as well (Firewall Services isn't enough; if
+  the dashboard doesn't offer Zone WAF, `cf-setup.sh --print-rules` prints the rules to add by hand), and optionally *Zone → Bot
   Management → Read* so the script warns if Bot Fight Mode gets turned back on. Rules are named
   "Shantyman: …"; any others you add on the zone are kept. Skip with `--skip-firewall`.
   - `api`: only the voice service's own addresses, each with its method (POST `/google`,

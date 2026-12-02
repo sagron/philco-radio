@@ -16,18 +16,51 @@
 #   bash cf-setup.sh --skip-firewall  leave the firewall rules alone
 #   bash cf-setup.sh --ask-token      ask for the token even if one is saved in AWS
 #   bash cf-setup.sh --forget-token   delete the token saved in AWS, and stop
+#   bash cf-setup.sh --print-rules    print the firewall rules to add by hand in the dashboard, and stop
 set -uo pipefail
 APP=shantyman.app DEV=shantyman.dev BUCKET=shantyman-scapes FN=shantyman-voice REGION=us-east-1
-REPLACE=0 RECORDS=1 FIREWALL=1 ASK=0 FORGET=0
+REPLACE=0 RECORDS=1 FIREWALL=1 ASK=0 FORGET=0 PRINT=0
 # The setup token can be kept in AWS between runs while developing. Deliberately NOT under /shantyman/:
 # the voice service may read everything there, and this token can deploy the Worker and change DNS.
 TOKEN_PARAM=/shantyman-setup/cloudflare-token
-for a in "$@"; do case "$a" in --replace) REPLACE=1 ;; --skip-records) RECORDS=0 ;; --skip-firewall) FIREWALL=0 ;; --ask-token) ASK=1 ;; --forget-token) FORGET=1 ;; *) echo "unknown option $a"; exit 1 ;; esac; done
+for a in "$@"; do case "$a" in --replace) REPLACE=1 ;; --skip-records) RECORDS=0 ;; --skip-firewall) FIREWALL=0 ;; --ask-token) ASK=1 ;; --forget-token) FORGET=1 ;; --print-rules) PRINT=1 ;; *) echo "unknown option $a"; exit 1 ;; esac; done
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 die() { printf '\n\033[31m%s\033[0m\n' "$*"; exit 1; }
 command -v node >/dev/null || die "node is missing (CloudShell has it; elsewhere install Node 20+)"
 command -v jq >/dev/null || die "jq is missing"
 
+rules() {  # our firewall rules, as JSON (KEEP IN STEP: see the note at the firewall step)
+POSTS='"/google" "/register" "/radio" "/announce" "/token" "/auth"'
+CUSTOM=$(jq -cn --arg app "$APP" --arg posts "$POSTS" '[
+  { description: "Shantyman: api only takes the voice service'"'"'s own addresses",
+    expression: "(http.host eq \"api.\($app)\" and not ((http.request.method eq \"POST\" and http.request.uri.path in {\($posts)}) or (http.request.method in {\"GET\" \"HEAD\"} and http.request.uri.path in {\"/find\" \"/find/where\" \"/auth\"}) or (http.request.method eq \"OPTIONS\" and http.request.uri.path in {\($posts) \"/find\" \"/find/where\"})))",
+    action: "block", enabled: true },
+  { description: "Shantyman: the site, Find my radio and the scene library are read-only",
+    expression: "(http.host in {\"\($app)\" \"www.\($app)\" \"find.\($app)\" \"scapes.\($app)\"} and not http.request.method in {\"GET\" \"HEAD\" \"OPTIONS\"})",
+    action: "block", enabled: true },
+  { description: "Shantyman: common break-in probes (WordPress, PHP, config files)",
+    expression: "(http.request.uri.path contains \"/wp-\" or http.request.uri.path contains \".php\" or http.request.uri.path contains \"/.env\" or http.request.uri.path contains \"/.git\" or http.request.uri.path contains \"/cgi-bin\")",
+    action: "block", enabled: true }
+]')
+# Free plan: one rule, path only, counted per address over 10 s, blocked for 10 s. Sign-in pages and
+# Find my radio; never /token, /google or /radio (Amazon, Google and radios share addresses).
+LIMIT=$(jq -cn '[
+  { description: "Shantyman: sign-in and Find my radio, 30 requests per 10 seconds per address",
+    expression: "(http.request.uri.path in {\"/auth\" \"/find\" \"/find/where\" \"/where\"})",
+    action: "block", enabled: true,
+    ratelimit: { characteristics: ["cf.colo.id", "ip.src"], period: 10, requests_per_period: 30, mitigation_timeout: 10 } }
+]')
+}
+if (( PRINT )); then
+  rules
+  printf '\nAdd these in Cloudflare › shantyman.app › Security › WAF (the free plan has room for them).\n'
+  printf 'Custom rules tab: Create rule › name, then "Edit expression", paste, action Block:\n'
+  jq -r '.[] | "\n  Name:       \(.description)\n  Expression: \(.expression)\n  Action:     Block"' <<<"$CUSTOM"
+  printf '\nRate limiting rules tab: Create rule › "Edit expression", paste, then:\n'
+  jq -r '.[] | "\n  Name:       \(.description)\n  Expression: \(.expression)\n  Counting:   IP (per data center), \(.ratelimit.requests_per_period) requests per \(.ratelimit.period) seconds\n  Action:     Block for \(.ratelimit.mitigation_timeout) seconds"' <<<"$LIMIT"
+  printf '\nKeep the names starting "Shantyman:" so later runs recognise them.\n'
+  exit 0
+fi
 if (( FORGET )); then
   aws ssm delete-parameter --region "$REGION" --name "$TOKEN_PARAM" >/dev/null 2>&1 \
     && echo "Deleted the token saved in AWS. Delete it in Cloudflare too (My Profile › API Tokens)." \
@@ -48,7 +81,7 @@ cat <<'TXT'
 Create a temporary Cloudflare token: My Profile › API Tokens › Create Token ›
 "Edit Cloudflare Workers" template, then ADD permissions:
    Zone › DNS › Edit      Zone › Zone › Read      Zone › Zone WAF › Edit
-(if Zone WAF isn't listed, search the box for "WAF", or use Zone › Firewall Services › Edit)
+(if Zone WAF isn't listed, search the box for "WAF"; without it, --print-rules shows the rules to add by hand)
 and set Zone Resources to: Include › Specific zone › shantyman.app, and shantyman.dev.
 (Account Resources: your account.) Optional: Zone › Bot Management › Read, to warn if Bot Fight
 Mode gets turned back on. Paste it below; it isn't shown or saved.
@@ -5955,7 +5988,7 @@ firewall() {  # phase, JSON array of our rules
   if ok <<<"$res"; then FW_SET=$((FW_SET + 1)); echo "  $(jq length <<<"$ours") rule(s) set in $phase$( [[ "$keep" != "[]" ]] && echo " (kept $(jq length <<<"$keep") of yours)")"
   else
     echo "  couldn't set $phase: $(jq -r '[.errors[]? | .message] | join("; ")' <<<"$res" 2>/dev/null | head -c 300)"
-    echo "  (the token needs Zone › Zone WAF › Edit, shown in some dashboards as Firewall Services › Edit; the free plan allows 5 custom rules and 1 rate limit)"
+    echo "  (the token needs Zone › Zone WAF › Edit (Firewall Services isn't enough), or add them by hand: bash cloud/cf-setup.sh --print-rules; the free plan allows 5 custom rules and 1 rate limit)"
   fi
 }
 # KEEP IN STEP: new voice-service addresses (cloud/lambda/index.mjs) go in POSTS or the GET list below
@@ -5963,26 +5996,7 @@ firewall() {  # phase, JSON array of our rules
 # needs the read-only rule changed. Rebuild with bundle.py and rerun cf-setup.sh to apply.
 FW_SET=0
 if (( FIREWALL )); then
-POSTS='"/google" "/register" "/radio" "/announce" "/token" "/auth"'
-CUSTOM=$(jq -cn --arg app "$APP" --arg posts "$POSTS" '[
-  { description: "Shantyman: api only takes the voice service'"'"'s own addresses",
-    expression: "(http.host eq \"api.\($app)\" and not ((http.request.method eq \"POST\" and http.request.uri.path in {\($posts)}) or (http.request.method in {\"GET\" \"HEAD\"} and http.request.uri.path in {\"/find\" \"/find/where\" \"/auth\"}) or (http.request.method eq \"OPTIONS\" and http.request.uri.path in {\($posts) \"/find\" \"/find/where\"})))",
-    action: "block", enabled: true },
-  { description: "Shantyman: the site, Find my radio and the scene library are read-only",
-    expression: "(http.host in {\"\($app)\" \"www.\($app)\" \"find.\($app)\" \"scapes.\($app)\"} and not http.request.method in {\"GET\" \"HEAD\" \"OPTIONS\"})",
-    action: "block", enabled: true },
-  { description: "Shantyman: common break-in probes (WordPress, PHP, config files)",
-    expression: "(http.request.uri.path contains \"/wp-\" or http.request.uri.path contains \".php\" or http.request.uri.path contains \"/.env\" or http.request.uri.path contains \"/.git\" or http.request.uri.path contains \"/cgi-bin\")",
-    action: "block", enabled: true }
-]')
-# Free plan: one rule, path only, counted per address over 10 s, blocked for 10 s. Sign-in pages and
-# Find my radio; never /token, /google or /radio (Amazon, Google and radios share addresses).
-LIMIT=$(jq -cn '[
-  { description: "Shantyman: sign-in and Find my radio, 30 requests per 10 seconds per address",
-    expression: "(http.request.uri.path in {\"/auth\" \"/find\" \"/find/where\" \"/where\"})",
-    action: "block", enabled: true,
-    ratelimit: { characteristics: ["cf.colo.id", "ip.src"], period: 10, requests_per_period: 30, mitigation_timeout: 10 } }
-]')
+rules
 firewall http_request_firewall_custom "$CUSTOM"
 firewall http_ratelimit "$LIMIT"
 else echo "  skipped (--skip-firewall)"; fi
@@ -6004,9 +6018,9 @@ if ok <<<"$bm"; then bfm=$(jq -r '.result.fight_mode' <<<"$bm"); else bfm=?; fi
 if [[ "$bfm" == "true" ]]; then
   warn "Bot Fight Mode is ON: Alexa account linking will fail. Turn it off in Security › Bots."
 elif [[ "$fw" == 0 ]]; then
-  warn "The firewall rules aren't in place$( [[ "$bfm" == false ]] && echo ", and Bot Fight Mode is off"): the site has neither. Rerun with a token that has Zone › Zone WAF (or Firewall Services) › Edit."
+  warn "The firewall rules aren't in place$( [[ "$bfm" == false ]] && echo ", and Bot Fight Mode is off"): the site has neither. Rerun with a token that has Zone › Zone WAF › Edit, or add them by hand: bash cloud/cf-setup.sh --print-rules."
 elif [[ "$fw" == "?" ]]; then
-  warn "Couldn't check the firewall rules (the token needs Zone › Zone WAF (or Firewall Services) › Edit or Read)."
+  warn "Couldn't check the firewall rules (the token needs Zone › Zone WAF › Edit or Read)."
 elif [[ "$bfm" == "?" ]]; then
   echo "  Firewall rules in place (add Zone › Bot Management › Read to the token to check Bot Fight Mode too)"
 else
