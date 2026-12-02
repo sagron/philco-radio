@@ -594,10 +594,10 @@
       <div class="it"><span>Loudest guests can set</span><select id="gMax"><option>30</option><option>40</option><option>50</option><option>60</option><option>70</option><option>80</option><option>90</option><option>100</option></select></div>
       <div class="it"><span>Anyone on the Wi-Fi<small>On: anyone on your Wi-Fi can open <b id="gShort">shantyman.local/guest</b>. Off: only people with the QR code</small></span><button class="sw" id="gOpen"></button></div>
       <div class="it"><span>Guests can</span><small style="flex:1;text-align:right;color:var(--dim)">turn it on and off, change the source and station, play/pause and skip, and set the volume — not settings</small></div>
-      <div class="gl"><h4>Automatic guest link</h4>
-        <p class="gl-note">The QR code at the top right of this screen. It changes on its own at 4 am: the old code and printed cards stop working and the guests who used it are signed out.</p></div>
-      <div class="it"><span>Changes</span><select id="gRot"><option value="1">Every day</option><option value="7">Every week</option><option value="30">Every month</option><option value="0">Only by hand</option></select></div>
-      <div class="it"><span>Change it now<small>Its guests are signed out</small></span><button id="gNew">Make a new link</button></div>
+      <div class="gl"><h4>Guest QR codes</h4>
+        <p class="gl-note">The QR button at the top right shows a new code every time. Each code works for the time below from when it was shown, and guests who scanned it are signed out when it runs out. For people who come back, use a saved link.</p></div>
+      <div class="it"><span>Each code works for</span><select id="gHrs"><option value="1">1 hour</option><option value="4">4 hours</option><option value="8">8 hours</option><option value="12">12 hours</option><option value="24">24 hours</option><option value="48">2 days</option><option value="72">3 days</option><option value="168">1 week</option></select></div>
+      <div class="it"><span>Sign out all guests<small>Every QR code stops working; saved links keep theirs</small></span><button id="gNew">Sign out</button></div>
       <div id="gLinks"></div>
     </div>
     <h4>On this screen: Wi-Fi in the QR code</h4>
@@ -1215,23 +1215,53 @@ const GSET_DEF = { ssid: '', pass: '', sec: 'WPA', btn: true };
 let GSET = { ...GSET_DEF };
 try { GSET = { ...GSET_DEF, ...JSON.parse(localStorage.getItem('shantymanGuestWifi') || '{}') }; } catch (e) {}
 const saveG = () => { try { localStorage.setItem('shantymanGuestWifi', JSON.stringify(GSET)); } catch (e) {} };
-function guestUrl() {
-  const g0 = (S && S.guest) || {};
-  if (S && S.secureUrl) return `${S.secureUrl}/guest?k=${g0.key || guestKey || ''}`;  // its own name: no certificate warning for guests
-  const g = g0, host = (S && S.ip && S.ip !== '0.0.0.0') ? S.ip : location.host;
-  return `${location.protocol === 'http:' ? 'http' : 'https'}://${host}/guest?k=${g.key || guestKey || ''}`;  // code always included: works in either mode
+function guestUrl(key) {
+  const k = key ?? (GUEST ? guestKey : '');
+  if (S && S.secureUrl) return `${S.secureUrl}/guest?k=${k}`;  // its own name: no certificate warning for guests
+  const host = (S && S.ip && S.ip !== '0.0.0.0') ? S.ip : location.host;
+  return `${location.protocol === 'http:' ? 'http' : 'https'}://${host}/guest?k=${k}`;  // code always included: works in either mode
 }
+// A new guest code each time the QR is shown (a guest passes on the one they came in with).
+async function newGuestCode() {
+  if (GUEST) return { key: guestKey };
+  if (DEMO) { const h = (S.guest && S.guest.hours) || 24; return { key: Array.from({ length: 14 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join(''), expires: Math.floor(Date.now() / 1000) + h * 3600, hours: h }; }
+  const r = await fetch('/api/guestcode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.key) throw new Error(j.error || 'The radio didn’t make a code.');
+  return j;
+}
+function untilText(c) {
+  if (!c || !c.expires) return c && c.hours ? `Works for ${c.hours} hour${c.hours === 1 ? '' : 's'}` : '';
+  const d = new Date(c.expires * 1000), now = new Date();
+  const t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const same = d.toDateString() === now.toDateString(), tmr = new Date(now.getTime() + 86400000).toDateString() === d.toDateString();
+  return `Works until ${same ? t : tmr ? 'tomorrow ' + t : d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) + ', ' + t}`;
+}
+let shareTimer = 0;
 const wifiEsc = v => String(v).replace(/([\\;,:"])/g, '\\$1');
 function qrSvg(text) {
   if (typeof qrcode !== 'function') return '';
   const q = qrcode(0, 'M'); qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8']; q.addData(text); q.make();
   return q.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
 }
+async function showGuestCode() {
+  const g = (S && S.guest) || {};
+  if (g.on === false) { $('#qLink').innerHTML = ''; return; }
+  try {
+    const c = await newGuestCode();
+    if (!$('#share').classList.contains('open')) return;
+    $('#qLink').innerHTML = qrSvg(guestUrl(c.key));
+    $('#shareHint').textContent = untilText(c); $('#shareHint').hidden = !$('#shareHint').textContent;
+  } catch (e) { $('#shareHint').textContent = e.message; $('#shareHint').hidden = false; }
+}
 function openShare(on) {
   $('#share').classList.toggle('open', on);
+  clearInterval(shareTimer);
   if (!on) return;
-  const url = guestUrl(), g = (S && S.guest) || {};
-  $('#qLink').innerHTML = qrSvg(url);
+  const g = (S && S.guest) || {};
+  $('#qLink').innerHTML = '';
+  showGuestCode();
+  if (!GUEST) shareTimer = setInterval(showGuestCode, 3600000);  // left open on a wall screen: a fresh code every hour
   const wifi = !!GSET.ssid;
   $('#share').classList.toggle('two', wifi);
   $('#qWifi').hidden = !wifi; document.querySelector('#share .n2').hidden = !wifi;
@@ -1239,9 +1269,7 @@ function openShare(on) {
     $('#qWifi .code').innerHTML = qrSvg(`WIFI:T:${GSET.sec};S:${wifiEsc(GSET.ssid)};${GSET.sec === 'nopass' ? '' : `P:${wifiEsc(GSET.pass)};`};`);
     $('#qWifi small').textContent = GSET.ssid;
   }
-  // Only a note when it matters: guest access switched off.
-  $('#shareHint').textContent = g.on === false ? 'Guest access is off — turn it on in Settings → Guests.' : '';
-  $('#shareHint').hidden = g.on !== false;
+  if (g.on === false) { $('#shareHint').textContent = 'Guest access is off — turn it on in Settings → Guests.'; $('#shareHint').hidden = false; }
 }
 $('#bShare').onclick = e => { e.stopPropagation(); openShare(true); };
 $('#shareClose').onclick = () => openShare(false);
@@ -1256,7 +1284,7 @@ function drawGuests() {
   const admin = DEMO || (authMe && authMe.role === 'admin');
   $('#gLinks').hidden = !admin;
   if (admin && window.ShantymanGuestLinks) ShantymanGuestLinks.mount($('#gLinks'), { demo: DEMO, base: () => guestUrl().replace(/\/guest\?.*$/, '') });
-  if (document.activeElement !== $('#gRot')) $('#gRot').value = String(g.rotate ?? 1);
+  if (document.activeElement !== $('#gHrs')) $('#gHrs').value = String(g.hours || 24);
   $('#gShort').textContent = `${(S && S.host) || 'shantyman.local'}/guest`;
   if (document.activeElement !== $('#wSsid')) $('#wSsid').value = GSET.ssid;
   if (document.activeElement !== $('#wPass')) $('#wPass').value = GSET.pass;
@@ -1265,8 +1293,8 @@ function drawGuests() {
 $('#gOn').onclick = () => { send({ cmd: 'guest', on: !(S.guest || {}).on }); if (DEMO) { S.guest.on = !S.guest.on; drawGuests(); } };
 $('#gOpen').onclick = () => { send({ cmd: 'guest', open: !(S.guest || {}).open }); if (DEMO) { S.guest.open = !S.guest.open; drawGuests(); } };
 $('#gMax').onchange = e => { send({ cmd: 'guest', maxVol: +e.target.value }); if (DEMO) S.guest.maxVol = +e.target.value; };
-$('#gRot').onchange = e => { send({ cmd: 'guest', rotate: +e.target.value }); if (DEMO) S.guest.rotate = +e.target.value; };
-$('#gNew').onclick = () => { send({ cmd: 'guestNewKey' }); if (DEMO) { S.guest.key = Math.random().toString(36).slice(2, 12); } $('#gNew').textContent = 'New link made'; setTimeout(() => { $('#gNew').textContent = 'Make a new link'; }, 2500); };
+$('#gHrs').onchange = e => { send({ cmd: 'guest', hours: +e.target.value }); if (DEMO) S.guest.hours = +e.target.value; };
+$('#gNew').onclick = () => { send({ cmd: 'guestNewKey' }); $('#gNew').textContent = 'Signed out'; setTimeout(() => { $('#gNew').textContent = 'Sign out'; }, 2500); };
 $('#gBtn').onclick = () => { GSET.btn = !GSET.btn; saveG(); applyGuestBtn(); drawGuests(); };
 $('#wSsid').oninput = e => { GSET.ssid = e.target.value.trim(); saveG(); };
 $('#wPass').oninput = e => { GSET.pass = e.target.value; saveG(); };
@@ -1667,7 +1695,7 @@ function startDemo() {
   S = { power: true, source: 'RADIO', band: 'FM', khz: 96900, onStation: true, station: 'WRSA 96.9', volume: 32, muted: false, volStep: 1,
         place: { picked: false, lat: 34.73, lon: -86.59, label: 'Huntsville, AL', cc: 'US', sys: 'Huntsville, AL', sysCc: 'US', range: 120 },
         wx: { sys: { t: 18.5, code: 1, day: true, off: -21600, tz: 'CST' }, here: { t: 18.5, code: 1, day: true, off: -21600, tz: 'CST' } },
-        ip: '192.168.1.50', host: 'shantyman.local', guest: { on: true, open: false, maxVol: 70, key: 'k7m2xq9pa4', count: 0, rotate: 1 },
+        ip: '192.168.1.50', host: 'shantyman.local', guest: { on: true, open: false, maxVol: 70, count: 0, hours: 24 },
         netOk: true, noInternet: false, pairing: false, np: { ...tracks[0], art: '' },
         profiles: ['Vintage', 'Music', 'Voice', 'Late night'], profile: 1, sleepMin: 0,
         scenes: { list: [['classic', 'Classic'], ['warm-glow', 'Warm glow'], ['night', 'Night'], ['fireside', 'Fireside'], ['party', 'Party'], ['rainbow', 'Rainbow'], ['velvet', 'Velvet']].map(([id, name]) => ({ id, name, builtIn: true })).concat([{ id: 's00000002', name: 'Glow party', owner: 'p-kids', ownerName: 'Kids', shared: true }]), current: 'classic' },

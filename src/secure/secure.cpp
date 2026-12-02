@@ -337,23 +337,27 @@ static esp_err_t hLogout(httpd_req_t* r) {
   return sendJson(r, 200, "{\"ok\":true}");
 }
 
-// Guests: the QR code's link carries the passcode — the daily code (state.guestKey) or one of the
-// named guest links (guestlinks).
+// Guests: the QR code's link carries a passcode — a guest QR code (good for state.guestHours from
+// when it was shown) or a saved guest link (guestlinks).
 static esp_err_t guestSession(httpd_req_t* r, bool redirect) {
   std::string uri = r->uri, k = shantyman::queryParam(uri, "k");
   if (!state.guestOn) return sendErr(r, 403, "Guest access is off.");
   String link = k.empty() ? String() : guestlinks::match(k.c_str());
-  bool daily = !k.empty() && shantyman::sameSecret(k, state.guestKey.c_str());
-  if (link.isEmpty() && !daily && !state.guestOpen) return sendErr(r, 403, "This guest link has expired.");
+  if (link.isEmpty() && !state.guestOpen) return sendErr(r, 403, "This guest code has run out. Ask for a new one.");
   std::string tok;
   uint32_t maxAge;
-  if (!link.isEmpty()) {
-    // Named link: signed in until it expires or is removed, 90 days at a time.
+  if (link.startsWith("c:")) {
+    // QR code: signed in until it runs out (the radio signs them out then, too).
+    uint32_t exp = guestlinks::expiresOf(link), t = (uint32_t)time(nullptr);
+    uint32_t left = (exp && t > 1700000000 && exp > t) ? exp - t : (uint32_t)state.guestHours * 3600;
+    tok = accounts::startSession("", Role::Guest, (left + 3599) / 3600, agentOf(r), link.c_str(), exp);
+    maxAge = left;
+  } else if (!link.isEmpty()) {
+    // Saved link: signed in until it expires or is removed, 90 days at a time.
     tok = accounts::startSession("", Role::Guest, 90 * 24, agentOf(r), link.c_str(), guestlinks::expiresOf(link));
     maxAge = 90 * 86400;
   } else {
-    // Daily code: 24 hours, or until the code changes (web::newGuestLink signs those guests out),
-    // whichever comes first.
+    // Anyone on the Wi-Fi (no code): a day at a time.
     tok = accounts::startSession("", Role::Guest, 24);
     maxAge = 86400;
   }
@@ -367,6 +371,46 @@ static esp_err_t guestSession(httpd_req_t* r, bool redirect) {
   return sendJson(r, 200, "{\"token\":\"tls\"}");
 }
 static esp_err_t hGuestPage(httpd_req_t* r) { return guestSession(r, true); }
+
+// A fresh guest QR code each time a screen shows one (any account; guests can't make more), the
+// live codes for the guest list (admins), and cancelling one (admins: its guests are signed out).
+static esp_err_t hGuestCode(httpd_req_t* r) {
+  accounts::Session s;
+  if (!requireAccount(r, s, nullptr)) return ESP_OK;
+  if (shantyman::crossSiteApiRequest(header(r, "Sec-Fetch-Site"), header(r, "Sec-Fetch-Mode")))
+    return sendErr(r, 403, "Not from this radio's page.");
+  bool admin = s.role == Role::Admin;
+  JsonDocument out;
+  if (r->method == HTTP_POST) {
+    String body;
+    if (r->content_len && !readBody(r, body, 512)) return sendErr(r, 413, "Too big.");
+    JsonDocument d;
+    deserializeJson(d, body);
+    if (d["cancel"].is<const char*>()) {
+      if (!admin) return sendErr(r, 403, "Only an admin can cancel a guest code.");
+      String id = (const char*)d["cancel"];
+      if (!id.startsWith("c:") || !guestlinks::remove(id)) return sendErr(r, 404, "That code has already run out.");
+      endLinkSessions(id);
+    } else {
+      if (!state.guestOn) return sendErr(r, 403, "Guest access is off.");
+      guestlinks::Issued c = guestlinks::issueCode(s.account.c_str());
+      out["key"] = c.key;
+      out["expires"] = c.expires;  // 0: the radio doesn't know the time yet
+      out["hours"] = state.guestHours;
+      if (!admin) {
+        String o;
+        serializeJson(out, o);
+        return sendJson(r, 200, o);
+      }
+    }
+  } else if (!admin) {
+    return sendErr(r, 403, "Only an admin can see the guest codes.");
+  }
+  guestlinks::codesJson(out["codes"].to<JsonArray>());
+  String o;
+  serializeJson(out, o);
+  return sendJson(r, 200, o);
+}
 static esp_err_t hGuestApi(httpd_req_t* r) { return guestSession(r, false); }
 
 // ------------------------------------------------------------------ accounts and profiles
@@ -1010,6 +1054,8 @@ static bool start() {
   reg("/api/logout", HTTP_POST, hLogout);
   reg("/api/first-account", HTTP_POST, hSetup);
   reg("/api/guest", HTTP_GET, hGuestApi);
+  reg("/api/guestcode", HTTP_GET, hGuestCode);
+  reg("/api/guestcode", HTTP_POST, hGuestCode);
   reg("/guest", HTTP_GET, hGuestPage);
   reg("/api/accounts", HTTP_GET, hAccounts);
   reg("/api/accounts", HTTP_POST, hAccounts);

@@ -19,6 +19,17 @@ uint32_t expiresOf(const String& id);   // epoch seconds, 0 = never
 String add(const String& name, int days, String& err);  // days 0 = never expires; returns id
 bool remove(const String& id);
 void listJson(JsonArray out);           // with codes: for admins only
-std::vector<String> pruneExpired(uint32_t now);  // removes expired links, returns their ids
+std::vector<String> pruneExpired(uint32_t now);  // removes expired links and guest codes, returns their ids
+
+// Guest QR codes: a new one each time a screen shows the QR, good for state.guestHours from when
+// it was issued (changing that setting moves every code's end). The radio keeps each one's id,
+// code, issue time and which screen asked; guests signed in through one stay until it runs out.
+// Issued before the radio knows the time, a code counts from the radio's start (and switches to
+// the clock once it has it; such a code doesn't survive a restart).
+constexpr size_t MAX_CODES = 50;
+struct Issued { String id, key; uint32_t expires; };  // expires: epoch seconds, 0 = not known yet
+Issued issueCode(const String& by);
+std::vector<String> clearCodes();       // every code, e.g. "sign out all guests": returns their ids
+void codesJson(JsonArray out);          // no codes in it: for the guest list
 
 }  // namespace guestlinks

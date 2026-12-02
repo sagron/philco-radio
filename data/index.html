@@ -430,16 +430,17 @@
       <div class="item"><div>Loudest guests can set<small>Volume 0–100</small></div><select id="gMaxA" style="flex:0 0 80px"><option>30</option><option>40</option><option>50</option><option>60</option><option>70</option><option>80</option><option>90</option><option>100</option></select></div>
       <div class="item"><div>Anyone on the Wi-Fi<small>On: anyone on your Wi-Fi can open <span id="gShortA">shantyman.local/guest</span>. Off: QR code only</small></div><button id="gOpenA">Off</button></div>
     </div>
-    <div class="gl"><h4>Automatic guest link</h4>
-      <p class="gl-note">Also on the now-playing display. It changes on its own at 4 am: the old code and printed cards stop working and the guests who used it are signed out.</p>
+    <div class="gl"><h4>Guest QR codes</h4>
+      <p class="gl-note">A new code every time one is shown, here or on the now-playing display. Each works for the time below from when it was shown; guests who scanned it are signed out when it runs out. For people who come back, use a saved link.</p>
       <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
-        <div id="gQr" style="background:#fff;padding:8px;border-radius:10px;line-height:0;width:150px"></div>
-        <div style="flex:1;min-width:160px"><div class="np" id="gUrl" style="word-break:break-all"></div>
-          <div class="row" style="margin-top:8px"><button id="gPrint">Print a card</button><button id="gNewA">Change it now</button></div></div>
+        <div id="gQr" style="background:#fff;padding:8px;border-radius:10px;line-height:0;width:150px;min-height:150px;display:flex;align-items:center;justify-content:center"><button id="gShowA" style="line-height:normal">Show a QR code</button></div>
+        <div style="flex:1;min-width:160px"><div class="np" id="gUrl" style="word-break:break-all"></div><div class="np" id="gUntil"></div>
+          <div class="row" style="margin-top:8px"><button id="gPrint">Print a card</button><button id="gNewA">Sign out all guests</button></div></div>
       </div>
       <div class="list" style="margin-top:10px">
-        <div class="item"><div>Changes</div><select id="gRotA" style="flex:0 0 auto;width:auto;max-width:60%"><option value="1">Every day</option><option value="7">Every week</option><option value="30">Every month</option><option value="0">Only when I tap Change it now</option></select></div>
+        <div class="item"><div>Each code works for</div><select id="gHrsA" style="flex:0 0 auto;width:auto;max-width:60%"><option value="1">1 hour</option><option value="4">4 hours</option><option value="8">8 hours</option><option value="12">12 hours</option><option value="24">24 hours</option><option value="48">2 days</option><option value="72">3 days</option><option value="168">1 week</option></select></div>
       </div>
+      <div class="adminOnly" id="gCodesA"></div>
     </div>
     <div class="adminOnly" id="gLinksA"></div>
   </section>
@@ -897,7 +898,7 @@ function startDemo() {
   const profiles = [['Vintage', -2, 2, true], ['Music', 1, 2, true], ['Voice/News', 2, -3, false], ['Late night', -1, -4, false], ['Phono', 0, 0, true]];
   const khz = { AM: 1010, SW: 9410, FM: 97300 }, favs = { AM: [1010], SW: [], FM: [89900, 97300] }, cal = { AM: [[550, 600], [1700, 11400]], SW: [[9300, 600], [15500, 11400]], FM: [[88000, 600], [108000, 11400]] };
   let settle, pairT, sleepAt = 0, prof = 0;
-  S = { type: 'state', power: true, source: 'RADIO', band: 'FM', khz: 97300, volume: 30, muted: false, volStep: 1, ip: '192.168.1.50', host: 'shantyman.local', hostAuto: true, guest: { on: true, open: false, maxVol: 70, key: 'k7m2xq9pa4', count: 0, rotate: 1 }, treble: -2, bass: 2, sub: true,
+  S = { type: 'state', power: true, source: 'RADIO', band: 'FM', khz: 97300, volume: 30, muted: false, volStep: 1, ip: '192.168.1.50', host: 'shantyman.local', hostAuto: true, guest: { on: true, open: false, maxVol: 70, count: 0, hours: 24 }, treble: -2, bass: 2, sub: true,
         profile: 0, profileModified: false, profiles: profiles.map(p => p[0]), brightness: 180, onStation: false, station: '', nowPlaying: '',
         streamError: false, netOk: true, pairing: false, dialHomed: true, sleepMin: 0, sleepSet: 0, dialPos: 6000, wiimHost: '', ampHost: '192.168.1.50', ampName: 'WiiM Amp Pro', ampHow: 'found automatically (mDNS)', ampBusy: false, wiimSubnets: '', amps: [], internetIdx: 0, favorites: [], stRev: 0,
         sked: { auto: true, season: 'b26', checked: Math.round(Date.now() / 1000) - 3 * 3600, status: 'Schedule b26: 1 broadcaster updated, 1 no longer listed', running: false },
@@ -1036,8 +1037,8 @@ function startDemo() {
     else if (c === 'presetScan') { S.presetsBusy = true; setTimeout(() => { S.presetsBusy = false;
       S.wiimPresets = [{ n: 1, name: 'Jazz Radio (demo)', src: 'Pandora' }, { n: 2, name: '80s Hits (demo)', src: 'Amazon Music' }, { n: 3, name: 'BBC Radio 4 (demo)', src: 'TuneIn' }]; sync(); }, 900); }
     else if (c === 'volStep') S.volStep = m.step;
-    else if (c === 'guest') { ['on', 'open', 'maxVol', 'rotate'].forEach(k => { if (k in m) S.guest[k] = m[k]; }); }
-    else if (c === 'guestNewKey') S.guest.key = Math.random().toString(36).slice(2, 10);
+    else if (c === 'guest') { ['on', 'open', 'maxVol', 'hours'].forEach(k => { if (k in m) S.guest[k] = m[k]; }); }
+    else if (c === 'guestNewKey') demoCodes = [];
     else if (c === 'announce') S.announce.on = m.on;
     else if (c === 'announcePower') S.announce.onPower = m.on;
     else if (c === 'announceTest') demoPlayClip(m.id);
@@ -2743,26 +2744,70 @@ $('#tlsTok').onclick = async () => {
 };
 
 // ---------- Setup tab: guest access (QR code link with limited controls)
-function guestLink() { const g = S.guest || {}; if (S.secureUrl) return `${S.secureUrl}/guest?k=${g.key || ''}`; return `${location.protocol === 'http:' ? 'http' : 'https'}://${S.ip && S.ip !== '0.0.0.0' ? S.ip : location.host}/guest` + `?k=${g.key || ''}`; }  // the code is always in the QR, so cards keep working if 'anyone on the Wi-Fi' is turned off
+function guestLink(key = '') { if (S.secureUrl) return `${S.secureUrl}/guest?k=${key}`; return `${location.protocol === 'http:' ? 'http' : 'https'}://${S.ip && S.ip !== '0.0.0.0' ? S.ip : location.host}/guest` + `?k=${key}`; }  // the code is always in the QR, so it works if 'anyone on the Wi-Fi' is turned off
+const rndKey = () => Array.from({ length: 14 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');
+let demoCodes = [];
+// A new guest code each time one is shown; admins also get the list of live codes back.
+async function guestCode(body) {
+  if (DEMO) {
+    const now = Math.floor(Date.now() / 1000), h = S.guest.hours || 24;
+    if (body && body.cancel) demoCodes = demoCodes.filter(c => c.id !== body.cancel);
+    else if (body) { demoCodes.push({ id: 'c:' + rndKey().slice(0, 8), by: 'demo', issued: now }); }
+    const codes = demoCodes.map(c => ({ ...c, expires: c.issued + h * 3600 })).filter(c => c.expires > now);
+    return body && !body.cancel ? { key: rndKey(), expires: now + h * 3600, hours: h, codes } : { codes };
+  }
+  const r = await fetch('/api/guestcode', body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'The radio didn’t answer.');
+  return j;
+}
+function untilText(c) {
+  if (!c || !c.expires) return c && c.hours ? `Works for ${c.hours} hour${c.hours === 1 ? '' : 's'}` : '';
+  const d = new Date(c.expires * 1000), now = new Date(), t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const same = d.toDateString() === now.toDateString(), tmr = new Date(now.getTime() + 86400000).toDateString() === d.toDateString();
+  return `Works until ${same ? t : tmr ? 'tomorrow ' + t : d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) + ', ' + t}`;
+}
+function drawCodes(list) {
+  const el = $('#gCodesA'); if (!el || !list) return;
+  el.innerHTML = list.length ? `<div class="np" style="margin-top:10px">Codes that still work</div><div class="list">${list.map(c =>
+    `<div class="item"><div>${c.issued ? new Date(c.issued * 1000).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : 'Just now'}${c.by ? ' · ' + esc(c.by) : ''}<small>${esc(untilText(c.expires ? c : { hours: Math.ceil((c.left || 0) / 3600) }))}</small></div><button data-cancel="${esc(c.id)}">Cancel</button></div>`).join('')}</div>` : '';
+  el.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => { try { drawCodes((await guestCode({ cancel: b.dataset.cancel })).codes); } catch (e) { b.textContent = e.message; } });
+}
+let shownCode = null;
+async function showGuestCode() {
+  try {
+    const c = await guestCode({}); shownCode = c;
+    const url = guestLink(c.key);
+    $('#gQr').innerHTML = qrSvgA(url); $('#gUrl').textContent = url.replace(/^https?:\/\//, ''); $('#gUntil').textContent = untilText(c);
+    if (c.codes) drawCodes(c.codes);
+    return c;
+  } catch (e) { $('#gUntil').textContent = e.message; return null; }
+}
 function qrSvgA(text) { if (typeof qrcode !== 'function') return ''; const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
-let lastGuestLink = '';
+let codesLoaded = false;
 function renderGuests() {
   const g = S.guest; if (!g) return;
-  const url = guestLink();
-  if (url !== lastGuestLink) { lastGuestLink = url; $('#gQr').innerHTML = qrSvgA(url); $('#gUrl').textContent = url.replace(/^http:\/\//, ''); }
+  if (!codesLoaded && (DEMO || (authMe && authMe.role === 'admin'))) { codesLoaded = true; guestCode().then(j => drawCodes(j.codes)).catch(() => {}); }
   $('#gOnA').textContent = g.on ? 'On' : 'Off'; $('#gOnA').classList.toggle('on', g.on);
   $('#gOpenA').textContent = g.open ? 'On' : 'Off'; $('#gOpenA').classList.toggle('on', g.open);
   if (document.activeElement !== $('#gMaxA')) $('#gMaxA').value = String(Math.round(g.maxVol / 10) * 10);
-  if (document.activeElement !== $('#gRotA')) $('#gRotA').value = String(g.rotate ?? 1);
+  if (document.activeElement !== $('#gHrsA')) $('#gHrsA').value = String(g.hours || 24);
   $('#gShortA').textContent = `${S.host || 'shantyman.local'}/guest`;
   $('#gQr').style.opacity = g.on ? 1 : .3;
   if (window.ShantymanGuestLinks && (DEMO || (authMe && authMe.role === 'admin'))) ShantymanGuestLinks.mount($('#gLinksA'), { demo: DEMO, base: () => guestLink().replace(/\/guest\?.*$/, '') });
 }
 $('#gOnA').onclick = () => send({ cmd: 'guest', on: !S.guest.on });
 $('#gOpenA').onclick = () => send({ cmd: 'guest', open: !S.guest.open });
-$('#gRotA').onchange = e => send({ cmd: 'guest', rotate: +e.target.value });
+$('#gHrsA').onchange = e => { send({ cmd: 'guest', hours: +e.target.value }); if (DEMO) S.guest.hours = +e.target.value; };
+$('#gQr').onclick = e => { if (e.target.id === 'gShowA' || shownCode) showGuestCode(); };  // tap the code for a fresh one
 $('#gMaxA').onchange = e => send({ cmd: 'guest', maxVol: +e.target.value });
-$('#gNewA').onclick = () => { if (confirmInline($('#gNewA'), 'The old code stops working and its guests are signed out — tap again')) send({ cmd: 'guestNewKey' }); };
+$('#gNewA').onclick = () => {
+  if (!confirmInline($('#gNewA'), 'Every QR code stops working and its guests are signed out — tap again')) return;
+  send({ cmd: 'guestNewKey' });
+  if (DEMO) demoCodes = [];
+  shownCode = null; $('#gQr').innerHTML = '<button id="gShowA" style="line-height:normal">Show a QR code</button>'; $('#gUrl').textContent = ''; $('#gUntil').textContent = '';
+  drawCodes([]);
+};
 // Tap twice to confirm (no browser pop-ups).
 function confirmInline(btn, msg) {
   if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = btn.dataset.label; return true; }
@@ -2771,12 +2816,14 @@ function confirmInline(btn, msg) {
   return false;
 }
 // A card to print and leave out (a new window with the code, big).
-$('#gPrint').onclick = () => {
+$('#gPrint').onclick = async () => {
   const w = window.open('', '_blank'); if (!w) return;
+  const c = await showGuestCode(); if (!c) { w.close(); return; }
+  const link = guestLink(c.key), until = untilText(c);
   w.document.write(`<!doctype html><title>Shantyman — guest remote</title><style>body{font-family:Georgia,serif;text-align:center;padding:40px}
     .c{display:inline-block;border:2px solid #2a1a10;border-radius:18px;padding:28px 36px}h1{font-style:italic;color:#8a4b12;margin:0 0 6px}
     p{font-family:system-ui,sans-serif;color:#444;margin:6px 0}svg{width:220px;height:220px;margin:14px}</style>
-    <div class="c"><h1>Shantyman</h1><p>Scan to play the radio from your phone</p>${qrSvgA(guestLink())}<p style="font-size:12px">${guestLink().replace(/^http:\/\//, '')}</p></div>
+    <div class="c"><h1>Shantyman</h1><p>Scan to play the radio from your phone</p>${qrSvgA(link)}<p style="font-size:12px">${until}</p></div>
     <script>setTimeout(()=>print(),300)<\/script>`);
   w.document.close();
 };
