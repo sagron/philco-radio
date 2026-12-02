@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const here = new URL('.', import.meta.url);
-const index = readFileSync(new URL('../index.mjs', here), 'utf8');
+const index = readFileSync(new URL('../index.mjs', here), 'utf8').replace(/^\s*\/\/.*$/gm, '');  // comments aside
 const setup = readFileSync(new URL('../../edge/setup.sh.in', here), 'utf8');
 
 // Routes in index.mjs: `if (path === '/x' && method === 'POST')` or `if (path === '/x')` (any method).
