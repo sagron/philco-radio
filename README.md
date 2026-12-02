@@ -915,8 +915,8 @@ later limit guests to QR-code holders), which loads the display page in guest mo
   all guests* ends every code at once (saved links keep theirs). *Print a card* prints a fresh code
   with its end time on it, for an evening; for a card that lasts, use a saved link. A code made
   before the radio knows the time counts from its start-up and gets a real date once the clock is
-  set (such a code doesn't survive a restart). Guests can show the QR to friends; it passes on the
-  code they came in with, so it ends when theirs does.
+  set (such a code doesn't survive a restart). Guests' remotes have no QR button: only the
+  household's screens hand out codes.
 - **Saved guest links** (admins, Settings → Guests): named links for people who come back —
   "Grandma", "Babysitter", a card by the door. Each has its own code and an expiry (1 week,
   1 month, 3 months, 1 year or never), keeps working whatever happens to the QR codes, and has its own

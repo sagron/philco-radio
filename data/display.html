@@ -434,7 +434,7 @@
   #bMood:active, #holiCtl button:active { background: var(--amber); color: var(--walnut); }
   #holiCtl button { order: 20; }  /* the span is display: contents, so its buttons sit in the header's row */
   body.noguest #bShare, body.guestoff #bShare, body.guest .ownerOnly { display: none !important; }
-  body.guest:not(.gshare) #bShare, body.guest:not(.gshare) #wmShare { display: none !important; }  /* saved-link guests: no passing their code on */
+  body.guest #bShare, body.guest #wmShare { display: none !important; }  /* guests never get a QR to hand on */
   #share { position: fixed; inset: 0; z-index: 36; display: none; align-items: center; justify-content: center; background: #000c; padding: 3vmin; }
   #share.open { display: flex; }
   /* Sized to the screen so it never needs scrolling: the codes shrink to fit beside each other. */
@@ -1217,14 +1217,13 @@ let GSET = { ...GSET_DEF };
 try { GSET = { ...GSET_DEF, ...JSON.parse(localStorage.getItem('shantymanGuestWifi') || '{}') }; } catch (e) {}
 const saveG = () => { try { localStorage.setItem('shantymanGuestWifi', JSON.stringify(GSET)); } catch (e) {} };
 function guestUrl(key) {
-  const k = key ?? (GUEST ? guestKey : '');
+  const k = key ?? '';
   if (S && S.secureUrl) return `${S.secureUrl}/guest?k=${k}`;  // its own name: no certificate warning for guests
   const host = (S && S.ip && S.ip !== '0.0.0.0') ? S.ip : location.host;
   return `${location.protocol === 'http:' ? 'http' : 'https'}://${host}/guest?k=${k}`;  // code always included: works in either mode
 }
 // A new guest code each time the QR is shown (a guest passes on the one they came in with).
 async function newGuestCode() {
-  if (GUEST) return { key: guestKey };
   if (DEMO) { const h = S.guest ? S.guest.hours ?? 24 : 24; if (h === 0 && window.demoPermKey) return { key: demoPermKey, expires: 0, hours: 0 }; if (h === 0) window.demoPermKey = Array.from({ length: 14 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join(''); return { key: h === 0 ? demoPermKey : Array.from({ length: 14 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join(''), expires: h ? Math.floor(Date.now() / 1000) + h * 3600 : 0, hours: h }; }
   const r = await fetch('/api/guestcode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
   const j = await r.json().catch(() => ({}));
@@ -1257,14 +1256,14 @@ async function showGuestCode() {
   } catch (e) { $('#shareHint').textContent = e.message; $('#shareHint').hidden = false; }
 }
 function openShare(on) {
-  if (on && GUEST && !guestShare) return;
+  if (on && GUEST) return;
   $('#share').classList.toggle('open', on);
   clearInterval(shareTimer);
   if (!on) return;
   const g = (S && S.guest) || {};
   $('#qLink').innerHTML = '';
   showGuestCode();
-  if (!GUEST) shareTimer = setInterval(showGuestCode, 3600000);  // left open on a wall screen: a fresh code every hour
+  shareTimer = setInterval(showGuestCode, 3600000);  // left open on a wall screen: a fresh code every hour
   const wifi = !!GSET.ssid;
   $('#share').classList.toggle('two', wifi);
   $('#qWifi').hidden = !wifi; document.querySelector('#share .n2').hidden = !wifi;
@@ -1453,7 +1452,7 @@ if (GUEST) document.body.classList.add('guest');
 // ---------- sign-in and profiles (only when served over the radio's HTTPS front end)
 // The first selected profile's display settings (theme, clock, visualizers) follow the person
 // to any screen; the guest Wi-Fi password stays on this screen only.
-let authMe = null, prefsSent = '', guestShare = false;  // guestShare: this guest came in with a short-lived QR code
+let authMe = null, prefsSent = '';
 const signedIn = () => authMe && !authMe.legacy && !authMe.guest;
 function renderWho() {
   const b = $('#bWho'); b.hidden = !signedIn();
@@ -1663,8 +1662,6 @@ async function connect() {
         $('#warn').style.display = ''; setTimeout(connect, 15000); return;
       }
       t = (await r.json()).token; path = '/wsg'; guestToken = t;
-      try { guestShare = !!(await (await fetch('/api/me')).json()).shareable; } catch (e) { guestShare = false; }
-      document.body.classList.toggle('gshare', guestShare);
     } else {
       if (!authMe && window.ShantymanAuth) { authMe = await ShantymanAuth.check(); renderWho(); await pullPrefs(); }
       authReady(authMe || { legacy: true });
