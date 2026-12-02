@@ -28,7 +28,8 @@ Create a temporary Cloudflare token: My Profile › API Tokens › Create Token 
 "Edit Cloudflare Workers" template, then ADD permissions:
    Zone › DNS › Edit      Zone › Zone › Read      Zone › Zone WAF › Edit
 and set Zone Resources to: Include › Specific zone › shantyman.app, and shantyman.dev.
-(Account Resources: your account.) Paste it below; it isn't shown or saved.
+(Account Resources: your account.) Optional: Zone › Bot Management › Read, to warn if Bot Fight
+Mode gets turned back on. Paste it below; it isn't shown or saved.
 TXT
 read -rs -p "Cloudflare setup token: " CF; echo
 [[ -n "$CF" ]] || die "No token."
@@ -188,6 +189,13 @@ LIMIT=$(jq -cn '[
 firewall http_request_firewall_custom "$CUSTOM"
 firewall http_ratelimit "$LIMIT"
 else echo "  skipped (--skip-firewall)"; fi
+# Only a look (Bot Management › Read, if the token has it): turning it back on breaks Alexa linking.
+bm=$(api GET "/zones/$ZAPP/bot_management")
+if ok <<<"$bm"; then
+  if [[ "$(jq -r '.result.fight_mode' <<<"$bm")" == "true" ]]; then
+    printf '  \033[31mBot Fight Mode is ON\033[0m: Alexa account linking will fail. Turn it off in Security › Bots.\n'
+  else echo "  Bot Fight Mode is off (good)"; fi
+fi
 
 say "Checking (new names and certificates can take a few minutes)"
 check() { local u=$1 want=$2 i code; for i in $(seq 1 18); do code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$u"); [[ "$code" == "$want" ]] && { echo "  ok   $u"; return; }; sleep 10; done; echo "  not yet ($code)  $u"; }
