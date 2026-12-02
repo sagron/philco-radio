@@ -310,6 +310,9 @@ export async function handler(event) {
   }
   const http = event.requestContext?.http;
   if (!http) return { error: 'unknown event' };
+  // ADDING AN ADDRESS HERE? The Cloudflare firewall only lets through the ones it lists (api rule in
+  // cloud/edge/setup.sh.in: POSTS or the GET list); add it there too, rebuild with bundle.py and rerun
+  // cf-setup.sh. test/firewall.test.mjs fails until the two match. Keep the `path === '/x'` form.
   const path = event.rawPath || '/', method = http.method, h = event.headers || {}, ip = clientIp(event);
   if (path === '/google' && method === 'POST') {
     const body = parseJson(event);

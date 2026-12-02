@@ -179,7 +179,13 @@ otherwise. If renewal ever fails the radio keeps working, with the warning back 
   - Common break-in probes (`/wp-`, `.php`, `/.env`, `/.git`, `/cgi-bin`) blocked before the Worker.
   - Rate limit: `/auth`, `/find`, `/find/where`, `/where` at 30 requests per 10 seconds per address
     (never `/token`, `/google` or `/radio`, where Amazon, Google and radios share addresses).
-  A new voice-service address has to be added to the first rule, or it's blocked.
+  **Keep them in step when adding things:**
+  - A new voice-service address (`index.mjs`) goes in the `api` rule too (`POSTS` or the GET list in
+    `edge/setup.sh.in`), or it's blocked in production. `test/firewall.test.mjs` fails in CI until
+    they match.
+  - A new page on the homepage needs nothing if it only GETs. One that POSTs, or a new name on the
+    zone (like `find` or `scapes`), needs the read-only rule changed.
+  - Then rebuild with `python3 cloud/edge/bundle.py` and rerun `cf-setup.sh` (or `publish.sh`).
 
 Edit the files in `edge/`, then rebuild the one-file script with `python3 cloud/edge/bundle.py`.
 

@@ -6,6 +6,9 @@
 // To the voice service (AWS Lambda function URL, env ORIGIN) it passes the visitor's real address,
 // which Find my radio needs, with a shared secret (EDGE_SECRET) so nobody else can claim an address.
 // Deployed by cloud/cf-setup.sh.
+// Firewall (setup.sh.in, "Shantyman:" rules): new pages on shantyman.app need nothing as long as they
+// only GET; a page that POSTs, or a new name (like find. or scapes.), needs the rules updated too, and
+// new voice-service addresses go in the api rule (test/firewall.test.mjs checks those).
 import home from './home.html';
 import privacy from './privacy.html';
 import room from './room.html';
