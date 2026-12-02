@@ -905,8 +905,9 @@ later limit guests to QR-code holders), which loads the display page in guest mo
   else stay with the owner: the radio only takes those commands on the password-protected socket.
   Guests also get your saved stations and the music library to pick from.
 - **Guest QR codes**: the QR button on the display, and *Show a QR code* in the app's Setup → Guests,
-  make a **new code every time**, good for 24 hours from when it was shown (*Each code works for*:
-  1 hour to 1 week; changing it moves every live code's end). Guests who scanned it stay signed in
+  make a **new code every time**, good for 24 hours from when it was shown (*Each code works for*, admins:
+  1 hour to 1 week, or *Never* — then the QR keeps showing the same code, like a printed card, and
+  its guests stay signed in 90 days at a time; changing it moves every live code's end). Guests who scanned it stay signed in
   until it runs out and are signed out then; a photo or forwarded link stops working at the same
   time. A QR left open on a wall screen refreshes every hour. The radio keeps a short list of the
   codes it issued (id, code, issue time, which account asked; up to 50, dropped as they run out):

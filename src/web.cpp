@@ -614,7 +614,7 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
     if (d["on"].is<bool>()) state.guestOn = d["on"];
     if (d["open"].is<bool>()) state.guestOpen = d["open"];
     if (d["maxVol"].is<int>()) state.guestMaxVol = constrain((int)d["maxVol"], 5, 100);
-    if (d["hours"].is<int>()) state.guestHours = constrain((int)d["hours"], 1, 168);
+    if (d["hours"].is<int>()) state.guestHours = constrain((int)d["hours"], 0, 168);  // admins only; 0 = permanent
     if (!state.guestOn) {
       wsg.closeAll();
       secure::endGuestSessions(true);  // every guest, named links too
@@ -1106,7 +1106,7 @@ static bool applyRestore(const String& body) {
       if (st["guestOn"].is<bool>()) state.guestOn = st["guestOn"];
       if (st["guestOpen"].is<bool>()) state.guestOpen = st["guestOpen"];
       if (st["guestMaxVol"].is<int>()) state.guestMaxVol = constrain((int)st["guestMaxVol"], 5, 100);
-      if (st["guestHours"].is<int>()) state.guestHours = constrain((int)st["guestHours"], 1, 168);
+      if (st["guestHours"].is<int>()) state.guestHours = constrain((int)st["guestHours"], 0, 168);
       state.announce = st["announce"] | false;
       state.announceOnPower = st["announceOnPower"] | false;
       if (announce::validVoice(st["announceVoice"] | "")) state.announceVoice = (const char*)st["announceVoice"];

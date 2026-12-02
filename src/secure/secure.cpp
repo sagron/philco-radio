@@ -349,7 +349,11 @@ static esp_err_t guestSession(httpd_req_t* r, bool redirect) {
   if (link.isEmpty() && !state.guestOpen) return sendErr(r, 403, "This guest code has run out. Ask for a new one.");
   std::string tok;
   uint32_t maxAge;
-  if (link.startsWith("c:")) {
+  if (link.startsWith("c:") && !state.guestHours) {
+    // Permanent QR codes (an admin's choice): like a saved link, 90 days at a time.
+    tok = accounts::startSession("", Role::Guest, 90 * 24, agentOf(r), link.c_str(), 0);
+    maxAge = 90 * 86400;
+  } else if (link.startsWith("c:")) {
     // QR code: signed in until it runs out (the radio signs them out then, too).
     uint32_t exp = guestlinks::expiresOf(link), t = (uint32_t)time(nullptr);
     uint32_t left = (exp && t > 1700000000 && exp > t) ? exp - t : (uint32_t)state.guestHours * 3600;
