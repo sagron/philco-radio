@@ -31,9 +31,23 @@ static uint32_t lastTry = 0;
 static void task(void*);
 
 // What Home Assistant shows as sources, and the radio's own names for them.
-static const char* const LABELS[] = {"AM", "FM", "Shortwave", "Phono", "Bluetooth", "USB", "Network", "Internet radio"};
-static const char* const NAMES[] = {"AM", "FM", "SW", "PHONO", "BT", "USB", "NET", "INTERNET"};
-static const int NSRC = 8;
+static const char* const LABELS[] = {"AM", "FM", "Shortwave", "Phono", "Bluetooth", "USB", "Network", "Internet radio", "TV"};
+static const char* const NAMES[] = {"AM", "FM", "SW", "PHONO", "BT", "USB", "NET", "INTERNET", "TV"};
+static const int NSRC = 9;
+// Only what this radio has, like the app and Alexa/Google: no Phono without a turntable, no TV
+// without a TV input. (A USB drive or media server that comes and goes stays listed: picking USB
+// makes the radio look for the drive again.)
+static bool offered(int i) {
+  if (!strcmp(NAMES[i], "PHONO")) return state.hasPhono;
+  if (!strcmp(NAMES[i], "TV")) return state.tvInput != 0;
+  return true;
+}
+static uint16_t offeredMask() {
+  uint16_t m = 0;
+  for (int i = 0; i < NSRC; i++) m |= offered(i) ? 1u << i : 0;
+  return m;
+}
+static uint16_t announcedMask = 0;
 
 static String currentLabel() {
   if (state.source == Source::Radio) {
@@ -91,7 +105,7 @@ static void onMessage(char* topic, byte* payload, unsigned int len) {
     d["value"] = constrain(v.toInt(), 0, 100);
   } else if (t == base + "/source/set") {
     for (int i = 0; i < NSRC; i++)
-      if (v == LABELS[i]) {
+      if (v == LABELS[i] && offered(i)) {
         d["cmd"] = "source";
         d["name"] = NAMES[i];
       }
@@ -148,7 +162,8 @@ static void announce(const String& prefix) {
     o["name"] = "Source";
     o["stat_t"] = base + "/source";
     o["cmd_t"] = base + "/source/set";
-    for (int i = 0; i < NSRC; i++) o["options"][i] = LABELS[i];
+    for (int i = 0; i < NSRC; i++)
+      if (offered(i)) o["options"].add(LABELS[i]);
     o["icon"] = "mdi:import";
   });
   pub("sensor", "station", [](JsonObject o) {
@@ -249,7 +264,11 @@ static void work(uint32_t now) {
     forceSend = true;
     touchState(false);
   }
-  if (!announced) announce(c.prefix);
+  if (announced && announcedMask != offeredMask()) announced = false;  // a turntable or TV input set or unset
+  if (!announced) {
+    announcedMask = offeredMask();
+    announce(c.prefix);
+  }
   mqtt.loop();
   static uint32_t lastPub = 0;
   if (now - lastPub >= 500) {

@@ -890,7 +890,8 @@ only once. Setup steps, everything you can say and the deploy script:
 as **Shantyman Radio** (MQTT discovery) with Power, Volume, Mute and Source controls and Station / Now
 playing sensors, for dashboards and automations ("turn on the radio at 7", "pause when the doorbell
 rings"). The radio connects out to the broker, so it still opens no ports; *Encrypted (TLS)* is for
-a broker with a real certificate (port 8883).
+a broker with a real certificate (port 8883). The Source list matches what's connected: TV only with
+a TV input set, Phono only with a turntable switched on (it updates by itself when those change).
 
 ## Guests (no app, no password)
 
