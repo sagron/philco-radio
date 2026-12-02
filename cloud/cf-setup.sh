@@ -48,6 +48,7 @@ cat <<'TXT'
 Create a temporary Cloudflare token: My Profile › API Tokens › Create Token ›
 "Edit Cloudflare Workers" template, then ADD permissions:
    Zone › DNS › Edit      Zone › Zone › Read      Zone › Zone WAF › Edit
+(if Zone WAF isn't listed, search the box for "WAF", or use Zone › Firewall Services › Edit)
 and set Zone Resources to: Include › Specific zone › shantyman.app, and shantyman.dev.
 (Account Resources: your account.) Optional: Zone › Bot Management › Read, to warn if Bot Fight
 Mode gets turned back on. Paste it below; it isn't shown or saved.
@@ -5954,7 +5955,7 @@ firewall() {  # phase, JSON array of our rules
   if ok <<<"$res"; then FW_SET=$((FW_SET + 1)); echo "  $(jq length <<<"$ours") rule(s) set in $phase$( [[ "$keep" != "[]" ]] && echo " (kept $(jq length <<<"$keep") of yours)")"
   else
     echo "  couldn't set $phase: $(jq -r '[.errors[]? | .message] | join("; ")' <<<"$res" 2>/dev/null | head -c 300)"
-    echo "  (the token needs Zone › Zone WAF › Edit; the free plan allows 5 custom rules and 1 rate limit)"
+    echo "  (the token needs Zone › Zone WAF › Edit, shown in some dashboards as Firewall Services › Edit; the free plan allows 5 custom rules and 1 rate limit)"
   fi
 }
 # KEEP IN STEP: new voice-service addresses (cloud/lambda/index.mjs) go in POSTS or the GET list below
@@ -6003,9 +6004,9 @@ if ok <<<"$bm"; then bfm=$(jq -r '.result.fight_mode' <<<"$bm"); else bfm=?; fi
 if [[ "$bfm" == "true" ]]; then
   warn "Bot Fight Mode is ON: Alexa account linking will fail. Turn it off in Security › Bots."
 elif [[ "$fw" == 0 ]]; then
-  warn "The firewall rules aren't in place$( [[ "$bfm" == false ]] && echo ", and Bot Fight Mode is off"): the site has neither. Rerun with a token that has Zone › Zone WAF › Edit."
+  warn "The firewall rules aren't in place$( [[ "$bfm" == false ]] && echo ", and Bot Fight Mode is off"): the site has neither. Rerun with a token that has Zone › Zone WAF (or Firewall Services) › Edit."
 elif [[ "$fw" == "?" ]]; then
-  warn "Couldn't check the firewall rules (the token needs Zone › Zone WAF › Edit or Read)."
+  warn "Couldn't check the firewall rules (the token needs Zone › Zone WAF (or Firewall Services) › Edit or Read)."
 elif [[ "$bfm" == "?" ]]; then
   echo "  Firewall rules in place (add Zone › Bot Management › Read to the token to check Bot Fight Mode too)"
 else
