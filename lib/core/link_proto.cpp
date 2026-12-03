@@ -91,7 +91,8 @@ bool requestAllowed(Role r, const char* method, const char* path) {
   bool get = !strcmp(method, "GET");
   if (r == Role::Guest)
     return get && !startsWith(path, "/api/lib/addserver") && !startsWith(path, "/api/lib/rmserver") &&
-           (startsWith(path, "/api/lib/") || !strcmp(path, "/api/lib") || startsWith(path, "/api/guest/stations"));
+           (startsWith(path, "/api/lib/") || !strcmp(path, "/api/lib") || startsWith(path, "/api/guest/stations") ||
+            !strcmp(path, "/api/art"));  // the playing track's artwork
   // Members: everything but backups/restore, restart, Wi-Fi setup and adding library servers.
   static const char* const adminPaths[] = {"/api/backup", "/api/restore", "/api/restart", "/api/setup",
                                            "/api/scan", "/api/lib/addserver", "/api/lib/rmserver", "/api/cloud",

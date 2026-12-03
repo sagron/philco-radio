@@ -51,6 +51,9 @@
 #include "stream_health.h"
 #include "wake.h"
 #include "netlink.h"
+#include "art.h"
+#include <esp_heap_caps.h>
+#include <memory>
 
 using shantyman::Band;
 
@@ -1350,6 +1353,24 @@ void begin(const char* password) {
   }).setAuthentication("shantyman", uiPassword.c_str());
 
   // Backup: everything you set up, in one file. Restore takes the same file.
+  // The artwork for what's playing (art.h): only ever that one picture, so nothing to ask for.
+  server.on("/api/art", HTTP_GET, [](AsyncWebServerRequest* r) {
+    uint8_t* data = nullptr;
+    size_t len = 0;
+    String type;
+    if (!art::copy(data, len, type)) return r->send(404, "text/plain", "No artwork");
+    std::shared_ptr<uint8_t> keep(data, heap_caps_free);  // freed when the response is done
+    AsyncWebServerResponse* res = r->beginResponse(type, len, [keep, len](uint8_t* out, size_t max, size_t index) -> size_t {
+      if (index >= len) return 0;
+      size_t n = std::min(max, len - index);
+      memcpy(out, keep.get() + index, n);
+      return n;
+    });
+    res->addHeader("Cache-Control", "private, max-age=86400");  // the address changes with the picture
+    res->addHeader("X-Content-Type-Options", "nosniff");
+    r->send(res);
+  }).setAuthentication("shantyman", uiPassword.c_str());
+
   server.on("/api/backup", HTTP_GET, [](AsyncWebServerRequest* r) {
     String body = backupJson();
     AsyncWebServerResponse* res = r->beginResponse(200, "application/json", body);

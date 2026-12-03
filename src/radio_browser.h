@@ -16,6 +16,9 @@ int search(const String& name, String* urlsOut, int max, String* firstNameOut = 
 // `skip` (for "another one"). Returns how many.
 int searchTag(const String& tag, String* urlsOut, int max, String* firstNameOut = nullptr, int skip = 0);
 
+// The directory's logo for a stream URL it returned lately ("" if none).
+String logoFor(const String& url);
+
 // First search result (kept for callers that want one).
 bool searchByName(const String& name, String& urlOut, String& nameOut, bool& lastCheckOk);
 

@@ -4,11 +4,33 @@
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
 
+#include <mutex>
+
 #include "config.h"
 #include "url_util.h"
 #include "local_fcc.h"
 
 namespace radiobrowser {
+
+// Station logos ("favicon" in the directory) for the stream URLs seen lately, so whatever plays
+// can show its logo when the stream itself carries no artwork.
+static constexpr int LOGOS = 12;
+static String logoUrl[LOGOS], logoArt[LOGOS];
+static int logoNext = 0;
+static std::mutex logoLock;
+static void noteLogo(const String& url, const char* art) {
+  if (!art || strncmp(art, "http", 4) != 0) return;
+  std::lock_guard<std::mutex> g(logoLock);
+  logoUrl[logoNext] = url;
+  logoArt[logoNext] = art;
+  logoNext = (logoNext + 1) % LOGOS;
+}
+String logoFor(const String& url) {
+  std::lock_guard<std::mutex> g(logoLock);
+  for (int i = 0; i < LOGOS; i++)
+    if (logoUrl[i] == url) return logoArt[i];
+  return "";
+}
 
 // Fetch a JSON array of stations; fills up to `max` URLs. Returns the count.
 static int fetch(const String& path, String* urls, int max, String* firstName, bool* firstCheckOk) {
@@ -31,6 +53,7 @@ static int fetch(const String& path, String* urls, int max, String* firstName, b
   filter[0]["url"] = true;
   filter[0]["name"] = true;
   filter[0]["lastcheckok"] = true;
+  filter[0]["favicon"] = true;
   String body = http.getString();  // handles chunked responses; a few kB
   http.end();
   JsonDocument doc;
@@ -45,6 +68,7 @@ static int fetch(const String& path, String* urls, int max, String* firstName, b
       if (firstName) *firstName = (const char*)(s["name"] | "");
       if (firstCheckOk) *firstCheckOk = (s["lastcheckok"] | 0) == 1;
     }
+    noteLogo(u, s["favicon"] | "");
     urls[n++] = u;
   }
   return n;

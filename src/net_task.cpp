@@ -12,6 +12,7 @@
 #include "config.h"
 #include <ArduinoJson.h>
 
+#include "art.h"
 #include "radio_browser.h"
 #include "netconfig.h"
 #include "subnets.h"
@@ -298,8 +299,11 @@ static int waitPlaying(uint32_t timeoutMs) {  // 1 = playing, 0 = failed, -1 = s
   return 0;
 }
 
+static String playLogo;  // the playing station's logo from the directory (net task only)
+
 static void runPlay(PlayRequest r) {
   playStartGen = playGen;
+  playLogo = "";
   if (r.preset > 0) {
     bool ok = wiim.playPreset((uint8_t)r.preset) && waitPlaying(10000) == 1;
     setResult(ok, false, "", "");
@@ -348,6 +352,7 @@ static void runPlay(PlayRequest r) {
     int w = waitPlaying(12000);
     if (w < 0) return;  // a newer request took over; no result for this one
     if (w == 1) {
+      playLogo = radiobrowser::logoFor(cand[i]);
       setResult(true, i > 0, name, cand[i]);
       return;
     }
@@ -559,7 +564,10 @@ static void task(void*) {
         wiim.getMeta(meta);
       }
       s.album = meta.album;
-      s.art = meta.art;
+      // The track's own artwork, or for internet radio the station's logo; fetched by the radio
+      // and served from its own address (art.h says why).
+      if (s.valid) art::want(meta.art.length() ? meta.art : state.source == Source::Internet ? playLogo : String());
+      s.art = art::pageUrl();
       Guard g;
       status = s;
     }

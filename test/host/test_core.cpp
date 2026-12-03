@@ -1159,6 +1159,7 @@ static void testPathSafety() {
   CHECK(!requestNeedsConfirm("GET", "/api/restore") && !requestNeedsConfirm("GET", "/api/tls") && !requestNeedsConfirm("POST", "/api/stations"));
   CHECK(!requestNeedsConfirm("POST", "/api/controls") && !requestNeedsConfirm(nullptr, "/api/setup"));
   CHECK(requestNeedsConfirm("GET", "/api/backup") && !requestNeedsConfirm("GET", "/api/state"));
+  CHECK(requestAllowed(Role::Guest, "GET", "/api/art") && !requestAllowed(Role::Guest, "POST", "/api/art"));
   CHECK(!commandAllowed(Role::Member, "ledLayout") && !commandAllowed(Role::Member, "hasSub") && commandAllowed(Role::Admin, "tvInput"));
   CHECK(!requestAllowed(Role::Member, "POST", "/api/controls") && requestAllowed(Role::Admin, "POST", "/api/controls"));
   CHECK(!requestAllowed(Role::Member, "GET", "/api/%62ackup") && !requestAllowed(Role::Member, "GET", "/api//backup") &&
