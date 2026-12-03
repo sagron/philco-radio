@@ -27,7 +27,7 @@ std::vector<String> pruneExpired(uint32_t now);  // removes expired links and gu
 // code, issue time and which screen asked; guests signed in through one stay until it runs out.
 // Issued before the radio knows the time, a code counts from the radio's start (and switches to
 // the clock once it has it; such a code doesn't survive a restart).
-constexpr size_t MAX_CODES = 50;
+constexpr size_t MAX_CODES = 50;  // shantyman::GuestCodes::MAX
 struct Issued { String id, key; uint32_t expires; };  // expires: epoch seconds, 0 = not known yet
 Issued issueCode(const String& by);
 std::vector<String> clearCodes();       // every code, e.g. "sign out all guests": returns their ids

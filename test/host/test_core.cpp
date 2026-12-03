@@ -8,6 +8,7 @@
 
 #include "acme_logic.h"
 #include "light_color.h"
+#include "guest_codes.h"
 #include "voice_logic.h"
 #include "dial_map.h"
 #include "eibi.h"
@@ -1387,6 +1388,51 @@ static void testHolidays() {
   CHECK(!shantyman::holidaySeason("party", s) && !shantyman::holidaySeason(nullptr, s));
 }
 
+
+static void testGuestCodes() {
+  using shantyman::GuestCodes;
+  const uint32_t T = 1800000000, H = 3600;
+  GuestCodes g;
+  // A new code each time, good for 24 h from issue.
+  auto a = g.issue("c:a", "aaaaaaaaaaaaaa", "alex", T, 100, 24);
+  auto b = g.issue("c:b", "bbbbbbbbbbbbbb", "alex", T + 60, 160, 24);
+  CHECK(a.id != b.id && g.list.size() == 2);
+  CHECK(g.match("aaaaaaaaaaaaaa", T + 23 * H, 0, 24) == "c:a");
+  CHECK(g.match("aaaaaaaaaaaaaa", T + 24 * H, 0, 24).empty());  // ran out
+  CHECK(g.match("aaaaaaaaaaaa", T, 0, 24).empty());              // wrong key
+  CHECK(g.match("short", T, 0, 24).empty());
+  CHECK(GuestCodes::expires(g.list[0], 24) == T + 24 * H);
+  // Shortening the setting moves every code's end.
+  CHECK(g.match("aaaaaaaaaaaaaa", T + 5 * H, 0, 4).empty());
+  // Prune drops the ones that ran out and returns their ids.
+  auto gone = g.prune(T + 24 * H + 30, 0, 24);
+  CHECK(gone.size() == 1 && gone[0] == "c:a" && g.list.size() == 1);
+  // Permanent: no end, and the QR keeps showing the newest code.
+  CHECK(g.match("bbbbbbbbbbbbbb", T + 1000 * H, 0, 0) == "c:b");
+  CHECK(g.issue("c:c", "cccccccccccccc", "x", T + 2 * H, 0, 0).id == "c:b" && g.list.size() == 1);
+  CHECK(GuestCodes::expires(g.list[0], 0) == 0 && g.prune(T + 9999 * H, 0, 0).empty());
+  // Switching back to a limit counts from the original issue time.
+  CHECK(g.prune(T + 9999 * H, 0, 24).size() == 1 && g.list.empty());
+  // No clock: counts from start-up, then gets a real date once the clock is set.
+  GuestCodes n;
+  n.issue("c:n", "nnnnnnnnnnnnnn", "", 0, 500, 1);
+  CHECK(n.list[0].issued == 0 && n.list[0].up == 500);
+  CHECK(n.match("nnnnnnnnnnnnnn", 0, 500 + H - 1, 1) == "c:n");
+  CHECK(n.match("nnnnnnnnnnnnnn", 0, 500 + H, 1).empty());
+  CHECK(GuestCodes::left(n.list[0], 600, 1) == H - 100);
+  CHECK(n.date(T, 800) && n.list[0].issued == T - 300 && n.list[0].up == 0);
+  CHECK(!n.date(T, 900));  // only once
+  // A dated code with the clock gone again (after a restart) stays until the clock is back.
+  CHECK(n.match("nnnnnnnnnnnnnn", 0, 5, 1) == "c:n");
+  // The cap: the oldest goes.
+  GuestCodes m;
+  for (int i = 0; i < 52; i++) m.issue("c:" + std::to_string(i), "k" + std::to_string(1000000000000 + i), "", T, 0, 24);
+  CHECK(m.list.size() == GuestCodes::MAX && m.list.front().id == "c:2");
+  // Cancel one, clear all.
+  CHECK(m.remove("c:10") && !m.remove("c:10") && !m.find("c:10") && m.find("c:11"));
+  CHECK(m.clear().size() == GuestCodes::MAX - 1 && m.list.empty());
+}
+
 int main() {
   testHolidays();
   testCast();
@@ -1429,6 +1475,7 @@ int main() {
   testTapHold();
   testPower();
   testUrl();
+  testGuestCodes();
   if (failures) {
     std::printf("%d check(s) failed\n", failures);
     return 1;
