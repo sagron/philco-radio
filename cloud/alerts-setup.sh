@@ -3,7 +3,8 @@
 #   bash cloud/alerts-setup.sh                 set up (asks for the email and the monthly budget)
 #   ALERT_EMAIL=you@example.com BUDGET=10 bash cloud/alerts-setup.sh
 #   bash cloud/alerts-setup.sh --remove        undo everything this script did
-# Safe to run again (it updates what's there).
+# Safe to run again (it updates what's there). Run again, it reuses the email and budget already set
+# up in AWS without asking (publish.sh runs it every time this way).
 #
 # What it sets up, all free or nearly so:
 #   - an SNS topic "shantyman-alerts" with your email on it (AWS emails you once to confirm: click it)
@@ -39,11 +40,23 @@ fi
 
 aws lambda get-function --region "$REGION" --function-name "$FN" >/dev/null 2>&1 || die "No function $FN in $REGION (set VOICE_REGION if it's elsewhere)."
 
-EMAIL=${ALERT_EMAIL:-}
-[[ -n "$EMAIL" ]] || read -r -p "Email for the alerts: " EMAIL
+# Already set up? Reuse the email on the topic and the budget's amount, so reruns don't ask.
+OLD_ARN=$(aws sns list-topics --region "$REGION" --query "Topics[?ends_with(TopicArn, ':$TOPIC')].TopicArn | [0]" --output text 2>/dev/null || true)
+OLD_EMAIL=""
+[[ -n "$OLD_ARN" && "$OLD_ARN" != None ]] && OLD_EMAIL=$(aws sns list-subscriptions-by-topic --region "$REGION" --topic-arn "$OLD_ARN" \
+  --query "Subscriptions[?Protocol=='email'].Endpoint | [0]" --output text 2>/dev/null || true)
+[[ "$OLD_EMAIL" == None ]] && OLD_EMAIL=""
+OLD_BUDGET=$(aws budgets describe-budget --account-id "$ACCOUNT" --budget-name "$BUDGET_NAME" --query Budget.BudgetLimit.Amount --output text 2>/dev/null || true)
+[[ "$OLD_BUDGET" =~ ^[0-9.]+$ ]] && OLD_BUDGET=$(printf '%g' "$OLD_BUDGET") || OLD_BUDGET=""
+
+EMAIL=${ALERT_EMAIL:-$OLD_EMAIL}
+if [[ -z "$EMAIL" ]]; then
+  [[ -t 0 ]] || die "No alert email yet: run bash cloud/alerts-setup.sh once by itself."
+  read -r -p "Email for the alerts: " EMAIL
+fi
 [[ "$EMAIL" =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ ]] || die "That doesn't look like an email address."
-BUDGET=${BUDGET:-}
-[[ -n "$BUDGET" ]] || read -r -p "Monthly AWS budget in US dollars [10]: " BUDGET
+BUDGET=${BUDGET:-$OLD_BUDGET}
+[[ -n "$BUDGET" || ! -t 0 ]] || read -r -p "Monthly AWS budget in US dollars [10]: " BUDGET
 BUDGET=${BUDGET:-10}
 [[ "$BUDGET" =~ ^[0-9]+(\.[0-9]{1,2})?$ ]] || die "The budget should be a number, like 10 or 25.50."
 
@@ -83,10 +96,14 @@ budget=$(jq -cn --arg n "$BUDGET_NAME" --arg a "$BUDGET" '{BudgetName: $n, Budge
 notes=$(jq -cn --arg e "$EMAIL" '[
   {Notification: {NotificationType: "ACTUAL", ComparisonOperator: "GREATER_THAN", Threshold: 80, ThresholdType: "PERCENTAGE"}, Subscribers: [{SubscriptionType: "EMAIL", Address: $e}]},
   {Notification: {NotificationType: "FORECASTED", ComparisonOperator: "GREATER_THAN", Threshold: 100, ThresholdType: "PERCENTAGE"}, Subscribers: [{SubscriptionType: "EMAIL", Address: $e}]}]')
+if [[ "$BUDGET" == "$OLD_BUDGET" && "$EMAIL" == "$OLD_EMAIL" ]]; then
+  echo "  already set (\$$BUDGET, $EMAIL)"
+else
 aws budgets delete-budget --account-id "$ACCOUNT" --budget-name "$BUDGET_NAME" >/dev/null 2>&1 || true  # replace, so a new amount or email takes
 aws budgets create-budget --account-id "$ACCOUNT" --budget "$budget" --notifications-with-subscribers "$notes" \
   && echo "  emails $EMAIL at 80% spent, and when the month's forecast goes over" \
   || echo "  couldn't create it (Billing › Budgets needs IAM access to billing, or an admin user)"
+fi
 
 say "Done"
 echo "Confirm the email from AWS if you haven't. To test an alarm:"

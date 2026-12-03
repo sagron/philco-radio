@@ -201,9 +201,10 @@ Edit the files in `edge/`, then rebuild the one-file script with `python3 cloud/
 
 ## Alerts and a budget (recommended)
 
-`bash cloud/alerts-setup.sh` in CloudShell asks for an email and a monthly budget (default $10), then
-sets up email alerts. AWS emails you once to confirm; click it or nothing arrives. It's safe to run
-again, and `--remove` undoes it.
+`publish.sh` runs this as its last step (`--skip-alerts` leaves it out), or run `bash cloud/alerts-setup.sh` by itself. The first time it asks for an email and a monthly budget (default $10), then
+sets up email alerts. AWS emails you once to confirm; click it or nothing arrives. Later runs reuse that
+email and budget without asking; to change them, run it with `ALERT_EMAIL=… BUDGET=…`. `--remove`
+undoes it.
 
 - **Errors:** the voice service failing, 5 or more in 5 minutes.
 - **Throttled:** AWS turning requests away.
