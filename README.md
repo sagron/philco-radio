@@ -22,20 +22,24 @@ changes.
 
 | Path | What it does |
 |---|---|
-| `lib/core/` | Pure C++ logic, unit-tested on a PC: station matching + SW time windows, dial calibration, button tap/hold, power sequencing, URL helpers |
-| `src/main.cpp` | Setup, main loop, front-panel mapping |
-| `src/commands.*` | Actions shared by the front panel and the app |
-| `src/radio.*` | Streamed radio: settle timer, snap-to-station, static between stations, station table I/O |
-| `src/net_task.*` | Background task for all WiiM / Radio Browser calls (core 0) |
-| `src/wiim_client.*` | WiiM (LinkPlay) HTTP API |
-| `src/radio_browser.*` | Resolves a saved station ID to its current stream URL |
-| `src/inputs.*`, `src/quad_encoder.*` | 4 encoders (interrupt decoder) + MCP23017 buttons, drawer and home switches |
-| `src/dial.*` | Stepper pointer: homing, frequency → position |
-| `src/lights.*` | SK6812 dial lights per mode |
-| `src/power.*` | IoT relay, sub speaker relay sequencing, INA219 platter detection |
-| `src/web.*` | Web server, WebSocket live sync, REST API, setup portal |
-| `src/netconfig.*` | WiFi / WiiM / password settings saved in flash; "Shantyman-Setup" captive portal |
-| `data/` | Phone web app (`index.html`), setup page, station table, static clip — flashed to LittleFS |
+| `lib/core/` | Pure C++ logic, unit-tested on a PC: station matching and shortwave time windows, dial calibration, button tap/hold, power sequencing, controls and knob maps, lights and effects, guest codes, roles and the commands each may send, SSDP parsing, URL helpers |
+| `src/main.cpp` | Setup and the main loop |
+| `src/commands.*`, `src/panel.*` | Actions shared by the front panel, the app and voice; what each panel control does |
+| `src/radio.*`, `src/tuner.*` | Streamed radio (settle timer, snap-to-station, static between stations) and the Si4732 receiver |
+| `src/net_task.*`, `src/wiim_client.*` | Background task for WiiM (LinkPlay) calls, and the WiiM HTTP API |
+| `src/library.*` | Media servers (DLNA) and the USB drive: browsing, playing, and noticing them come and go |
+| `src/moods.*`, `src/light_scenes.*`, `src/lights.*` | Moods (lights, sound, volume and music in one), lighting scenes, the LED strip |
+| `src/secure/` | The HTTPS front end: accounts, sessions, guests, password re-confirm, certificates |
+| `src/guest_links.*` | Guest QR codes (new each time) and saved guest links |
+| `src/web.*` | The inner web server: WebSocket live sync, REST API, backups, setup portal |
+| `src/cloud.*` | The radio's side of voice control (AWS IoT) |
+| `src/ha.*` | Home Assistant (MQTT discovery) |
+| `src/announce.*` | Spoken announcements of the source and band |
+| `src/inputs.*`, `src/knobs.*`, `src/ir.*` | Buttons, switches, haptic knobs, IR remote |
+| `src/dial.*`, `src/power.*` | Stepper dial pointer; power relay, sub relay sequencing, platter detection |
+| `data/` | The phone app (`index.html`), the now-playing display (`display.html`), setup page, voice clips: flashed to LittleFS |
+| `cloud/` | The voice service (AWS Lambda), shantyman.app on Cloudflare, and their setup scripts (`cloud/README.md`) |
+| `tools/` | Announcement clips, station lists, firmware signing, the CI headroom report |
 | `docs/WIRING.md` | Pin-by-pin wiring, power budget, bring-up order |
 | `test/host/` | `make -C test/host` runs the core tests with g++ |
 
