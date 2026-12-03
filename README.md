@@ -583,6 +583,18 @@ The tap only hears what the radio's own amp plays. When sound goes elsewhere (US
 receiver), the sound is paused, or no board is fitted, music effects breathe gently instead,
 and the app's Light colors section says why next to a live level meter.
 
+## Ethernet
+
+Plug a network cable into the board's RJ45 port and the radio uses it instead of Wi-Fi: Wi-Fi steps
+aside so the radio isn't on the network twice, and comes back by itself if the cable is unplugged.
+Nothing to set up. Diagnostics and the hardware test say which one it's on. (Expect a new address from
+the router the first time, since Ethernet has its own MAC address; the radio's own name follows it.)
+
+The board's BOOT button shares a pin with Ethernet. With a saved Wi-Fi network, the port starts two
+minutes after power-on, once the BOOT recovery window has closed (Wi-Fi covers those two minutes). A
+radio with no Wi-Fi saved starts Ethernet at once; recovery then uses the Volume and Tuning knobs held
+together. VERIFY on the bench: plug in a cable and look for `ethernet: up` in the log.
+
 ## Networks and VLANs
 
 A typical split: the radio (the ESP32 controller) and the WiiM on a **devices** VLAN, phones and
