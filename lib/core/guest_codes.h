@@ -33,9 +33,10 @@ class GuestCodes {
   // Give undated codes their real issue time once the clock is known. True if any changed.
   bool date(uint32_t t, uint32_t up);
   // A code for a screen: a new one, or with hours = 0 the newest one again (the QR stays the same).
-  // At MAX the oldest is dropped. id and key come from the caller (random).
+  // At MAX the oldest is dropped (its id added to *dropped, so its guests can be signed out).
+  // id and key come from the caller (random).
   const GuestCode& issue(const std::string& id, const std::string& key, const std::string& by,
-                         uint32_t t, uint32_t up, uint32_t hours);
+                         uint32_t t, uint32_t up, uint32_t hours, std::vector<std::string>* dropped = nullptr);
   // The id of the live code with this key, or "" (constant-time comparison per code).
   std::string match(const std::string& key, uint32_t t, uint32_t up, uint32_t hours) const;
   const GuestCode* find(const std::string& id) const;

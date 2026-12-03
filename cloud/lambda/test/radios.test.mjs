@@ -46,7 +46,7 @@ async function link(codes, client = 'a') {
   const code = new URL(r.location).searchParams.get('code');
   const used = new Set();
   const told = [];
-  const t = await oauth.token({ grant_type: 'authorization_code', code }, client === 'a' ? ALEXA : Buffer.from('g:gs').toString('base64'),
+  const t = await oauth.token({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT }, client === 'a' ? ALEXA : Buffer.from('g:gs').toString('base64'),
     { useOnce: async j => !used.has(j) && !!used.add(j), linked: async (id, l, who) => told.push({ id, who, radios: Object.keys(l.radios) }) });
   return { ...t.body, told, linkId: oauth.check(t.body.access_token, 'access').l };
 }

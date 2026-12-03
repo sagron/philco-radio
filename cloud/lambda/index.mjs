@@ -281,11 +281,26 @@ export function clientIp(event) {
   const h = event.headers || {}, secret = process.env.ORIGIN_SECRET || '', direct = event.requestContext?.http?.sourceIp || '?';
   // Through our Cloudflare Worker (find.shantyman.app, api.shantyman.app): it passes the visitor's
   // address, trusted only with the shared secret (cloud/edge, set by cloud/cf-setup.sh).
-  const edge = process.env.EDGE_SECRET || '', passed = String(h['x-shantyman-client-ip'] || '');
-  if (edge && passed && safeEqual(h['x-shantyman-edge'] || '', edge) && /^[0-9a-f.:]{3,45}$/i.test(passed)) return passed;
+  const passed = String(h['x-shantyman-client-ip'] || '');
+  if (edgeOk(h) && passed && /^[0-9a-f.:]{3,45}$/i.test(passed)) return passed;
   const viewer = h['cloudfront-viewer-address'];
   if (!secret || !viewer || !safeEqual(h['x-origin-verify'] || '', secret)) return direct;
   return String(viewer).replace(/:\d+$/, '').replace(/^\[|\]$/g, '');  // "203.0.113.5:4433", "[2001:db8::1]:4433"
+}
+// The Worker's shared secret: the current one, or during a change (cf-setup.sh --rotate-edge-secret)
+// the one before, so requests keep working while the Worker catches up.
+function edgeOk(h) {
+  const got = h['x-shantyman-edge'] || '';
+  if (!got) return false;
+  return [process.env.EDGE_SECRET, process.env.EDGE_SECRET_PREV].some(s => s && safeEqual(got, s));
+}
+// How a request reached us: 'edge' (our Worker, secret matches), 'bad' (says it's the Worker but the
+// secret is wrong), 'cloudfront', or 'direct' (straight to the function URL).
+export function via(event) {
+  const h = event.headers || {};
+  if (h['x-shantyman-edge']) return edgeOk(h) ? 'edge' : 'bad';
+  if (process.env.ORIGIN_SECRET && safeEqual(h['x-origin-verify'] || '', process.env.ORIGIN_SECRET)) return 'cloudfront';
+  return 'direct';
 }
 function safeEqual(a, b) {
   const x = Buffer.from(String(a)), y = Buffer.from(String(b));
@@ -314,6 +329,16 @@ export async function handler(event) {
   // cloud/edge/setup.sh.in: POSTS or the GET list); add it there too, rebuild with bundle.py and rerun
   // cf-setup.sh. test/firewall.test.mjs fails until the two match (it reads the path checks below).
   const path = event.rawPath || '/', method = http.method, h = event.headers || {}, ip = clientIp(event);
+  // Through the Worker with the wrong secret: refuse rather than file everyone under Cloudflare's
+  // shared addresses (Find my radio would mix households, and per-address limits would block all).
+  const how = via(event);
+  if (how === 'bad') { console.log('edge secret mismatch', path); return json(503, { error: 'edge_mismatch' }); }
+  // Straight to the function URL skips the Cloudflare firewall. Refused once REQUIRE_EDGE=1 is set
+  // (after checking nothing still uses this address: the log shows 'direct' lines for any that do).
+  if (how === 'direct' && process.env.EDGE_SECRET) {
+    console.log('direct', method, path);
+    if (process.env.REQUIRE_EDGE === '1') return json(403, { error: 'use_api_shantyman_app' });
+  }
   if (path === '/google' && method === 'POST') {
     const body = parseJson(event);
     if (!body) return json(400, { error: 'bad_request' });
@@ -341,6 +366,8 @@ export async function handler(event) {
   if (path === '/find') {  // a phone on that home network looks for it (?id=…&p=… to follow one radio)
     const safe = { 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer',
       'content-security-policy': "frame-ancestors 'none'; default-src 'none'; style-src 'unsafe-inline'; img-src https://shantyman.app" };
+    if (!(await reg.rate(`findpage#${ip}#${Math.floor(Date.now() / 3600e3)}`, 300, 3600)))
+      return { statusCode: 429, headers: { 'content-type': 'text/plain; charset=utf-8', ...safe }, body: 'Too many looks from here. Try again in a few minutes.' };
     const r = await find.findPage(ip, event.queryStringParameters || {});
     if (r.redirect) return { statusCode: 302, headers: { location: r.redirect, ...safe } };
     return { statusCode: 200, headers: { 'content-type': 'text/html; charset=utf-8', ...safe }, body: r.html };

@@ -1158,6 +1158,9 @@ static void testPathSafety() {
   CHECK(requestNeedsConfirm("POST", "/api/guestlinks") && requestNeedsConfirm("POST", "/api/update?part=fs") && requestNeedsConfirm("POST", "/api/setup"));
   CHECK(!requestNeedsConfirm("GET", "/api/restore") && !requestNeedsConfirm("GET", "/api/tls") && !requestNeedsConfirm("POST", "/api/stations"));
   CHECK(!requestNeedsConfirm("POST", "/api/controls") && !requestNeedsConfirm(nullptr, "/api/setup"));
+  CHECK(requestNeedsConfirm("GET", "/api/backup") && !requestNeedsConfirm("GET", "/api/state"));
+  CHECK(!commandAllowed(Role::Member, "ledLayout") && !commandAllowed(Role::Member, "hasSub") && commandAllowed(Role::Admin, "tvInput"));
+  CHECK(!requestAllowed(Role::Member, "POST", "/api/controls") && requestAllowed(Role::Admin, "POST", "/api/controls"));
   CHECK(!requestAllowed(Role::Member, "GET", "/api/%62ackup") && !requestAllowed(Role::Member, "GET", "/api//backup") &&
         !requestAllowed(Role::Member, "POST", "/api/./restore") && !requestAllowed(Role::Admin, "GET", "/api/%62ackup"));
   CHECK(requestAllowed(Role::Member, "GET", "/api/state") && requestAllowed(Role::Admin, "GET", "/api/backup"));
@@ -1426,8 +1429,10 @@ static void testGuestCodes() {
   CHECK(n.match("nnnnnnnnnnnnnn", 0, 5, 1) == "c:n");
   // The cap: the oldest goes.
   GuestCodes m;
-  for (int i = 0; i < 52; i++) m.issue("c:" + std::to_string(i), "k" + std::to_string(1000000000000 + i), "", T, 0, 24);
+  std::vector<std::string> dropped;
+  for (int i = 0; i < 52; i++) m.issue("c:" + std::to_string(i), "k" + std::to_string(1000000000000 + i), "", T, 0, 24, &dropped);
   CHECK(m.list.size() == GuestCodes::MAX && m.list.front().id == "c:2");
+  CHECK(dropped.size() == 2 && dropped[0] == "c:0" && dropped[1] == "c:1");
   // Cancel one, clear all.
   CHECK(m.remove("c:10") && !m.remove("c:10") && !m.find("c:10") && m.find("c:11"));
   CHECK(m.clear().size() == GuestCodes::MAX - 1 && m.list.empty());

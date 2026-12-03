@@ -33,10 +33,13 @@ bool GuestCodes::date(uint32_t t, uint32_t up) {
 }
 
 const GuestCode& GuestCodes::issue(const std::string& id, const std::string& key, const std::string& by,
-                                   uint32_t t, uint32_t up, uint32_t hours) {
+                                   uint32_t t, uint32_t up, uint32_t hours, std::vector<std::string>* dropped) {
   date(t, up);
   if (!hours && !list.empty()) return list.back();
-  while (list.size() >= MAX) list.erase(list.begin());
+  while (list.size() >= MAX) {
+    if (dropped) dropped->push_back(list.front().id);
+    list.erase(list.begin());
+  }
   GuestCode c;
   c.id = id;
   c.key = key;

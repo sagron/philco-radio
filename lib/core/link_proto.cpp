@@ -69,7 +69,9 @@ bool commandAllowed(Role r, const char* cmd) {
   static const char* const adminOnly[] = {"wifiReset", "setWiim", "ampFind", "setHostName", "setSubnets", "guest",
                                           "guestNewKey", "fwCheck", "fwInstall", "fwAuto", "controlsReset", "knobZero", "test", "irLearn",
                                           "setTz", "setZip", "setLocation", "locationAuto",
-                                          "haConfig", "alertDismiss", "castConfig", "wiimName", nullptr};  // Home Assistant and notifications are admin pages
+                                          "haConfig", "alertDismiss", "castConfig", "wiimName",
+                                          // what's wired in: light pins, turntable, sub, TV input
+                                          "ledLayout", "hasPhono", "hasSub", "tvInput", nullptr};  // Home Assistant and notifications are admin pages
   switch (r) {
     case Role::Admin: return true;
     case Role::Member: return !inList(cmd, adminOnly);
@@ -93,7 +95,7 @@ bool requestAllowed(Role r, const char* method, const char* path) {
   // Members: everything but backups/restore, restart, Wi-Fi setup and adding library servers.
   static const char* const adminPaths[] = {"/api/backup", "/api/restore", "/api/restart", "/api/setup",
                                            "/api/scan", "/api/lib/addserver", "/api/lib/rmserver", "/api/cloud",
-                                           "/api/guestlinks", "/api/viscustom", nullptr};  // custom effects run on every display
+                                           "/api/guestlinks", "/api/viscustom", "/api/controls", nullptr};  // custom effects run on every display; controls: the panel's wiring
   for (const char* const* p = adminPaths; *p; p++)
     if (startsWith(path, *p)) return false;
   return true;
@@ -107,7 +109,10 @@ bool commandNeedsConfirm(const char* cmd) {
 }
 
 bool requestNeedsConfirm(const char* method, const char* path) {
-  if (!method || !path || !strcmp(method, "GET")) return false;  // looking is fine
+  if (!method || !path) return false;
+  // Looking is fine, except the backup: it holds every secret (the certificate's and voice service's
+  // keys, account password hashes), so a screen left signed in can't just download it.
+  if (!strcmp(method, "GET")) return startsWith(path, "/api/backup");
   // Restore a backup (replaces everything), Wi-Fi setup, voice control (set up / forget / links),
   // your own visualizer code (runs on every display), guest links (let people in), accounts
   // (create, remove, roles, someone else's password), firmware uploads and the certificate.

@@ -327,7 +327,7 @@ test('bad input is refused cleanly, and the link page cannot be framed', async (
   const reg = await import('../registry.mjs');
   const lid = await reg.createLink('alexa', 'alexa-id', [{ radio: 'aaaabbbbcccc', acct: 'Sam', prof: 'p1', name: 'Sam' }]);
   const code = oauth.sign({ t: 'code', c: 'alexa-id', r: 'https://layla.amazon.com/x', j: 'ab'.repeat(16), g: '1', l: lid, exp: Math.floor(Date.now() / 1000) + 60 });
-  const ok = await oauth.token({ grant_type: 'authorization_code', code }, Buffer.from('alexa-id:se:cret').toString('base64'), { useOnce: async () => true });
+  const ok = await oauth.token({ grant_type: 'authorization_code', code, redirect_uri: 'https://layla.amazon.com/x' }, Buffer.from('alexa-id:se:cret').toString('base64'), { useOnce: async () => true });
   assert.equal(ok.status, 200);  // a secret containing ':' works
   const page = await handler({ requestContext: { http: { method: 'GET' } }, rawPath: '/auth', headers: {},
     queryStringParameters: { client_id: 'alexa-id', redirect_uri: 'https://layla.amazon.com/api/skill/link/M2X', state: 's' } });
@@ -506,4 +506,17 @@ test('what is connected: no turntable hides Phono; a missing USB drive or librar
   const step = s => google.commandsFor({ command: 'action.devices.commands.NextInput', params: {} }, s);
   assert.deepEqual(step({ ...S(), power: true, src: 'BT', usb: false, lib: false }), [{ cmd: 'source', name: 'INTERNET' }]);
   assert.deepEqual(step({ ...S(), power: true, src: 'BT' }), [{ cmd: 'source', name: 'USB' }]);
+});
+
+test('the token step needs redirect_uri back exactly as sent', async () => {
+  Object.assign(process.env, { ALEXA_CLIENT_ID: 'alexa-id', ALEXA_CLIENT_SECRET: 'se:cret', TOKEN_SECRET: 'x'.repeat(48), TOKEN_GEN: '1' });
+  const { useMemory } = await import('../store.mjs');
+  useMemory();
+  const reg = await import('../registry.mjs');
+  const lid = await reg.createLink('alexa', 'alexa-id', [{ radio: 'aaaabbbbcccc', acct: 'Sam', prof: 'p1', name: 'Sam' }]);
+  const mk = () => oauth.sign({ t: 'code', c: 'alexa-id', r: 'https://layla.amazon.com/x', j: 'cd'.repeat(16), g: '1', l: lid, exp: Math.floor(Date.now() / 1000) + 60 });
+  const auth = Buffer.from('alexa-id:se:cret').toString('base64'), once = { useOnce: async () => true };
+  assert.equal((await oauth.token({ grant_type: 'authorization_code', code: mk() }, auth, once)).status, 400, 'missing');
+  assert.equal((await oauth.token({ grant_type: 'authorization_code', code: mk(), redirect_uri: 'https://evil.example/x' }, auth, once)).status, 400, 'different');
+  assert.equal((await oauth.token({ grant_type: 'authorization_code', code: mk(), redirect_uri: 'https://layla.amazon.com/x' }, auth, once)).status, 200);
 });

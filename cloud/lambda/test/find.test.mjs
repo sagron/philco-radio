@@ -96,3 +96,16 @@ test('a radio with its own name: links use the name, only on our domain', async 
   assert.doesNotMatch(page, /evil/);
   delete process.env.RADIO_DOMAIN;
 });
+
+test('the Worker secret: wrong is refused, the previous one works during a change, direct calls are noted', async () => {
+  const { via, clientIp } = await import('../index.mjs');
+  const ev = h => ({ headers: h, requestContext: { http: { sourceIp: '172.70.1.1' } } });
+  process.env.EDGE_SECRET = 'new-secret'; delete process.env.EDGE_SECRET_PREV;
+  assert.equal(via(ev({ 'x-shantyman-edge': 'new-secret' })), 'edge');
+  assert.equal(via(ev({ 'x-shantyman-edge': 'old-secret' })), 'bad');
+  assert.equal(via(ev({})), 'direct');
+  process.env.EDGE_SECRET_PREV = 'old-secret';
+  assert.equal(via(ev({ 'x-shantyman-edge': 'old-secret' })), 'edge');
+  assert.equal(clientIp(ev({ 'x-shantyman-edge': 'old-secret', 'x-shantyman-client-ip': '1.2.3.4' })), '1.2.3.4');
+  delete process.env.EDGE_SECRET; delete process.env.EDGE_SECRET_PREV;
+});

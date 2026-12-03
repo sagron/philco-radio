@@ -113,6 +113,7 @@ export async function authorize(method, query, form, opts = {}) {
   const who = client === env('GOOGLE_CLIENT_ID') ? 'Google Home' : 'Alexa';
   const form_ = (err, typed = []) => page(`Link ${brand()}`, `<form method="post"><h1>${brand()}</h1>
 <p>On the radio, open <b>Settings → Alexa &amp; Google</b> and tap <b>Get a code</b>. Type it here to let ${who} control that radio.</p>
+<p style="font-size:13px;opacity:.75">Only type a code into a page you opened yourself from the ${who} app. Anyone who gets you to type it into theirs could control your radio.</p>
 ${err ? `<p class="err">${esc(err)}</p>` : ''}<input class="code" name="code" value="${esc(typed[0] || '')}" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" autofocus required>
 <details${typed[1] || typed[2] ? ' open' : ''}><summary>Add another radio</summary>
 <input class="code" name="code2" value="${esc(typed[1] || '')}" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX">
@@ -177,7 +178,8 @@ export async function token(form, basicAuth, opts = {}) {
   if (form.grant_type === 'authorization_code') {
     p = check(form.code, 'code');
     // Checked in full first, then spent: a second exchange of the same code gets invalid_grant.
-    if (!p || p.c !== id || (form.redirect_uri && form.redirect_uri !== p.r) || !p.j) p = null;
+    // redirect_uri must come back exactly as it was sent to /auth (RFC 6749 §4.1.3).
+    if (!p || p.c !== id || form.redirect_uri !== p.r || !p.j) p = null;
     else if (isDemo(p) ? !env('REVIEW_CODE') : !(await reg.liveLink(p.l))) p = null;
     else if (!(await useOnce(p.j, p.exp))) p = null;
   } else if (form.grant_type === 'refresh_token') {

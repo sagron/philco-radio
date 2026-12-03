@@ -145,10 +145,13 @@ uint32_t expiresOf(const String& id) {
 Issued issueCode(const String& by) {
   Guard g;
   // Permanent (0 hours): the newest code again, so the QR stays the same. At the cap the oldest
-  // goes (its guests keep their sign-in until it would have run out).
-  auto& c = codes.issue(("c:" + randomText(8)).c_str(), randomText(14).c_str(), by.c_str(), now(), upSecs(), hours());
+  // goes, and the caller signs its guests out.
+  std::vector<std::string> dropped;
+  auto& c = codes.issue(("c:" + randomText(8)).c_str(), randomText(14).c_str(), by.c_str(), now(), upSecs(), hours(), &dropped);
   saveCodes();
-  return {String(c.id.c_str()), String(c.key.c_str()), GuestCodes::expires(c, hours())};
+  Issued out{String(c.id.c_str()), String(c.key.c_str()), GuestCodes::expires(c, hours()), {}};
+  for (auto& id : dropped) out.dropped.push_back(String(id.c_str()));
+  return out;
 }
 
 std::vector<String> clearCodes() {

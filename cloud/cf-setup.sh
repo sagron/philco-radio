@@ -17,13 +17,14 @@
 #   bash cf-setup.sh --ask-token      ask for the token even if one is saved in AWS
 #   bash cf-setup.sh --forget-token   delete the token saved in AWS, and stop
 #   bash cf-setup.sh --print-rules    print the firewall rules to add by hand in the dashboard, and stop
+#   bash cf-setup.sh --rotate-edge-secret   make a new Worker ↔ voice-service secret (otherwise kept)
 set -uo pipefail
 APP=shantyman.app DEV=shantyman.dev BUCKET=shantyman-scapes FN=shantyman-voice REGION=us-east-1
-REPLACE=0 RECORDS=1 FIREWALL=1 ASK=0 FORGET=0 PRINT=0
+REPLACE=0 RECORDS=1 FIREWALL=1 ASK=0 FORGET=0 PRINT=0 ROTATE=0
 # The setup token can be kept in AWS between runs while developing. Deliberately NOT under /shantyman/:
 # the voice service may read everything there, and this token can deploy the Worker and change DNS.
 TOKEN_PARAM=/shantyman-setup/cloudflare-token
-for a in "$@"; do case "$a" in --replace) REPLACE=1 ;; --skip-records) RECORDS=0 ;; --skip-firewall) FIREWALL=0 ;; --ask-token) ASK=1 ;; --forget-token) FORGET=1 ;; --print-rules) PRINT=1 ;; *) echo "unknown option $a"; exit 1 ;; esac; done
+for a in "$@"; do case "$a" in --replace) REPLACE=1 ;; --skip-records) RECORDS=0 ;; --skip-firewall) FIREWALL=0 ;; --ask-token) ASK=1 ;; --forget-token) FORGET=1 ;; --print-rules) PRINT=1 ;; --rotate-edge-secret) ROTATE=1 ;; *) echo "unknown option $a"; exit 1 ;; esac; done
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 die() { printf '\n\033[31m%s\033[0m\n' "$*"; exit 1; }
 command -v node >/dev/null || die "node is missing (CloudShell has it; elsewhere install Node 20+)"
@@ -43,10 +44,12 @@ CUSTOM=$(jq -cn --arg app "$APP" --arg posts "$POSTS" '[
     action: "block", enabled: true }
 ]')
 # Free plan: one rule, path only, counted per address over 10 s, blocked for 10 s. Sign-in pages and
-# Find my radio; never /token, /google or /radio (Amazon, Google and radios share addresses).
+# Find my radio; never /token, /google or /radio (Amazon, Google and radios share addresses). "/" is
+# the Find page on find.shantyman.app (free-plan rules can't tell names apart, so the homepage too:
+# nobody reloads it 30 times in 10 seconds).
 LIMIT=$(jq -cn '[
   { description: "Shantyman: sign-in and Find my radio, 30 requests per 10 seconds per address",
-    expression: "(http.request.uri.path in {\"/auth\" \"/find\" \"/find/where\" \"/where\"})",
+    expression: "(http.request.uri.path in {\"/\" \"/auth\" \"/find\" \"/find/where\" \"/where\"})",
     action: "block", enabled: true,
     ratelimit: { characteristics: ["cf.colo.id", "ip.src"], period: 10, requests_per_period: 30, mitigation_timeout: 10 } }
 ]')
@@ -5930,16 +5933,31 @@ if [[ -f "$HOME/shantyman-voice.zip" ]]; then
 fi
 
 say "The shared secret between the Worker and the voice service"
-EDGE=$(openssl rand -hex 32)
+# Kept from run to run (a new one each time left a gap where the two didn't match). A new one only
+# with --rotate-edge-secret, and then the old one stays accepted (EDGE_SECRET_PREV) until the Worker
+# has the new one, so nothing breaks in between.
 aws lambda get-function-configuration --region $REGION --function-name $FN --query 'Environment.Variables' --output json > "$WORK/env.json" || die "Can't read the voice service's settings."
-jq --arg s "$EDGE" '{Variables: (. + {EDGE_SECRET: $s})}' "$WORK/env.json" > "$WORK/env2.json"
-aws lambda update-function-configuration --region $REGION --function-name $FN --environment "file://$WORK/env2.json" >/dev/null || die "Couldn't update the voice service."
-aws lambda wait function-updated --region $REGION --function-name $FN
-echo "  set on the voice service"
+OLD=$(jq -r '.EDGE_SECRET // empty' "$WORK/env.json")
+if [[ -n "$OLD" ]] && (( !ROTATE )); then
+  EDGE=$OLD
+  echo "  kept (--rotate-edge-secret for a new one)"
+else
+  EDGE=$(openssl rand -hex 32)
+  jq --arg s "$EDGE" --arg p "$OLD" '{Variables: (. + {EDGE_SECRET: $s} + (if $p != "" then {EDGE_SECRET_PREV: $p} else {} end))}' "$WORK/env.json" > "$WORK/env2.json"
+  aws lambda update-function-configuration --region $REGION --function-name $FN --environment "file://$WORK/env2.json" >/dev/null || die "Couldn't update the voice service."
+  aws lambda wait function-updated --region $REGION --function-name $FN
+  echo "  new secret set on the voice service$( [[ -n "$OLD" ]] && echo " (the old one still accepted until the Worker has this one)")"
+fi
 
 say "Deploying the Worker (homepage, www, find, api)"
 ( cd "$WORK" && "$WR" deploy --config wrangler.toml ) || die "Worker deploy failed (see above)."
 ( cd "$WORK" && printf '%s' "$EDGE" | "$WR" secret put EDGE_SECRET --config wrangler.toml ) || die "Couldn't store the Worker's secret."
+if [[ "$EDGE" != "$OLD" && -n "$OLD" ]]; then  # the Worker has the new one: stop accepting the old
+  aws lambda get-function-configuration --region $REGION --function-name $FN --query 'Environment.Variables' --output json \
+    | jq '{Variables: del(.EDGE_SECRET_PREV)}' > "$WORK/env3.json" \
+    && aws lambda update-function-configuration --region $REGION --function-name $FN --environment "file://$WORK/env3.json" >/dev/null \
+    && aws lambda wait function-updated --region $REGION --function-name $FN && echo "  old secret retired"
+fi
 
 say "Scene library: R2 bucket $BUCKET on scapes.$APP"
 out=$(cd "$WORK" && "$WR" r2 bucket create $BUCKET 2>&1); echo "$out" | tail -2
