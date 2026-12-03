@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "config.h"
+#include "netlink.h"
 
 namespace logbuf {
 
@@ -89,7 +90,8 @@ void diagJson(JsonObject o) {
   o["psramSize"] = (uint32_t)ESP.getPsramSize();
   o["rssi"] = WiFi.isConnected() ? WiFi.RSSI() : 0;
   o["ssid"] = WiFi.isConnected() ? WiFi.SSID() : String("");
-  o["ip"] = WiFi.localIP().toString();
+  o["ip"] = netlink::ip().toString();
+  o["link"] = netlink::kind();
   o["chip"] = ESP.getChipModel();
   o["time"] = (uint32_t)time(nullptr);
 }

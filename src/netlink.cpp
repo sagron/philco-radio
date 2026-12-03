@@ -1,0 +1,84 @@
+#include "netlink.h"
+
+#include <ETH.h>
+#include <WiFi.h>
+
+#include "netconfig.h"
+
+// Waveshare ESP32-P4-WIFI6-DEV-KIT: IP101GR PHY on the P4's own Ethernet (RMII), PHY address 1,
+// management on MDC 31 / MDIO 52, reset on GPIO 51, 50 MHz reference clock from the PHY into GPIO 50.
+// The RMII data pins (28-30, 34, 35, 49) are the P4's fixed defaults for this layout. VERIFY on the
+// bench: plug in a cable and look for "ethernet: up" in the log.
+namespace {
+constexpr int ETH_ADDR = 1, ETH_MDC = 31, ETH_MDIO = 52, ETH_RESET = 51;
+
+volatile bool ethIp = false;    // Ethernet has an address
+volatile bool changed = false;  // something happened on Ethernet: sort out Wi-Fi in loop()
+bool started = false, deferred = false;
+constexpr uint32_t BOOT_WINDOW_MS = 131000;  // just past main.cpp's recovery window (130 s)
+
+void onEvent(arduino_event_id_t e) {
+  switch (e) {
+    case ARDUINO_EVENT_ETH_START:
+      ETH.setHostname(netcfg::hostName().c_str());
+      break;
+    case ARDUINO_EVENT_ETH_GOT_IP:
+      ethIp = true;
+      changed = true;
+      break;
+    case ARDUINO_EVENT_ETH_LOST_IP:
+    case ARDUINO_EVENT_ETH_DISCONNECTED:
+    case ARDUINO_EVENT_ETH_STOP:
+      ethIp = false;
+      changed = true;
+      break;
+    default:
+      break;
+  }
+}
+}  // namespace
+
+namespace netlink {
+
+static void startPort() {
+  if (started) return;
+  Network.onEvent(onEvent);
+  started = ETH.begin(ETH_PHY_IP101, ETH_ADDR, ETH_MDC, ETH_MDIO, ETH_RESET, EMAC_CLK_EXT_IN);
+  if (!started) log_w("ethernet: the port didn't start (Wi-Fi only)");
+}
+
+void begin(bool now) {
+  if (now) startPort();
+  else deferred = true;
+}
+
+bool portOn() { return started; }
+
+void loop() {
+  if (deferred && millis() > BOOT_WINDOW_MS) {
+    deferred = false;
+    startPort();
+  }
+  if (!changed) return;
+  changed = false;
+  if (ethIp) {
+    log_i("ethernet: up at %s; Wi-Fi steps aside", ETH.localIP().toString().c_str());
+    WiFi.setAutoReconnect(false);
+    if (WiFi.isConnected()) WiFi.disconnect(false);  // keeps the saved network; the setup network (if open) stays
+  } else {
+    log_w("ethernet: down; back to Wi-Fi");
+    WiFi.setAutoReconnect(true);
+    if (netcfg::hasWifi() && !WiFi.isConnected()) WiFi.begin(netcfg::ssid().c_str(), netcfg::password().c_str());
+  }
+}
+
+bool wired() { return ethIp && (uint32_t)ETH.localIP() != 0; }
+bool up() { return wired() || WiFi.status() == WL_CONNECTED; }
+IPAddress ip() {
+  if (wired()) return ETH.localIP();
+  return WiFi.status() == WL_CONNECTED ? WiFi.localIP() : IPAddress((uint32_t)0);
+}
+IPAddress mask() { return wired() ? ETH.subnetMask() : WiFi.subnetMask(); }
+const char* kind() { return wired() ? "ethernet" : WiFi.status() == WL_CONNECTED ? "wifi" : "none"; }
+
+}  // namespace netlink

@@ -14,6 +14,7 @@
 #include "eibi.h"
 #include "radio.h"
 #include "station_table.h"
+#include "netlink.h"
 
 using shantyman::EibiCollector;
 using shantyman::EibiKey;
@@ -292,7 +293,7 @@ void loop(uint32_t now) {
   if (!requested && now - lastEval < 60000 && lastEval) return;
   lastEval = now;
   uint32_t e = epoch();
-  if (!e || WiFi.status() != WL_CONNECTED) return;
+  if (!e || !netlink::up()) return;
   if (requested) {
     requested = false;
     start(e);

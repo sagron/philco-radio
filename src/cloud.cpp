@@ -31,6 +31,7 @@
 #include "netconfig.h"
 #include "secure/accounts.h"
 #include "secure/acme.h"
+#include "netlink.h"
 #include <esp_random.h>
 
 namespace cloud {
@@ -355,7 +356,7 @@ static void doJob(const Job& j) {
 }
 
 static void work(uint32_t now) {
-  if (WiFi.status() != WL_CONNECTED) {
+  if (!netlink::up()) {
     if (mqtt.connected()) mqtt.disconnect();
     online = false;
     return;
@@ -450,7 +451,7 @@ static String findId;
 static void findMe(uint32_t now) {
   static uint32_t last = 0;
   static bool listed = false;  // reported, and not taken off yet
-  if (WiFi.status() != WL_CONNECTED || (uint32_t)WiFi.localIP() == 0) return;
+  if (!netlink::up() || (uint32_t)netlink::ip() == 0) return;
   if (netcfg::takeIpChanged()) {  // a new address: findable again for an hour, from now
     findMeUntil = now + 3600000UL;
     last = 0;
@@ -471,7 +472,7 @@ static void findMe(uint32_t now) {
   if (last && now - last < 300000) return;
   last = now;
   JsonDocument b, r;
-  b["ip"] = WiFi.localIP().toString();
+  b["ip"] = netlink::ip().toString();
   b["id"] = findId;
   {
     String n = secureName();  // links then use its own name (no certificate warning)
@@ -479,7 +480,7 @@ static void findMe(uint32_t now) {
   }
   int code = post("/announce", b, r);
   if (code == 200) listed = true;
-  log_i("find-my-radio: announced %s (%d)", WiFi.localIP().toString().c_str(), code);
+  log_i("find-my-radio: announced %s (%d)", netlink::ip().toString().c_str(), code);
 }
 
 bool radioCall(const char* op, JsonDocument& body, JsonDocument& reply, String& err) {
@@ -509,7 +510,7 @@ static volatile bool nameOk = false;
 static void nameTick(uint32_t now) {
   static uint32_t lastAsk = 0, addrFailAt = 0, lastCheck = 0;
   static String addrSent;
-  if (WiFi.status() != WL_CONNECTED || (uint32_t)WiFi.localIP() == 0) return;
+  if (!netlink::up() || (uint32_t)netlink::ip() == 0) return;
   String name;
   {
     Lock l;
@@ -533,7 +534,7 @@ static void nameTick(uint32_t now) {
     }
     acme::useServiceName(name);
   }
-  String ip = WiFi.localIP().toString();
+  String ip = netlink::ip().toString();
   if (ip != addrSent && (!addrFailAt || now - addrFailAt > 600000UL)) {
     JsonDocument b, r;
     String err;
@@ -550,7 +551,7 @@ static void nameTick(uint32_t now) {
   if (!lastCheck || now - lastCheck > 600000UL) {
     lastCheck = now;
     IPAddress got;
-    bool ok = WiFi.hostByName(name.c_str(), got) == 1 && got == WiFi.localIP();
+    bool ok = WiFi.hostByName(name.c_str(), got) == 1 && got == netlink::ip();
     String secure = ok && acme::issuedFor() == name ? name : String();
     bool changed;
     {

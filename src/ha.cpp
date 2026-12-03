@@ -13,6 +13,7 @@
 #include "fw_update.h"
 #include "link_proto.h"
 #include "web.h"
+#include "netlink.h"
 
 namespace ha {
 
@@ -240,7 +241,7 @@ static void work(uint32_t now) {
     }
     lastTry = 0;
   }
-  if (!c.on || !c.host.length() || WiFi.status() != WL_CONNECTED) {
+  if (!c.on || !c.host.length() || !netlink::up()) {
     if (mqtt.connected()) mqtt.disconnect();
     return;
   }

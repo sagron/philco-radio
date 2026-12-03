@@ -41,6 +41,7 @@
 #include "web.h"
 #include "ir.h"
 #include "tuner.h"
+#include "netlink.h"
 
 
 static bool everConnected = false;
@@ -163,6 +164,9 @@ static void startNetwork() {
   WiFi.setHostname(netcfg::hostName().c_str());  // also what many routers' own DNS answers to
   WiFi.setAutoReconnect(true);
   if (netcfg::hasWifi()) WiFi.begin(netcfg::ssid().c_str(), netcfg::password().c_str());
+  // The Ethernet port, used instead of Wi-Fi whenever a cable is in. It shares GPIO 35 with BOOT, so
+  // with a saved Wi-Fi network it waits until the recovery window below has closed.
+  netlink::begin(!netcfg::hasWifi());
 }
 
 static void onWifiUp() {
@@ -176,7 +180,7 @@ static void onWifiUp() {
   wake::applyTimeZone();
   guestlinks::load();  // before the front end, which checks guest codes and restores their sign-ins
   secure::begin();  // HTTPS front end on 443
-  log_i("Online at http://%s.local (%s)", netcfg::hostName().c_str(), WiFi.localIP().toString().c_str());
+  log_i("Online at http://%s.local (%s)", netcfg::hostName().c_str(), netlink::ip().toString().c_str());
 }
 
 // Admin password recovery: within 2 minutes of power-on, hold the board's BOOT button — or press
@@ -186,7 +190,8 @@ static void onWifiUp() {
 // change can never lock you out, and two knobs held for 10 s won't happen by accident.
 static bool recoveryHeld = false;
 static bool recoveryPressed() {
-  if (PIN_RECOVERY_BTN >= 0 && digitalRead(PIN_RECOVERY_BTN) == LOW) return true;
+  // BOOT shares GPIO 35 with Ethernet: once the port runs, only the knob pair counts.
+  if (PIN_RECOVERY_BTN >= 0 && !netlink::portOn() && digitalRead(PIN_RECOVERY_BTN) == LOW) return true;
   return inputs::ok() && inputs::isDown(pushBtn(0)) && inputs::isDown(pushBtn(KNOB_COUNT - 1));
 }
 static void recoveryButton(uint32_t now) {
@@ -254,7 +259,8 @@ void setup() {
 void loop() {
   uint32_t now = millis();
 
-  bool up = WiFi.status() == WL_CONNECTED;
+  netlink::loop();
+  bool up = netlink::up();
   if (up) {
     everConnected = true;
     offlineSince = 0;
@@ -271,7 +277,7 @@ void loop() {
     if (now - ipCheck > 5000) {
       ipCheck = now;
       static String seen;
-      String ip = WiFi.localIP().toString();
+      String ip = netlink::ip().toString();
       if (ip != seen && ip != "0.0.0.0") {
         bool running = seen.length() > 0;
         seen = ip;

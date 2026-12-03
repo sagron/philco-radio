@@ -50,6 +50,7 @@
 #include "hub_logic.h"
 #include "stream_health.h"
 #include "wake.h"
+#include "netlink.h"
 
 using shantyman::Band;
 
@@ -162,12 +163,13 @@ static String stateJson() {
   if (netcfg::oldIp().length()) {
     JsonObject a = alerts.add<JsonObject>();
     a["id"] = "ip";
-    a["text"] = "The radio's address changed from " + netcfg::oldIp() + " to " + WiFi.localIP().toString() +
+    a["text"] = "The radio's address changed from " + netcfg::oldIp() + " to " + netlink::ip().toString() +
                 ". Bookmarks, home-screen icons and printed guest cards with the old address won't work: reprint guest cards, and "
                 "reserve the address for the radio in your router so it stays the same.";
   }
   d["volStep"] = state.volStep;
-  d["ip"] = WiFi.localIP().toString();
+  d["ip"] = netlink::ip().toString();
+  d["link"] = netlink::kind();  // "ethernet" or "wifi"
   d["radioId"] = cloud::radioId();
   {  // this radio's own internet name with a real certificate, once it works on this network
     String n = cloud::secureName();
@@ -1581,7 +1583,7 @@ void broadcast(const String& js) {
 }
 
 String selfUrl(const String& path) {
-  return "https://" + WiFi.localIP().toString() + path;
+  return "https://" + netlink::ip().toString() + path;
 }
 
 void loop(uint32_t now) {
