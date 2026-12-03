@@ -27,6 +27,31 @@ pin** against Waveshare's ESP32-P4-WIFI6-DEV-KIT header pinout before wiring.
 The WiiM and the ESP32 never connect by wire: the ESP32 controls the WiiM over the network.
 Grounds: every module's GND goes to one point on the electronics board (star ground).
 
+## Cables and connectors
+
+| From → to | Cable / connector |
+|---|---|
+| Wall → IoT Power Relay | The relay's own NEMA 5-15 plug, through a strain-relief grommet |
+| Relay → WiiM Amp Pro | The WiiM's mains cord (always-on outlet) |
+| Relay → 12 V adapter | IEC C13 cord (the adapter's inlet is C14) |
+| Relay → SVS 3000 Micro, turntable adapter | Their own mains cords (switched outlets) |
+| 12 V adapter → RSD-60G-5 and knob motors | The adapter's 4-pin locking DIN plug (KYCON KPPX-4P): a matching KPJX-4S jack, or the lead cut into screw terminals |
+| RSD-60G-5 → 5 V loads | Screw terminals, 18 AWG (heavier to the LED strip) |
+| Turntable → WiiM line in | Shielded RCA pair (preamp switch on LINE) |
+| WiiM → 2 × PA130-8 | 16 AWG speaker wire, the WiiM's binding posts |
+| WiiM sub out → SVS line in | Mono RCA |
+| Drawer socket → WiiM USB-A | Panel-mount USB-A extension |
+| TV → WiiM (optional) | Optical (Toslink) or HDMI ARC |
+| ESP32 ↔ WiiM, phone, voice service | Wi-Fi, or Ethernet (RJ45) on the ESP32 board |
+| ESP32 → IoT Relay trigger | 2 wires into the relay's green terminal block |
+| I2C bus → MCP23017, INA219, knob controllers | JST-XH: 4 wires (3.3 V, GND, SDA, SCL); 5 to each knob (adds 12 V and 5 V, drops 3.3 V) |
+| Buttons, drawer and home switches → MCP23017 | JST-XH pigtails, switch to GND |
+| TMC2209 → 28BYJ-48 | The motor's JST-XH 5-pin lead (red wire unused after the bipolar mod) |
+| 74AHCT125 → LED strip | JST-SM 3-pin (5 V, data, GND); 3-wire lead with slack at the drawer hinge |
+| INA219 → turntable DC lead | A short barrel-plug adapter cable, so the original lead stays intact |
+| IR receiver → ESP32 | 3 Dupont jumpers (5 V or 3.3 V per the receiver, GND, signal) |
+| Si4732 (stage 2) | JST-XH 5-pin (3.3 V, GND, SDA, SCL, RST); a spare shielded RCA to the input relay |
+
 ## Power
 
 | Rail | Source | Feeds |
