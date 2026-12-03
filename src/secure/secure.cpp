@@ -344,6 +344,20 @@ static esp_err_t guestSession(httpd_req_t* r, bool redirect) {
   if (!state.guestOn) return sendErr(r, 403, "Guest access is off.");
   String link = k.empty() ? String() : guestlinks::match(k.c_str());
   if (link.isEmpty() && !state.guestOpen) return sendErr(r, 403, "This guest code has run out. Ask for a new one.");
+  // Already signed in to an account on this browser (someone in the house scanned a guest QR, or
+  // another site sent the browser here): keep that sign-in rather than swap it for a guest one.
+  {
+    accounts::Session cur;
+    std::string have = tokenOf(r);
+    if (!have.empty() && accounts::session(have, cur) && !cur.account.empty()) {
+      if (redirect) {
+        httpd_resp_set_status(r, "302 Found");
+        httpd_resp_set_hdr(r, "Location", "/display.html");
+        return httpd_resp_send(r, nullptr, 0);
+      }
+      return sendJson(r, 200, "{\"token\":\"tls\"}");
+    }
+  }
   std::string tok;
   uint32_t maxAge;
   if (link.startsWith("c:") && !state.guestHours) {
@@ -398,6 +412,7 @@ static esp_err_t hGuestCode(httpd_req_t* r) {
     } else {
       if (!state.guestOn) return sendErr(r, 403, "Guest access is off.");
       guestlinks::Issued c = guestlinks::issueCode(s.account.c_str());
+      for (auto& id : c.dropped) endLinkSessions(id);  // pushed out by the 50-code cap: its guests go too
       out["key"] = c.key;
       out["expires"] = c.expires;  // 0: the radio doesn't know the time yet
       out["hours"] = state.guestHours;

@@ -232,7 +232,7 @@
     <p class="np" style="margin-top:4px">Use a different name from the radio's voice name, so "turn on Shantyman" (the radio) and "play jazz on Shantyman Speaker" (music) don't get mixed up. Or play to the room: "play jazz in the living room".</p>
   </section>
 
-  <section>
+  <section class="adminOnly">
     <h2>What's Connected</h2>
     <div class="list">
       <div class="item"><div>Turntable<small>Off hides Phono everywhere, voice included</small></div><button id="hasPhono">On</button></div>
@@ -243,7 +243,7 @@
     <p class="np" style="margin-top:6px">A turntable and a sub can't be detected, so switch them on or off here. The USB drive and media servers are found automatically: while one is missing its button is greyed, and tapping it looks again.</p>
   </section>
 
-  <section>
+  <section class="adminOnly">
     <h2>TV and other inputs</h2>
     <label for="tvIn">Where a TV, console or computer comes in</label>
     <select id="tvIn"><option value="0">Not connected</option><option value="1">Optical</option><option value="2">HDMI ARC</option><option value="3">Coaxial</option><option value="4">Second line in</option></select>
@@ -492,7 +492,7 @@
   </section>
 
 
-  <section>
+  <section class="adminOnly">
     <details id="ctlBox"><summary><h2 style="display:inline;margin:0">Controls</h2> <span class="np">· buttons, knobs, sliders and touch buttons, and what each does</span></summary>
     <p class="np" style="margin-top:8px">Name each control the way it's labelled on your build. Wiring is under each one. Changes apply when you tap Save; new wiring restarts the radio.</p>
     <label>Start from a layout</label>
@@ -665,7 +665,7 @@
     <input id="drwBright" type="range" min="10" max="255">
     <label style="margin-top:12px">Light zones</label>
     <div id="zoneList"></div>
-    <details style="margin-top:10px">
+    <details class="adminOnly" style="margin-top:10px">
       <summary>LED layout</summary>
       <div class="np" style="margin-top:6px">How many LEDs are in each part of the strip, in order along it: the dial's upper (shortwave) scale first, then its lower (broadcast) scale, then the drawer light (0 for any you don't have), then your light zones. Count them with Hardware test → LEDs → one by one, which runs left to right through each part; tick Reversed for a part whose strip runs right to left (for example when one run goes from the end of one scale back along the next).</div>
       <div class="row" style="margin-top:8px">
@@ -1844,7 +1844,12 @@ $('#fwInstall').onclick = async () => { if (await uiAsk(`Install ${S.fw.latest}?
 $('#bkDown').onclick = async () => {
   if (DEMO) { $('#bkMsg').textContent = 'On the radio this downloads shantyman-backup-<date>.json (the demo page can\'t save files).'; return; }
   const body = DEMO ? JSON.stringify({ app: 'shantyman-radio', format: 1, firmware: S.fw.version, created: Math.round(Date.now() / 1000), stations,
-    settings: { zip: S.zip || '', brightness: S.brightness, tz: S.alarm.tz, tzName: S.alarm.tzName } }, null, 1) : await (await fetch('/api/backup')).text();
+    settings: { zip: S.zip || '', brightness: S.brightness, tz: S.alarm.tz, tzName: S.alarm.tzName } }, null, 1) : await (async () => {
+      const r = await fetch('/api/backup');  // asks for your password first (it holds every secret)
+      if (!r.ok) { const j = await r.json().catch(() => ({})); $('#bkMsg').textContent = j.error || 'The backup didn’t download.'; return null; }
+      return r.text();
+    })();
+  if (body == null) return;
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
   a.download = `shantyman-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(a.href);
   $('#bkMsg').textContent = 'Backup downloaded.';

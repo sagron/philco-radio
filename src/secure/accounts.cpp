@@ -5,6 +5,7 @@
 
 #include <algorithm>
 
+#include "app_state.h"
 #include "guest_links.h"
 
 #include <LittleFS.h>
@@ -357,7 +358,15 @@ bool session(const std::string& tok, Session& out) {
   if (it == sessions.end()) return false;
   uint32_t now = nowEpoch();
   if (it->second.expires == 0 && now) {  // made before the clock was set: start counting now
-    it->second.expires = now + (!it->second.account.empty() ? 60 * 24 : it->second.link.empty() ? 24 : 90 * 24) * 3600;
+    const std::string& link = it->second.link;
+    uint32_t end = 0;
+    if (link.rfind("c:", 0) == 0) {
+      // A guest QR code: until the code runs out (it has its real date now), not the 90 days a saved
+      // link gets. Permanent codes (0 hours) are like saved links.
+      end = guestlinks::expiresOf(link.c_str());
+      if (!end && state.guestHours) end = now + state.guestHours * 3600;
+    }
+    it->second.expires = end ? end : now + (!it->second.account.empty() ? 60 * 24 : link.empty() ? 24 : 90 * 24) * 3600;
   } else if (it->second.expires && now && it->second.expires < now) {
     sessions.erase(it);
     return false;
