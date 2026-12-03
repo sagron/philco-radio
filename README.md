@@ -950,8 +950,7 @@ later limit guests to QR-code holders), which loads the display page in guest mo
   (established/related). Nothing else is needed: guests never talk to the WiiM or the media server,
   the radio does that for them. Nothing else is open on the radio.
   `shantyman.local` doesn't cross networks (mDNS stays on one subnet), so guests use the QR code or the
-  IP. Two things guests won't see: album art served by a media server on your main network (allow
-  its port too if you want it), and art from the WiiM's USB drive.
+  IP. Album art reaches guests too: the radio fetches it and serves it from its own address.
 - The QR uses the radio's IP address, which works on every phone (some Android browsers don't
   resolve `.local` names). Give the radio a fixed address in your router (DHCP reservation) so a
   printed card doesn't go stale.
@@ -1008,8 +1007,11 @@ password, and add it to the home screen for full screen. Setup → Settings has 
 button for it.
 
 - Shows the source, station and frequency, track, artist, album and artwork (from the WiiM's
-  `getMetaInfo`, fetched when the track changes — VERIFY on the bench). With no artwork it
-  shows the frequency or a source icon.
+  `getMetaInfo`, fetched when the track changes — VERIFY on the bench). Internet radio with no
+  track art shows the station's logo from the Radio Browser directory. With no artwork it shows
+  the frequency or a source icon. The radio downloads each picture once (images up to 600 KB) and
+  serves it at `/api/art`, because a lot of artwork is plain HTTP, which browsers won't show on the
+  radio's HTTPS pages. Only the picture for what's playing is ever fetched.
 - On Bluetooth, USB and the network library, a progress bar under the track shows elapsed and
   remaining time; tap or drag it to seek. It comes from the WiiM's `curpos`/`totlen` and
   `setPlayerCmd:seek` (VERIFY on the bench — Bluetooth phones may not report a length, and then
