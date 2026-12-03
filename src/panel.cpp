@@ -94,12 +94,19 @@ void run(const Binding& b, int key) {
     case Action::Network: cmd::selectSource(Source::Network); break;
     case Action::RadioPhono:
       wake();
-      if (wasOn && state.source == Source::Phono) radio::selectBand(state.band);
+      // No turntable connected: the key is just Radio.
+      if (!state.hasPhono || (wasOn && state.source == Source::Phono)) radio::selectBand(state.band);
       else cmd::selectSource(Source::Phono);
       break;
     case Action::StoreStation: storeStation(key); break;
     case Action::Internet: wake(); radio::playInternet(state.internetIdx); break;
-    case Action::Music: cmd::selectSource(Source::Usb); break;  // TODO(bench): network library if no drive
+    case Action::Music:
+      // The USB drive; with none found, the media library if there's a server. Otherwise USB anyway:
+      // that makes the radio look for a drive again and play it if one is there now.
+      wake();
+      if (state.usbDrive == 1 && state.mediaServers > 0) cmd::selectSource(Source::Network);
+      else cmd::selectSource(Source::Usb);
+      break;
     case Action::Favorite:
       if (state.source == Source::Radio) radio::toggleFavorite();
       break;
