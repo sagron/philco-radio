@@ -199,6 +199,27 @@ how to replace it.
 
 Edit the files in `edge/`, then rebuild the one-file script with `python3 cloud/edge/bundle.py`.
 
+## Alerts and a budget (recommended)
+
+`bash cloud/alerts-setup.sh` in CloudShell asks for an email and a monthly budget (default $10), then
+sets up email alerts. AWS emails you once to confirm; click it or nothing arrives. It's safe to run
+again, and `--remove` undoes it.
+
+- **Errors:** the voice service failing, 5 or more in 5 minutes.
+- **Throttled:** AWS turning requests away.
+- **Busy:** over 5,000 requests in an hour, a flood or something stuck in a loop.
+- **Edge secret:** the Worker and the voice service disagreeing on their shared secret. Find my radio
+  and linking stop until `cf-setup.sh` is rerun.
+- **Budget** for the whole AWS account: an email at 80% spent, and when the month's forecast goes over.
+
+Each alarm emails when it trips and again when it clears. To try one:
+`aws cloudwatch set-alarm-state --region us-east-1 --alarm-name "shantyman-voice errors" --state-value ALARM --state-reason test`.
+
+**Direct calls to the AWS address.** The voice service logs a `direct` line for any request that skips
+`api.shantyman.app` (and so skips the Cloudflare firewall). Once the Google console uses
+`https://api.shantyman.app/...` for its fulfillment, authorization and token URLs, and the logs show no
+`direct` lines, set `REQUIRE_EDGE=1` on the function to refuse them.
+
 ## Changing things later
 
 - **Rename the radio:** in the app; then "discover devices" / "sync my devices".
