@@ -18,6 +18,7 @@
 #include "radio.h"
 #include "local_stations.h"
 #include "radio_browser.h"
+#include "netlink.h"
 
 namespace streams {
 
@@ -283,7 +284,7 @@ void loop(uint32_t now) {
   if (running || (!requested && now - lastEval < 60000)) return;
   lastEval = now;
   uint32_t e = epoch();
-  if (!e || WiFi.status() != WL_CONNECTED || !net::internetOk()) return;
+  if (!e || !netlink::up() || !net::internetOk()) return;
   if (requested) {
     requested = false;
     start(requestedBand);

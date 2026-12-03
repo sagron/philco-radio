@@ -7,6 +7,7 @@
 #include "app_state.h"
 #include "audio_fx.h"
 #include "net_task.h"
+#include "netlink.h"
 
 namespace announce {
 
@@ -58,7 +59,7 @@ String clipPath(const char* id) {
 }
 
 static void play(const char* id) {
-  if (!validId(id) || WiFi.status() != WL_CONNECTED) return;
+  if (!validId(id) || !netlink::up()) return;
   fx::setStaticGain(1.0f);  // full listening volume for the voice
   // The WiiM fetches it from us; ?v= changes when a clip is replaced or the voice changes so it
   // isn't cached.

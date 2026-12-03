@@ -15,6 +15,7 @@
 #include "radio_browser.h"
 #include "netconfig.h"
 #include "subnets.h"
+#include "netlink.h"
 
 namespace net {
 
@@ -98,7 +99,7 @@ static void mdnsFind(std::vector<AmpCandidate>& out) {
 // (the socket pool is small), ~200 ms each round: about 7 s for a /24.
 static void sweep(const shantyman::Subnet& s, std::vector<String>& open) {
   constexpr int BATCH = 6;
-  uint32_t self = (uint32_t)WiFi.localIP();  // network byte order
+  uint32_t self = (uint32_t)netlink::ip();  // network byte order
   for (uint32_t a = s.first(); a <= s.last() && a >= s.first();) {
     int fds[BATCH];
     uint32_t addrs[BATCH];
@@ -151,7 +152,7 @@ static void sweep(const shantyman::Subnet& s, std::vector<String>& open) {
 static std::vector<shantyman::Subnet> searchList() {
   std::vector<shantyman::Subnet> list;
   shantyman::parseSubnets(netcfg::wiimSubnets().c_str(), list);  // checked when saved
-  list.push_back(shantyman::ownSubnet(ntohl((uint32_t)WiFi.localIP()), ntohl((uint32_t)WiFi.subnetMask())));
+  list.push_back(shantyman::ownSubnet(ntohl((uint32_t)netlink::ip()), ntohl((uint32_t)netlink::mask())));
   return list;
 }
 
@@ -517,7 +518,7 @@ static void task(void*) {
   uint32_t lastPoll = 0, lastInet = 0;
   Job j;
   for (;;) {
-    if (WiFi.status() != WL_CONNECTED) {
+    if (!netlink::up()) {
       vTaskDelay(pdMS_TO_TICKS(500));
       continue;
     }

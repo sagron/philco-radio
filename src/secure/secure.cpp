@@ -34,6 +34,7 @@
 #include "netconfig.h"
 #include "tls.h"
 #include "web.h"
+#include "../netlink.h"
 
 namespace secure {
 
@@ -1155,7 +1156,7 @@ static void restartTask(void*) {  // a new certificate: restart the server with 
     xSemaphoreTake(cmu, portMAX_DELAY);
     clients.clear();
     xSemaphoreGive(cmu);
-    tls::ensure(netcfg::hostName(), WiFi.localIP().toString());
+    tls::ensure(netcfg::hostName(), netlink::ip().toString());
     start();
   }
 }
@@ -1166,7 +1167,7 @@ void begin() {
   started = true;
   cmu = xSemaphoreCreateMutex();
   accounts::load();
-  if (!tls::ensure(netcfg::hostName(), WiFi.localIP().toString())) {
+  if (!tls::ensure(netcfg::hostName(), netlink::ip().toString())) {
     log_e("secure: no certificate, HTTPS off");
     return;
   }

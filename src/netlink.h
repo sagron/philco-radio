@@ -1,0 +1,23 @@
+// The radio's connection to the home network: Wi-Fi, or the board's Ethernet port when a cable is in.
+//
+// Ethernet wins while it has an address: Wi-Fi steps aside (so the radio isn't on the network twice,
+// with two addresses), and comes back by itself if the cable is unplugged. Everything that used to
+// ask Wi-Fi "connected?" or "what's my address?" asks here instead.
+#pragma once
+#include <Arduino.h>
+#include <IPAddress.h>
+
+namespace netlink {
+// The board's BOOT button (admin password recovery, first 2 minutes after power-on) shares GPIO 35
+// with Ethernet's TXD1, so the port can't run while BOOT is being listened for. With a saved Wi-Fi
+// network the port starts once that window has closed (Wi-Fi covers the gap); with none it starts
+// at once, and recovery uses the Volume + Tuning knobs instead of BOOT.
+void begin(bool now);
+void loop();        // starts a deferred port; hands over between Ethernet and Wi-Fi
+bool portOn();      // the Ethernet port is running (GPIO 35 is Ethernet's, not BOOT's)
+bool up();          // on the home network, either way
+bool wired();       // on it through Ethernet
+IPAddress ip();     // this radio's address (0.0.0.0 when not up)
+IPAddress mask();
+const char* kind();  // "ethernet", "wifi" or "none"
+}  // namespace netlink

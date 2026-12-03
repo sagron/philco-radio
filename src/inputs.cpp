@@ -51,6 +51,7 @@ static bool reserved(int p) {
                       PIN_I2S_BCK, PIN_I2S_LRCK, PIN_I2S_DIN, PIN_IOT_RELAY, PIN_SUB_RELAY, PIN_SI4732_RESET, PIN_INPUT_RELAY};
   for (int u : used) if (u == p) return true;
   if ((p >= 14 && p <= 19) || p == 54) return true;  // the onboard Wi-Fi chip (ESP32-C6) link
+  if ((p >= 28 && p <= 31) || p == 34 || (p >= 49 && p <= 52)) return true;  // the Ethernet port (35 is BOOT, below)
   if (p == PIN_RECOVERY_BTN) return true;             // BOOT: admin password recovery
   return p < 0 || p > 54;
 }

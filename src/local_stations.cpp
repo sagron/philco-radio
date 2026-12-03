@@ -21,6 +21,7 @@
 #include "location.h"
 #include "tiles.h"
 #include "stream_health.h"
+#include "netlink.h"
 
 namespace local {
 
@@ -977,7 +978,7 @@ void loop(uint32_t now) {
   if (!requested && lastEval && now - lastEval < 60000) return;
   lastEval = now;
   uint32_t e = epoch();
-  if (!e || WiFi.status() != WL_CONNECTED) return;
+  if (!e || !netlink::up()) return;
   bool canSearch = useHere() || haveLocation() || mode == Mode::Auto || (source == "zip" && zip.length());
   if (requested) {
     requested = false;

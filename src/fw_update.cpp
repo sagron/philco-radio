@@ -25,6 +25,7 @@
 #include "extras.h"
 #include "release_key.h"
 #include "rollback.h"
+#include "netlink.h"
 
 namespace fwupdate {
 
@@ -429,7 +430,7 @@ void loop(uint32_t now) {
     }
     return;
   }
-  if (WiFi.status() != WL_CONNECTED) return;
+  if (!netlink::up()) return;
   if (autoInstall && !requestedInstall) {
     bool ready;
     {

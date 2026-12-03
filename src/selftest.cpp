@@ -12,6 +12,7 @@
 #include "net_task.h"
 #include "panel.h"
 #include "power.h"
+#include "netlink.h"
 
 namespace selftest {
 
@@ -154,7 +155,8 @@ void addStatus(JsonObject o) {
   o["mA"] = (int)power::currentMa();
   o["spinning"] = power::turntableRunning();
   o["rssi"] = WiFi.RSSI();
-  o["ip"] = WiFi.localIP().toString();
+  o["ip"] = netlink::ip().toString();
+  o["link"] = netlink::kind();
   o["heap"] = (uint32_t)(ESP.getFreeHeap() / 1024);
   o["psram"] = (uint32_t)(ESP.getFreePsram() / 1024);
   o["uptime"] = (uint32_t)(millis() / 1000);

@@ -12,6 +12,7 @@
 #include "config.h"
 #include "fw_update.h"
 #include "local_stations.h"
+#include "netlink.h"
 
 namespace weather {
 
@@ -106,7 +107,7 @@ void loop(uint32_t now) {
     here = gotHere;
     if (changed) touchState(false);
   }
-  if (busy || WiFi.status() != WL_CONNECTED) return;
+  if (busy || !netlink::up()) return;
   static uint32_t lastCheck = 0;
   if (lastCheck && now - lastCheck < 3000) return;
   lastCheck = now;

@@ -1776,7 +1776,7 @@ function renderExtras() {
     $('#testDiag').innerHTML = [chip('Firmware', esc(t.fw)), chip('Front panel chip', t.mcp ? 'found' : 'not fitted (Stage 1.5)', t.mcp ? 'good' : ''),
       chip('Turntable sensor', t.ina ? `${t.mA} mA${t.spinning ? ' · spinning' : ''}` : 'not found', t.ina ? 'good' : 'warn'),
       chip('Amp (WiiM)', t.amp ? 'answering' : 'no answer', t.amp ? 'good' : 'warn'), chip('Internet', t.internet ? 'ok' : 'down', t.internet ? 'good' : 'warn'),
-      chip('WiFi', `${t.rssi} dBm`, t.rssi > -70 ? 'good' : 'warn'), chip('IP', esc(t.ip)), chip('Memory free', `${t.heap} kB · ${Math.round(t.psram / 1024)} MB`),
+      t.link === 'ethernet' ? chip('Network', 'Ethernet', 'good') : chip('WiFi', `${t.rssi} dBm`, t.rssi > -70 ? 'good' : 'warn'), chip('IP', esc(t.ip)), chip('Memory free', `${t.heap} kB · ${Math.round(t.psram / 1024)} MB`),
       chip('Up', durText(Math.floor(t.uptime / 60))), chip('Last restart', esc(t.reset), /crash|watchdog|brownout/.test(t.reset) ? 'warn' : ''),
       ...(t.lines || []).map((l, i) => chip(i ? `LED line ${i + 1}` : 'Main LED line', `pin ${l.pin} · ${l.leds} LEDs${l.rgb ? ' · RGB' : ''}`, l.leds ? 'good' : '')),
       ...(t.irPin !== undefined ? [chip('Remote receiver', `pin ${t.irPin} · ${t.irCode ? 'last code ' + esc(t.irCode) : 'press a remote button'}`, t.irCode ? 'good' : '')] : [])].join('');
@@ -2382,7 +2382,7 @@ async function loadDiag() {
     const d = DEMO ? { version: S.fw ? S.fw.version : 'demo', uptime: 3 * 86400 + 4000, reset: 'power on', heapFree: 214000, heapMin: 160000, psramFree: 29e6, psramSize: 32e6, rssi: -58, ssid: 'Home', ip: '192.168.1.50', chip: 'ESP32-P4',
       log: ['11-28 03:12:01 I (1203) ARDUINO: fw: up to date', '11-28 07:40:15 I (1500) ARDUINO: acme: certificate is good for 61 days', '11-28 08:02:44 I (1600) ARDUINO: radio: tuned 97.3 FM'] } : await ShantymanAuth.api('/api/diag');
     const up = d.uptime, dur = up > 86400 ? Math.floor(up / 86400) + ' d ' + Math.floor(up % 86400 / 3600) + ' h' : Math.floor(up / 3600) + ' h ' + Math.floor(up % 3600 / 60) + ' min';
-    const sig = d.rssi ? (d.rssi > -60 ? 'strong' : d.rssi > -72 ? 'fair' : 'weak') + ` (${d.rssi} dBm)` : 'not connected';
+    const sig = d.link === 'ethernet' ? 'Ethernet cable' : d.rssi ? (d.rssi > -60 ? 'strong' : d.rssi > -72 ? 'fair' : 'weak') + ` (${d.rssi} dBm)` : 'not connected';
     $('#diagStat').innerHTML = `${esc(d.chip || '')} · version ${esc(d.version)} · up ${dur} (last start: ${esc(d.reset)})<br>Memory free ${Math.round(d.heapFree / 1024)} KB (lowest ${Math.round(d.heapMin / 1024)} KB)${d.psramSize ? `, PSRAM ${Math.round(d.psramFree / 1048576)} of ${Math.round(d.psramSize / 1048576)} MB` : ''}<br>Wi-Fi ${esc(d.ssid || '')} ${sig}, ${esc(d.ip)}`;
     $('#diagLog').textContent = (d.log || []).join('\n') || '(no log lines yet)';
     $('#diagLog').scrollTop = 1e9;

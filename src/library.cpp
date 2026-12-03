@@ -15,6 +15,7 @@
 #include "upnp.h"
 #include "url_util.h"
 #include "wiim_client.h"
+#include "netlink.h"
 
 namespace library {
 
@@ -509,7 +510,7 @@ static std::string wiimUsn;                // the one on the WiiM's address: its
 static uint32_t srvCheckDue = 0;           // a server came or went: look again shortly (bunched up)
 
 static void listen() {
-  if (WiFi.status() != WL_CONNECTED) { if (mcOn) { mc.stop(); mcOn = false; } return; }
+  if (!netlink::up()) { if (mcOn) { mc.stop(); mcOn = false; } return; }
   if (!mcOn) {
     mcOn = mc.beginMulticast(IPAddress(239, 255, 255, 250), 1900);
     if (!mcOn) return;
@@ -555,7 +556,7 @@ void loop() {
   static bool wasOn = false, booted = false;
   uint32_t now = millis();
   bool on = state.power;
-  if (WiFi.status() == WL_CONNECTED) {
+  if (netlink::up()) {
     if (on && !wasOn) { lastUsb = now - 595000; lastSrv = now - 595000; }  // ~5 s after switching on
     if (on && now - lastUsb > 600000) { lastUsb = now; checkUsb(false); }
     if ((on || !booted) && now - lastSrv > 600000) { lastSrv = now; booted = true; checkServers(); }
