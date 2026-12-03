@@ -55,7 +55,9 @@ jobs:
       - name: Placeholder secrets
         run: cp include/secrets.example.h include/secrets.h
       - name: Build firmware
-        run: pio run -e shantyman
+        run: pio run -e shantyman | tee build.log
+      - name: Firmware headroom (flash, RAM, web files)
+        run: python3 tools/headroom.py --env shantyman --log build.log
       - name: Build web filesystem image
         run: pio run -e shantyman -t buildfs
       - name: Build haptic knob firmware
