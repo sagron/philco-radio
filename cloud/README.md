@@ -91,7 +91,8 @@ first ran it, and without them it makes new ones, which signs every Alexa and Go
    `cloud/out/SETUP.txt` (private: keep `cloud/out/` safe; it's ignored by git). With shantyman.app in
    front (below), run it as `PUBLIC_URL=https://api.shantyman.app ./cloud/deploy.sh` so the addresses
    it prints for Alexa and Google use that name. Privacy policy URL for both consoles:
-   `https://shantyman.app/privacy`. Put the voice
+   `https://shantyman.app/privacy`; terms of use `https://shantyman.app/terms`; customer guide
+   `https://shantyman.app/voice`. Put the voice
    service address it prints in `include/config.h` (`VOICE_SERVICE_URL`) if it isn't already.
 3. **Alexa** — at developer.amazon.com → Alexa → *Create skill*: name "Shantyman", *Smart Home*,
    your own model.
@@ -234,7 +235,8 @@ Each alarm emails when it trips and again when it clears. To try one:
 - **Codes:** 8 characters, 10 minutes, once each; a code that two people type at the same moment
   works for only one of them. The link page allows 20 tries an hour from one address, and a radio
   20 codes an hour; an address can set up 5 radios an hour, and the service 200 a day.
-- **Publishing the skill** (so others can use it without the beta): Amazon's reviewers need a
+- **Publishing the skill** (so others can use it without the beta; listing text, reviewer
+  instructions and both stores' checklists are in [docs/PUBLISHING.md](../docs/PUBLISHING.md)): Amazon's reviewers need a
   device to test. Run `REVIEW=1 ./cloud/deploy.sh` (add `BRAND="…"` for another name): it adds a
   review code (in SETUP.txt) that links only a pretend demo radio (`lambda/demo.mjs`), never a
   real one. Put it in the skill's Testing Instructions. After approval, `REVIEW=0 ./cloud/deploy.sh`
