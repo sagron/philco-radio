@@ -159,7 +159,7 @@ test('the reviewers\' code links only the demo radio, and only while it is set',
   assert.equal(await oauth.verifyAccess(t.access_token), null, 'a demo token is not a real link');
   const d = await handler({ directive: { header: { namespace: 'Alexa.Discovery', name: 'Discover', messageId: 'm', payloadVersion: '3' }, payload: { scope: { type: 'BearerToken', token: t.access_token } } } });
   assert.ok(d.event.payload.endpoints.every(e => e.endpointId.startsWith('demo:')));
-  assert.ok(d.event.payload.endpoints.some(e => e.friendlyName === 'Shantyman radio'));
+  assert.ok(d.event.payload.endpoints.some(e => e.friendlyName === 'Shantyman'));
   assert.equal(sent.length, 0);
   delete process.env.REVIEW_CODE;
   assert.equal(await oauth.verifyAccess(t.access_token, true), null);
@@ -200,7 +200,7 @@ test('two radios both called Shantyman on one link: Alexa hears "Shantyman" and 
   const scope = { type: 'BearerToken', token: t.access_token };
   const disc = await handler({ directive: { header: { namespace: 'Alexa.Discovery', name: 'Discover', messageId: 'm', payloadVersion: '3' }, payload: { scope } } });
   const names = disc.event.payload.endpoints.map(e => e.friendlyName);
-  for (const n of ['Shantyman radio', 'Shantyman 2 radio', 'Shantyman Party', 'Shantyman 2 Party']) assert.ok(names.includes(n), n);
+  for (const n of ['Shantyman', 'Shantyman 2', 'Shantyman Party', 'Shantyman 2 Party']) assert.ok(names.includes(n), n);
   assert.equal(new Set(names).size, names.length, 'no two devices share a name');
   // Later requests (no rediscovery) keep the number, from the link.
   const st = await handler({ directive: { header: { namespace: 'Alexa', name: 'ReportState', messageId: 'm', payloadVersion: '3', correlationToken: 'c' },

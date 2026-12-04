@@ -229,9 +229,11 @@ export function predict(s, cmds) {
 // Who the devices say made them (BRAND to use another name).
 export const maker = () => process.env.BRAND || 'Shantyman';
 export const displayName = s => (s && s.name) || process.env.DEFAULT_NAME || 'Shantyman';
-// The radio itself, by voice: "<name> radio" ("Shantyman radio", "Philco radio"), unless the name
-// already ends in radio ("Living room radio" stays). Its lights and scenes keep "<name> …".
-export const radioName = s => { const n = displayName(s); return /\bradio$/i.test(n.trim()) ? n : `${n} radio`; };
+// The radio itself, by voice: its name alone ("Shantyman", "Philco"). Alexa allows one name per
+// device and matches loosely, so "turn on Shantyman" with the radio called "Shantyman radio" went to
+// the closest name, "Shantyman drawer light"; with the bare name both phrases reach the radio. Its
+// lights and scenes keep "<name> …".
+export const radioName = s => displayName(s);
 export const lightsName = s => `${displayName(s)} dial lights`;
 export const drawerName = s => `${displayName(s)} drawer light`;
 // How speech recognition may write a name: "Shantyman" is often heard as "shanty man", which
