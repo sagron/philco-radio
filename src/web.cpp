@@ -20,6 +20,7 @@
 #include "netconfig.h"
 #include "cloud.h"
 #include "ha.h"
+#include "ha_links.h"
 #include "light_color.h"
 #include "light_scenes.h"
 #include "moods.h"
@@ -90,7 +91,7 @@ static const char* announceUploadError = "";  // why the last recording upload w
 String guestStateJson(const String& full) {
   JsonDocument d;
   if (deserializeJson(d, full)) return "{}";
-  for (const char* k : {"ha", "cloud", "alerts", "fw", "ip", "host", "local", "zip", "wiimHost", "wiimSubnets", "amps",
+  for (const char* k : {"ha", "haLinks", "cloud", "alerts", "fw", "ip", "host", "local", "zip", "wiimHost", "wiimSubnets", "amps",
                         "ampHost", "ampHow", "test", "alarm", "announce", "rooms", "sked", "streams"})
     d.remove(k);
   if (d["guest"].is<JsonObject>()) d["guest"].remove("key");
@@ -148,6 +149,7 @@ static String stateJson() {
   d["volume"] = state.volume;
   d["muted"] = state.muted;
   ha::addStatus(d["ha"].to<JsonObject>());
+  halinks::addStatus(d["haLinks"].to<JsonObject>());
   cloud::addStatus(d["cloud"].to<JsonObject>());
   // Things an admin should know about: a failed update, a version that was rolled back, a
   // certificate that is close to expiring or failing to renew. The pages show them to admins.
@@ -660,6 +662,9 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   else if (!strcmp(c, "fwInstall")) fwupdate::install();
   else if (!strcmp(c, "fwAuto")) fwupdate::setAuto(d["on"] | true);
   else if (!strcmp(c, "haConfig")) ha::configure(d);
+  else if (!strcmp(c, "haLinks")) halinks::configure(d);  // {url, token} or {clear: true}
+  else if (!strcmp(c, "haDevices")) halinks::listDevices();  // answers {"type":"haDevices"}
+  else if (!strcmp(c, "haTest")) halinks::test();
   else if (!strcmp(c, "alertDismiss")) {
     if (!strcmp(d["id"] | "", "rollback")) rollback::clearNotice();
     if (!strcmp(d["id"] | "", "ip")) netcfg::clearIpNotice();

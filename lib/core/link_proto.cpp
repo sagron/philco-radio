@@ -69,7 +69,7 @@ bool commandAllowed(Role r, const char* cmd) {
   static const char* const adminOnly[] = {"wifiReset", "setWiim", "ampFind", "setHostName", "setSubnets", "guest",
                                           "guestNewKey", "fwCheck", "fwInstall", "fwAuto", "controlsReset", "knobZero", "test", "irLearn",
                                           "setTz", "setZip", "setLocation", "locationAuto",
-                                          "haConfig", "alertDismiss", "castConfig", "wiimName",
+                                          "haConfig", "haLinks", "haDevices", "haTest", "alertDismiss", "castConfig", "wiimName",
                                           // what's wired in: light pins, turntable, sub, TV input
                                           "ledLayout", "hasPhono", "hasSub", "tvInput", nullptr};  // Home Assistant and notifications are admin pages
   switch (r) {
@@ -105,7 +105,7 @@ bool requestAllowed(Role r, const char* method, const char* path) {
 bool commandNeedsConfirm(const char* cmd) {
   // Forget the Wi-Fi (the radio drops off the network), install firmware, send everything to a
   // Home Assistant server.
-  static const char* const risky[] = {"wifiReset", "fwInstall", "haConfig", nullptr};
+  static const char* const risky[] = {"wifiReset", "fwInstall", "haConfig", "haLinks", nullptr};
   return cmd && inList(cmd, risky);
 }
 

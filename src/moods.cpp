@@ -6,6 +6,7 @@
 #include <esp_random.h>
 
 #include "app_state.h"
+#include "ha_links.h"
 #include "bands.h"
 #include "commands.h"
 #include "hub_logic.h"
@@ -30,6 +31,10 @@ struct Mood {
   String scene, music = "keep", value, profile;  // scene: a scene id
   int volume = -1, sleep = 0;
   String vis;  // the display's visualizer while it plays ("" = leave it): fireworks, xmas-tree…
+  // Devices in Home Assistant it switches (ha_links.h): on or off when it starts, and (linksOff)
+  // the ones it turned on back off when it ends. Only admins set these.
+  std::vector<halinks::Link> links;
+  bool linksOff = true;
 };
 static std::vector<Mood> list;
 static int cur = -1;
@@ -151,6 +156,15 @@ static void toJson(const Mood& m, JsonObject o, bool withOwner) {
   o["volume"] = m.volume;
   o["sleep"] = m.sleep;
   if (m.vis.length()) o["vis"] = m.vis;
+  if (!m.links.empty()) {
+    JsonArray l = o["links"].to<JsonArray>();
+    for (auto& k : m.links) {
+      JsonObject x = l.add<JsonObject>();
+      x["id"] = k.id;
+      x["on"] = k.on;
+    }
+    o["linksOff"] = m.linksOff;
+  }
 }
 // The settings part (not id, owner or sharing).
 static bool fromJson(JsonVariantConst o, Mood& m, String& err) {
@@ -174,6 +188,18 @@ static bool fromJson(JsonVariantConst o, Mood& m, String& err) {
   if (m.sleep < 0 || m.sleep > 180) m.sleep = 0;
   m.vis = (const char*)(o["vis"] | "");
   if (m.vis.length() && (m.vis.length() > 24 || !validId(m.vis))) m.vis = "";
+  m.links.clear();
+  for (JsonObjectConst k : o["links"].as<JsonArrayConst>()) {
+    halinks::Link l;
+    l.id = (const char*)(k["id"] | "");
+    l.on = k["on"] | true;
+    if (!halinks::validEntity(l.id) || m.links.size() >= 8) continue;
+    if (l.id.startsWith("scene.")) l.on = true;  // a scene has no off
+    bool dup = false;
+    for (auto& x : m.links) dup |= x.id == l.id;
+    if (!dup) m.links.push_back(l);
+  }
+  m.linksOff = o["linksOff"] | true;
   return true;
 }
 
@@ -277,6 +303,7 @@ bool applyId(const char* id, const Mine& mine, bool guest) {
     scenes::ensureBuiltIn(m.scene.c_str());
     scenes::applyId(m.scene.c_str(), who);
   }
+  halinks::moodStarted(m.links, m.linksOff);  // after the power change, which ended the last mood
   if (lightsOnly) {
     cur = i;
     touchState();
@@ -328,6 +355,10 @@ String save(JsonVariantConst o, const Mine& mine, bool admin, String& err) {
   int i = id.length() ? findId(id.c_str()) : -1;
   if (id.length() && i < 0) return err = "That mood is gone.", "";
   if (i >= 0 && !mayEdit(list[i], mine, admin)) return err = "Only its owner (or an admin) can change that mood.", "";
+  if (!admin) {  // switching devices in the house is for admins: members keep what an admin set
+    m.links = i >= 0 ? list[i].links : std::vector<halinks::Link>();
+    m.linksOff = i >= 0 ? list[i].linksOff : true;
+  }
   m.owner = i >= 0 ? list[i].owner : String(mine.empty() ? "" : mine[0].c_str());
   m.shared = m.owner.isEmpty() || (i >= 0 ? list[i].shared : (o["shared"] | false));
   if (!nameFree(m.name, m.owner, m.shared, i >= 0 ? list[i].id : String())) return err = "There's already a mood called " + m.name + ".", "";
