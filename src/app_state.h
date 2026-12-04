@@ -2,6 +2,7 @@
 // The single source of truth. Knobs, buttons and the app change it; the dial, lights,
 // amp and app reflect it. Owned by the main loop (core 1).
 #include <Arduino.h>
+#include <ArduinoJson.h>
 
 #include <vector>
 
@@ -150,7 +151,9 @@ extern std::vector<SoundProfile> profiles;
 void touchState(bool persist = true);
 bool stateDirtyForBroadcast();
 void stateLoad();
-bool lightsShowFor(bool on);  // show the on or off look (the other is kept); false if it was already showing
+bool lightsShowFor(bool on);
+void lookToJson(const LightLook& l, JsonObject o);         // backups: the look not showing
+void lookFromJson(JsonObjectConst o, LightLook& l);        // fields left out keep l's  // show the on or off look (the other is kept); false if it was already showing
 void stateSaveIfDue(uint32_t now);
 void profilesLoad();
 void profilesSave();
