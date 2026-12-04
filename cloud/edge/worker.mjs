@@ -1,5 +1,5 @@
 // Shantyman's front door on Cloudflare (Workers, free plan). One small Worker answers:
-//   shantyman.app            the homepage (home.html, bundled), /screen, /make-it-yours, /room (the virtual room) and /privacy
+//   shantyman.app            the homepage (home.html, bundled), /screen, /make-it-yours, /room (the virtual room), /privacy, /terms and /voice (Alexa and Google help)
 //   www.shantyman.app        → shantyman.app (permanent redirect)
 //   find.shantyman.app       Find my radio: /find on the voice service (/ = the page, /where = the lookup)
 //   api.shantyman.app        the voice service as is (radios, account linking, Google)
@@ -11,6 +11,8 @@
 // new voice-service addresses go in the api rule (test/firewall.test.mjs checks those).
 import home from './home.html';
 import privacy from './privacy.html';
+import terms from './terms.html';
+import voiceHelp from './voice-help.html';  // the Alexa and Google customer guide
 import room from './room.html';
 import screen from './screen.html';  // The Screen
 import yours from './yours.html';    // Make It Yours
@@ -38,7 +40,7 @@ export default {
         return new Response(home, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=600', ...SECURITY } });
       if (u.pathname === '/room' || u.pathname === '/room/')
         return new Response(room, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=600', ...SECURITY } });
-      const pages = { '/screen': screen, '/make-it-yours': yours };
+      const pages = { '/screen': screen, '/make-it-yours': yours, '/terms': terms, '/voice': voiceHelp };
       if (/^\/build(\.html)?\/?$/.test(u.pathname)) return Response.redirect(`https://${apex}/make-it-yours`, 301);  // its old name
       const pg = pages[u.pathname.replace(/\/$/, '').replace(/\.html$/, '')];
       if (pg) return new Response(pg, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=600', ...SECURITY } });

@@ -4,7 +4,8 @@ import base64, os
 here = os.path.dirname(os.path.abspath(__file__))
 import shutil
 shutil.copy(os.path.join(here, '..', '..', 'data', 'vis-plugins.js'), os.path.join(here, 'assets', 'vis-plugins.js.txt'))  # the display's visualizers
-shutil.copy(os.path.join(here, '..', '..', 'docs', 'privacy.html'), os.path.join(here, 'privacy.html'))  # the privacy notice
+for _page in ['privacy.html', 'terms.html', 'voice-help.html']:  # the privacy notice, terms of use and Alexa/Google help
+    shutil.copy(os.path.join(here, '..', '..', 'docs', _page), os.path.join(here, _page))
 
 # The page the Worker wraps round the voice service's own pages (sign-in, Find My Radio): the homepage's
 # header, footer and their styles, with links made absolute (those pages live on other subdomains).
@@ -20,7 +21,8 @@ def _voice_template():
     links = ''.join(_re.findall(r'\s*(<a href="[^"]*">[^<]*</a>)', ftr))
     absolute = lambda t: _re.sub(r'(href|src)="/', r'\1="https://shantyman.app/', t)
     nav, mark, links = absolute(nav), absolute(mark), absolute(links)
-    privacy = '<a href="https://shantyman.app/privacy" target="_blank" rel="noopener">Privacy</a>'
+    privacy = ('<a href="https://shantyman.app/privacy" target="_blank" rel="noopener">Privacy</a>'
+               '<a href="https://shantyman.app/terms" target="_blank" rel="noopener">Terms</a>')
     copy = '<span class="copy">' + _re.search(r'<span class="copy">([^<]*)</span>', ftr).group(1) + '</span>'
     root = home[home.index(':root {'):home.index('}', home.index(':root {')) + 1]
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -50,7 +52,7 @@ import json as _json
 open(os.path.join(here, 'voice.html'), 'w').write(_tpl)
 open(os.path.join(here, 'assets', 'voice-parts.json.txt'), 'w').write(_json.dumps(_parts))
 parts = ["mkdir -p \"$WORK/assets\""]
-for name in ['worker.mjs', 'home.html', 'privacy.html', 'room.html', 'screen.html', 'yours.html', 'voice.html', 'assets/voice-parts.json.txt', 'assets/room.js.txt', 'wrangler.toml', 'r2-cors.json', 'assets/home.js.txt', 'assets/vis-plugins.js.txt',
+for name in ['worker.mjs', 'home.html', 'privacy.html', 'terms.html', 'voice-help.html', 'room.html', 'screen.html', 'yours.html', 'voice.html', 'assets/voice-parts.json.txt', 'assets/room.js.txt', 'wrangler.toml', 'r2-cors.json', 'assets/home.js.txt', 'assets/vis-plugins.js.txt',
              'assets/mark-96.png.b64.txt', 'assets/mark-64.png.b64.txt', 'assets/mark-32.png.b64.txt', 'assets/apple-180.png.b64.txt']:
     b = base64.encodebytes(open(os.path.join(here, name), 'rb').read()).decode()
     parts.append(f"unpack {name} <<'B64'\n{b}B64")
