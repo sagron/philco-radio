@@ -220,7 +220,23 @@ Each alarm emails when it trips and again when it clears. To try one:
 **Direct calls to the AWS address.** The voice service logs a `direct` line for any request that skips
 `api.shantyman.app` (and so skips the Cloudflare firewall). Once the Google console uses
 `https://api.shantyman.app/...` for its fulfillment, authorization and token URLs, and the logs show no
-`direct` lines, set `REQUIRE_EDGE=1` on the function to refuse them.
+`direct` lines, set `REQUIRE_EDGE=1` on the function to refuse them. To check the last week:
+
+```bash
+aws logs filter-log-events --region us-east-1 --log-group-name /aws/lambda/shantyman-voice \
+  --start-time $(( ($(date +%s) - 7*86400) * 1000 )) --filter-pattern direct --query 'events[].message' --output text | head
+```
+
+To turn it on (keeps the other settings; change `'1'` to `None` and `e[...]=` to `e.pop(...)` to undo):
+
+```bash
+aws lambda get-function-configuration --region us-east-1 --function-name shantyman-voice --query Environment.Variables > /tmp/env.json
+python3 -c "import json;e=json.load(open('/tmp/env.json'));e['REQUIRE_EDGE']='1';print(json.dumps({'Variables':e}))" > /tmp/env2.json
+aws lambda update-function-configuration --region us-east-1 --function-name shantyman-voice --environment file:///tmp/env2.json --query LastUpdateStatus
+```
+
+`deploy.sh`, `cf-setup.sh` and `push-setup.sh` merge their settings into the function's existing
+ones, so a later deploy keeps `REQUIRE_EDGE` (deploy.sh needs `jq` for that, which CloudShell has).
 
 ## Changing things later
 
