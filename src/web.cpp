@@ -95,6 +95,7 @@ String guestStateJson(const String& full) {
                         "ampHost", "ampHow", "test", "alarm", "announce", "rooms", "sked", "streams"})
     d.remove(k);
   if (d["guest"].is<JsonObject>()) d["guest"].remove("key");
+  for (JsonObject m : d["moods"]["list"].as<JsonArray>()) m.remove("links");  // which devices in the house a mood switches
   String out;
   serializeJson(d, out);
   return out;
@@ -969,6 +970,9 @@ static String backupJson() {
     pair.add(m[0]);
     pair.add(m[1]);
   }
+  // The lights above are the look showing; the other (radio on or off, see LightLook) goes too.
+  st["lookIsOn"] = state.lookIsOn;
+  lookToJson(state.otherLook, st["otherLook"].to<JsonObject>());
   st["tz"] = state.tz;
   st["tzName"] = state.tzName;
   st["volume"] = state.volume;
@@ -1090,6 +1094,13 @@ static bool applyRestore(const String& body) {
     }
     for (int a = 0; a < AMB_COUNT; a++)
       if (st[ambName(a)].is<JsonObjectConst>()) state.amb[a].fromJson(st[ambName(a)]);
+    // Both looks (older backups have one: it replaces the look showing, the other stays). The
+    // backup's looks are for its radio-on/off at the time; the one fitting the radio now shows.
+    if (st["otherLook"].is<JsonObjectConst>()) {
+      lookFromJson(st["otherLook"], state.otherLook);
+      state.lookIsOn = st["lookIsOn"] | state.lookIsOn;
+      lightsShowFor(state.power);
+    }
     if (st["tz"].is<const char*>()) {
       state.tz = (const char*)st["tz"];
       state.tzName = (const char*)(st["tzName"] | st["tz"]);

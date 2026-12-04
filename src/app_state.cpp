@@ -133,6 +133,57 @@ static void applyLook(const LightLook& l) {
     L.fx = z.fx < (uint8_t)shantyman::LightFx::Count ? z.fx : 0; L.amt = z.amt; L.spd = z.spd;
   }
 }
+void lookToJson(const LightLook& l, JsonObject o) {
+  o["bright"] = l.brightness;
+  o["drawerLight"] = l.drawerLight;
+  o["drawerBright"] = l.drawerBright;
+  JsonArray c = o["color"].to<JsonArray>(), fx = o["fx"].to<JsonArray>(), amt = o["amt"].to<JsonArray>(), spd = o["spd"].to<JsonArray>();
+  for (int m = 0; m < 7; m++) {
+    JsonArray pair = c.add<JsonArray>();
+    pair.add(l.color[m][0]);
+    pair.add(l.color[m][1]);
+    fx.add(shantyman::lightFxName((shantyman::LightFx)l.fx[m]));
+    amt.add(l.amt[m]);
+    spd.add(l.spd[m]);
+  }
+  JsonObject zs = o["zones"].to<JsonObject>();
+  for (int a = 0; a < AMB_COUNT; a++) {
+    const auto& z = l.amb[a];
+    JsonObject x = zs[ambName(a)].to<JsonObject>();
+    x["on"] = z.on;
+    x["bright"] = z.bright;
+    x["color"] = z.color;
+    x["fx"] = shantyman::lightFxName((shantyman::LightFx)z.fx);
+    x["amt"] = z.amt;
+    x["spd"] = z.spd;
+  }
+}
+void lookFromJson(JsonObjectConst o, LightLook& l) {
+  l.version = 1;
+  l.brightness = constrain((int)(o["bright"] | (int)l.brightness), 0, 255);
+  l.drawerLight = o["drawerLight"] | l.drawerLight;
+  l.drawerBright = constrain((int)(o["drawerBright"] | (int)l.drawerBright), 10, 255);
+  for (int m = 0; m < 7; m++) {
+    for (int k = 0; k < 2; k++) l.color[m][k] = o["color"][m][k] | l.color[m][k];
+    shantyman::LightFx f;
+    if (shantyman::lightFxFromName(o["fx"][m] | "", f)) l.fx[m] = (uint8_t)f;
+    if (o["amt"][m].is<int>()) l.amt[m] = constrain((int)o["amt"][m], 0, 100);
+    if (o["spd"][m].is<int>()) l.spd[m] = constrain((int)o["spd"][m], 0, 100);
+  }
+  for (int a = 0; a < AMB_COUNT; a++) {
+    JsonObjectConst x = o["zones"][ambName(a)];
+    if (x.isNull()) continue;
+    auto& z = l.amb[a];
+    z.on = x["on"] | z.on;
+    z.bright = constrain((int)(x["bright"] | (int)z.bright), 5, 255);
+    z.color = x["color"] | z.color;
+    shantyman::LightFx f;
+    if (shantyman::lightFxFromName(x["fx"] | "", f)) z.fx = (uint8_t)f;
+    z.amt = constrain((int)(x["amt"] | (int)z.amt), 0, 100);
+    z.spd = constrain((int)(x["spd"] | (int)z.spd), 0, 100);
+  }
+}
+
 static LightLook savedOther;  // as last written, so an unchanged look isn't written again
 static bool looksMoved = false;
 
