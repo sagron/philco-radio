@@ -6,14 +6,18 @@ pin** against Waveshare's ESP32-P4-WIFI6-DEV-KIT header pinout before wiring.
 ## Block diagram
 
 ```
- Wall ── IoT Power Relay ─┬─ always on ── WiiM Amp Pro ──speaker wire──► 2 × PA130-8
-        (one cord out)    │                 ▲   │  └─sub out (RCA)───────► SVS 3000 Micro
-                          │                 │   └─ USB-A ◄── drawer USB socket
-                          │      line in (RCA)  ◄── turntable (and later the Si4732, via a relay)
-                          │
-                          ├─ always on ── 12 V adapter ─┬─ 12 V ──► 4 haptic knob motors
-                          │  (GST160A12)                └─ RSD-60G-5 ── 5 V ──► ESP32-P4, LEDs,
-                          │                                           stepper, knob controllers
+ Wall ── IoT Power Relay ─┬─ always on ── 4-outlet tap ─┬─ WiiM Amp Pro
+        (one cord out)    │                             │    ├─ speaker wire ──► 2 × PA130-8
+                          │                             │    ├─ sub out (RCA) ─► SVS 3000 Micro
+                          │                             │    ├─ USB-A ◄── drawer USB socket
+                          │                             │    └─ line in (RCA) ◄── turntable
+                          │                             │       (later also the Si4732, via a relay)
+                          │                             │
+                          │                             └─ 12 V adapter (GST160A12)
+                          │                                  └─ 4-pin DIN ─► KPJX-4S-S jack on the board
+                          │                                       ├─ 12 V ──► 4 haptic knob motors
+                          │                                       └─ RSD-60G-5 ── 5 V ──► ESP32-P4, LEDs,
+                          │                                                      stepper, knob controllers
                           └─ switched by GPIO 32 ──► SVS 3000 Micro, turntable adapter
 
  ESP32-P4 ── Wi-Fi (or Ethernet) ──► WiiM (control), phone app and display, voice service
@@ -32,10 +36,11 @@ Grounds: every module's GND goes to one point on the electronics board (star gro
 | From → to | Cable / connector |
 |---|---|
 | Wall → IoT Power Relay | The relay's own NEMA 5-15 plug, through a strain-relief grommet |
-| Relay → WiiM Amp Pro | The WiiM's mains cord (always-on outlet) |
-| Relay → 12 V adapter | IEC C13 cord (the adapter's inlet is C14) |
+| Relay's always-on outlet → power tap | A short grounded 4-outlet tap: the relay has only one always-on outlet, and both the WiiM and the 12 V adapter need it |
+| Tap → WiiM Amp Pro | The WiiM's own mains cord |
+| Tap → 12 V adapter | A standard computer power cord, NEMA 5-15P to IEC C13, 1–2 ft (not included with the adapter; its inlet is C14) |
 | Relay → SVS 3000 Micro, turntable adapter | Their own mains cords (switched outlets) |
-| 12 V adapter → RSD-60G-5 and knob motors | The adapter's 4-pin locking DIN plug (KYCON KPPX-4P): a matching KPJX-4S jack, or the lead cut into screw terminals |
+| 12 V adapter → RSD-60G-5 and knob motors | The adapter's 4-pin locking DIN plug (KYCON KPPX-4P) into a **KYCON KPJX-4S-S** jack soldered at the edge of the electronics board (through-hole, right angle, 7.5 A per contact; the panel-mount KPJX-PM-4S-S if it goes through a plate instead). Use both +12 V pins and both ground pins, 16–18 AWG to the converter's terminals; check the pinout on Mean Well's data sheet and with a meter first. A loose cable or temporary wiring is fine on the bench |
 | RSD-60G-5 → 5 V loads | Screw terminals, 18 AWG (heavier to the LED strip) |
 | Turntable → WiiM line in | Shielded RCA pair (preamp switch on LINE) |
 | WiiM → 2 × PA130-8 | 16 AWG speaker wire, the WiiM's binding posts |
