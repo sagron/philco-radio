@@ -394,6 +394,7 @@ test('the radio is its plain name by voice ("turn on Shantyman" must not match a
   assert.equal(M.radioName({ name: 'Living room radio' }), 'Living room radio');
   assert.equal(M.radioName({}), 'Shantyman');
   assert.equal(M.drawerName({ name: 'Shantyman' }), 'Shantyman drawer light');
+  assert.equal(M.zoneName({ name: 'Shantyman', z3N: 12, z3Name: 'Disco ball' }, 'z3'), 'Shantyman disco ball');  // not "disco ball light"
   assert.equal(alexa.discovery({ name: 'Philco' })[0].friendlyName, 'Philco');
 });
 

@@ -66,7 +66,9 @@ export const initial = () => ({
   inet: ['World News', 'Indie Mix'],
   dialHex: '#ff8040', fx: 'steady', drawerOn: false, drawerPct: 60, drawerHex: '#ffffff',
   backN: 30, backName: 'Back-wall glow', backOn: true, backPct: 47, backHex: '#ffb060',
-  z2N: 24, z2Name: 'Shelf', z2On: false, z2Pct: 50, z2Hex: '#ffd090',
+  // Its extra lights are on the radio itself: a small lamp on top, and an LED-lit disco ball.
+  z2N: 1, z2Name: 'Top lamp', z2On: true, z2Pct: 60, z2Hex: '#ffd090',
+  z3N: 12, z3Name: 'Disco ball', z3On: false, z3Pct: 80, z3Hex: '#ffffff',
   tv: true,  // the demo has a TV input, so reviewers see the TV source and the Movie mood at work
   scenes: [...SCENES], scene: 0,
   moods: MOODS.map(m => m[0]),

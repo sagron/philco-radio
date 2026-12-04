@@ -9,26 +9,27 @@
 
   const C = { amber: '#f2a541', rose: '#e8589f', sea: '#3fa9e0', moss: '#5fbf6a', snow: '#f4efe4', red: '#e2533f', indigo: '#6d78d8' };
   const DOTS = ['amber', 'rose', 'sea', 'moss', 'snow'];
-  // Lights: the dial and the back wall are on the main strip, the shelf on its own pin, the lamp a dimmable lamp.
+  // Lights, all on the radio: the dial and the back wall on the main strip, the disco ball (an
+  // LED-lit mirror ball) on its own pin, the lamp on top a dimmable lamp.
   const LIGHTS = [
     { id: 'dial', name: 'Dial lights' },
     { id: 'back', name: 'Back wall' },
-    { id: 'shelf', name: 'Shelf' },
-    { id: 'lamp', name: 'Floor lamp', lamp: true },
+    { id: 'ball', name: 'Disco ball' },
+    { id: 'top', name: 'Top lamp', lamp: true },
   ];
   // A mood sets everything at once: music feel, the screen, and each light (colour, level, effect).
   const MOODS = {
     dinner:   { name: 'Dinner',   bpm: 84,  level: .42, hue: 30,  vol: 30, fx: () => 'fireplace',
-      lights: { dial: ['amber', .8, 'steady'], back: ['amber', .55, 'steady'], shelf: ['amber', .6, 'steady'], lamp: ['snow', .7, 'steady'] },
+      lights: { dial: ['amber', .8, 'steady'], back: ['amber', .55, 'steady'], ball: ['amber', 0, 'steady'], top: ['snow', .7, 'steady'] },
       said: 'Dinner is on: warm light, the fire on the screen, music at a low murmur.' },
     party:    { name: 'Party',    bpm: 124, level: .9,  hue: null, vol: 70, fx: () => 'tunnel',
-      lights: { dial: ['rose', 1, 'beat'], back: ['rose', .9, 'cycle'], shelf: ['sea', .9, 'beat'], lamp: ['snow', .15, 'steady'] },
-      said: 'Party: lights on the beat, colours rolling round the room, volume up.' },
+      lights: { dial: ['rose', 1, 'beat'], back: ['rose', .9, 'cycle'], ball: ['rose', 1, 'cycle'], top: ['snow', .15, 'steady'] },
+      said: 'Party: the disco ball spinning, lights on the beat, volume up.' },
     bedtime:  { name: 'Bedtime',  bpm: 62,  level: .25, hue: 232, vol: 14, fx: () => 'ripples',
-      lights: { dial: ['indigo', .3, 'breathe'], back: ['indigo', .22, 'breathe'], shelf: ['indigo', 0, 'steady'], lamp: ['snow', 0, 'steady'] },
-      said: 'Bedtime: everything low and slow, the shelf and lamp off.' },
+      lights: { dial: ['indigo', .3, 'breathe'], back: ['indigo', .22, 'breathe'], ball: ['indigo', 0, 'steady'], top: ['snow', 0, 'steady'] },
+      said: 'Bedtime: everything low and slow, the lamp and disco ball off.' },
     holidays: { name: 'Holidays', bpm: 100, level: .6,  hue: 0,   vol: 40, fx: holiday,
-      lights: { dial: ['red', .9, 'twinkle'], back: ['moss', .6, 'twinkle'], shelf: ['red', .8, 'twinkle'], lamp: ['snow', .5, 'steady'] },
+      lights: { dial: ['red', .9, 'twinkle'], back: ['moss', .6, 'twinkle'], ball: ['red', .8, 'twinkle'], top: ['snow', .5, 'steady'] },
       said: 'Holidays: red and green twinkling, and the season\'s own scene on the screen.' },
   };
   const ORDER = ['dinner', 'party', 'bedtime', 'holidays'];
@@ -136,7 +137,8 @@
                       : ['Alexa, turn on Shantyman.', () => { setPower(true); return 'OK.'; }]);
     list.push(S.mood === 'party' ? ['Alexa, turn on Shantyman Dinner.', () => { setMood('dinner', 'Alexa'); return 'OK.'; }]
                                  : ['Alexa, turn on Shantyman Party.', () => { setMood('party', 'Alexa'); return 'OK.'; }]);
-    list.push(['Hey Google, make the shelf light blue.', () => { Object.assign(S.lights.shelf, { color: 'sea', on: true, fx: 'steady' }); custom(); return 'OK, making Shantyman shelf light blue.'; }]);
+    list.push(S.lights.ball.on ? ['Hey Google, make the disco ball blue.', () => { Object.assign(S.lights.ball, { color: 'sea', on: true, fx: 'steady' }); custom(); return 'OK, making Shantyman disco ball blue.'; }]
+                               : ['Alexa, turn on the disco ball.', () => { Object.assign(S.lights.ball, { on: true, bright: Math.max(S.lights.ball.bright, .8) }); custom(); return 'OK.'; }]);
     list.push(['Alexa, set the back light to 20 percent.', () => { Object.assign(S.lights.back, { bright: .2, on: true }); custom(); return 'OK.'; }]);
     list.push(['Hey Google, turn it down on Shantyman.', () => { S.vol = Math.max(0, S.vol - 10); return S.power ? `OK, volume ${S.vol}.` : `OK, volume ${S.vol} for when it's on.`; }]);
     return list;
