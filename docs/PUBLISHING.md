@@ -47,9 +47,9 @@ Control your Shantyman radio, its lights and moods with Alexa.
 > 4. Say "Alexa, discover devices."
 >
 > Then try:
-> "Alexa, turn on Shantyman radio."
-> "Alexa, set the volume of Shantyman radio to five."
-> "Alexa, change the input to FM on Shantyman radio."
+> "Alexa, turn on Shantyman."
+> "Alexa, set the volume of Shantyman to five."
+> "Alexa, change the input to FM on Shantyman."
 >
 > If you renamed your radio in the Shantyman app, use that name instead. Supported: power, volume
 > and mute, inputs (AM, FM, shortwave, Bluetooth, USB, internet radio, phono and TV when fitted),
@@ -58,9 +58,9 @@ Control your Shantyman radio, its lights and moods with Alexa.
 > https://shantyman.app/voice
 
 **Example phrases** (they must match the description, and the first must start with "Alexa,"):
-1. Alexa, turn on Shantyman radio.
-2. Alexa, set the volume of Shantyman radio to five.
-3. Alexa, change the input to FM on Shantyman radio.
+1. Alexa, turn on Shantyman.
+2. Alexa, set the volume of Shantyman to five.
+3. Alexa, change the input to FM on Shantyman.
 
 **Keywords:** radio, vintage radio, internet radio, FM, turntable, smart lights, Shantyman
 
@@ -93,7 +93,7 @@ links only a pretend demo radio, never a real one.
 > **Code: XXXXXXXX**
 >
 > 1. Enable the skill. The linking page asks for a code: type the one above and press Link.
-> 2. Say "Alexa, discover devices." You'll find "Shantyman radio" (a speaker), its lights
+> 2. Say "Alexa, discover devices." You'll find "Shantyman" (a speaker), its lights
 >    ("Shantyman dial lights", "Shantyman drawer light") and its scenes and moods
 >    ("Shantyman Night", "Shantyman Dinner" and others).
 > 3. Everything works by voice and in the Alexa app: power, volume, mute, input, channel, next,

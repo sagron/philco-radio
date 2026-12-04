@@ -20,12 +20,11 @@ export const syncDevices = (s, version = '') => {
 };
 
 export function syncDevice(s, swVersion = '') {
-  // Just the radio's own name: Gemini hears "radio" in a device's name as a request for radio
-  // stations ("turn on the radio" plays one), so Google gets no "… radio" name or nickname.
-  // Alexa keeps "<name> radio" (M.radioName).
+  // Just the radio's own name (M.radioName): Gemini hears "radio" in a device's name as a request
+  // for radio stations ("turn on the radio" plays one), so Google gets no "… radio" name or nickname.
   // "<name> console" too: a device word steers Gemini to the device, where the bare name can read
   // as music ("Shantyman" as sea shanties).
-  const name = M.displayName(s);
+  const name = M.radioName(s);
   const profiles = s.profiles?.length ? s.profiles : ['Vintage', 'Music', 'Voice', 'Late night'];
   const moods = M.allScenes(s);
   const channels = [];

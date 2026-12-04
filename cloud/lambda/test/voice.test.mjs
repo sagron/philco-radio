@@ -389,12 +389,12 @@ test('alexa never hands over a reserved word as a name (it would drop the whole 
   assert.equal(alexa.spoken('Vintage', 'profile'), 'Vintage');
 });
 
-test('the radio is "<name> radio" by voice, its lights "<name> …"', () => {
-  assert.equal(M.radioName({ name: 'Shantyman' }), 'Shantyman radio');
+test('the radio is its plain name by voice ("turn on Shantyman" must not match a light), its lights "<name> …"', () => {
+  assert.equal(M.radioName({ name: 'Shantyman' }), 'Shantyman');
   assert.equal(M.radioName({ name: 'Living room radio' }), 'Living room radio');
-  assert.equal(M.radioName({}), 'Shantyman radio');
+  assert.equal(M.radioName({}), 'Shantyman');
   assert.equal(M.drawerName({ name: 'Shantyman' }), 'Shantyman drawer light');
-  assert.equal(alexa.discovery({ name: 'Philco' })[0].friendlyName, 'Philco radio');
+  assert.equal(alexa.discovery({ name: 'Philco' })[0].friendlyName, 'Philco');
 });
 
 test('alexa shows the lights as parts of the radio', () => {

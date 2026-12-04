@@ -24,7 +24,7 @@ $1 budget alert (Billing → Budgets).
 ## What you can say
 
 The radio's name is set in the app (Setup → Alexa & Google, default **Shantyman**). The radio itself
-is "<name> radio" ("Shantyman radio"; a name that already ends in "radio" stays as it is), and the lights and
+is just the name ("Shantyman"; "Shantyman radio" also finds it), and the lights and
 scenes follow the name ("Shantyman dial lights", "Shantyman drawer light", "Shantyman Night"). Say the full
 name for volume: a bare "radio volume up" goes to the Echo or phone you're talking to.
 Alexa is told the lights are parts of the radio: the app still lists them separately, but adding or
@@ -42,14 +42,14 @@ device sends Gemini to shanty music instead (`M.heard`).
 
 | | Alexa | Google |
 |---|---|---|
-| Power | "turn on / off Shantyman radio" | "turn on / off Shantyman" |
-| Volume | "set Shantyman radio volume to 3" (Alexa: 0–10), "turn up Shantyman radio", "mute Shantyman radio" | the same without "radio" |
-| Source | "change the input to FM / AM / Shortwave / Phono / Bluetooth / USB / Music library / Internet radio on Shantyman radio" | "switch Shantyman to Bluetooth" |
+| Power | "turn on / off Shantyman" | same |
+| Volume | "set Shantyman volume to 3" (Alexa: 0–10), "turn up Shantyman", "mute Shantyman" | same |
+| Source | "change the input to FM / AM / Shortwave / Phono / Bluetooth / USB / Music library / Internet radio on Shantyman" | "switch Shantyman to Bluetooth" |
 | Stations | "change the channel to 101.5 on Shantyman", "…to WXRT", "…to channel 3" (favorite #3) | "play KEXP on Shantyman", "channel 98.7 on Shantyman" |
 | Next / previous | "next on Shantyman" (stations on the radio bands and internet radio, tracks on Bluetooth / USB / library) | same |
 | Pause / resume | "pause Shantyman" (mutes live radio and records) | same |
 | Sound profile | "set Shantyman sound profile to Late night" | same |
-| Bass / treble / sub | "turn up the bass on Shantyman radio", "set the treble on Shantyman radio to 4" (Alexa's equalizer), "turn off Shantyman radio subwoofer" | "turn off Shantyman subwoofer" |
+| Bass / treble / sub | "turn up the bass on Shantyman", "set the treble on Shantyman to 4" (Alexa's equalizer), "turn off Shantyman subwoofer" | "turn off Shantyman subwoofer" |
 | Sleep timer | "set Shantyman sleep timer to 30" | "set a 30-minute timer on Shantyman" |
 | Dial lights ("Shantyman dial lights") | "turn off Shantyman dial lights", "set Shantyman dial lights to 50 percent", "make Shantyman dial lights blue", "set them to warm white", "set Shantyman dial lights effect to flicker" | same ("…effect to twinkle") |
 | Drawer light ("Shantyman drawer light") | "turn off Shantyman drawer light", "set it to 40 percent", "make it warm white" | same |
