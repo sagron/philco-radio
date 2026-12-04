@@ -206,6 +206,8 @@ test('google sync, query and execute', async () => {
   assert.equal(dev.type, 'action.devices.types.SPEAKER');
   assert.equal(dev.name.name, 'Shantyman');
   assert.ok(!dev.name.nicknames.some(n => /\bradio\b/i.test(n)), 'no "radio" for Gemini to take as radio stations');
+  assert.deepEqual(dev.name.nicknames, ['Shantyman', 'Shanty man'], 'the way speech recognition writes it');
+  assert.ok(sync.body.payload.devices.filter(x => x.type === 'action.devices.types.SCENE').every(x => x.name.nicknames.some(n => n.startsWith('Shanty man '))));
   assert.ok(dev.attributes.availableChannels.some(c => c.number === '98.7'));
   const q = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.QUERY' }] }, 'ok', d);
   assert.equal(q.body.payload.devices[M.DEVICE_ID].currentVolume, 30);
@@ -297,7 +299,7 @@ test('named light zones: each fitted zone is its own light, by the name its owne
   assert.equal(M.zoneName({ backN: 5, backName: 'Mantel' }, 'back'), 'Shantyman mantel light');  // renamed: follows it
   const sync = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.SYNC' }] }, 'ok', deps(fitted()));
   const g = sync.body.payload.devices.find(x => x.id === 'shantyman-zone-z2');
-  assert.deepEqual(g.name.nicknames, ['Shantyman shelf light', 'shelf light']);
+  assert.deepEqual(g.name.nicknames, ['Shantyman shelf light', 'Shanty man shelf light', 'shelf light']);
   assert.equal(g.type, 'action.devices.types.LIGHT');
   const at = (namespace, nm, payload = {}) => { const x = directive(namespace, nm, payload); x.directive.endpoint.endpointId = 'shantyman-zone-z2'; return x; };
   let d = deps(fitted());

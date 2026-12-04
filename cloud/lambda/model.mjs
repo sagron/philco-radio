@@ -234,6 +234,9 @@ export const displayName = s => (s && s.name) || process.env.DEFAULT_NAME || 'Sh
 export const radioName = s => { const n = displayName(s); return /\bradio$/i.test(n.trim()) ? n : `${n} radio`; };
 export const lightsName = s => `${displayName(s)} dial lights`;
 export const drawerName = s => `${displayName(s)} drawer light`;
+// How speech recognition may write a name: "Shantyman" is often heard as "shanty man", which
+// matches no device, so Gemini falls back to shanty music. Google gets these as nicknames.
+export const heard = n => { const t = String(n || ''); return [...new Set([t, t.replace(/shanty-?man/gi, 'Shanty man')])]; };
 export const backName = s => zoneName(s, 'back');
 export const floorName = s => zoneName(s, 'floor');
 // What a zone is called by voice: "<radio> <owner's name>", with "light" added unless the name

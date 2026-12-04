@@ -36,8 +36,9 @@ a lighting scene works the same way: discover / sync again. After renaming, say 
 sync my devices".
 
 Google gets the radio's name alone, with no "radio" name or nickname: Gemini takes "turn on the
-radio" as a request to play a station. It can also take "Shantyman" as sea shanties and start
-music, so a name that isn't music (the cabinet's maker, "Philco") works best with Gemini.
+radio" as a request to play a station. Names with "Shantyman" also go as "Shanty man"
+nicknames, since speech recognition often writes it as two words, and a name that matches no
+device sends Gemini to shanty music instead (`M.heard`).
 
 | | Alexa | Google |
 |---|---|---|
