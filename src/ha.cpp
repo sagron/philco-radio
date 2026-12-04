@@ -12,6 +12,7 @@
 #include "config.h"
 #include "fw_update.h"
 #include "link_proto.h"
+#include "moods.h"
 #include "web.h"
 #include "netlink.h"
 
@@ -29,6 +30,7 @@ static PubSubClient mqtt;
 static String devId, base, lastError;
 static bool announced = false;
 static uint32_t lastTry = 0;
+static SemaphoreHandle_t mu;  // guards cfg, latest and moodList between the main loop and the task
 static void task(void*);
 
 // What Home Assistant shows as sources, and the radio's own names for them.
@@ -49,6 +51,21 @@ static uint16_t offeredMask() {
   return m;
 }
 static uint16_t announcedMask = 0;
+
+// Moods everyone can see (the radio's and shared ones), as "id\tname" lines: copied by the main
+// loop, offered as a select, and re-announced when one is added, renamed or removed.
+static String moodList, announcedMoods;
+static const char* const NO_MOOD = "None";
+static void eachMood(const String& list, std::function<void(const String& id, const String& name)> fn) {
+  int at = 0;
+  while (at < (int)list.length()) {
+    int nl = list.indexOf('\n', at);
+    if (nl < 0) nl = list.length();
+    int tab = list.indexOf('\t', at);
+    if (tab > at && tab < nl) fn(list.substring(at, tab), list.substring(tab + 1, nl));
+    at = nl + 1;
+  }
+}
 
 static String currentLabel() {
   if (state.source == Source::Radio) {
@@ -91,7 +108,7 @@ static void sendCommand(const char* json) { web::enqueueCommand(json, (uint8_t)s
 
 static void onMessage(char* topic, byte* payload, unsigned int len) {
   String t = topic, v;
-  if (len > 64) return;  // ON/OFF, a number or a source name
+  if (len > 64) return;  // ON/OFF, PRESS, a number, a source or a mood name
   v.concat((const char*)payload, len);  // the payload isn't NUL-terminated
   v.trim();
   JsonDocument d;
@@ -111,6 +128,22 @@ static void onMessage(char* topic, byte* payload, unsigned int len) {
         d["name"] = NAMES[i];
       }
     if (!d["cmd"].is<const char*>()) return;
+  } else if (t == base + "/playpause/set") {
+    d["cmd"] = "playPause";
+  } else if (t == base + "/next/set" || t == base + "/previous/set") {
+    // On the dial, the next or previous station; elsewhere the next or previous track (or, on
+    // internet radio, station). A record has neither, and the radio ignores it.
+    d["cmd"] = state.source == Source::Radio ? "next" : "track";
+    d["dir"] = t == base + "/next/set" ? 1 : -1;
+  } else if (t == base + "/mood/set") {
+    if (v == NO_MOOD) return;
+    String id;
+    xSemaphoreTake(mu, portMAX_DELAY);
+    eachMood(moodList, [&](const String& i, const String& n) { if (n == v && !id.length()) id = i; });
+    xSemaphoreGive(mu);
+    if (!id.length()) return;
+    d["cmd"] = "mood";
+    d["id"] = id;
   } else return;
   String js;
   serializeJson(d, js);
@@ -167,6 +200,28 @@ static void announce(const String& prefix) {
       if (offered(i)) o["options"].add(LABELS[i]);
     o["icon"] = "mdi:import";
   });
+  auto button = [&](const char* key, const char* name, const char* icon) {
+    pub("button", key, [&](JsonObject o) {
+      o["name"] = name;
+      o["cmd_t"] = base + "/" + key + "/set";
+      o["icon"] = icon;
+    });
+  };
+  button("playpause", "Play/pause", "mdi:play-pause");
+  button("next", "Next", "mdi:skip-next");
+  button("previous", "Previous", "mdi:skip-previous");
+  xSemaphoreTake(mu, portMAX_DELAY);
+  String moodsNow = moodList;
+  xSemaphoreGive(mu);
+  pub("select", "mood", [&](JsonObject o) {
+    o["name"] = "Mood";
+    o["stat_t"] = base + "/mood";
+    o["cmd_t"] = base + "/mood/set";
+    o["options"].add(NO_MOOD);
+    eachMood(moodsNow, [&](const String&, const String& n) { o["options"].add(n); });
+    o["icon"] = "mdi:palette";
+  });
+  announcedMoods = moodsNow;
   pub("sensor", "station", [](JsonObject o) {
     o["name"] = "Station";
     o["stat_t"] = base + "/station";
@@ -185,14 +240,14 @@ static void announce(const String& prefix) {
 struct Snap {
   bool power = false, muted = false;
   int volume = -1;
-  String source, station, playing;
+  String source, station, playing, mood;
   bool operator==(const Snap& o) const {
-    return power == o.power && muted == o.muted && volume == o.volume && source == o.source && station == o.station && playing == o.playing;
+    return power == o.power && muted == o.muted && volume == o.volume && source == o.source && station == o.station && playing == o.playing &&
+           mood == o.mood;
   }
 };
 static Snap sent, latest;  // latest: copied from the radio's state by the main loop
 static bool forceSend = true;
-static SemaphoreHandle_t mu;
 
 static void publishState() {
   Snap s;
@@ -209,6 +264,7 @@ static void publishState() {
   mqtt.publish((base + "/source").c_str(), s.source.c_str(), true);
   mqtt.publish((base + "/station").c_str(), s.station.c_str(), true);
   mqtt.publish((base + "/playing").c_str(), s.playing.substring(0, 250).c_str(), true);
+  mqtt.publish((base + "/mood").c_str(), s.mood.c_str(), true);
 }
 
 void begin() {
@@ -219,7 +275,7 @@ void begin() {
   snprintf(id, sizeof id, "shantyman_%02x%02x%02x", mac[3], mac[4], mac[5]);
   devId = id;
   base = String("shantyman/") + id;
-  mqtt.setBufferSize(1024);
+  mqtt.setBufferSize(2048);  // the mood select lists every shared mood
   mqtt.setCallback(onMessage);
   secureClient.setCACertBundle(fwupdate::caBundle(), fwupdate::caBundleLen());
   mu = xSemaphoreCreateMutex();
@@ -266,6 +322,12 @@ static void work(uint32_t now) {
     touchState(false);
   }
   if (announced && announcedMask != offeredMask()) announced = false;  // a turntable or TV input set or unset
+  if (announced) {
+    xSemaphoreTake(mu, portMAX_DELAY);
+    bool moodsChanged = moodList != announcedMoods;
+    xSemaphoreGive(mu);
+    if (moodsChanged) announced = false;  // a mood added, renamed or removed
+  }
   if (!announced) {
     announcedMask = offeredMask();
     announce(c.prefix);
@@ -296,7 +358,19 @@ void loop(uint32_t now) {  // main loop: copy what Home Assistant shows
   s.source = currentLabel();
   s.station = state.castFrom.length() ? state.castFrom : state.stationName;
   s.playing = state.nowPlaying;
+  // Moods everyone can see, and the one on now (a profile's private mood shows as None).
+  JsonDocument md;
+  moods::forVoice(md["all"].to<JsonArray>(), md["mine"].to<JsonObject>());
+  String list, cur = moods::currentId();
+  s.mood = NO_MOOD;
+  for (JsonObject m : md["all"].as<JsonArray>()) {
+    String id = m["id"] | "", n = m["name"] | "";
+    if (!id.length() || !n.length() || n == NO_MOOD) continue;
+    list += id + "\t" + n + "\n";
+    if (id == cur) s.mood = n;
+  }
   xSemaphoreTake(mu, portMAX_DELAY);
+  moodList = list;
   latest = s;
   xSemaphoreGive(mu);
 }
