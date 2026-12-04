@@ -903,9 +903,11 @@ only once. Setup steps, everything you can say and the deploy script:
 
 **Setup → Home Assistant**: enter your MQTT broker (e.g. the Mosquitto add-on: host
 `homeassistant.local`, port 1883, a Home Assistant user) and *Save and connect*. The radio appears
-as **Shantyman Radio** (MQTT discovery) with Power, Volume, Mute and Source controls and Station / Now
-playing sensors, for dashboards and automations ("turn on the radio at 7", "pause when the doorbell
-rings"). The radio connects out to the broker, so it still opens no ports; *Encrypted (TLS)* is for
+as **Shantyman Radio** (MQTT discovery) with Power, Volume, Mute, Source and Mood controls,
+Play/pause, Next and Previous buttons, and Station / Now playing sensors, for dashboards and
+automations ("turn on the radio at 7", "pause when the doorbell rings", "Dinner mood at 6").
+Next and Previous step stations on the dial and tracks elsewhere. The Mood list is the radio's and
+shared moods (a profile's private mood shows as None) and updates when one is added or renamed. The radio connects out to the broker, so it still opens no ports; *Encrypted (TLS)* is for
 a broker with a real certificate (port 8883). The Source list matches what's connected: TV only with
 a TV input set, Phono only with a turntable switched on (it updates by itself when those change).
 
