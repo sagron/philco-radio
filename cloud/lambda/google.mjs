@@ -37,7 +37,7 @@ export function syncDevice(s, swVersion = '') {
     id: M.DEVICE_ID,
     type: 'action.devices.types.SPEAKER',
     traits: [T('OnOff'), T('Volume'), T('InputSelector'), T('TransportControl'), T('Channel'), T('Modes'), T('Toggles'), T('Timer')],
-    name: { name, defaultNames: ['Shantyman radio'], nicknames: [name] },
+    name: { name, defaultNames: ['Shantyman radio'], nicknames: M.heard(name) },
     willReportState: reports(),
     deviceInfo: { manufacturer: M.maker(), model: '46-1209', swVersion: String(swVersion || '') },
     attributes: {
@@ -76,7 +76,7 @@ function lightDevice(s, id) {
     id,
     type: 'action.devices.types.LIGHT',
     traits: [T('OnOff'), T('Brightness'), T('ColorSetting'), ...(dial ? [T('Modes')] : [])],
-    name: { name, defaultNames: [info.def], nicknames: [name, info.nick || M.zoneNick(s, z)] },
+    name: { name, defaultNames: [info.def], nicknames: [...new Set([...M.heard(name), info.nick || M.zoneNick(s, z)])] },
     willReportState: reports(),
     deviceInfo: { manufacturer: M.maker(), model: info.model },
     attributes: {
@@ -95,7 +95,7 @@ export const zoneDevices = s => M.fittedZones(s).map(z => lightDevice(s, M.zoneI
 export const backDevices = zoneDevices;
 export const sceneDevices = s => M.allScenes(s).map((n, i) => ({
   id: M.sceneId(s, i), type: 'action.devices.types.SCENE', traits: [T('Scene')],
-  name: { name: M.sceneName(s, i), defaultNames: [`Shantyman ${n}`] }, willReportState: reports(),
+  name: { name: M.sceneName(s, i), defaultNames: [`Shantyman ${n}`], nicknames: M.heard(M.sceneName(s, i)) }, willReportState: reports(),
   attributes: { sceneReversible: false },
 }));
 
