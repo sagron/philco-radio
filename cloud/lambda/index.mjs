@@ -320,7 +320,7 @@ export async function handler(event) {
   }
   if (event.directive) {  // Alexa
     const out = await onAlexa(event);
-    console.log('alexa', event.directive.header.namespace, event.directive.header.name, out.event?.header?.name);
+    console.log('alexa', event.directive.header.namespace, event.directive.header.name, out.event?.header?.name, event.directive.endpoint?.endpointId?.split(':').pop() || '');
     return out;
   }
   const http = event.requestContext?.http;
