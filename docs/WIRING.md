@@ -14,7 +14,7 @@ pin** against Waveshare's ESP32-P4-WIFI6-DEV-KIT header pinout before wiring.
                           │                             │       (later also the Si4732, via a relay)
                           │                             │
                           │                             └─ 12 V adapter (GST160A12)
-                          │                                  └─ 4-pin DIN ─► KPJX-4S-S jack on the board
+                          │                                  └─ 4-pin DIN ─► KPJX power DIN jack
                           │                                       ├─ 12 V ──► 4 haptic knob motors
                           │                                       └─ RSD-60G-5 ── 5 V ──► ESP32-P4, LEDs,
                           │                                                      stepper, knob controllers
@@ -36,11 +36,11 @@ Grounds: every module's GND goes to one point on the electronics board (star gro
 | From → to | Cable / connector |
 |---|---|
 | Wall → IoT Power Relay | The relay's own NEMA 5-15 plug, through a strain-relief grommet |
-| Relay's always-on outlet → power tap | A short grounded 4-outlet tap: the relay has only one always-on outlet, and both the WiiM and the 12 V adapter need it |
+| Relay's always-on outlet → power tap | T-Jon PS-421 steel 4-outlet block (parts list row 10), screwed to the board: the relay has only one always-on outlet, and both the WiiM and the 12 V adapter need it. Keep its lighted switch on |
 | Tap → WiiM Amp Pro | The WiiM's own mains cord |
 | Tap → 12 V adapter | A standard computer power cord, NEMA 5-15P to IEC C13, 1–2 ft (not included with the adapter; its inlet is C14) |
 | Relay → SVS 3000 Micro, turntable adapter | Their own mains cords (switched outlets) |
-| 12 V adapter → RSD-60G-5 and knob motors | The adapter's 4-pin locking DIN plug (KYCON KPPX-4P) into a **KYCON KPJX-4S-S** jack soldered at the edge of the electronics board (through-hole, right angle, 7.5 A per contact; the panel-mount KPJX-PM-4S-S if it goes through a plate instead). Use both +12 V pins and both ground pins, 16–18 AWG to the converter's terminals; check the pinout on Mean Well's data sheet and with a meter first. A loose cable or temporary wiring is fine on the bench |
+| 12 V adapter → RSD-60G-5 and knob motors | The adapter's 4-pin locking DIN plug (KYCON KPPX-4P) into a **KYCON KPJX-4S-S** jack soldered at the edge of the electronics board (through-hole, right angle, 7.5 A per contact). The part already ordered (parts list row 9) is the panel-mount kind instead: a short extension with a flange-mount KPJX-PM-4S-type socket; mount the socket on a bracket, cut off the male end and wire its leads to the terminals. Either works; don't use 4-pin audio DIN sockets. Use both +12 V pins and both ground pins, 16–18 AWG to the converter's terminals; check the pinout on Mean Well's data sheet and with a meter first. A loose cable or temporary wiring is fine on the bench |
 | RSD-60G-5 → 5 V loads | Screw terminals, 18 AWG (heavier to the LED strip) |
 | Turntable → WiiM line in | Shielded RCA pair (preamp switch on LINE) |
 | WiiM → 2 × PA130-8 | 16 AWG speaker wire, the WiiM's binding posts |
