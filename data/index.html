@@ -607,6 +607,12 @@
     <div class="row" style="margin-top:6px"><input id="haUser" placeholder="MQTT user" autocapitalize="off" style="flex:1"><input id="haPass" type="password" placeholder="Password" autocomplete="off" style="flex:1"></div>
     <div class="list" style="margin-top:6px"><div class="item"><div>Encrypted (TLS)<small>For a broker with a real certificate, usually port 8883</small></div><button id="haTls">Off</button></div></div>
     <div class="row" style="margin-top:6px"><button id="haOn">Save and connect</button><button id="haOff">Turn off</button></div>
+    <label style="margin-top:14px">Switch devices with moods</label>
+    <p class="np" style="margin-top:0">Moods can turn lights, switches and scenes in Home Assistant on or off — Matter devices too, such as Christmas lights with the Christmas mood. In Home Assistant, open your profile → Security → Long-lived access tokens → Create token, and paste it here. Only admins choose a mood's devices.</p>
+    <div class="np" id="hlStat"></div>
+    <input id="hlUrl" placeholder="Home Assistant, e.g. http://homeassistant.local:8123" autocapitalize="off" spellcheck="false" style="margin-top:6px">
+    <input id="hlTok" type="password" placeholder="Long-lived access token" autocomplete="off" style="margin-top:6px">
+    <div class="row" style="margin-top:6px"><button id="hlSave">Save</button><button id="hlTest">Test</button><button id="hlClear">Forget</button></div>
   </section>
 
   <section id="diagSec" class="adminOnly" hidden>
@@ -643,6 +649,12 @@
       <div class="row"><select id="mdVolOn" style="flex:0 0 auto"><option value="keep">Keep</option><option value="set">Set to</option></select><input id="mdVol" type="range" min="0" max="100" style="flex:1"><span id="mdVolN" class="np" style="flex:0 0 2.5em;text-align:right"></span></div>
       <label>Display visualizer <span class="np">(what the now-playing display shows full screen)</span></label><select id="mdVis"></select>
       <label>Sleep timer</label><select id="mdSleep"><option value="0">None</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="90">90 minutes</option></select>
+      <div id="mdLinksBox" class="adminOnly">
+        <label>Devices in Home Assistant</label>
+        <div class="list" id="mdLinks"></div>
+        <div class="row" style="margin-top:6px"><select id="mdLinkAdd" style="flex:1"><option value="">Add a device…</option></select></div>
+        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="mdLinksOff" style="width:auto"> Turn them back off when the mood ends (another mood, or the radio on or off)</label>
+      </div>
       <label id="mdShareL" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="mdShare" style="width:auto"> Share with everyone on this radio</label>
       <p class="np" id="mdWhose" style="margin:2px 0 0"></p>
       <div class="row" style="margin-top:10px"><button id="mdSave">Save mood</button><button id="mdDel">Delete</button><button id="mdCancel">Cancel</button></div>
@@ -910,7 +922,7 @@ function startDemo() {
         my: { account: 'demo', active: ['p-me'], profiles: [{ id: 'p-me', name: 'You' }, { id: 'p-kids', name: 'Kids' }],
           scenes: [{ id: 's00000001', name: 'Reading', owner: 'p-me', shared: false }], moods: [] },
         cloud: { on: true, name: 'Shantyman', setUp: true, settingUp: false, service: 'https://voice.example', connected: true, error: '' },
-        ha: { on: false, host: '', port: 1883, user: '', passSet: false, tls: false, connected: false, error: '', device: 'shantyman_a1b2c3' },
+        ha: { on: false, host: '', port: 1883, user: '', passSet: false, tls: false, connected: false, error: '', device: 'shantyman_a1b2c3' }, haLinks: { url: 'http://homeassistant.local:8123', token: true, ok: true },
         alerts: [{ id: 'update', text: 'Update to v0.2.0 failed: the download stopped part way. The radio is still on v0.1.0. (demo)' }],
         fw: { auto: true, version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
         alarm: { on: false, minute: 420, days: 0x3E, band: 'FM', khz: 0, volume: 20, ramp: 60, tz: 'UTC0', tzName: 'UTC' },
@@ -1092,6 +1104,8 @@ function startDemo() {
     else if (c === 'lightScenesReset') { S.scenes = { list: DEMO_SCENES().concat(S.scenes.list.filter(x => x.owner)), current: '' }; }
     else if (['brightness', 'drawerLight', 'drawerBright', 'ledColor', 'ledFx', 'ledColorsReset'].includes(c)) S.scenes.current = '';
     else if (c === 'alertDismiss') S.alerts = S.alerts.filter(a => a.id !== m.id);
+    else if (c === 'haLinks') { if (m.clear) S.haLinks = { url: '', token: false, ok: false }; else Object.assign(S.haLinks, { url: m.url || S.haLinks.url, token: S.haLinks.token || !!m.token, ok: true }); }
+    else if (c === 'haDevices') setTimeout(() => onHaDevices({ ok: true, devices: [['light.christmas_tree', 'Christmas tree'], ['light.porch_lights', 'Porch lights'], ['switch.window_candles', 'Window candles'], ['light.living_room', 'Living room'], ['scene.movie_night', 'Movie night']].map(([id, name]) => ({ id, name })) }), 400);
     else if (c === 'haConfig') { Object.assign(S.ha, { on: m.on, ...(m.host !== undefined ? { host: m.host, port: m.port, user: m.user, tls: m.tls } : {}) }); if (m.pass) S.ha.passSet = true; S.ha.connected = !!(m.on && S.ha.host); S.ha.error = m.on && !S.ha.host ? 'Set the broker first.' : ''; }
     else if (c === 'fwCheck') { S.fw.message = 'Checking…'; S.fw.phase = 'checking'; setTimeout(() => { S.fw.phase = 'idle'; S.fw.message = S.fw.available ? `Version ${S.fw.latest} is available` : 'Up to date'; sync(); }, 1200); }
     else if (c === 'fwInstall') { Object.assign(S.fw, { phase: 'installing', progress: 0, message: `Installing ${S.fw.latest}…` });
@@ -1138,6 +1152,7 @@ async function connect() {
         if (m.streams && m.streams.rev !== healthRev) { healthRev = m.streams.rev; loadHealth(); }
       }
       if (m.type === 'saved') onSaved(m);
+      if (m.type === 'haDevices') onHaDevices(m);
       if (m.type === 'confirm' && lastSent[m.cmd]) { const again = lastSent[m.cmd]; confirmPassword().then(ok => ok && send(again)); }
       if (m.type === 'layoutSaved') $('#ledMsg').textContent = m.ok ? `Saved: ${ledPendingTotal} LEDs.` : (m.error || 'The radio rejected the layout.');
       if (m.type === 'irCode' || m.type === 'irLearnEnd') onIr(m);
@@ -1150,7 +1165,7 @@ async function connect() {
 
 function render() {
   if (DEMO && window.SHANTYMAN_HOST) SHANTYMAN_HOST.demoState(S);  // keep the now-playing page's demo in step
-  try { renderAlerts(); renderHa(); renderVoice(); renderScenes(); renderMoods(); } catch (e) {}
+  try { renderAlerts(); renderHa(); renderHaLinks(); renderVoice(); renderScenes(); renderMoods(); } catch (e) {}
   try { renderGuests(); } catch (e) {}
   // A key was stored from the panel (or another phone saved): refresh the editor if it's untouched.
   if (S.ctlRev !== undefined && S.ctlRev !== ctlRevSeen) { const first = ctlRevSeen === null; ctlRevSeen = S.ctlRev;
@@ -2406,6 +2421,28 @@ function renderHa() {
 $('#haTls').onclick = () => { haTls = !haTls; $('#haTls').textContent = haTls ? 'On' : 'Off'; $('#haTls').classList.toggle('on', haTls); if (!$('#haPort').value || $('#haPort').value === '1883' || $('#haPort').value === '8883') $('#haPort').value = haTls ? 8883 : 1883; };
 $('#haOn').onclick = () => { send({ cmd: 'haConfig', on: true, host: $('#haHost').value.trim(), port: +$('#haPort').value || (haTls ? 8883 : 1883), user: $('#haUser').value.trim(), pass: $('#haPass').value, tls: haTls }); $('#haPass').value = ''; };
 $('#haOff').onclick = () => send({ cmd: 'haConfig', on: false });
+// Home Assistant devices for moods (the radio calls Home Assistant with a token; the token never comes back)
+let hlShown = false, hlDevices = null, hlWaiting = false;
+function renderHaLinks() {
+  const h = S.haLinks; if (!h) return;
+  if (!hlShown) { hlShown = true; $('#hlUrl').value = h.url || ''; }
+  $('#hlTok').placeholder = h.token ? 'Token saved — paste to replace' : 'Long-lived access token';
+  $('#hlStat').textContent = !h.url || !h.token ? 'Not set up.' : h.ok ? `✓ Connected to ${h.url}.` : h.error ? '⚠ ' + h.error : 'Checking…';
+  $('#hlClear').hidden = !h.url && !h.token;
+}
+$('#hlSave').onclick = () => {
+  const url = $('#hlUrl').value.trim(), token = $('#hlTok').value.trim();
+  if (!url) { $('#hlUrl').focus(); uiNote("Type Home Assistant's address"); return; }
+  if (!token && !(S.haLinks && S.haLinks.token)) { $('#hlTok').focus(); uiNote('Paste a long-lived access token'); return; }
+  send({ cmd: 'haLinks', url, token }); $('#hlTok').value = ''; hlDevices = null;
+};
+$('#hlTest').onclick = () => send({ cmd: 'haTest' });
+$('#hlClear').onclick = async () => { if (await uiAsk('Forget the Home Assistant address and token? Moods keep their devices but stop switching them until it\'s set up again.', 'Forget', true)) { send({ cmd: 'haLinks', clear: true }); hlShown = false; hlDevices = null; } };
+function onHaDevices(m) {
+  hlWaiting = false;
+  if (!m.ok) { uiTell(m.error || "Couldn't get the devices from Home Assistant."); mdLinksShow(); return; }
+  hlDevices = m.devices || []; mdLinksShow();
+}
 
 // ---------- Alexa & Google (AWS)
 // ---------- Alexa & Google. /api/voice answers for the signed-in account: the radio's voice
@@ -2632,6 +2669,7 @@ function mdOpen(m) {
   $('#mdVolOn').value = m.volume >= 0 ? 'set' : 'keep';
   $('#mdVol').value = m.volume >= 0 ? m.volume : (S.volume || 30);
   $('#mdSleep').value = String(m.sleep || 0);
+  mdLinks = (m.links || []).map(l => ({ ...l })); $('#mdLinksOff').checked = m.linksOff !== false; mdLinksShow();
   $('#mdVis').innerHTML = '<option value="">Leave it as it is</option>' + VIS_LIST.map(([id, n]) => `<option value="${id}"${id === m.vis ? ' selected' : ''}>${esc(n)}</option>`).join('');
   // Built-in and radio-wide moods belong to everyone; a profile's own can be shared or kept to itself.
   const radioWide = m.id !== undefined && !m.owner;
@@ -2642,6 +2680,23 @@ function mdOpen(m) {
   mdShow();
   $('#mdName').focus();
 }
+let mdLinks = [];
+const hlName = id => ((hlDevices || []).find(d => d.id === id) || {}).name || id;
+function mdLinksShow() {
+  const set = S.haLinks && S.haLinks.url && S.haLinks.token;
+  $('#mdLinksBox').hidden = !amAdmin() || (!set && !mdLinks.length);
+  $('#mdLinks').innerHTML = mdLinks.map((l, i) => `<div class="item"><div>${esc(hlName(l.id))}<small>${esc(l.id)}</small></div>
+    ${l.id.startsWith('scene.') ? '<span class="np">Turn on</span>' : `<select data-mlon="${i}" style="width:auto"><option value="1"${l.on ? ' selected' : ''}>Turn on</option><option value="0"${l.on ? '' : ' selected'}>Turn off</option></select>`}
+    <button data-mldel="${i}" aria-label="Remove">✕</button></div>`).join('') || '<div class="np">None.</div>';
+  $$('[data-mlon]').forEach(e => e.onchange = () => { mdLinks[+e.dataset.mlon].on = e.value === '1'; });
+  $$('[data-mldel]').forEach(e => e.onclick = () => { mdLinks.splice(+e.dataset.mldel, 1); mdLinksShow(); });
+  const free = (hlDevices || []).filter(d => !mdLinks.some(l => l.id === d.id));
+  $('#mdLinkAdd').innerHTML = `<option value="">${hlWaiting ? 'Getting the devices…' : hlDevices ? (free.length ? 'Add a device…' : 'No more devices') : 'Add a device…'}</option>`
+    + free.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('');
+  $('#mdLinkAdd').disabled = !set || mdLinks.length >= 8;
+}
+$('#mdLinkAdd').onfocus = () => { if (!hlDevices && !hlWaiting) { hlWaiting = true; send({ cmd: 'haDevices' }); mdLinksShow(); } };
+$('#mdLinkAdd').onchange = () => { const id = $('#mdLinkAdd').value; if (id) { mdLinks.push({ id, on: true }); mdLinksShow(); } };
 function mdShow() {
   const k = $('#mdMusic').value;
   $('#mdValue').hidden = k !== 'genre';
@@ -2673,7 +2728,8 @@ $('#mdSave').onclick = () => {
   const clash = nameClash(mdAll(), name, owner, shared, id);
   if (clash) { uiTell(`There's already a mood called ${clash.name}${clash.owner && !clash.shared ? ` (${profName(clash.owner)}'s)` : ''}. Pick another name.`); return; }
   const mood = { ...(id !== undefined ? { id } : {}), name, scene: $('#mdScene').value, music, value, profile: $('#mdProfile').value,
-    volume: $('#mdVolOn').value === 'set' ? +$('#mdVol').value : -1, sleep: +$('#mdSleep').value, vis: $('#mdVis').value, shared };
+    volume: $('#mdVolOn').value === 'set' ? +$('#mdVol').value : -1, sleep: +$('#mdSleep').value, vis: $('#mdVis').value, shared,
+    ...(amAdmin() ? { links: mdLinks, linksOff: $('#mdLinksOff').checked } : {}) };
   savePending = 'mood'; send({ cmd: 'moodSave', mood });
   $('#mdForm').hidden = true; mdForm = null;
   uiNote(`Saved ${name}`);

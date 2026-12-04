@@ -919,7 +919,19 @@ as **Shantyman Radio** (MQTT discovery) with Power, Volume, Mute, Source and Moo
 Play/pause, Next and Previous buttons, and Station / Now playing sensors, for dashboards and
 automations ("turn on the radio at 7", "pause when the doorbell rings", "Dinner mood at 6").
 Next and Previous step stations on the dial and tracks elsewhere. The Mood list is the radio's and
-shared moods (a profile's private mood shows as None) and updates when one is added or renamed. The radio connects out to the broker, so it still opens no ports; *Encrypted (TLS)* is for
+shared moods (a profile's private mood shows as None) and updates when one is added or renamed.
+
+**Moods can switch your other devices** through Home Assistant: lights, switches and scenes,
+Matter devices included (Christmas lights with the Christmas mood). Setup → Home Assistant →
+*Switch devices with moods*: Home Assistant's address and a long-lived access token (your
+profile in Home Assistant → Security). Then each mood (admins only) can turn up to 8 devices on
+or off when it starts, and turn the ones it turned on back off when it ends: when another mood
+starts or the radio is switched on or off. The radio calls Home Assistant's REST API from the
+home network; the token stays on the radio (never shown again, not in backups, and saving it asks
+for your password again). An `https://` address on the home network (`.local`, 192.168.x.x…) is
+used without checking its certificate, since Home Assistant there rarely has a real one; any
+other address must have a valid certificate. A later build for the custom hardware can switch
+Matter devices itself, behind the same mood setting. The radio connects out to the broker, so it still opens no ports; *Encrypted (TLS)* is for
 a broker with a real certificate (port 8883). The Source list matches what's connected: TV only with
 a TV input set, Phono only with a turntable switched on (it updates by itself when those change).
 

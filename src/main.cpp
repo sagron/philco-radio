@@ -22,6 +22,7 @@
 #include "secure/secure.h"
 #include "cloud.h"
 #include "ha.h"
+#include "ha_links.h"
 #include "light_scenes.h"
 #include "moods.h"
 #include "logbuf.h"
@@ -242,6 +243,7 @@ void setup() {
   wake::begin();
   startNetwork();
   ha::begin();
+  halinks::begin();
   cloud::begin();
   if (!netcfg::hasWifi()) netcfg::startSetupPortal();
   web::begin(netcfg::uiPassword().c_str());

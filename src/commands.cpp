@@ -1,5 +1,6 @@
 #include "commands.h"
 #include "light_scenes.h"
+#include "ha_links.h"
 
 #include "announce.h"
 #include "audio_fx.h"
@@ -50,6 +51,7 @@ void setPower(bool on) {
   state.power = on;
   state.castWoke = false;
   if (lightsShowFor(on)) scenes::changed();  // the lights' on or off look (a mood with power-on then sets its own)
+  halinks::moodEnded();  // the last mood's Home Assistant devices that go back off (a mood applying now sets its own after)
   if (on) {
     powerOnSteps(false);
   } else {
@@ -89,6 +91,7 @@ void castStarted(const char* from, bool wake) {
   if (wake && !state.power) {
     state.power = true;
     if (lightsShowFor(true)) scenes::changed();
+    halinks::moodEnded();
     state.castWoke = true;
     powerOnSteps(true);
     changed = true;
