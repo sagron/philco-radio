@@ -129,6 +129,14 @@ static std::vector<Scene> builtIns() {
   // and the floor under it too.
   list.push_back(withBack(builtIn("Warm glow", 200, 170, 0x2A0A00FF, 0x20080AFF, F::Steady), 140, 0x2A0A00FF, F::Steady));
   list.push_back(withBack(builtIn("Night", 40, 40, 0x300C0028, 0x18060020, F::Steady), 45, 0x40100030, F::Steady));
+  // Nightlight (the Nightlight mood, with the radio off): the dial and the glows low and warm, the
+  // drawer lamp off. Unlike the others its dial also lights in the "Radio off" mode.
+  {
+    Scene n = withBack(builtIn("Nightlight", 28, 0, 0x2A0C0018, 0, F::Steady), 30, 0x2A0C0018, F::Steady);
+    n.color[6][0] = 0x2A0C0018;
+    n.drawerLight = false;
+    list.push_back(n);
+  }
   list.push_back(withBack(builtIn("Fireside", 170, 140, 0x9A2800A0, 0x60180080, F::Flicker, 45, 40), 130, 0x9A2800A0, F::Flicker, 45, 40));
   list.push_back(withBack(builtIn("Party", 255, 220, 0xFF00C000, 0x0000FF40, F::ColorCycle, 100, 70), 220, 0x0000FF40, F::ColorCycle, 100, 70));
   list.push_back(withBack(builtIn("Rainbow", 220, 180, 0xFFFFFF00, 0x000000FF, F::Rainbow, 100, 50), 200, 0xFFFFFF00, F::Rainbow, 100, 30));

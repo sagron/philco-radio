@@ -241,8 +241,9 @@ static void drawDrawer(uint32_t now) {
   if (level > 0) fill((uint16_t)(swN + amN), drN, scale(unpack(state.ledColor[colorMode()][1]), level * state.drawerBright / 255.0f));
 }
 
-// Light zones (src/ambient.h): each has its own color, effect and brightness; lit while the radio
-// is on (or always, if set), fading in and out. Off in the Classic scene, on in most of the others.
+// Light zones (src/ambient.h): each has its own color, effect and brightness, lit when switched on in
+// the look showing (the radio's on look or its off look), fading in and out. Off in the Classic
+// scene, on in most of the others.
 // A strip zone draws in its own direction wherever it is wired; a lamp follows the effect's level.
 static shantyman::FxState fxAmb[AMB_COUNT];
 static void drawAmbient(int a, uint32_t now) {
@@ -252,7 +253,7 @@ static void drawAmbient(int a, uint32_t now) {
   bool lamp = L.used && L.out == AmbOut::Lamp && lampOn[a];
   uint16_t n = lamp ? 1 : layout.n[shantyman::ZoneFirstLight + a];  // 0 if its pin couldn't be used
   uint16_t first = layout.start(shantyman::ZoneFirstLight + a);
-  bool want = L.fitted() && n && L.on && (state.power || L.always);
+  bool want = L.fitted() && n && L.on;
   float dt = (now - last[a]) / 1000.0f;
   last[a] = now;
   level[a] += (want ? 1 : -1) * dt / (want ? 1.0f : 1.5f);  // up in 1 s, down in 1.5 s
@@ -327,7 +328,7 @@ void render(uint32_t now) {
   }
 
   if (!state.power) {
-    // Radio off: the dial stays lit in the "Radio off" dial color, if one is set (default off).
+    // Radio off: the off look. The dial in its "Radio off" color, if one is set (default off).
     drawDial(bright, now);
     drawDrawer(now);
     for (int a = 0; a < AMB_COUNT; a++) drawAmbient(a, now);

@@ -96,6 +96,8 @@ static std::vector<Mood> builtInsRaw() {
       m("party", "Party", "rainbow", "genre", "dance", "Music", 60, 0),
       m("dinner", "Dinner", "warm-glow", "genre", "jazz", "Music", 30, 0),
       m("bedtime", "Bedtime", "night", "genre", "ambient", "", 18, 30),
+      // Nightlight: dim warm lights and no sound (the radio turns off and shows this as its off look).
+      m("nightlight", "Nightlight", "nightlight", "off", "", "", -1, 0),
       m("romantic", "Romantic", "velvet", "genre", "rnb", "Music", 28, 60),
       // Movie: the TV input (where one is wired), lights down to Cinema, the Voice profile for clear dialogue.
       m("movie", "Movie", "cinema", "tv", "", "Voice", 40, 0),
@@ -127,7 +129,7 @@ static std::vector<Mood> builtIns() {
 }
 
 static bool builtInId(const String& id) {
-  for (const char* b : {"classic", "party", "dinner", "bedtime", "romantic", "movie", "christmas", "hanukkah", "new-years-eve", "valentines-day",
+  for (const char* b : {"classic", "party", "dinner", "bedtime", "nightlight", "romantic", "movie", "christmas", "hanukkah", "new-years-eve", "valentines-day",
                         "st-patricks-day", "fourth-of-july", "halloween", "thanksgiving"})
     if (id == b) return true;
   return false;
@@ -163,9 +165,10 @@ static bool fromJson(JsonVariantConst o, Mood& m, String& err) {
   m.profile = (const char*)(o["profile"] | "");
   m.volume = o["volume"] | -1;
   m.sleep = o["sleep"] | 0;
-  if (m.music != "keep" && m.music != "genre" && m.music != "internet" && m.music != "station" && m.music != "radio" && m.music != "tv")
+  if (m.music != "keep" && m.music != "genre" && m.music != "internet" && m.music != "station" && m.music != "radio" && m.music != "tv" &&
+      m.music != "off")
     return err = "Unknown kind of music.", false;
-  if (m.music != "keep" && m.music != "radio" && m.music != "tv" && !m.value.length()) return err = "Say what to play (a genre, a station…).", false;
+  if (m.music != "keep" && m.music != "radio" && m.music != "tv" && m.music != "off" && !m.value.length()) return err = "Say what to play (a genre, a station…).", false;
   if (m.value.length() > 60 || m.profile.length() > 30) return err = "That's too long.", false;
   if (m.volume < -1 || m.volume > 100) m.volume = -1;
   if (m.sleep < 0 || m.sleep > 180) m.sleep = 0;
@@ -238,6 +241,14 @@ void begin() {
       }
     p.putUChar("bv", 4);
   }
+  if (p.getUChar("bv", 1) < 5) {  // v5: the Nightlight mood (dim lights, no sound) appears once
+    for (auto& b : builtIns())
+      if (b.id == "nightlight" && findId("nightlight") < 0 && list.size() < MAX_MOODS && nameFree(b.name, "", true, "")) {
+        list.push_back(b);
+        persist();
+      }
+    p.putUChar("bv", 5);
+  }
   p.end();
 }
 
@@ -255,13 +266,21 @@ bool applyId(const char* id, const Mine& mine, bool guest) {
   int i = findId(id);
   if (i < 0 || !visible(list[i], mine)) return false;
   const Mood m = list[i];  // a copy: applying can't be confused by an edit in between
-  if (!state.power) cmd::setPower(true);
+  // "off": lights only. The radio turns off (or stays off) and the scene becomes its off look.
+  // Otherwise it turns on first, so the scene becomes its on look.
+  bool lightsOnly = m.music == "off";
+  if (state.power == lightsOnly) cmd::setPower(!lightsOnly);
   if (m.scene.length()) {
     // Its scene as its owner sees it (a profile's mood may use that profile's own scene).
     Mine who = mine;
     if (!m.owner.isEmpty()) who.push_back(m.owner.c_str());
     scenes::ensureBuiltIn(m.scene.c_str());
     scenes::applyId(m.scene.c_str(), who);
+  }
+  if (lightsOnly) {
+    cur = i;
+    touchState();
+    return true;
   }
   if (m.profile.length())
     for (size_t p = 0; p < profiles.size(); p++)

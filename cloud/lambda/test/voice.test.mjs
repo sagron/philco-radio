@@ -435,8 +435,8 @@ test('the demo radio has the built-in scenes and moods, and a mood sets everythi
   demo.useStore({ get: async () => saved, put: async s => { saved = s; } });
   const d = demo.deps(async () => true);
   const s = (await d.getState()).state;
-  assert.equal(s.scenes.length, 16);
-  assert.equal(s.moods.length, 14);
+  assert.equal(s.scenes.length, 17);
+  assert.equal(s.moods.length, 15);
   const all = M.allScenes(s);
   assert.equal(all[0], 'Classic');                      // moods first
   assert.equal(all.filter(n => n === 'Party').length, 1);  // a mood hides the scene of the same name
@@ -451,11 +451,14 @@ test('the demo radio has the built-in scenes and moods, and a mood sets everythi
   await d.send(M.sceneCmds(saved, M.allScenes(saved).indexOf('Bedtime')));
   assert.equal(saved.sleepMin, 30);
   assert.equal(saved.scene, 2);                          // Night
+  await d.send(M.sceneCmds(saved, M.allScenes(saved).indexOf('Nightlight')));  // lights only: the radio turns off
+  assert.equal(saved.power, false);
+  assert.equal(saved.scene, 3);                          // Nightlight
   await d.send(M.sceneCmds(saved, M.allScenes(saved).indexOf('Classic')));
   assert.equal(saved.src, 'AM');                         // back to the dial, on the band last used
   assert.equal(saved.station, 'News Talk');
   await d.send(M.sceneCmds(saved, M.allScenes(saved).indexOf('Fireside')));  // a scene: only the lights
-  assert.equal(saved.scene, 3);
+  assert.equal(saved.scene, 4);
   assert.equal(saved.src, 'AM');
 });
 

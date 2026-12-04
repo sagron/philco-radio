@@ -797,17 +797,19 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
       touchState();
     } else if (ok) {
       bool drawer = !strcmp(d["zone"] | "dial", "drawer");
-      for (int m = 0; m < (drawer ? 7 : 6); m++) state.ledColor[m][drawer ? 1 : 0] = col;
+      if (drawer) for (int m = 0; m < 7; m++) state.ledColor[m][1] = col;
+      else if (!state.power) state.ledColor[6][0] = col;  // the off look's dial
+      else for (int m = 0; m < 6; m++) state.ledColor[m][0] = col;
       if (!drawer && state.brightness == 0) state.brightness = 180;
       if (drawer) state.drawerLight = true;
       scenes::changed();
       touchState();
     }
   } else if (!strcmp(c, "lightFx")) {
-    // Voice: {fx: "flicker"} for the dial in every mode with the radio on.
+    // Voice: {fx: "flicker"} for the dial in every mode with the radio on, or with it off its off look.
     shantyman::LightFx f;
     if (shantyman::lightFxFromName(d["fx"] | "", f)) {
-      for (int m = 0; m < 6; m++) state.ledFx[m] = (uint8_t)f;
+      for (int m = state.power ? 0 : 6; m < (state.power ? 6 : 7); m++) state.ledFx[m] = (uint8_t)f;
       scenes::changed();
       touchState();
     }
@@ -841,7 +843,7 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   } else if (!strcmp(c, "zoneLight") || !strcmp(c, "zoneBright") || !strcmp(c, "zoneLook") ||
              !strcmp(c, "backLight") || !strcmp(c, "backBright") || !strcmp(c, "backLook") ||
              !strcmp(c, "floorLight") || !strcmp(c, "floorBright") || !strcmp(c, "floorLook")) {
-    // A light zone {zone: id}: zoneLight {on, always} (always keeps it lit with the radio off),
+    // A light zone {zone: id}: zoneLight {on} (in the look showing; old apps' {always} sets it on in the off look),
     // zoneBright {value}, and from the app zoneLook {color: 0xRRGGBBWW, fx: "breathe", amount,
     // speed}, any of which may be left out. backLight… / floorLight… are the same for those two.
     int a = c[0] == 'z' ? ambFromName(d["zone"] | "") : c[0] == 'f' ? AMB_FLOOR : AMB_BACK;
@@ -851,7 +853,7 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
     shantyman::LightFx f;
     if (!strcmp(what, "Light")) {
       if (d["on"].is<bool>()) L.on = d["on"];
-      if (d["always"].is<bool>()) L.always = d["always"];
+      if (d["always"].is<bool>()) (state.power ? state.otherLook.amb[a].on : L.on) = d["always"];
     } else if (!strcmp(what, "Bright")) {
       L.bright = constrain((int)(d["value"] | 120), 5, 255);
     } else {
@@ -873,6 +875,9 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   } else if (!strcmp(c, "brightness")) {
     scenes::changed();
     state.brightness = constrain((int)(d["value"] | 180), 0, 255);  // 0 = dial lights off (voice: "turn off the dial lights")
+    // With the radio off, a dial with no "Radio off" color would stay dark: give it warm white.
+    if (!state.power && state.brightness && state.ledColor[6][0] == 0)
+      state.ledColor[6][0] = 0x000000FF;
     touchState();
   }
   touchState(false);  // always echo the resulting state

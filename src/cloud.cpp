@@ -610,11 +610,12 @@ void loop(uint32_t now) {
   d["bass"] = state.bass;
   d["subOn"] = state.subOn;
   d["sleepMin"] = state.sleepAt ? (int)(((int32_t)(state.sleepAt - millis()) + 59999) / 60000) : 0;
-  d["lights"] = (state.brightness * 100 + 127) / 255;
-  {  // all the lights: dial color and effect for what's showing now, the drawer light, the back-wall and floor glows, scenes
-    int m = lights::colorMode();
-    d["dialHex"] = shantyman::rgbwToHex(state.ledColor[m < 6 ? m : 0][0]).c_str();
-    d["fx"] = shantyman::lightFxName((shantyman::LightFx)state.ledFx[m < 6 ? m : 0]);
+  {  // all the lights as showing now (the on or off look): dial, drawer light, light zones, scenes
+    int m = lights::colorMode();  // 6 with the radio off: the off look's dial
+    bool dialLit = state.ledColor[m][0] != 0;  // the off look's dial is dark until given a color
+    d["lights"] = dialLit ? (state.brightness * 100 + 127) / 255 : 0;
+    d["dialHex"] = shantyman::rgbwToHex(state.ledColor[m][0]).c_str();
+    d["fx"] = shantyman::lightFxName((shantyman::LightFx)state.ledFx[m]);
     d["drawerOn"] = state.drawerLight;
     d["drawerPct"] = (state.drawerBright * 100 + 127) / 255;
     d["drawerHex"] = shantyman::rgbwToHex(state.ledColor[m][1]).c_str();
