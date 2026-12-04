@@ -94,7 +94,8 @@ links only a pretend demo radio, never a real one.
 >
 > 1. Enable the skill. The linking page asks for a code: type the one above and press Link.
 > 2. Say "Alexa, discover devices." You'll find "Shantyman" (a speaker), its lights
->    ("Shantyman dial lights", "Shantyman drawer light") and its scenes and moods
+>    ("Shantyman dial lights", "Shantyman drawer light", "Shantyman back light", "Shantyman top lamp",
+>    "Shantyman disco ball") and its scenes and moods
 >    ("Shantyman Night", "Shantyman Dinner" and others).
 > 3. Everything works by voice and in the Alexa app: power, volume, mute, input, channel, next,
 >    previous, pause, play, equalizer, lights and scenes. The demo radio is always online and

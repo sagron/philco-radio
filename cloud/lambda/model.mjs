@@ -246,7 +246,7 @@ export const floorName = s => zoneName(s, 'floor');
 // keep "back light" / "floor light" until their owner renames them. Two zones with one name get
 // numbers so each stays reachable.
 const ZONE_DEFAULTS = { back: ['back light', 'back-wall glow', 'back wall glow'], floor: ['floor light', 'floor glow'] };
-const KIND = /\b(light|lights|lamp|lamps|glow|strip|sconce|bulb|leds?)$/i;
+const KIND = /\b(light|lights|lamp|lamps|glow|strip|sconce|bulb|leds?|ball)$/i;  // "Disco ball" needs no "light"
 function zoneLabel(s, z) {
   const raw = String(s?.[z + 'Name'] || '').replace(/[^\p{L}\p{N}' -]/gu, ' ').replace(/\s+/g, ' ').trim();
   const def = ZONE_DEFAULTS[z];
