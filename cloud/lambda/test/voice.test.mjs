@@ -204,7 +204,8 @@ test('google sync, query and execute', async () => {
   const sync = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.SYNC' }] }, 'ok', d);
   const dev = sync.body.payload.devices[0];
   assert.equal(dev.type, 'action.devices.types.SPEAKER');
-  assert.equal(dev.name.name, 'Shantyman radio');
+  assert.equal(dev.name.name, 'Shantyman');
+  assert.ok(!dev.name.nicknames.some(n => /\bradio\b/i.test(n)), 'no "radio" for Gemini to take as radio stations');
   assert.ok(dev.attributes.availableChannels.some(c => c.number === '98.7'));
   const q = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.QUERY' }] }, 'ok', d);
   assert.equal(q.body.payload.devices[M.DEVICE_ID].currentVolume, 30);

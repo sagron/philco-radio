@@ -20,7 +20,10 @@ export const syncDevices = (s, version = '') => {
 };
 
 export function syncDevice(s, swVersion = '') {
-  const name = M.radioName(s);
+  // Just the radio's own name: Gemini hears "radio" in a device's name as a request for radio
+  // stations ("turn on the radio" plays one), so Google gets no "… radio" name or nickname.
+  // Alexa keeps "<name> radio" (M.radioName).
+  const name = M.displayName(s);
   const profiles = s.profiles?.length ? s.profiles : ['Vintage', 'Music', 'Voice', 'Late night'];
   const moods = M.allScenes(s);
   const channels = [];
@@ -34,7 +37,7 @@ export function syncDevice(s, swVersion = '') {
     id: M.DEVICE_ID,
     type: 'action.devices.types.SPEAKER',
     traits: [T('OnOff'), T('Volume'), T('InputSelector'), T('TransportControl'), T('Channel'), T('Modes'), T('Toggles'), T('Timer')],
-    name: { name, defaultNames: ['Shantyman radio'], nicknames: [...new Set([name, M.displayName(s), 'radio'])] },
+    name: { name, defaultNames: ['Shantyman radio'], nicknames: [name] },
     willReportState: reports(),
     deviceInfo: { manufacturer: M.maker(), model: '46-1209', swVersion: String(swVersion || '') },
     attributes: {

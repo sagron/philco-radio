@@ -35,10 +35,14 @@ Alexa drops any device whose names include one of its reserved words ("music", "
 a lighting scene works the same way: discover / sync again. After renaming, say "Alexa, discover devices" and "Hey Google,
 sync my devices".
 
+Google gets the radio's name alone, with no "radio" name or nickname: Gemini takes "turn on the
+radio" as a request to play a station. It can also take "Shantyman" as sea shanties and start
+music, so a name that isn't music (the cabinet's maker, "Philco") works best with Gemini.
+
 | | Alexa | Google |
 |---|---|---|
-| Power | "turn on / off Shantyman radio" | same |
-| Volume | "set Shantyman radio volume to 3" (Alexa: 0–10), "turn up Shantyman radio", "mute Shantyman radio" | same |
+| Power | "turn on / off Shantyman radio" | "turn on / off Shantyman" |
+| Volume | "set Shantyman radio volume to 3" (Alexa: 0–10), "turn up Shantyman radio", "mute Shantyman radio" | the same without "radio" |
 | Source | "change the input to FM / AM / Shortwave / Phono / Bluetooth / USB / Music library / Internet radio on Shantyman radio" | "switch Shantyman to Bluetooth" |
 | Stations | "change the channel to 101.5 on Shantyman", "…to WXRT", "…to channel 3" (favorite #3) | "play KEXP on Shantyman", "channel 98.7 on Shantyman" |
 | Next / previous | "next on Shantyman" (stations on the radio bands and internet radio, tracks on Bluetooth / USB / library) | same |
