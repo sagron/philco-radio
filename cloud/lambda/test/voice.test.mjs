@@ -206,7 +206,7 @@ test('google sync, query and execute', async () => {
   assert.equal(dev.type, 'action.devices.types.SPEAKER');
   assert.equal(dev.name.name, 'Shantyman');
   assert.ok(!dev.name.nicknames.some(n => /\bradio\b/i.test(n)), 'no "radio" for Gemini to take as radio stations');
-  assert.deepEqual(dev.name.nicknames, ['Shantyman', 'Shanty man'], 'the way speech recognition writes it');
+  assert.deepEqual(dev.name.nicknames, ['Shantyman', 'Shanty man', 'Shantyman console', 'Shanty man console'], 'as speech recognition writes it, and with a device word');
   assert.ok(sync.body.payload.devices.filter(x => x.type === 'action.devices.types.SCENE').every(x => x.name.nicknames.some(n => n.startsWith('Shanty man '))));
   assert.ok(dev.attributes.availableChannels.some(c => c.number === '98.7'));
   const q = await google.handle({ requestId: 'r', inputs: [{ intent: 'action.devices.QUERY' }] }, 'ok', d);
