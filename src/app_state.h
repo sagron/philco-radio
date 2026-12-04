@@ -32,6 +32,19 @@ static constexpr uint32_t LED_COLOR_DEFAULTS[7][2] = {
     {0x0000003C, 0x000000FF}, {0x0000003C, 0x000000FF}, {0x0000003C, 0x000000FF},
     {0x00000000, 0x000000FF}};
 
+// The lights have two looks: one shown while the radio is on, one while it's off (a dim nightlight,
+// or nothing). The light fields of AppState hold the one showing, which is what the app, voice and
+// scenes change; the other waits in AppState::otherLook and they trade places when the radio turns
+// on or off (lightsShowFor). Zeroed before filling, so two looks compare with memcmp.
+struct LightLook {
+  uint8_t version = 1;
+  uint8_t brightness, drawerBright;
+  bool drawerLight;
+  uint32_t color[7][2];
+  uint8_t fx[7], amt[7], spd[7];
+  struct Zone { bool on; uint8_t bright; uint32_t color; uint8_t fx, amt, spd; } amb[shantyman::LIGHT_ZONES];
+};
+
 struct AppState {
   bool power = false;
   Source source = Source::Radio;
@@ -57,6 +70,8 @@ struct AppState {
   // Light colors per mode, 0xRRGGBBWW: [mode][0] dial, [mode][1] cabinet (drawer) light.
   // Modes: FM, AM, SW, Phono, Bluetooth, Other (internet, USB, network), Radio off.
   uint32_t ledColor[7][2];  // set from LED_COLOR_DEFAULTS at start-up
+  LightLook otherLook;      // the look not showing (see LightLook)
+  bool lookIsOn = false;    // the look showing is the radio's on look
   uint8_t ledFx[7] = {};      // dial effect per mode (shantyman::LightFx), same modes as ledColor
   uint8_t ledFxAmt[7] = {60, 60, 60, 60, 60, 60, 60};  // effect strength, 0..100
   uint8_t ledFxSpeed[7] = {50, 50, 50, 50, 50, 50, 50};  // effect speed, 0..100 (50 normal)
@@ -135,6 +150,7 @@ extern std::vector<SoundProfile> profiles;
 void touchState(bool persist = true);
 bool stateDirtyForBroadcast();
 void stateLoad();
+bool lightsShowFor(bool on);  // show the on or off look (the other is kept); false if it was already showing
 void stateSaveIfDue(uint32_t now);
 void profilesLoad();
 void profilesSave();

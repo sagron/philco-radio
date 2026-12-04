@@ -1,8 +1,8 @@
 #pragma once
 // Light zones: up to 8 of the owner's own lights besides the dial and drawer: LED strips on the
 // chain (a back-wall glow, a shelf, under a cabinet...) or plain dimmable lamps on a pin. Each has a
-// name, its own on/off, color, effect and brightness, lights while the radio is on (or always, as a
-// lamp), is part of the lighting scenes, and is a light for Alexa and Google once fitted.
+// name, its own on/off, color, effect and brightness (once for the radio's on look and once for its
+// off look, see LightLook), is part of the lighting scenes, and is a light for Alexa and Google once fitted.
 // Zone ids never change: "back" and "floor" (kept from the first builds) and z2..z7.
 #include <Arduino.h>
 #include <ArduinoJson.h>
@@ -25,7 +25,7 @@ enum class AmbOut : uint8_t { Strip, Lamp };  // LEDs on the chain, or one dimma
 struct AmbientLight {
   // The look (part of scenes)
   bool on = false;      // off in Classic, on in most other scenes
-  bool always = false;  // stay lit with the radio off
+  bool always = false;  // old builds: stay lit with the radio off (now the off look; read once, to move it)
   uint8_t bright = 120;
   uint32_t color = 0x2A0A00FF;  // 0xRRGGBBWW, warm white
   uint8_t fx = 0, amt = 60, spd = 50;
@@ -46,7 +46,7 @@ struct AmbientLight {
   bool fitted() const { return used && (out == AmbOut::Lamp ? pin >= 0 : leds > 0); }
 
   // JSON form: {on, always, bright, color, fx, amt, spd}; `withAlways` false for scenes.
-  void toJson(JsonObject o, bool withAlways = true) const {
+  void toJson(JsonObject o, bool withAlways = false) const {
     o["on"] = on;
     if (withAlways) o["always"] = always;
     o["bright"] = bright;

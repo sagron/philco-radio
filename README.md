@@ -514,7 +514,7 @@ around it. It is chained after the drawer (data out of the last drawer LED). Mou
 aluminum channel with a diffuser on a strip of wood, not on the original back, and keep it clear
 of the open back where the amp and sub breathe. For more than about 40 LEDs, add a second 5 V
 feed at the far end, straight from the 5 V converter. It has its own color, effect and
-brightness, and fades in with the radio (or stays on as a lamp with *Also with the radio off*).
+brightness, and fades in with the radio (or stays on with it off, if it's on in the off look; see below).
 It's **off in the Classic scene** and on in Warm glow, Night (very dim), Fireside (flicker),
 Party (color cycle) and Rainbow. By voice it's "Shantyman back light", offered once its LED count
 is set. Setup → Settings → Back-wall glow.
@@ -561,6 +561,16 @@ immediately, are saved and go in backups; Reset all colors restores the defaults
 FM a little amber, other sources a dim glow). Warnings blink only the two ends of each scale, over your colors: blue while Bluetooth
 is pairing, red (slower) while the network or the WiiM can't be reached. Radio off is a mode like the others: its dial
 color is black by default, so the dial goes dark, but any color keeps it glowing in standby.
+
+**Two looks: radio on and radio off.** The lights keep one look for while the radio is on and one
+for while it's off (in standby: no sound). Each covers the dial's colors, effects and brightness, the
+drawer light, and every light zone's on/off, color, effect and brightness. The app, voice and scenes
+change the look that's showing: with the radio off, "Alexa, turn on Shantyman shelf light" or
+setting a zone in the app lights it with no sound, and that becomes the off look; the on look comes
+back each time the radio turns on, unless a mood brings its own (a mood that turns the radio on sets
+the on look; the **Nightlight** mood, lights only, sets the off look). Setup → Lights says which look
+you're changing. Builds before this kept one look, with zones optionally *Also with the radio off*:
+on first start those zones are lit in the off look and the rest are off in it.
 
 Each mode also has a **dial effect** with strength and speed sliders (the cabinet light stays steady):
 steady, breathe, old bulb flicker, color drift (needs a color, not just warm white), scrolling
@@ -729,8 +739,8 @@ SK6812, or 3-color such as WS2812B; zones given the same pin chain in list order
 pins), or plain dimmable lamps on a controller pin (PWM). The app refuses pins the board or your
 controls already use, and one power limit covers every strip together (`LED_BUDGET_MA`), 300 LEDs
 in all. Use a level shifter (e.g. 74AHCT125) on each extra data line, as on the main one.
-Each zone has its own on/off, brightness, colour and effect (music effects too), can stay on as a
-lamp with the radio off, and is part of every lighting scene. Builds that had the fixed back-wall
+Each zone has its own on/off, brightness, colour and effect (music effects too), in the on look
+and the off look (below), and is part of every lighting scene. Builds that had the fixed back-wall
 and floor glows keep them as two zones. Alexa and Google offer every fitted zone as its own light,
 by its name ("Shelf" becomes "Shantyman shelf light").
 
@@ -775,10 +785,12 @@ display and in Alexa and Google ("Alexa, change the input on Shantyman to TV"); 
 the sound profile, volume and a sleep timer. Built in: **Classic** (the radio as it was: Classic
 lights, Vintage sound, back to the dial), **Party** (Rainbow lights, dance music,
 volume 60), **Dinner** (Warm glow, jazz, 30), **Bedtime** (Night, ambient, 18, 30-minute sleep
-timer) and **Romantic** (Velvet: low deep red and magenta breathing slowly, R&B, 28, an hour's
+timer), **Nightlight** (lights only: the dial and glows low and warm, no sound; the radio turns
+off and keeps this as its off look) and **Romantic** (Velvet: low deep red and magenta breathing slowly, R&B, 28, an hour's
 sleep timer) and **Movie** (Cinema lights, the TV input, Voice sound, 40; only on radios with a TV input set). Music can be a **genre** (the most-listened working stations with that tag in
 Radio Browser; ⏭ picks another one), one of your internet stations, a dial station, the dial's
-last band, or whatever's playing. Members and admins make and edit moods (Setup → Lights → Moods); **anyone can turn one
+last band, whatever's playing, or **nothing** (lights only: the radio turns off and the mood's
+scene becomes its off look). Members and admins make and edit moods (Setup → Lights → Moods); **anyone can turn one
 on**, guests too, from the display's ✦ button or by voice ("Alexa, turn on Shantyman Party").
 A guest's mood volume stays within the guest limit.
 

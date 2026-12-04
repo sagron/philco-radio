@@ -13,14 +13,16 @@ const KEY = 'demo-radio';
 // src/moods.cpp), in the same order. A mood is applied as a real radio applies it: the radio on,
 // then its lighting scene, sound profile, volume, sleep timer and music (a genre plays as internet
 // radio, "radio" goes back to the dial).
-export const SCENES = ['Classic', 'Warm glow', 'Night', 'Fireside', 'Party', 'Rainbow', 'Velvet', 'Christmas', 'Hanukkah',
+export const SCENES = ['Classic', 'Warm glow', 'Night', 'Nightlight', 'Fireside', 'Party', 'Rainbow', 'Velvet', 'Christmas', 'Hanukkah',
   'New Year', 'Valentine', 'Shamrock', 'Fireworks', 'Halloween', 'Cinema', 'Harvest'];
-// [name, scene, music, value, profile, volume (-1 = leave), sleep minutes]; music 'tv' = the TV input
+// [name, scene, music, value, profile, volume (-1 = leave), sleep minutes]; music 'tv' = the TV input,
+// 'off' = lights only (the radio turns off and the scene is its off look)
 export const MOODS = [
   ['Classic', 'Classic', 'radio', '', 'Vintage', -1, 0],
   ['Party', 'Rainbow', 'genre', 'dance', 'Music', 60, 0],
   ['Dinner', 'Warm glow', 'genre', 'jazz', 'Music', 30, 0],
   ['Bedtime', 'Night', 'genre', 'ambient', '', 18, 30],
+  ['Nightlight', 'Nightlight', 'off', '', '', -1, 0],
   ['Romantic', 'Velvet', 'genre', 'rnb', 'Music', 28, 60],
   ['Movie', 'Cinema', 'tv', '', 'Voice', 40, 0],
   ['Christmas', 'Christmas', 'genre', 'christmas', 'Music', 35, 0],
@@ -38,9 +40,10 @@ export function applyMood(s, name) {
   const m = MOODS.find(x => norm(x[0]) === norm(name));
   if (!m) return s;
   const [, scene, music, value, profile, volume, sleep] = m;
-  const cmds = [{ cmd: 'power', on: true }];
+  const cmds = [{ cmd: 'power', on: music !== 'off' }];
   const si = (s.scenes || []).findIndex(n => norm(n) === norm(scene));
   if (si >= 0) cmds.push({ cmd: 'lightScene', index: si });
+  if (music === 'off') return M.predict(s, cmds);
   const pi = profile ? (s.profiles || []).findIndex(n => norm(n) === norm(profile)) : -1;
   if (pi >= 0) cmds.push({ cmd: 'profile', index: pi });
   if (volume >= 0) cmds.push({ cmd: 'volume', value: volume });

@@ -1,4 +1,5 @@
 #include "commands.h"
+#include "light_scenes.h"
 
 #include "announce.h"
 #include "audio_fx.h"
@@ -48,6 +49,7 @@ void setPower(bool on) {
   if (state.power == on) return;
   state.power = on;
   state.castWoke = false;
+  if (lightsShowFor(on)) scenes::changed();  // the lights' on or off look (a mood with power-on then sets its own)
   if (on) {
     powerOnSteps(false);
   } else {
@@ -86,6 +88,7 @@ void castStarted(const char* from, bool wake) {
   state.onStation = false;
   if (wake && !state.power) {
     state.power = true;
+    if (lightsShowFor(true)) scenes::changed();
     state.castWoke = true;
     powerOnSteps(true);
     changed = true;

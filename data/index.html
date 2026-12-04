@@ -636,7 +636,7 @@
       <label>Name</label><input id="mdName" maxlength="30" placeholder="e.g. Party">
       <label>Lights</label><select id="mdScene"></select>
       <label>Music</label>
-      <div class="row"><select id="mdMusic" style="flex:1"><option value="keep">Keep what's playing</option><option value="genre">A genre</option><option value="internet">An internet station</option><option value="station">The station that's on now</option><option value="radio">The radio dial (last band)</option><option value="tv">The TV input</option></select></div>
+      <div class="row"><select id="mdMusic" style="flex:1"><option value="keep">Keep what's playing</option><option value="genre">A genre</option><option value="internet">An internet station</option><option value="station">The station that's on now</option><option value="radio">The radio dial (last band)</option><option value="tv">The TV input</option><option value="off">Nothing: lights only (the radio turns off)</option></select></div>
       <div class="row" style="margin-top:6px"><input id="mdValue" placeholder="Genre, e.g. jazz, dance, rnb, ambient" maxlength="60" style="flex:1"><select id="mdInet" hidden style="flex:1"></select></div>
       <label>Sound profile</label><select id="mdProfile"></select>
       <label>Volume</label>
@@ -651,6 +651,7 @@
 
   <section>
     <h2>Lights</h2>
+    <p class="np" id="lookNote" style="margin-top:0"></p>
     <label>Lighting scenes</label>
     <p class="np" style="margin-top:0">A look for all the lights at once — brightness, the drawer light, your light zones, and the color and effect for every mode. Also by voice: "Alexa, turn on Shantyman Night", "Hey Google, activate Shantyman Party".</p>
     <div class="chips" id="scList"></div>
@@ -836,13 +837,14 @@ const HOLIDAYS = [  // [mood id, mood name, scene id, scene name, genre, season]
   ['new-years-eve', "New Year's Eve", 'new-year', 'New Year', 'party', '1226-102'], ['valentines-day', "Valentine's Day", 'valentine', 'Valentine', 'love songs', '207-215'],
   ['st-patricks-day', "St. Patrick's Day", 'shamrock', 'Shamrock', 'irish', '310-318'], ['fourth-of-july', 'Fourth of July', 'fireworks', 'Fireworks', 'americana', '628-705'],
   ['halloween', 'Halloween', 'halloween', 'Halloween', 'halloween', '1001-1101'], ['thanksgiving', 'Thanksgiving', 'harvest', 'Harvest', 'acoustic', '1115-1130']];
-const DEMO_SCENES = () => [['classic', 'Classic'], ['warm-glow', 'Warm glow'], ['night', 'Night'], ['fireside', 'Fireside'], ['party', 'Party'], ['rainbow', 'Rainbow'], ['velvet', 'Velvet'], ['cinema', 'Cinema']].map(([id, name]) => ({ id, name, builtIn: true }))
+const DEMO_SCENES = () => [['classic', 'Classic'], ['warm-glow', 'Warm glow'], ['night', 'Night'], ['nightlight', 'Nightlight'], ['fireside', 'Fireside'], ['party', 'Party'], ['rainbow', 'Rainbow'], ['velvet', 'Velvet'], ['cinema', 'Cinema']].map(([id, name]) => ({ id, name, builtIn: true }))
   .concat(HOLIDAYS.map(h => ({ id: h[2], name: h[3], builtIn: true, season: h[5] })));
 const DEMO_MOODS = () => [
   { id: 'classic', name: 'Classic', scene: 'classic', music: 'radio', value: '', profile: 'Vintage', volume: -1, sleep: 0 },
   { id: 'party', name: 'Party', scene: 'rainbow', music: 'genre', value: 'dance', profile: 'Music', volume: 60, sleep: 0 },
   { id: 'dinner', name: 'Dinner', scene: 'warm-glow', music: 'genre', value: 'jazz', profile: 'Music', volume: 30, sleep: 0 },
   { id: 'bedtime', name: 'Bedtime', scene: 'night', music: 'genre', value: 'ambient', profile: '', volume: 18, sleep: 30 },
+  { id: 'nightlight', name: 'Nightlight', scene: 'nightlight', music: 'off', value: '', profile: '', volume: -1, sleep: 0 },
   { id: 'romantic', name: 'Romantic', scene: 'velvet', music: 'genre', value: 'rnb', profile: 'Music', volume: 28, sleep: 60 },
   { id: 'movie', name: 'Movie', scene: 'cinema', music: 'tv', value: '', profile: 'Voice', volume: 40, sleep: 0 }].map(m => ({ ...m, builtIn: true }))
   .concat(HOLIDAYS.map(h => ({ id: h[0], name: h[1], scene: h[2], music: 'genre', value: h[4], profile: 'Music', volume: 35, sleep: 0, builtIn: true, season: h[5] })));
@@ -1053,7 +1055,7 @@ function startDemo() {
     else if (c === 'mood') {
       const md = mdAll().find(x => x.id === m.id || (m.name !== undefined && nameKey(x.name) === nameKey(m.name)));
       if (md) {
-        S.moods.current = md.id; S.power = true;
+        S.moods.current = md.id; S.power = md.music !== 'off';  // a lights-only mood turns the radio off
         if (md.scene) S.scenes.current = md.scene;
         if (md.volume >= 0) S.volume = md.volume;
         if (md.profile) { const pi = (S.profiles || []).indexOf(md.profile); if (pi >= 0) S.profile = pi; }
@@ -1165,6 +1167,9 @@ function render() {
   $('#sub').hidden = S.hasSub === false; $('#subSetup').hidden = S.hasSub === false;
   const radio = S.source === 'RADIO';
   $('#dialSec').style.opacity = S.power ? 1 : .5;
+  $('#lookNote').textContent = S.power
+    ? 'The radio is on, so these are its on look. They come back each time it turns on, unless a mood brings its own. Turn the radio off to set what shows while it\'s off.'
+    : 'The radio is off, so these are its off look: what shows while it\'s off (a dim nightlight, or nothing). Turn it on to set its on look.';
   $('#trackRow').style.display = ['BT', 'USB', 'NET', 'INTERNET'].includes(S.source) ? 'flex' : 'none';
   const [lo, hi, step] = RANGE[S.band];
   const t = $('#tune'); t.min = lo; t.max = hi; t.step = step;
@@ -1334,13 +1339,11 @@ function renderZones() {
         <label>Effect<select data-zfx>${ZONE_FX}</select></label>
         <label data-zamtl>Effect strength</label><input data-zamt type="range" min="0" max="100">
         <label data-zspdl>Effect speed</label><input data-zspd type="range" min="0" max="100">
-        <div class="list" style="margin-top:8px"><div class="item"><div>Also with the radio off<small>Keep it lit, as a lamp, when the radio is switched off</small></div><button data-zalways>Off</button></div></div>
       </details></div></div>`).join('');
     box.querySelectorAll('[data-zone]').forEach(el => {
       const id = el.dataset.zone, z = () => (S.zones || []).find(x => x.id === id) || { look: {} }, q = sel => el.querySelector(sel);
       const look = extra => { zoneBusy[id] = Date.now(); send({ cmd: 'zoneLook', zone: id, ...extra }); };
       q('[data-zon]').onclick = () => send({ cmd: 'zoneLight', zone: id, on: !z().look.on });
-      q('[data-zalways]').onclick = () => send({ cmd: 'zoneLight', zone: id, always: !z().look.always });
       q('[data-zbright]').oninput = () => { zoneBusy[id] = Date.now(); send({ cmd: 'zoneBright', zone: id, value: +q('[data-zbright]').value }); };
       [q('[data-zcolor]'), q('[data-zw]')].forEach(i => i.oninput = () => { const color = lcPack(q('[data-zcolor]').value, +q('[data-zw]').value); z().look.color = color; look({ color }); });
       q('[data-zfx]').onchange = () => { z().look.fx = q('[data-zfx]').value; look({ fx: z().look.fx }); renderZones(); };
@@ -1353,7 +1356,6 @@ function renderZones() {
     const b = z.look || {}, q = sel => el.querySelector(sel);
     q('[data-zon]').textContent = b.on ? 'On' : 'Off'; q('[data-zon]').classList.toggle('on', !!b.on);
     q('[data-zbox]').hidden = !b.on;
-    q('[data-zalways]').textContent = b.always ? 'On' : 'Off'; q('[data-zalways]').classList.toggle('on', !!b.always);
     if (Date.now() - (zoneBusy[z.id] || 0) > 1500) {
       q('[data-zbright]').value = b.bright ?? 120; q('[data-zcolor]').value = lcHex(b.color ?? 0x2A0A00FF); q('[data-zw]').value = (b.color ?? 0) & 255;
       q('[data-zfx]').value = b.fx || 'steady'; q('[data-zamt]').value = b.amt ?? 60; q('[data-zspd]').value = b.spd ?? 50;
@@ -2642,7 +2644,7 @@ function mdShow() {
   const k = $('#mdMusic').value;
   $('#mdValue').hidden = k !== 'genre';
   $('#mdInet').hidden = k !== 'internet';
-  $('#mdVol').disabled = $('#mdVolOn').value !== 'set';
+  ['#mdProfile', '#mdVolOn', '#mdVol', '#mdSleep'].forEach(q => $(q).disabled = k === 'off' || (q === '#mdVol' && $('#mdVolOn').value !== 'set'));
   $('#mdVolN').textContent = $('#mdVolOn').value === 'set' ? $('#mdVol').value : '';
 }
 ['#mdMusic', '#mdVolOn'].forEach(q => $(q).onchange = mdShow);
@@ -2650,7 +2652,7 @@ $('#mdVol').oninput = mdShow;
 $('#mdNew').onclick = () => mdOpen({ music: 'genre', volume: -1, sleep: 0 });
 $('#mdEdit').onclick = () => { mdEditing = !mdEditing; renderMoods(); };
 $('#mdCancel').onclick = () => { $('#mdForm').hidden = true; mdForm = null; };
-$('#mdReset').onclick = async () => { if (await uiAsk('Put back the built-in moods (Classic, Party, Dinner, Bedtime, Romantic, Movie and the holidays)? Radio-wide moods are removed; each profile\'s own stay.', 'Put back', true)) send({ cmd: 'moodsReset' }); };
+$('#mdReset').onclick = async () => { if (await uiAsk('Put back the built-in moods (Classic, Party, Dinner, Bedtime, Nightlight, Romantic, Movie and the holidays)? Radio-wide moods are removed; each profile\'s own stay.', 'Put back', true)) send({ cmd: 'moodsReset' }); };
 $('#mdDel').onclick = async () => {
   if (!mdForm || mdForm.id === undefined) return;
   if (!await uiAsk(`Delete the ${mdForm.name} mood?`, 'Delete', true)) return;

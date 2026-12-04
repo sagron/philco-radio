@@ -100,6 +100,52 @@ static void migrateOldSettings() {
   log_i("Moved %d saved settings to the new name", n);
 }
 
+static LightLook captureLook() {
+  LightLook l;
+  memset(&l, 0, sizeof l);
+  l.version = 1;
+  l.brightness = state.brightness;
+  l.drawerBright = state.drawerBright;
+  l.drawerLight = state.drawerLight;
+  memcpy(l.color, state.ledColor, sizeof l.color);
+  memcpy(l.fx, state.ledFx, sizeof l.fx);
+  memcpy(l.amt, state.ledFxAmt, sizeof l.amt);
+  memcpy(l.spd, state.ledFxSpeed, sizeof l.spd);
+  for (int a = 0; a < AMB_COUNT; a++) {
+    const AmbientLight& L = state.amb[a];
+    l.amb[a] = {L.on, L.bright, L.color, L.fx, L.amt, L.spd};
+  }
+  return l;
+}
+static void applyLook(const LightLook& l) {
+  state.brightness = l.brightness;
+  state.drawerBright = l.drawerBright;
+  state.drawerLight = l.drawerLight;
+  memcpy(state.ledColor, l.color, sizeof l.color);
+  memcpy(state.ledFx, l.fx, sizeof l.fx);
+  memcpy(state.ledFxAmt, l.amt, sizeof l.amt);
+  memcpy(state.ledFxSpeed, l.spd, sizeof l.spd);
+  for (auto& f : state.ledFx) if (f >= (uint8_t)shantyman::LightFx::Count) f = 0;
+  for (int a = 0; a < AMB_COUNT; a++) {  // the look only: each zone's setup stays
+    AmbientLight& L = state.amb[a];
+    const auto& z = l.amb[a];
+    L.on = z.on; L.bright = z.bright < 5 ? 5 : z.bright; L.color = z.color;
+    L.fx = z.fx < (uint8_t)shantyman::LightFx::Count ? z.fx : 0; L.amt = z.amt; L.spd = z.spd;
+  }
+}
+static LightLook savedOther;  // as last written, so an unchanged look isn't written again
+static bool looksMoved = false;
+
+bool lightsShowFor(bool on) {
+  if (state.lookIsOn == on) return false;
+  LightLook showing = captureLook();
+  applyLook(state.otherLook);
+  state.otherLook = showing;
+  state.lookIsOn = on;
+  touchState();
+  return true;
+}
+
 void stateLoad() {
   migrateOldSettings();
   prefs.begin("shantyman", true);
@@ -173,6 +219,29 @@ void stateLoad() {
   for (auto& f : state.ledFx) if (f >= (uint8_t)shantyman::LightFx::Count) f = 0;
   if (prefs.getBytesLength("ledColor") == sizeof(state.ledColor))
     prefs.getBytes("ledColor", state.ledColor, sizeof(state.ledColor));
+  // The other look (see LightLook). First start with this build: the look so far is the on look;
+  // the off look is the same with each zone lit only if it was set to stay lit with the radio off
+  // (and the dial in its "Radio off" color, as before).
+  if (prefs.getBytesLength("lkOther") == sizeof(LightLook)) {
+    prefs.getBytes("lkOther", &state.otherLook, sizeof(LightLook));
+    savedOther = state.otherLook;
+    state.lookIsOn = prefs.getBool("lkFor", state.power);
+    if (state.otherLook.version != 1) state.otherLook = captureLook();
+  } else {
+    LightLook on = captureLook(), off = on;
+    for (int a = 0; a < AMB_COUNT; a++) off.amb[a].on = state.amb[a].always;
+    if (state.power) state.otherLook = off, state.lookIsOn = true;
+    else applyLook(off), state.otherLook = on, state.lookIsOn = false;
+    looksMoved = true;
+  }
+  for (auto& L : state.amb) L.always = false;
+  if (state.lookIsOn != state.power) {  // power cut between saves: show the look that fits
+    LightLook showing = captureLook();
+    applyLook(state.otherLook);
+    state.otherLook = showing;
+    state.lookIsOn = state.power;
+    looksMoved = true;
+  }
   int chain = state.ledSw + state.ledAm + state.ledDrawer;
   for (int a = 0; a < AMB_COUNT; a++) chain += state.ambLeds(a);
   if (chain > LED_MAX) {
@@ -272,6 +341,11 @@ static void stateSave() {
     snprintf(k, sizeof k, "%sAmt", p); prefs.putUChar(k, L.amt);
     snprintf(k, sizeof k, "%sSpd", p); prefs.putUChar(k, L.spd);
   }
+  prefs.putBool("lkFor", state.lookIsOn);
+  if (memcmp(&state.otherLook, &savedOther, sizeof(LightLook))) {
+    prefs.putBytes("lkOther", &state.otherLook, sizeof(LightLook));
+    savedOther = state.otherLook;
+  }
   prefs.putBytes("ledColor", state.ledColor, sizeof(state.ledColor));
   prefs.putBytes("ledFx", state.ledFx, sizeof(state.ledFx));
   prefs.putBytes("ledFxAmt", state.ledFxAmt, sizeof(state.ledFxAmt));
@@ -312,6 +386,7 @@ static void stateSave() {
 }
 
 void stateSaveIfDue(uint32_t now) {
+  if (looksMoved) looksMoved = false, persistPending = true;  // the off look made on first start: keep it
   // Wait for 3 s of quiet so spinning a knob doesn't wear the flash.
   if (persistPending && (uint32_t)(now - lastTouch) > 3000) {
     persistPending = false;
