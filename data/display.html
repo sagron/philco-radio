@@ -197,6 +197,15 @@
     #sysWx { display: none !important; }
     @media (max-width: 345px) { #bShare { display: none !important; } }  /* tiny phones: the QR is in the profile menu */
     #prog { margin-left: auto; margin-right: auto; width: 80vw; } }
+  /* Phones upright: the buttons don't fit one row beside the clock (the row was wider than the
+     screen and pushed the page off centre). Shantyman and the clock get a centred line of their
+     own, and the buttons sit centred under it, onto a second line if they must. */
+  @media (orientation: portrait) and (max-width: 640px) {
+    header { flex-wrap: wrap !important; justify-content: center; row-gap: max(1.6vmin, 6px) !important; }
+    header .grow { display: none; }
+    header #clockBox { order: 0 !important; flex-basis: 100%; margin: 0 !important; position: static !important; transform: none !important; }
+    html, body { overflow-x: hidden; }
+  }
   #album { min-height: 1.25em; font-size: clamp(14px, 2.8vmin, 36px); color: var(--dim); margin-top: .8vmin; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   #vizwrap { position: relative; height: 18vh; min-height: 70px; }
