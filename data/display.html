@@ -85,7 +85,7 @@
   header .brand { font-family: Georgia, "Times New Roman", serif; font-style: italic; text-transform: none; letter-spacing: .02em; font-size: 3.4vmin; color: var(--amber); }
   header .chip { border: 1px solid var(--line); border-radius: 99px; padding: .3em .9em; }
   /* Fixed sizes so nothing shifts when a label or number changes. */
-  #srcChip { width: 26vmin; min-width: 130px; height: 7vmin; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
+  #srcChip { width: auto; min-width: max(26vmin, 130px); height: 7vmin;  /* a steady width for most labels; a long one (Internet radio) widens it */ justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
   /* Signed in: settings and notifications live in the profile menu (a red dot on the name button
      when something needs attention); signed out or as a guest, ⚙ stays in the header. */
   body.signedin #bGear, body.signedin #bAlert { display: none !important; }
@@ -117,7 +117,7 @@
   /* Narrower landscape screens (small tablets): a tighter header so it all fits on one row. */
   @media (orientation: landscape) and (max-width: 1150px) {
     header { gap: 1.4vmin; }
-    #srcChip { width: 19vmin; min-width: 110px; }
+    #srcChip { width: auto; min-width: max(19vmin, 110px); }
     #bWho { width: 14vmin !important; min-width: 70px !important; }
     header .brand { font-size: 3vmin; }
   }
@@ -197,15 +197,17 @@
     #sysWx { display: none !important; }
     @media (max-width: 345px) { #bShare { display: none !important; } }  /* tiny phones: the QR is in the profile menu */
     #prog { margin-left: auto; margin-right: auto; width: 80vw; } }
-  /* Phones upright: the buttons don't fit one row beside the clock (the row was wider than the
-     screen and pushed the page off centre). Shantyman and the clock get a centred line of their
-     own, and the buttons sit centred under it, onto a second line if they must. */
-  @media (orientation: portrait) and (max-width: 640px) {
-    header { flex-wrap: wrap !important; justify-content: center; row-gap: max(1.6vmin, 6px) !important; }
-    header .grow { display: none; }
-    header #clockBox { order: 0 !important; flex-basis: 100%; margin: 0 !important; position: static !important; transform: none !important; }
-    html, body { overflow-x: hidden; }
-  }
+  /* When the buttons don't fit one row beside the clock (upright phones and tablets, portrait wall
+     screens, a long profile name; clockFit() measures it): Shantyman and the clock get a centred
+     line of their own, and the buttons sit centred under it, onto a second line if they must. */
+  body.hdrWrap header { flex-wrap: wrap !important; justify-content: center; row-gap: max(1.6vmin, 6px) !important; }
+  body.hdrWrap header .grow { display: none; }
+  body.hdrWrap header #clockBox { order: 0 !important; flex-basis: 100%; margin: 0 !important; position: static !important; transform: none !important; }
+  html, body { overflow-x: hidden; }
+  /* Popups that hang from a header button never run past the screen's edges: fitPop() nudges
+     them back (with translate, so their own transform stays) and they scroll if taller. */
+  #srcMenu, #volPop, #moodPop, #whoMenu { max-width: calc(100vw - 16px); box-sizing: border-box; }
+  #srcMenu, #whoMenu { max-height: calc(100vh - 24px); overflow-y: auto; }
   #album { min-height: 1.25em; font-size: clamp(14px, 2.8vmin, 36px); color: var(--dim); margin-top: .8vmin; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   #vizwrap { position: relative; height: 18vh; min-height: 70px; }
@@ -393,7 +395,8 @@
   #plc .fav > span { flex: 1; cursor: pointer; } #plc .fav small { display: block; color: var(--dim); font-size: .8em; }
   #plc .fav.on > span { color: var(--amber); }
   #plc .fav button { height: 2.1em; padding: 0 .7em; }
-  #plc input { flex: 1; min-width: 0; background: #00000040; border: 1px solid var(--line); color: var(--cream); border-radius: 99px; height: 2.5em; padding: 0 1em; font: inherit; }
+  #plc .it:has(#plcQ) { flex-wrap: wrap; }  /* narrow sheets: the search box gets its own line */
+  #plc input { flex: 1 1 12em; min-width: 0; background: #00000040; border: 1px solid var(--line); color: var(--cream); border-radius: 99px; height: 2.5em; padding: 0 1em; font: inherit; }
   #plc .note { color: var(--dim); font-size: .82em; margin-top: .8em; }
 
   #set .sw { width: 3.4em; height: 2em; padding: 0; position: relative; flex: 0 0 3.4em; }
@@ -970,7 +973,7 @@ function drawVol(v) {
 }
 function volPoke() { clearTimeout(volPopT); volPopT = setTimeout(() => openVol(false), 6000); }
 function openVol(on) {
-  $('#volPop').classList.toggle('open', on); $('#bVol').setAttribute('aria-expanded', on);
+  $('#volPop').classList.toggle('open', on); $('#bVol').setAttribute('aria-expanded', on); if (on) fitPop($('#volPop'));
   if (on) { drawVol(S.volume); volPoke(); } else clearTimeout(volPopT);
 }
 function volSet(v) {  // while dragging: show at once, send at most ten times a second
@@ -1064,7 +1067,7 @@ function applyMoodVis() {
   ShantymanVis.setMoodFx(fx);
   if (fx && !ShantymanVis.isOn() && ShantymanVis.idleMs() > 60000) ShantymanVis.start('saver');
 }
-function openMoods(on) { $('#moodPop').classList.toggle('open', on); $('#bMood').setAttribute('aria-expanded', on); if (on) { openVol(false); drawMoods(); } }
+function openMoods(on) { $('#moodPop').classList.toggle('open', on); $('#bMood').setAttribute('aria-expanded', on); if (on) { openVol(false); drawMoods(); fitPop($('#moodPop')); } }
 $('#bMood').onclick = e => { e.stopPropagation(); openMoods(!$('#moodPop').classList.contains('open')); };
 $('#moodPop').onclick = e => e.stopPropagation();
 document.addEventListener('pointerdown', e => { if (!$('#moodCtl').contains(e.target)) openMoods(false); }, true);
@@ -1103,7 +1106,7 @@ for (const [id, d] of [['#bVolDn', -1], ['#bVolUp', 1]]) {
 }
 // Source menu, dropping down from the source chip in the header.
 const menu = $('#srcMenu'), chip = $('#srcChip');
-function openMenu(on) { menu.classList.toggle('open', on); chip.setAttribute('aria-expanded', on); }
+function openMenu(on) { menu.classList.toggle('open', on); chip.setAttribute('aria-expanded', on); if (on) fitPop(menu); }
 chip.onclick = e => { e.stopPropagation(); openMenu(!menu.classList.contains('open')); };
 document.addEventListener('click', e => { if (!menu.contains(e.target)) openMenu(false); });
 $$('[data-src]').forEach(b => b.onclick = e => { e.stopPropagation(); send({ cmd: 'source', name: b.dataset.src }); openMenu(false); });
@@ -1350,6 +1353,14 @@ function relayout() {
 // The clock sits at the exact middle unless that would run into a button; then between the groups.
 // Checked on every layout change and when header buttons appear, disappear or change label.
 function clockFit() {
+  // First: does the header fit one row at all? If not, the wrapped layout (see body.hdrWrap).
+  const hd = document.querySelector('header'), wasWrap = document.body.classList.contains('hdrWrap');
+  document.body.classList.remove('hdrWrap');
+  // (The header grows with its buttons rather than overflowing, so it's measured against the screen.)
+  const hr = hd.getBoundingClientRect(), W = document.documentElement.clientWidth;
+  const wrap = hd.scrollWidth > hd.clientWidth + 1 || hr.right > W - Math.max(0, hr.left) + 1 || [...hd.children].some(e => e.getBoundingClientRect().right > W);
+  if (wrap) { document.body.classList.add('hdrWrap', 'clockFlow'); return; }
+  if (wasWrap) document.body.classList.remove('clockFlow');
   const was = document.body.classList.contains('clockFlow');
   document.body.classList.remove('clockFlow');
   const c = $('#clockBox').getBoundingClientRect();
@@ -1359,7 +1370,28 @@ function clockFit() {
   });
   if (hit || was !== hit) document.body.classList.toggle('clockFlow', hit);
 }
-function onTurn() { relayout(); setTimeout(relayout, 150); setTimeout(relayout, 500); }
+// A popup hanging from a header button: nudged sideways (and up, if it would run off the bottom
+// and there's room) so all of it is on screen, 8 px from the edges.
+function fitPop(el) {
+  if (!el) return;
+  el.style.translate = '';
+  requestAnimationFrame(() => {
+    const r = el.getBoundingClientRect(), m = 8, W = document.documentElement.clientWidth, H = innerHeight;
+    if (!r.width) return;
+    let dx = 0, dy = 0;
+    if (r.left < m) dx = m - r.left; else if (r.right > W - m) dx = Math.max(m - r.left, W - m - r.right);
+    if (r.bottom > H - m && r.top > m) dy = Math.max(m - r.top, H - m - r.bottom);
+    if (dx || dy) el.style.translate = `${Math.round(dx)}px ${Math.round(dy)}px`;
+  });
+}
+// Header buttons appearing, disappearing or changing label (a holiday, the profile's name, an
+// alert) can make the row too wide or let it fit again: measure again, once things settle.
+{
+  let t = 0;
+  new MutationObserver(() => { clearTimeout(t); t = setTimeout(clockFit, 60); })
+    .observe(document.querySelector('header'), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class', 'style', 'data-initial'] });
+}
+function onTurn() { relayout(); setTimeout(relayout, 150); setTimeout(relayout, 500); ['#srcMenu', '#volPop', '#moodPop', '#whoMenu'].forEach(q => { const e = $(q); if (e && e.classList.contains('open')) fitPop(e); }); }
 addEventListener('resize', onTurn);
 setTimeout(onTurn, 300);  // once everything has its first size
 addEventListener('orientationchange', onTurn);
@@ -1508,6 +1540,7 @@ function openWho(on) {
   const r = $('#bWho').getBoundingClientRect();
   m.style.top = Math.round(r.bottom + 8) + 'px';
   m.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px';
+  fitPop(m);
 }
 $('#bWho').onclick = e => { e.stopPropagation(); openWho(!$('#whoMenu').classList.contains('open')); };
 $('#whoMenu').onclick = e => e.stopPropagation();
