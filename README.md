@@ -11,7 +11,7 @@ stations at their real frequencies, international broadcasters on shortwave pick
 `src/tuner.cpp`): found on the I2C bus at start-up (reset on GPIO 47), its audio into the WiiM's line
 in through a relay on GPIO 48 (on = receiver, off = turntable). The knob tunes it directly, with real
 static between stations; your station list and the local list still name what's there, FM stations
-add their own RDS name, and the app shows signal bars and stereo. Each band plays over the air or as
+add their own RDS name (and on the screens the song from their RDS RadioText, plus the programme type such as "Classic Rock"), and the app shows signal bars and stereo. Each band plays over the air or as
 streams (Setup → Stations → Over the air or streams); a band on streams plays over the air while the
 internet is down. **Find stations** scans a band (about 15 s; shortwave's broadcast bands 30 s) and
 lists what the receiver picks up where you are, with signal bars and names from your lists, to tune
@@ -993,9 +993,14 @@ The radio checks the **National Weather Service** every two minutes for alerts a
   from the app like the mode announcements). Without a clip the tone plays alone.
 - **Weather radio**: set your local NOAA Weather Radio stream's address and *Weather radio* appears
   among the sources (and plays when an alert wakes the radio). NOAA doesn't stream its broadcasts;
-  volunteers stream many transmitters. The Si4732 can't receive the 162 MHz weather band. A
-  weather-band receiver would slot in at `weatherBand()` in `src/wxalerts.cpp`; its on-air alert
-  codes (SAME) are already mapped to NWS alert names (`sameEvent` in `lib/core/wx_alerts.cpp`).
+  volunteers stream many transmitters.
+- **Weather band receiver** (the custom board's Si4743; the Si4732 has no weather band): *Weather
+  radio* plays the live channel instead of the stream, on the clearest of the seven channels (picked
+  once a day) or one you set. While the receiver isn't playing another band it listens, muted, for
+  the station's 1050 Hz alert tone; *Alert tone on air* sets what that does (default: wake, play the
+  live broadcast at the alert volume, flash, break through quiet hours). The Si4743 can't decode the
+  alert codes (SAME, only the Si4707 does); the NWS alerts say what it's about. The commands follow
+  AN332 rev 0.8 and need checking on the bench.
 
 ## Guests (no app, no password)
 

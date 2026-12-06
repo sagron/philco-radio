@@ -1,3 +1,4 @@
+#include "wxalerts.h"
 #include "web.h"
 #include "radio.h"
 
@@ -448,6 +449,9 @@ void update(uint32_t now) {
     handlePlayResult();
     return;
   }
+  if (state.source != Source::Radio || !onAir) {
+    if (state.npFromRds) state.npFromRds = false, state.rdsPty = "";  // the WiiM's own song info again
+  }
   if (state.source != Source::Radio) return;
   if (onAir) return airUpdate(now);
 
@@ -503,6 +507,7 @@ void update(uint32_t now) {
 // the station's own RDS name on FM; "on station" from the real signal.
 static void airUpdate(uint32_t now) {
   tuner::poll(now);
+  if (wxalerts::streamPlaying()) return;  // the weather band has the receiver
   bool changed = false;
   if (!settled && now - lastTuneAt >= TUNE_SETTLE_MS) {
     settled = true;
@@ -523,6 +528,28 @@ static void airUpdate(uint32_t now) {
   if (settled && state.stationName.isEmpty() && state.band == Band::FM) {
     String n = tuner::rdsName();
     if (n.length() && n != state.stationName) { state.stationName = n; changed = true; }
+  }
+  // FM RDS: the song (RadioText, "Artist - Title") and the programme type, for the screens.
+  if (state.band == Band::FM) {
+    String rt = settled ? tuner::rdsText() : String();
+    std::string artist, title;
+    bool song = rt.length() && shantyman::splitRadioText(rt.c_str(), artist, title);
+    String t = song ? String(title.c_str()) : rt, a = song ? String(artist.c_str()) : String();
+    String pt = settled ? String(shantyman::rdsPtyName(tuner::rdsPty(), TUNER_FM_DEEMPHASIS_US != 50)) : String();
+    if (!state.npFromRds || t != state.npTitle || a != state.npArtist || pt != state.rdsPty) {
+      state.npFromRds = true;
+      state.npTitle = t;
+      state.npArtist = a;
+      state.npAlbum = "";
+      state.npArt = "";
+      state.nowPlaying = a.length() ? a + " — " + t : t;
+      state.rdsPty = pt;
+      changed = true;
+    }
+  } else if (state.npFromRds) {
+    state.npFromRds = false;
+    state.rdsPty = "";
+    changed = true;
   }
   static uint32_t lastSig = 0;
   if (changed || now - lastSig > 2000) {  // signal bars for the app, now and then

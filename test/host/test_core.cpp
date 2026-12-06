@@ -1490,6 +1490,8 @@ static void testWxAlerts() {
   // An override: watches of tornadoes sound too.
   r.byEvent.push_back({"Tornado Watch", WX_SOUND});
   CHECK(wxDecide(r, "Tornado Watch", true, 3, 14 * 60).sound && !wxDecide(r, "Tornado Watch", true, 3, 14 * 60).flash);
+  // The on-air alert tone (a weather-band receiver): wakes and breaks through by default.
+  CHECK(wxDecideActs(r, r.onAir, false, 3, 2 * 60).wake && wxDecideActs(r, WX_SHOW | WX_SOUND, false, 3, 2 * 60).sound == false);
   r.on = false;
   CHECK(!wxDecide(r, "Tornado Warning", false, 3, 14 * 60).sound);
   CHECK(std::string(wxClip("Tornado Warning")) == "wx-tornado-warning" && std::string(wxClip("Dense Fog Advisory")) == "wx-alert");
@@ -1499,7 +1501,21 @@ static void testWxAlerts() {
   CHECK(wxParseTime("1970-01-01T00:00:00+00:00") == 0 && wxParseTime("nonsense") == 0 && wxParseTime("2026-12-06T18:00:00.5-06:00") == 1796601600);
 }
 
+
+static void testRdsAndWeatherBand() {
+  using namespace shantyman;
+  std::string a, t;
+  CHECK(splitRadioText("Now Playing: Glenn Miller - In the Mood", a, t) && a == "Glenn Miller" && t == "In the Mood");
+  CHECK(splitRadioText("In the Mood by Glenn Miller", a, t) && a == "Glenn Miller" && t == "In the Mood");
+  CHECK(!splitRadioText("Call 555-1234 for tickets", a, t) && !splitRadioText("WWOZ www.wwoz.org", a, t));
+  CHECK(!splitRadioText("Oklahoma's Soft Rock", a, t) && a.empty());
+  CHECK(std::string(rdsPtyName(6, true)) == "Classic Rock" && std::string(rdsPtyName(6, false)) == "Drama" && std::string(rdsPtyName(0, true)).empty());
+  CHECK(wbChannelKhz(1) == 162400 && wbChannelKhz(7) == 162550 && wbChannelKhz(8) == 0);
+  CHECK(wbUnits(162400) == 64960 && wbUnits(162550) == 65020);
+}
+
 int main() {
+  testRdsAndWeatherBand();
   testWxAlerts();
   testHolidays();
   testCast();

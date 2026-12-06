@@ -68,9 +68,12 @@ bool wxQuiet(const WxRules& r, int weekday, int minute) {
 }
 
 WxDecision wxDecide(const WxRules& r, const std::string& event, bool radioOn, int weekday, int minute) {
+  return wxDecideActs(r, wxActions(r, event), radioOn, weekday, minute);
+}
+
+WxDecision wxDecideActs(const WxRules& r, uint8_t a, bool radioOn, int weekday, int minute) {
   WxDecision d;
   if (!r.on) return d;
-  uint8_t a = wxActions(r, event);
   d.flash = a & WX_FLASH;
   d.sound = a & (WX_SOUND | WX_WAKE);  // waking it means it's heard
   d.wake = (a & WX_WAKE) && !radioOn;

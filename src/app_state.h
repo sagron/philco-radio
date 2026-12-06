@@ -130,6 +130,8 @@ struct AppState {
   uint8_t internetIdx = 0;      // last station picked on the Internet tab
   String nowPlaying;
   String npTitle, npArtist, npAlbum, npArt;  // the same, in parts, for the now-playing display
+  bool npFromRds = false;  // over the air on FM: the song comes from the station's RDS RadioText
+  String rdsPty;           // the FM station's programme type ("Classic Rock"), "" if none
   uint32_t npPosMs = 0, npDurMs = 0;          // track position and length (0 length = none/live)
   bool npPlaying = false;                     // the WiiM reports "play" (not paused/stopped)
   bool streamError = false;

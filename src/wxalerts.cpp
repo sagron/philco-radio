@@ -16,6 +16,8 @@
 #include "local_stations.h"
 #include "net_task.h"
 #include "netlink.h"
+#include "tuner.h"
+#include "tuner_logic.h"
 #include "wx_alerts.h"  // lib/core: the rules
 
 namespace wxalerts {
@@ -31,6 +33,7 @@ struct Alert {
   int64_t expires = 0;
   bool sound = false;  // it sounded (or would have, but for quiet hours: false)
   bool test = false;
+  const char* kind = nullptr;  // set for the on-air alert tone (else from the event's name)
 };
 static std::vector<Alert> active;
 static std::vector<String> seen;  // ids already acted on (the last 60)
@@ -42,9 +45,16 @@ static uint32_t powerOffAt = 0;  // a radio powered up for an alert turns off ag
 static bool streaming = false;
 static String fetchStatus = "";  // "", "ok", "outside the US", "no location", "unreachable"
 
-// A weather-band receiver (Si4707, later) would answer here and play the 162 MHz channel instead
-// of the stream.
-static bool weatherBand() { return false; }
+// A receiver with the weather band (Si4743…): it plays the weather radio (live, instead of the
+// stream) and listens for the station's alert tone whenever it isn't busy with another band.
+static bool weatherBand() { return tuner::hasWeatherBand(); }
+static uint32_t wbPicked = 0, wbPickedAt = 0;  // the clearest channel here (when set to pick)
+static uint32_t wbChannel() {
+  if (rules.wbChannel) return shantyman::wbChannelKhz(rules.wbChannel);
+  return wbPicked ? wbPicked : shantyman::wbChannelKhz(1);
+}
+// The receiver's free: not playing a radio band (or scanning).
+static bool tunerFree() { return tuner::fitted() && !tuner::scanning() && !(state.power && state.source == Source::Radio && !streaming); }
 
 // ---------- settings
 static void rulesToJson(JsonObject o) {
@@ -65,6 +75,8 @@ static void rulesToJson(JsonObject o) {
   o["volume"] = rules.volume;
   o["wakeMinutes"] = rules.wakeMinutes;
   o["stream"] = streamUrl;
+  o["onAir"] = rules.onAir;
+  o["wbChannel"] = rules.wbChannel;
 }
 
 static bool rulesFromJson(JsonVariantConst in, String& err) {
@@ -90,6 +102,8 @@ static bool rulesFromJson(JsonVariantConst in, String& err) {
   r.quietWhenOn = in["quietWhenOn"] | r.quietWhenOn;
   r.volume = constrain((int)(in["volume"] | (int)r.volume), 5, 100);
   r.wakeMinutes = constrain((int)(in["wakeMinutes"] | (int)r.wakeMinutes), 0, 240);
+  if (in["onAir"].is<int>()) r.onAir = (uint8_t)((in["onAir"].as<int>() & 0x1F) | shantyman::WX_SHOW);
+  if (in["wbChannel"].is<int>()) r.wbChannel = constrain(in["wbChannel"].as<int>(), 0, 7);
   if (in["stream"].is<const char*>()) {
     String u = (const char*)in["stream"];
     u.trim();
@@ -129,6 +143,7 @@ void addConfig(JsonObject o) {
   rulesToJson(o);
   o["status"] = fetchStatus;
   o["band"] = weatherBand();
+  if (weatherBand()) o["wbPicked"] = wbPicked;
 }
 void exportJson(JsonObject o) { rulesToJson(o); }
 void importJson(JsonObjectConst o) {
@@ -222,9 +237,13 @@ static void sound(const String& event, bool wake, uint32_t now) {
   if (wasOff) cmd::setPower(true);
   announce::alert(shantyman::wxClip(event.c_str()), rules.volume);
   if (wake && (streamUrl.length() || weatherBand())) {
-    net::post(net::JobType::PlayUrl, streamUrl.c_str());  // after the alert: the weather radio
-    streaming = true;
-    state.nowPlaying = "NOAA Weather Radio";
+    if (weatherBand()) {
+      playStream();  // the receiver switches over now; the clips play first through the WiiM
+    } else {
+      net::post(net::JobType::PlayUrl, streamUrl.c_str());  // after the alert: the weather radio
+      streaming = true;
+      state.nowPlaying = "NOAA Weather Radio";
+    }
     cmd::setVolume(rules.volume);  // a woken radio plays it at the alert volume
   } else if (!wasOff || wake) {
     cmd::resumeSource();  // back to what was playing (queued after the clips)
@@ -255,6 +274,41 @@ void silence() {
   silenced = true;
   net::silenceAlert();
   flashUntil = 0;
+  if (powerOffAt) {  // it powered up for the alert: back off
+    powerOffAt = 0;
+    streamStopped();
+    if (state.power) cmd::setPower(false);
+  }
+  touchState(false);
+}
+
+// The weather radio station sounded its 1050 Hz alert tone (it does before warnings and watches).
+// What it means comes from the NWS alerts; meanwhile the radio does what onAir says.
+static void onAirTone(uint32_t now) {
+  int wday = 0, minute = 12 * 60;
+  localNow(wday, minute);
+  shantyman::WxDecision d = shantyman::wxDecideActs(rules, rules.onAir, state.power, wday, minute);
+  Alert a;
+  a.id = "onair-" + String(now);
+  a.event = "Alert on NOAA Weather Radio";
+  a.kind = "warning";
+  a.area = String((wbChannel() / 1000.0f), 3) + " MHz";
+  a.headline = "The weather radio station sounded its alert tone.";
+  a.desc = "Listen to the weather radio for what it's about. The National Weather Service alert shows here too once it's out.";
+  a.expires = time(nullptr) > 1700000000 ? time(nullptr) + 15 * 60 : 0;
+  a.sound = d.sound;
+  if (d.flash) flashUntil = (now + 120000UL) | 1, flashWarning = true;
+  if (d.sound) {
+    silenced = false;
+    bool wasOff = !state.power;
+    if (!wasOff) announce::alert("wx-alert", rules.volume);  // someone's listening: say so first
+    playStream();                                             // then the live broadcast
+    if (wasOff || d.wake) cmd::setVolume(rules.volume);
+    if (wasOff) powerOffAt = (now + (d.wake ? (rules.wakeMinutes ? rules.wakeMinutes * 60000UL : 0) : 120000UL)) | 1;
+    if (wasOff && d.wake && !rules.wakeMinutes) powerOffAt = 0;
+  }
+  active.insert(active.begin(), a);
+  log_i("wx: alert tone on %lu kHz%s", (unsigned long)wbChannel(), d.sound ? " — playing it" : "");
   touchState(false);
 }
 
@@ -280,8 +334,15 @@ void test() {
 bool playStream() {
   if (!streamUrl.length() && !weatherBand()) return false;
   if (!state.power) cmd::setPower(true);
-  net::post(net::JobType::PlayUrl, streamUrl.c_str());
   streaming = true;
+  if (weatherBand()) {  // live from the receiver, through the WiiM's line input
+    tuner::route(true);
+    tuner::wbTune(wbChannel());
+    tuner::mute(false);
+    net::post(net::JobType::SwitchMode, "line-in");
+  } else {
+    net::post(net::JobType::PlayUrl, streamUrl.c_str());
+  }
   state.nowPlaying = "NOAA Weather Radio";
   touchState(false);
   return true;
@@ -289,6 +350,10 @@ bool playStream() {
 void streamStopped() {
   if (!streaming) return;
   streaming = false;
+  if (weatherBand()) {
+    tuner::mute(true);
+    tuner::route(false);  // what's picked next sets it as it needs
+  }
   touchState(false);
 }
 bool streamPlaying() { return streaming; }
@@ -317,7 +382,7 @@ void loop(uint32_t now) {
       fetchStatus = "ok";
       std::vector<Alert> next;
       for (auto& a : active)
-        if (a.test) next.push_back(a);  // a test stays its five minutes
+        if (a.test || a.id.startsWith("onair-")) next.push_back(a);  // tests and on-air tones stay their time
       for (auto& g : got.list) {
         bool known = std::find(seen.begin(), seen.end(), g.id) != seen.end();
         Alert a = g;
@@ -336,6 +401,32 @@ void loop(uint32_t now) {
       fetchStatus = got.code == 400 || got.code == 404 ? "outside the US" : "unreachable";
     }
     touchState(false);
+  }
+
+  // The weather band: listen for the alert tone whenever the receiver's free (muted unless playing).
+  if (weatherBand() && rules.on) {
+    if (!rules.wbChannel && tunerFree() && !streaming && (!wbPicked || now - wbPickedAt > 24UL * 3600 * 1000)) {
+      wbPicked = tuner::wbStrongest();  // once a day: the clearest channel here
+      wbPickedAt = now | 1;
+      if (!wbPicked) wbPicked = shantyman::wbChannelKhz(1);
+    }
+    static bool toneWas = false;
+    static uint32_t lastTone = 0;
+    if ((tunerFree() || streaming) && (rules.onAir & ~shantyman::WX_SHOW)) {
+      if (!tuner::wbActive() || tuner::wbKhz() != wbChannel()) {
+        if (!streaming) tuner::mute(true);
+        tuner::wbTune(wbChannel());
+      }
+      tuner::poll(now);
+      bool tone = tuner::wbTone();
+      if (tone && !toneWas && (!lastTone || now - lastTone > 120000UL)) {
+        lastTone = now | 1;
+        onAirTone(now);
+      }
+      toneWas = tone;
+    } else {
+      toneWas = false;
+    }
   }
 
   if (!rules.on || busy || !netlink::up()) return;
@@ -360,7 +451,7 @@ void addState(JsonObject d) {
     JsonObject o = a.add<JsonObject>();
     o["id"] = x.id;
     o["event"] = x.event;
-    o["kind"] = shantyman::wxKindName(shantyman::wxKind(x.event.c_str()));
+    o["kind"] = x.kind ? x.kind : shantyman::wxKindName(shantyman::wxKind(x.event.c_str()));
     o["severity"] = x.severity;
     o["headline"] = x.headline;
     o["area"] = x.area;
@@ -372,6 +463,7 @@ void addState(JsonObject d) {
   d["wxSounding"] = !silenced && (flashUntil || powerOffAt);
   d["wxStream"] = streamUrl.length() > 0 || weatherBand();
   d["wxPlaying"] = streaming;
+  if (streaming && weatherBand()) d["wxKhz"] = wbChannel();
 }
 
 }  // namespace wxalerts

@@ -136,7 +136,9 @@ static void followAmp() {
 
   String np = s.title;
   if (!s.artist.isEmpty()) np = s.artist + " — " + s.title;
-  if (np != state.nowPlaying || s.album != state.npAlbum || s.art != state.npArt) {
+  // Over the air the WiiM only hears its line input; the song comes from RDS then (radio.cpp).
+  bool rdsOwns = state.npFromRds && state.source == Source::Radio;
+  if (!rdsOwns && (np != state.nowPlaying || s.album != state.npAlbum || s.art != state.npArt)) {
     state.nowPlaying = np;
     state.npTitle = s.title;
     state.npArtist = s.artist;

@@ -628,6 +628,13 @@
     <div class="list"><div class="item"><div>Also while the radio is on<small>Off: someone's listening, so alerts set to sound play anyway</small></div><button id="wxQOn">Off</button></div></div>
     <label style="margin-top:12px">A woken radio plays the weather radio for</label>
     <select id="wxWake"><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="0">Until someone turns it off</option></select>
+    <div id="wxBandBox" hidden>
+      <label style="margin-top:12px">Weather band receiver</label>
+      <p class="np" style="margin-top:0">The radio's receiver picks up NOAA Weather Radio itself: Weather radio plays it live, and while the receiver isn't playing another band it listens for the station's alert tone (sent before warnings and watches).</p>
+      <div class="wxGrid" id="wxOnAir"></div>
+      <label style="margin-top:8px">Channel</label>
+      <select id="wxChan"></select>
+    </div>
     <label style="margin-top:12px">Weather radio stream</label>
     <div class="row"><input id="wxStream" placeholder="https://… (your local NOAA Weather Radio stream)" style="flex:1"><button id="wxStreamSave" style="flex:0 0 auto">Save</button></div>
     <p class="np" style="margin-top:2px">Adds Weather radio to the sources and plays when an alert wakes the radio. NOAA doesn't stream its broadcasts; volunteers stream many transmitters (search for your county's NOAA Weather Radio stream). The radio's receiver can't pick up the 162 MHz weather band; a weather-band receiver could be added later.</p>
@@ -2536,6 +2543,15 @@ function renderWxCfg() {
   $('#wxQDays').innerHTML = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => `<button class="chip${c.quietDays >> i & 1 ? ' on' : ''}" data-wxday="${i}">${d}</button>`).join('');
   $('#wxQOn').textContent = c.quietWhenOn ? 'On' : 'Off'; $('#wxQOn').classList.toggle('on', c.quietWhenOn);
   $('#wxWake').value = String(c.wakeMinutes);
+  $('#wxBandBox').hidden = !c.band;
+  if (c.band) {
+    $('#wxOnAir').innerHTML = head + `<span>Alert tone on air</span>${cells(c.onAir || 1, 'data-wxair')}`;
+    const mhz = k => (k / 1000).toFixed(3) + ' MHz';
+    $('#wxChan').innerHTML = `<option value="0">The clearest one here${c.wbPicked ? ` (${mhz(c.wbPicked)})` : ''}</option>`
+      + [1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}">${n}: ${mhz(162400 + (n - 1) * 25)}</option>`).join('');
+    $('#wxChan').value = String(c.wbChannel || 0);
+    $$('[data-wxair]').forEach(x => x.onchange = () => wxSend({ onAir: bits('[data-wxair') }));
+  }
   if (document.activeElement !== $('#wxStream')) $('#wxStream').value = c.stream || '';
   // Checkboxes: a kind's or an alert's actions.
   const bits = (sel) => WX_COLS.reduce((a, [k]) => a | ($(`${sel}="${k}"]`).checked ? WX[k] : 0), 1);
@@ -2554,6 +2570,7 @@ const toMin = v => { const [h, m] = (v || '0:0').split(':').map(Number); return 
 $('#wxQFrom').onchange = () => wxSend({ quietStart: toMin($('#wxQFrom').value) });
 $('#wxQTo').onchange = () => wxSend({ quietEnd: toMin($('#wxQTo').value) });
 $('#wxWake').onchange = () => wxSend({ wakeMinutes: +$('#wxWake').value });
+$('#wxChan').onchange = () => wxSend({ wbChannel: +$('#wxChan').value });
 $('#wxStreamSave').onclick = () => { savePending = 'wx'; wxSend({ stream: $('#wxStream').value.trim() }); uiNote('Saved'); };
 $('#wxAdd').onclick = () => {
   const n = $('#wxAddEv').value.trim(); if (!n) return;

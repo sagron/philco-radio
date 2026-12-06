@@ -984,9 +984,10 @@ function render() {
   $('#warn').textContent = w; $('#warn').style.display = w ? '' : 'none';
 
   let title = np.title || '', artist = np.artist || '', album = np.album || '', line = '';
-  if (radio) {
+  if (S.wxPlaying) { line = 'Weather radio'; title = S.wxKhz ? `NOAA Weather Radio · ${(S.wxKhz / 1000).toFixed(3)} MHz` : 'NOAA Weather Radio'; artist = ''; album = ''; }
+  else if (radio) {
     const [f, u] = fmtFreq(S);
-    line = `${f} ${u}`;
+    line = `${f} ${u}` + (np.genre ? ` · ${np.genre}` : '');  // FM RDS programme type
     if (!title) { title = S.onStation && S.station ? S.station : 'Between stations'; artist = S.onStation ? '' : 'Turn the dial'; }
     else if (S.station) album = S.station;
   } else {

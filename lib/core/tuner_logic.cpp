@@ -1,4 +1,6 @@
 #include "tuner_logic.h"
+#include <cstring>
+#include <cctype>
 
 namespace shantyman {
 
@@ -54,6 +56,67 @@ std::string cleanRds(const char* s, size_t max) {
   }
   return out;
 }
+
+static std::string trimmed(const std::string& s) {
+  size_t a = s.find_first_not_of(" -:*|"), b = s.find_last_not_of(" -:*|");
+  return a == std::string::npos ? std::string() : s.substr(a, b - a + 1);
+}
+static std::string lowered(const std::string& s) {
+  std::string o;
+  for (char c : s) o += (char)tolower((unsigned char)c);
+  return o;
+}
+
+bool splitRadioText(const std::string& rt0, std::string& artist, std::string& title) {
+  artist.clear();
+  title.clear();
+  std::string rt = trimmed(rt0);
+  // Lead-ins stations put first.
+  for (const char* lead : {"now playing", "on air", "you're listening to", "you are listening to", "playing", "now"}) {
+    std::string l = lowered(rt);
+    if (l.rfind(lead, 0) == 0) {
+      rt = trimmed(rt.substr(strlen(lead)));
+      break;
+    }
+  }
+  // Anything with a phone number or web address is the station talking, not a song.
+  std::string l = lowered(rt);
+  if (l.find("www.") != std::string::npos || l.find(".com") != std::string::npos || l.find("call ") != std::string::npos) return false;
+  size_t dash = rt.find(" - ");
+  if (dash == std::string::npos) dash = rt.find(" / ");
+  if (dash != std::string::npos) {
+    artist = trimmed(rt.substr(0, dash));
+    title = trimmed(rt.substr(dash + 3));
+  } else {
+    size_t by = l.rfind(" by ");
+    if (by == std::string::npos) return false;
+    title = trimmed(rt.substr(0, by));
+    artist = trimmed(rt.substr(by + 4));
+  }
+  if (artist.empty() || title.empty() || artist.size() > 40 || title.size() > 60) {
+    artist.clear();
+    title.clear();
+    return false;
+  }
+  return true;
+}
+
+const char* rdsPtyName(int pty, bool rbds) {
+  static const char* const RBDS[32] = {"", "News", "Information", "Sports", "Talk", "Rock", "Classic Rock", "Adult Hits",
+                                        "Soft Rock", "Top 40", "Country", "Oldies", "Soft", "Nostalgia", "Jazz", "Classical",
+                                        "Rhythm and Blues", "Soft R&B", "Language", "Religious Music", "Religious Talk",
+                                        "Personality", "Public", "College", "", "", "", "", "", "Weather", "Emergency Test", "Emergency"};
+  static const char* const RDS[32] = {"", "News", "Current Affairs", "Information", "Sport", "Education", "Drama", "Culture",
+                                       "Science", "Varied", "Pop Music", "Rock Music", "Easy Listening", "Light Classical",
+                                       "Serious Classical", "Other Music", "Weather", "Finance", "Children's", "Social Affairs",
+                                       "Religion", "Phone-in", "Travel", "Leisure", "Jazz", "Country", "National Music",
+                                       "Oldies", "Folk Music", "Documentary", "Alarm Test", "Alarm"};
+  if (pty < 0 || pty > 31) return "";
+  return rbds ? RBDS[pty] : RDS[pty];
+}
+
+uint32_t wbChannelKhz(int channel) { return channel >= 1 && channel <= 7 ? 162400 + (channel - 1) * 25 : 0; }
+uint16_t wbUnits(uint32_t khz) { return (uint16_t)(khz * 10 / 25); }  // 2.5 kHz steps
 
 std::vector<uint32_t> scanPlan(Band b) {
   std::vector<uint32_t> out;

@@ -40,6 +40,10 @@ struct WxRules {
   // volume goes back afterwards. A woken radio plays the weather radio at it too.
   uint8_t volume = 50;
   uint8_t wakeMinutes = 15;  // a woken radio plays the weather radio this long, then turns off again
+  // A weather-band receiver: what the station's 1050 Hz alert tone does (heard while the receiver
+  // isn't busy with another band), and the channel (1..7; 0 = the clearest one here).
+  uint8_t onAir = WX_SHOW | WX_SOUND | WX_WAKE | WX_FLASH | WX_BREAK;
+  uint8_t wbChannel = 0;
 };
 
 // The defaults: warnings sound and flash; life-threatening warnings also wake the radio and break
@@ -60,6 +64,8 @@ struct WxDecision {
 // wake turns it on and keeps it on. Quiet hours hold back sound and wake (not show or flash) unless
 // the alert breaks through, and while the radio is on only if quietWhenOn.
 WxDecision wxDecide(const WxRules& r, const std::string& event, bool radioOn, int weekday, int minute);
+// The same for given actions (the on-air alert tone uses r.onAir).
+WxDecision wxDecideActs(const WxRules& r, uint8_t acts, bool radioOn, int weekday, int minute);
 
 // The spoken clip for an event ("wx-tornado-warning"), or the general one ("wx-alert").
 const char* wxClip(const std::string& event);

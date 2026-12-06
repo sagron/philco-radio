@@ -34,6 +34,17 @@ int tunerBars(Band b, uint8_t rssi, uint8_t snr);
 // RDS text (an FM station's name or its scrolling text): printable characters only, spaces
 // trimmed and squeezed, at most `max` characters. Empty when nothing useful came through.
 std::string cleanRds(const char* s, size_t max);
+// RDS RadioText ("Now playing: Artist - Title", "Title by Artist"…) as artist and title. False if
+// it doesn't look like a song (a station slogan, a phone number…): show it as it is then.
+bool splitRadioText(const std::string& rt, std::string& artist, std::string& title);
+// The RDS programme type's name: North American RBDS names (rbds) or European RDS ones. "" for 0
+// (none) or unknown.
+const char* rdsPtyName(int pty, bool rbds);
+
+// NOAA Weather Radio: the seven channels (162.400–162.550 MHz, 25 kHz apart), in kHz, and as the
+// receiver's units (2.5 kHz steps, WB_TUNE_FREQ). Channel 1..7; 0 if out of range.
+uint32_t wbChannelKhz(int channel);
+uint16_t wbUnits(uint32_t khz);
 
 // Scanning a band for stations the receiver can pick up.
 struct ScanHit {

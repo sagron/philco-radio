@@ -343,6 +343,7 @@ static String stateJson() {
   JsonObject np = d["np"].to<JsonObject>();
   np["title"] = state.npTitle;
   np["artist"] = state.npArtist;
+  if (state.rdsPty.length()) np["genre"] = state.rdsPty;  // FM RDS programme type
   np["album"] = state.npAlbum;
   np["art"] = state.npArt;
   np["pos"] = state.npPosMs;
