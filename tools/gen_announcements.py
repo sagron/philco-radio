@@ -101,6 +101,7 @@ def main():
     ap.add_argument("--am", help="compare ways of saying A.M., e.g. 'ˌAˈɛm|ˈA ˈɛm'")
     ap.add_argument("--only", help="only these clip ids, e.g. am,fm")
     ap.add_argument("--plain", action="store_true", help="let the model guess the pronunciation")
+    ap.add_argument("--wx", action="store_true", help="the weather alert clips (wx-…) only; without it they're skipped")
     ap.add_argument("--ends", help="compare endings, e.g. '.|...|!' (folders <voice>_<n>)")
     a = ap.parse_args()
     from kokoro import KPipeline
@@ -122,6 +123,9 @@ def main():
             os.makedirs(out, exist_ok=True)
             for cid, text in CLIPS:
                 if a.only and cid not in a.only.split(","):
+                    continue
+                # Weather alerts are one shared set (the radio's file system can't hold them in every voice).
+                if cid.startswith("wx-") != a.wx:
                     continue
                 wav = os.path.join(tmp, f"{v}_{cid}.wav")
                 ph = render(pipe, v, text if a.plain else spelled(lang, cid, text, end, oh, am), wav, a.speed)

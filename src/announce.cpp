@@ -57,6 +57,8 @@ String clipPath(const char* id) {
   if (!strcmp(id, "wx-tone")) return "/announce/wx-tone.mp3";  // the same for every voice
   String custom = String("/announce/custom/") + id + ".mp3";
   if (LittleFS.exists(custom)) return custom;
+  // Weather alerts: one shared set (the file system can't hold them in every voice).
+  if (!strncmp(id, "wx-", 3)) return String("/announce/wx/") + id + ".mp3";
   String mine = String("/announce/") + state.announceVoice + "/" + id + ".mp3";
   if (LittleFS.exists(mine)) return mine;
   return String("/announce/") + DEFAULT_VOICE + "/" + id + ".mp3";
