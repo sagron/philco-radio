@@ -433,7 +433,7 @@ The result is kept in `/local.json` and refreshed monthly.
 local stations are playing, with its weather icon, temperature and local time (Open-Meteo, no
 key, refreshed every 30 minutes on the radio). Tapping it opens the place picker: the radio's own
 location, your favourites (☆ to save, ★ marks your default), a city search and *Use this
-device's location*. Anyone can pick a place, guests included; it changes which local stations
+device's location*. Members and admins pick a place (guests and limited profiles just see it); it changes which local stations
 are offered for everyone listening, while the radio's own location, time zone and schedules stay
 the admin's settings. The bar ends with the search range. When a place is picked, the radio's own weather shows under the clock,
 and the clock keeps the radio's time. Favourites and the default are saved with each profile's
@@ -889,9 +889,10 @@ someone else uses is refused until it's renamed. A mood and a scene with the sam
 in the app; by voice the mood wins. The app checks before sending and the radio checks again and
 says why if it refuses.
 
-**Guests** use the radio's features but change nothing that's kept: stations, volume, lights and
-scenes, sound profile, bass, treble and sub, the sleep timer and moods, yes; favorites, saving or
-editing scenes and moods, station lists and settings, no.
+**Guests** (and limited profiles) play and pick: any source, station or track, the volume up to
+their limit, the sleep timer, and the radio's or shared moods, light looks and sound profiles
+picked whole. No fine-tuning (bass, treble, sub, colours, effects, brightness), no place change,
+no saving or editing, no station lists or settings. Limited profiles also keep their own favourites.
 
 ## No certificate warning: the radio's own name
 
@@ -968,8 +969,8 @@ out), or a printed card or NFC sticker inside the lid. The code opens
 `http://<radio IP>/guest?k=<code>` (the code means a printed card keeps working even if you
 later limit guests to QR-code holders), which loads the display page in guest mode.
 
-- Guests can turn it on and off, change the source and station, play/pause, skip and set the
-  volume, up to a limit you choose (*Loudest guests can set*). Settings, stations and everything
+- Guests can turn it on and off, change the source and station, play/pause, skip, pick moods, light
+  looks and sound profiles, and set the volume, up to a limit you choose (*Loudest guests can set*). Settings, stations and everything
   else stay with the owner: the radio only takes those commands on the password-protected socket.
   Guests also get your saved stations and the music library to pick from.
 - **Guest QR codes**: the QR button on the display, and *Show a QR code* in the app's Setup → Guests,

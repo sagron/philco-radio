@@ -876,20 +876,25 @@ static void testLinkProto() {
   CHECK(linkDecode(line.substr(0, line.size() - 1) + "\r\n", j));
   CHECK(crc8("123456789", 9) == 0xF4);  // CRC-8/SMBUS check value
   CHECK(commandAllowed(Role::Guest, "volume") && !commandAllowed(Role::Guest, "favorite"));
-  // The content location is anyone's; the radio's own location stays the admin's.
-  CHECK(commandAllowed(Role::Guest, "setPlace") && commandAllowed(Role::Member, "setPlace"));
-  CHECK(commandAllowed(Role::Guest, "prefetchPlace"));
-  // Guests use the radio's features (lights, sound, moods, sleep) but change nothing that's kept.
+  // The content location is members' and admins'; the radio's own location stays the admin's.
+  CHECK(!commandAllowed(Role::Guest, "setPlace") && commandAllowed(Role::Member, "setPlace"));
+  CHECK(!commandAllowed(Role::Guest, "prefetchPlace") && commandAllowed(Role::Member, "prefetchPlace"));
+  // Limited profiles: play and pick, no fine-tuning, nothing saved.
   CHECK(commandAllowed(Role::Limited, "volume") && commandAllowed(Role::Limited, "mood") && commandAllowed(Role::Limited, "lightScene"));
   CHECK(!commandAllowed(Role::Limited, "treble") && !commandAllowed(Role::Limited, "lightColor") && !commandAllowed(Role::Limited, "moodSave") &&
         !commandAllowed(Role::Limited, "saveProfile") && !commandAllowed(Role::Limited, "guest") && !commandAllowed(Role::Limited, "favorite"));
   CHECK(requestAllowed(Role::Limited, "GET", "/api/art") && !requestAllowed(Role::Limited, "POST", "/api/stations") && !requestAllowed(Role::Limited, "GET", "/api/backup"));
   CHECK(std::string(roleName(Role::Limited)) == "limited");
+  CHECK(commandAllowed(Role::Guest, "source") && commandAllowed(Role::Guest, "mood") && commandAllowed(Role::Guest, "lightScene"));
+  CHECK(!commandAllowed(Role::Guest, "treble") && !commandAllowed(Role::Guest, "lightColor") && !commandAllowed(Role::Guest, "brightness") &&
+        !commandAllowed(Role::Guest, "setPlace") && !commandAllowed(Role::Limited, "setPlace"));
+  CHECK(!commandAllowed(Role::Member, "moodsReset") && !commandAllowed(Role::Member, "lightScenesReset") && commandAllowed(Role::Admin, "moodsReset"));
   CHECK(lowerRole(Role::Admin, Role::Limited) == Role::Limited && lowerRole(Role::Member, Role::Admin) == Role::Member);
   { Role x; CHECK(roleFromName("limited", x) && x == Role::Limited); }
   CHECK(commandAllowed(Role::Guest, "endMood") && !commandAllowed(Role::Guest, "moodSave"));
+  // Guests play and pick the radio's moods, looks and sound profiles whole; no fine-tuning.
   CHECK(commandAllowed(Role::Guest, "mood") && commandAllowed(Role::Guest, "lightScene") && commandAllowed(Role::Guest, "sleep") &&
-        commandAllowed(Role::Guest, "profile") && commandAllowed(Role::Guest, "lightFx") && commandAllowed(Role::Guest, "bass"));
+        commandAllowed(Role::Guest, "profile") && !commandAllowed(Role::Guest, "lightFx") && !commandAllowed(Role::Guest, "bass"));
   CHECK(!commandAllowed(Role::Guest, "moodSave") && !commandAllowed(Role::Guest, "moodDelete") && !commandAllowed(Role::Guest, "lightSceneSave") &&
         !commandAllowed(Role::Guest, "favoriteN") && commandAllowed(Role::Member, "moodSave"));
   CHECK(!commandAllowed(Role::Guest, "localRange") && commandAllowed(Role::Member, "localRange"));

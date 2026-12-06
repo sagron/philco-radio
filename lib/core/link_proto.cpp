@@ -64,29 +64,23 @@ static bool inList(const char* c, const char* const* list) {
 
 bool commandAllowed(Role r, const char* cmd) {
   if (!cmd || !*cmd) return false;
-  // Guests use the radio's features (stations, lights, sound, moods, the sleep timer) but change
-  // nothing that's kept: no favorites, saved scenes or moods, stations lists or settings.
-  static const char* const guestOk[] = {"power", "volume", "mute", "source", "tune", "step", "next", "track",
-                                        "playPause", "playInternet", "seek", "musicWanted", "setPlace", "prefetchPlace",
-                                        "profile", "treble", "bass", "sub", "sleep", "brightness", "lightScene", "lightColor",
-                                        "lightFx", "drawerLight", "drawerBright", "backLight", "backBright", "floorLight", "zoneLight", "zoneBright",
-                                        "floorBright", "mood", "endMood", nullptr};
-  // Limited profiles: play, pick and turn up or down (within their limit), never change how anything
-  // is set up: no tone or colour tweaks, nothing saved for everyone. Looks, moods and sound profiles
-  // are picked whole. Their own favourites are theirs (secure.cpp handles those before this).
-  static const char* const limitedOk[] = {"power", "volume", "mute", "source", "tune", "step", "next", "track", "playPause",
-                                      "playInternet", "seek", "musicWanted", "profile", "sleep", "lightScene", "mood", "endMood", nullptr};
+  // Guests and limited profiles: play anything (any source, station or track), turn it up or down
+  // (within their limit) and pick the radio's or shared moods, looks and sound profiles whole. No
+  // fine-tuning (tone, colours, effects, brightness), no place change, nothing saved. Limited
+  // profiles also keep their own favourites (secure.cpp handles those before this).
+  static const char* const playOk[] = {"power", "volume", "mute", "source", "tune", "step", "next", "track", "playPause",
+                                       "playInternet", "seek", "musicWanted", "profile", "sleep", "lightScene", "mood", "endMood", nullptr};
   static const char* const adminOnly[] = {"wifiReset", "setWiim", "ampFind", "setHostName", "setSubnets", "guest",
                                           "guestNewKey", "fwCheck", "fwInstall", "fwAuto", "controlsReset", "knobZero", "test", "irLearn",
-                                          "setTz", "setZip", "setLocation", "locationAuto",
+                                          "setTz", "setZip", "setLocation", "locationAuto", "moodsReset", "lightScenesReset",
                                           "haConfig", "haLinks", "haDevices", "haTest", "alertDismiss", "castConfig", "wiimName",
                                           // what's wired in: light pins, turntable, sub, TV input
                                           "ledLayout", "hasPhono", "hasSub", "tvInput", nullptr};  // Home Assistant and notifications are admin pages
   switch (r) {
     case Role::Admin: return true;
     case Role::Member: return !inList(cmd, adminOnly);
-    case Role::Guest: return inList(cmd, guestOk);
-    case Role::Limited: return inList(cmd, limitedOk);
+    case Role::Guest:
+    case Role::Limited: return inList(cmd, playOk);
   }
   return false;
 }

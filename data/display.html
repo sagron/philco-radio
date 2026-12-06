@@ -24,6 +24,8 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--cream); overflow: hidden;
     font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; user-select: none; }
+  body.limited #placeBar, body.guest #placeBar { cursor: default; }
+  body.limited #placeBar .rg::after, body.guest #placeBar .rg::after { content: none; }
   body.limited #bGear, body.limited #bShare, body.limited #wmSettings, body.limited #wmShare, body.limited #wmAlerts, body.limited #bAlert { display: none !important; }
   body { background: var(--holiBg, none), radial-gradient(ellipse at 30% 20%, var(--bg2) 0%, var(--bg) 70%); }
   /* Short portrait screens (most phones): smaller artwork and visualizer so nothing overlaps. */
@@ -873,7 +875,9 @@ function drawPlaces() {
   const sv = $('#plcSave'); if (sv) sv.onclick = () => { if (PLACES.length >= 20) return; PLACES.push({ n: P.label, lat: P.lat, lon: P.lon, cc: P.cc || '' }); savePlaces(); drawPlaces(); };
 }
 function openPlaces(on) { $('#plc').classList.toggle('open', on); if (on) { $('#plcRes').innerHTML = ''; $('#plcNote').textContent = ''; drawPlaces(); } }
-$('#placeBar').onclick = () => openPlaces(true);
+// Picking the place is for members and admins; guests and limited profiles just see it.
+const canPlace = () => !GUEST && !(typeof isLimited === 'function' && isLimited());
+$('#placeBar').onclick = () => { if (canPlace()) openPlaces(true); };
 $('#plcClose').onclick = () => openPlaces(false);
 $('#plc').onclick = e => { if (e.target.id === 'plc') openPlaces(false); };
 let plcTimer = 0;
