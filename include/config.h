@@ -66,6 +66,13 @@ constexpr uint8_t TUNER_VOLUME = 58;
 constexpr int PIN_WX_RESET = 27;
 constexpr int PIN_WX_AUDIO = 49;
 constexpr int PIN_WX_ROUTE = 26;
+// The USB SDR weather receiver (env shantyman-sdr): the dongle on the P4's high-speed USB host
+// port, its audio out of a PCM5102A I2S DAC (its line out to the audio switch's weather input).
+// VERIFY these three on the header; -1 = no DAC (alerts still decode; the live broadcast falls
+// back to the stream address).
+constexpr int PIN_WX_DAC_BCK = 24;
+constexpr int PIN_WX_DAC_WS = 25;
+constexpr int PIN_WX_DAC_DOUT = 28;
 constexpr uint8_t WX_RX_ADDR = 0x11;
 constexpr int WX_AUDIO_RATE = 16000;
 constexpr int TUNER_FM_DEEMPHASIS_US = 75;

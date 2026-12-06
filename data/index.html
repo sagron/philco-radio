@@ -631,6 +631,11 @@
     <div id="wxBandBox" hidden>
       <label style="margin-top:12px">Weather band receiver</label>
       <p class="np" style="margin-top:0" id="wxBandNote"></p>
+      <div id="wxRxBox" hidden>
+        <label style="margin-top:8px" for="wxRx">Weather receiver</label>
+        <select id="wxRx"><option value="0">Automatic</option><option value="2">USB SDR</option><option value="1">Si4743 chip</option></select>
+        <p class="np" style="margin-top:2px" id="wxRxNote"></p>
+      </div>
       <div class="wxGrid" id="wxOnAir"></div>
       <label style="margin-top:8px">Channel</label>
       <select id="wxChan"></select>
@@ -1003,7 +1008,8 @@ function startDemo() {
     wxSounding: false, wxStream: true, wxPlaying: false,
     wxCfg: { on: true, byKind: { warning: 11, watch: 1, advisory: 1, statement: 1, other: 1 }, byEvent: WX_LIFE.map(event => ({ event, acts: 31 })),
       quietOn: true, quietStart: 1320, quietEnd: 420, quietDays: 127, quietWhenOn: false, volume: 50, wakeMinutes: 15, stream: 'https://example.com/noaa-weather-radio.mp3', status: 'ok',
-      band: true, watcher: true, onAir: 31, wbChannel: 0, wbPicked: 162475, sameArea: 0, sameCodes: '', sameOwn: '040109' } };
+      band: true, watcher: true, onAir: 31, wbChannel: 0, wbPicked: 162475, sameArea: 0, sameCodes: '', sameOwn: '040109',
+      receiver: 0, rxNow: 'USB SDR', rxChip: true, rxSdrBuilt: true, rxSdr: 'RTL-SDR Blog V4', rxDb: -31 } };
   S = { ...wxDemo, type: 'state', power: true, source: 'RADIO', band: 'FM', khz: 97300, volume: 30, muted: false, volStep: 1, ip: '192.168.1.50', host: 'shantyman.local', hostAuto: true, guest: { on: true, open: false, maxVol: 70, count: 0, hours: 24 }, treble: -2, bass: 2, sub: true,
         profile: 0, profileModified: false, profiles: profiles.map(p => p[0]), brightness: 180, onStation: false, station: '', nowPlaying: '',
         streamError: false, netOk: true, pairing: false, dialHomed: true, sleepMin: 0, sleepSet: 0, dialPos: 6000, wiimHost: '', ampHost: '192.168.1.50', ampName: 'WiiM Amp Pro', ampHow: 'found automatically (mDNS)', ampBusy: false, wiimSubnets: '', amps: [], internetIdx: 0, favorites: [], stRev: 0,
@@ -2557,6 +2563,11 @@ function renderWxCfg() {
       : 'The radio\'s receiver picks up NOAA Weather Radio itself: Weather radio plays it live, and while the receiver isn\'t playing another band it listens for the station\'s alert tone (sent before warnings and watches).';
     $('#wxOnAir').innerHTML = head + `<span>${c.watcher ? 'On-air alerts' : 'Alert tone on air'}</span>${cells(c.onAir || 1, 'data-wxair')}`;
     $('#wxAreaBox').hidden = !c.watcher;
+    $('#wxRxBox').hidden = !(c.rxChip || c.rxSdrBuilt);
+    $('#wxRx').value = String(c.receiver || 0);
+    const sdrLine = c.rxSdrBuilt ? `USB SDR: ${c.rxSdr}.` : 'USB SDR: not in this firmware (it\'s the shantyman-sdr build).';
+    const chipLine = c.rxChip ? 'Si4743 chip: fitted.' : 'Si4743 chip: not fitted.';
+    $('#wxRxNote').textContent = (c.rxNow ? `Listening with the ${c.rxNow}${c.rxDb != null ? ` (signal ${c.rxDb}${c.rxNow === 'USB SDR' ? ' dB' : ' dBµV'})` : ''}. ` : 'No weather receiver working. ') + sdrLine + ' ' + chipLine;
     $('#wxArea').value = String(c.sameArea || 0);
     $('#wxCodesRow').hidden = c.sameArea !== 1;
     if (document.activeElement !== $('#wxCodes')) $('#wxCodes').value = c.sameCodes || '';
@@ -2589,6 +2600,7 @@ $('#wxQTo').onchange = () => wxSend({ quietEnd: toMin($('#wxQTo').value) });
 $('#wxWake').onchange = () => wxSend({ wakeMinutes: +$('#wxWake').value });
 $('#wxChan').onchange = () => wxSend({ wbChannel: +$('#wxChan').value });
 $('#wxArea').onchange = () => wxSend({ sameArea: +$('#wxArea').value });
+$('#wxRx').onchange = () => wxSend({ receiver: +$('#wxRx').value });
 $('#wxCodesSave').onclick = () => {
   const v = $('#wxCodes').value.trim();
   if (v.split(/[\s,;]+/).filter(Boolean).some(x => !/^\d{5,6}$/.test(x))) { uiNote('County codes are six digits each, like 040109'); return; }

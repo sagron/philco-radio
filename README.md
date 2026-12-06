@@ -1018,6 +1018,21 @@ The radio checks the **National Weather Service** every two minutes for alerts a
   broadcast still plays, without the spoken alert). With no SAME decoded (a weak signal), the 1050 Hz
   tone acts as it does with one receiver. The Si4743 is end of life (buy a spare); the decoder works
   with any weather receiver's audio, so it outlives the part.
+- **USB SDR weather receiver** (build `pio run -e shantyman-sdr`): an RTL-SDR dongle (RTL-SDR Blog
+  V4 first; the driver also has V3, V4L and Nooelec SMArt v5 profiles) in the P4's high-speed USB
+  host port does the same job as the Si4743, from current, easy-to-buy parts. The driver is
+  [esp-rtl-sdr](https://github.com/hardcoreerik/esp-rtl-sdr) (pinned commit; version 0.9.x, early):
+  the dongle streams 256 k samples a second tuned 64 kHz below the channel, `lib/core/nbfm` turns
+  that into 16 kHz audio (channel filter, FM discriminator), and the same SAME decoder and a 1050 Hz
+  tone detector run on it. For the live broadcast its audio goes out of a PCM5102A I2S DAC
+  (`PIN_WX_DAC_*`) into the audio switch; without the DAC, alerts still decode and *Weather radio*
+  uses the stream address. Setup → Weather alerts → *Weather receiver*: Automatic (the SDR when
+  it's streaming, else the chip), USB SDR, or Si4743 chip, with what each is doing. **Licence:** the
+  driver is AGPL-3.0-only (commercial licences from its author), so it's only in the
+  `shantyman-sdr` build; a firmware built with it that's shared carries the AGPL's terms. Bench
+  checks: a multi-day soak (the driver hasn't had one yet), CPU load with everything else running,
+  the dongle's heat inside the cabinet, and the channel-level threshold for picking the clearest
+  channel (`wxsdr.cpp`).
 
 ## Guests (no app, no password)
 

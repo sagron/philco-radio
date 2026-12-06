@@ -49,6 +49,9 @@ struct WxRules {
   // sameCodes ("040109,040027"), 2 = anything the station sends.
   uint8_t sameArea = 0;
   std::string sameCodes;
+  // Which weather receiver: 0 = automatic (the USB SDR when it's working, else the Si4743 chip),
+  // 1 = the chip, 2 = the SDR.
+  uint8_t receiver = 0;
 };
 
 // The defaults: warnings sound and flash; life-threatening warnings also wake the radio and break

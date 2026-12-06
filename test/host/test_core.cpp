@@ -1616,7 +1616,92 @@ static void testSame() {
   CHECK(!v.take(m, 41000) && v.take(m, 44500) && m.event == "SXR");
 }
 
+#include "nbfm.h"
+// An FM transmitter on the weather band as the SDR hears it: CU8 IQ, the channel `off` Hz above
+// the tuned centre, the audio a function of time (−1..1 = ±5 kHz), with noise.
+template <class F>
+static void fmIq(std::vector<uint8_t>& out, double rate, double off, double secs, F audio, unsigned& seed, double& ph, double& t) {
+  size_t n = (size_t)(rate * secs);
+  for (size_t k = 0; k < n; k++, t += 1 / rate) {
+    ph += 2 * M_PI * (off + 5000 * audio(t)) / rate;
+    seed = seed * 1103515245u + 12345u;
+    double ni = (((seed >> 16) & 0x7FFF) / 32768.0 - 0.5) * 30;
+    seed = seed * 1103515245u + 12345u;
+    double nq = (((seed >> 16) & 0x7FFF) / 32768.0 - 0.5) * 30;
+    out.push_back((uint8_t)lround(127.5 + 60 * std::cos(ph) + ni));
+    out.push_back((uint8_t)lround(127.5 + 60 * std::sin(ph) + nq));
+  }
+}
+// The AFSK of one SAME burst as audio, from time t0.
+struct SameAudio {
+  std::string bits;
+  double t0;
+  double phase = 0, last = 0;
+  double operator()(double t) {
+    double bt = (t - t0) * 520.83;
+    if (bt < 0 || bt >= bits.size()) return 0;
+    double f = bits[(size_t)bt] ? 2083.3 : 1562.5;
+    phase += 2 * M_PI * f * (t - last);
+    last = t;
+    return 0.8 * std::sin(phase);
+  }
+};
+static std::string sameBits(const std::string& text) {
+  std::string b16(16, (char)0xAB), all = b16 + text, bits;
+  for (unsigned char c : all)
+    for (int k = 0; k < 8; k++) bits.push_back((c >> k) & 1);
+  return bits;
+}
+
+static void testNbfm() {
+  using namespace shantyman;
+  for (uint32_t rate : {256000u, 960000u}) {
+    NbfmDemod fm(rate, rate / 4);
+    CHECK(fm.ok());
+    std::vector<uint8_t> iq;
+    unsigned seed = 3;
+    double ph = 0, t = 0;
+    const std::string hdr = "ZCZC-WXR-TOR-040109+0030-3401842-KOUN/NWS-";
+    fmIq(iq, rate, rate / 4, 0.3, [](double) { return 0.0; }, seed, ph, t);
+    for (int c = 0; c < 3; c++) {
+      SameAudio a{sameBits(hdr), t, 0, t};
+      double len = a.bits.size() / 520.83 + 0.2;
+      fmIq(iq, rate, rate / 4, len, a, seed, ph, t);
+      fmIq(iq, rate, rate / 4, 0.8, [](double) { return 0.0; }, seed, ph, t);
+    }
+    double toneFrom = t;
+    fmIq(iq, rate, rate / 4, 2.0, [](double x) { return 0.8 * std::sin(2 * M_PI * 1050 * x); }, seed, ph, t);
+    double toneTo = t;
+    // Speech-ish: a wandering mix of tones, not the alert tone.
+    fmIq(iq, rate, rate / 4, 2.0, [](double x) { return 0.4 * std::sin(2 * M_PI * (400 + 300 * std::sin(3 * x)) * x) + 0.3 * std::sin(2 * M_PI * 1700 * x); }, seed, ph, t);
+
+    std::vector<int16_t> audio;
+    SameDemod d(NbfmDemod::AUDIO_RATE);
+    SameVoter v;
+    ToneDetector tone(NbfmDemod::AUDIO_RATE, 1050);
+    SameMessage got;
+    bool gotIt = false, toneSeen = false, toneFalse = false;
+    for (size_t k = 0; k < iq.size(); k += 8192) {
+      audio.clear();
+      fm.push(&iq[k], std::min<size_t>(8192, iq.size() - k), audio);
+      d.push(audio.data(), audio.size());
+      tone.push(audio.data(), audio.size());
+      double now = (k / 2.0) / rate;
+      std::string b;
+      while (d.pop(b)) v.burst(b, (uint32_t)(now * 1000));
+      if (v.take(got, (uint32_t)(now * 1000))) gotIt = true;
+      if (tone.on() && now > toneFrom + 0.7 && now < toneTo + 0.2) toneSeen = true;
+      if (tone.on() && (now < toneFrom || now > toneTo + 0.5)) toneFalse = true;
+    }
+    CHECK(gotIt && got.event == "TOR" && got.locations.size() == 1 && got.locations[0] == "040109");
+    CHECK(toneSeen && !toneFalse);
+    CHECK(fm.channelDb() > fm.inputDb() - 6 && fm.channelDb() < 0);
+  }
+  CHECK(!NbfmDemod(250000, 62500).ok());
+}
+
 int main() {
+  testNbfm();
   testSame();
   testRdsAndWeatherBand();
   testWxAlerts();

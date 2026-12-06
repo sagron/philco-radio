@@ -20,6 +20,7 @@
 #include "tuner_logic.h"
 #include "same_decoder.h"
 #include "wx_alerts.h"  // lib/core: the rules
+#include "wxsdr.h"
 #include "wxwatch.h"
 
 namespace wxalerts {
@@ -55,7 +56,7 @@ static bool weatherBand() { return tuner::hasWeatherBand(); }
 static bool watching() { return wxwatch::fitted(); }
 // The live broadcast can play: from the watching receiver (through the audio switch), else from a
 // main receiver that has the weather band.
-static bool liveBand() { return watching() || weatherBand(); }
+static bool liveBand() { return (watching() && wxwatch::canPlay()) || weatherBand(); }
 static String ownSame;      // the radio's own county as a SAME code ("040109"), from api.weather.gov
 static bool pointsDone = false;
 static double pointsLat = 0, pointsLon = 0;
@@ -112,6 +113,7 @@ static void rulesToJson(JsonObject o) {
   o["onAir"] = rules.onAir;
   o["wbChannel"] = rules.wbChannel;
   o["sameArea"] = rules.sameArea;
+  o["receiver"] = rules.receiver;
   o["sameCodes"] = rules.sameCodes.c_str();
   if (ownSame.length()) o["sameOwn"] = ownSame;
 }
@@ -142,6 +144,7 @@ static bool rulesFromJson(JsonVariantConst in, String& err) {
   if (in["onAir"].is<int>()) r.onAir = (uint8_t)((in["onAir"].as<int>() & 0x1F) | shantyman::WX_SHOW);
   if (in["wbChannel"].is<int>()) r.wbChannel = constrain(in["wbChannel"].as<int>(), 0, 7);
   if (in["sameArea"].is<int>()) r.sameArea = constrain(in["sameArea"].as<int>(), 0, 2);
+  if (in["receiver"].is<int>()) r.receiver = constrain(in["receiver"].as<int>(), 0, 2);
   if (in["sameCodes"].is<const char*>()) {
     String c = (const char*)in["sameCodes"];
     if (c.length() > 200) return err = "That's too many county codes.", false;
@@ -158,6 +161,7 @@ static bool rulesFromJson(JsonVariantConst in, String& err) {
     streamUrl = u;
   }
   rules = r;
+  wxwatch::setPref((wxwatch::Pref)rules.receiver);
   return true;
 }
 
@@ -190,6 +194,11 @@ void addConfig(JsonObject o) {
   o["status"] = fetchStatus;
   o["band"] = liveBand();
   o["watcher"] = watching();
+  o["rxNow"] = wxwatch::name(wxwatch::active());
+  o["rxChip"] = wxwatch::chipFitted();
+  o["rxSdrBuilt"] = wxsdr::built();
+  o["rxSdr"] = wxwatch::sdrStatus();
+  if (watching()) o["rxDb"] = wxwatch::signalDb();
   if (liveBand()) o["wbPicked"] = wbPicked;
 }
 void exportJson(JsonObject o) { rulesToJson(o); }
@@ -478,7 +487,7 @@ bool playStream() {
   if (!streamUrl.length() && !liveBand()) return false;
   if (!state.power) cmd::setPower(true);
   streaming = true;
-  if (watching()) {  // live from the watching receiver: the audio switch to it; the main one stays tuned
+  if (watching() && wxwatch::canPlay()) {  // live from the watching receiver: the audio switch to it; the main one stays tuned
     if (wxwatch::khz() != wbChannel()) wxwatch::tune(wbChannel());
     tuner::route(true);
     wxwatch::route(true);
@@ -565,6 +574,8 @@ void loop(uint32_t now) {
   if (oa.active && now - oa.at > oa.limit) endOnAir();
   if (oa.active && !streaming) oa.active = false;  // someone picked something else
 
+  // The weather receiver: told the channel even before it's working (the SDR starts on it).
+  if (rules.on) wxwatch::tune(wbChannel());
   // The watching receiver: on the band all the time, the SAME data decoded.
   if (watching() && rules.on) {
     if (!rules.wbChannel && !oa.active && (!wbPicked || now - wbPickedAt > 24UL * 3600 * 1000)) {
@@ -572,7 +583,6 @@ void loop(uint32_t now) {
       wbPickedAt = now | 1;
       if (!wbPicked) wbPicked = shantyman::wbChannelKhz(1);
     }
-    if (wxwatch::khz() != wbChannel()) wxwatch::tune(wbChannel());
     wxwatch::loop(now);
     static uint32_t lastSame = 0, lastTone = 0;
     static bool toneWas = false;
