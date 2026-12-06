@@ -33,16 +33,12 @@ struct Account {
 struct Profile {
   std::string name, color;
   std::string pinSalt, pinHash;  // optional PIN ("" = none), salted and stretched like passwords
-  // A kids profile: a screen on it acts as Kid (link_proto.h) whatever its account is, with the
-  // volume up to maxVol. Admins set it; a new profile called Kids starts as one.
-  bool kid = false;
+  // Its type: admin, member or limited, never more than its account (Admin here = the account's
+  // own). A limited one plays and picks, keeps favourites, and turns it up to maxVol.
+  shantyman::Role type = shantyman::Role::Admin;
   uint8_t maxVol = 60;
 };
-static bool kidsName(const std::string& n) {
-  std::string l;
-  for (char c : n) l += (char)tolower((unsigned char)c);
-  return l == "kids" || l == "kid";
-}
+static bool accountRole(shantyman::Role r) { return r == shantyman::Role::Admin || r == shantyman::Role::Member; }
 // Wrong PINs: 5 in a row lock that profile for 5 minutes (counted per profile, not per screen).
 struct PinTries {
   int fails = 0;
@@ -119,7 +115,7 @@ static void saveAccounts() {
       o["pinSalt"] = kv.second.pinSalt;
       o["pinHash"] = kv.second.pinHash;
     }
-    o["kid"] = kv.second.kid;
+    if (kv.second.type != shantyman::Role::Admin) o["type"] = shantyman::roleName(kv.second.type);
     o["maxVol"] = kv.second.maxVol;
   }
   writeAtomic("/accounts.json", d);
@@ -165,6 +161,7 @@ void load() {
         Account a;
         a.name = (const char*)(o["name"] | "");
         shantyman::roleFromName(o["role"] | "member", a.role);
+        if (!accountRole(a.role)) a.role = shantyman::Role::Member;
         a.salt = (const char*)(o["salt"] | "");
         a.hash = (const char*)(o["hash"] | "");
         // Profile ids name files: only ones the radio could have made (a restored backup is data).
@@ -180,8 +177,8 @@ void load() {
         Profile& p = profs[id];
         p = {(const char*)(kv.value()["name"] | ""), shantyman::validHexColor(color) ? color : "#e8a33c",
              (const char*)(kv.value()["pinSalt"] | ""), (const char*)(kv.value()["pinHash"] | "")};
-        // Saved before kids profiles existed: one called Kids becomes one (an admin can turn it off).
-        p.kid = kv.value()["kid"].is<bool>() ? (bool)kv.value()["kid"] : kidsName(p.name);
+        shantyman::Role t = shantyman::Role::Admin;
+        if (shantyman::roleFromName(kv.value()["type"] | "admin", t) && t != shantyman::Role::Guest) p.type = t;
         p.maxVol = constrain((int)(kv.value()["maxVol"] | 60), 5, 100);
       }
     }
@@ -228,9 +225,7 @@ bool needsSetup() {
 static std::string newProfileLocked(const std::string& name) {
   std::string id = "p" + randomHex(4);
   static const char* colors[] = {"#e8a33c", "#6fa8ff", "#3fd67a", "#e0533d", "#c084fc", "#f2c94c"};
-  Profile p{name, colors[profs.size() % 6]};
-  p.kid = kidsName(name);
-  profs[id] = p;
+  profs[id] = {name, colors[profs.size() % 6]};
   return id;
 }
 
@@ -240,6 +235,7 @@ bool create(const std::string& name, const std::string& pw, shantyman::Role role
   Lock l;
   if (find(name)) return err = "There's already an account with that name.", false;
   if (accts.empty()) role = shantyman::Role::Admin;  // the first account runs the place
+  if (!accountRole(role)) return err = "Accounts are admins or members.", false;
   Account a;
   a.name = name;
   a.role = role;
@@ -285,7 +281,7 @@ static int adminCount() {
 }
 
 bool setRole(const std::string& name, shantyman::Role role, std::string& err) {
-  if (role == shantyman::Role::Guest) return err = "Accounts are admins or members.", false;
+  if (!accountRole(role)) return err = "Accounts are admins or members.", false;
   Lock l;
   Account* a = find(name);
   if (!a) return err = "No such account.", false;
@@ -400,27 +396,29 @@ bool session(const std::string& tok, Session& out) {
     }
   }
   out = it->second;
-  // A screen on a kids profile acts as Kid, whatever its account is.
+  // A screen acts as its profile's type (never more than its account).
   if (!out.account.empty() && !out.profiles.empty()) {
     auto p = profs.find(out.profiles[0]);
-    if (p != profs.end() && p->second.kid) out.role = shantyman::Role::Kid;
+    if (p != profs.end()) out.role = shantyman::lowerRole(out.role, p->second.type);
   }
   return true;
 }
 
-bool profileKid(const std::string& id, int* maxVol) {
+bool profileLimited(const std::string& id, int* maxVol) {
   Lock l;
   auto p = profs.find(id);
-  if (p == profs.end() || !p->second.kid) return false;
+  if (p == profs.end() || p->second.type != shantyman::Role::Limited) return false;
   if (maxVol) *maxVol = p->second.maxVol;
   return true;
 }
 
-bool setProfileKid(const std::string& account, const std::string& id, bool kid, int maxVol, std::string& err) {
+bool setProfileType(const std::string& account, const std::string& id, shantyman::Role type, int maxVol, std::string& err) {
   Lock l;
   Account* a = find(account);
   if (!a || std::find(a->profiles.begin(), a->profiles.end(), id) == a->profiles.end()) return err = "No such profile.", false;
-  profs[id].kid = kid;
+  if (type == shantyman::Role::Guest) return err = "Profiles are admin, member or limited ones.", false;
+  if (shantyman::roleRank(type) > shantyman::roleRank(a->role)) return err = "A profile can't be more than its account.", false;
+  profs[id].type = type == a->role ? shantyman::Role::Admin : type;  // the account's own: follows it
   profs[id].maxVol = constrain(maxVol, 5, 100);
   saveAccounts();
   return true;
@@ -567,7 +565,7 @@ void profilesJson(const std::string& account, JsonArray out) {
     o["name"] = profs[id].name;
     o["color"] = profs[id].color;
     o["pin"] = !profs[id].pinHash.empty();
-    o["kid"] = profs[id].kid;
+    o["type"] = shantyman::roleName(shantyman::lowerRole(a->role, profs[id].type));
     o["maxVol"] = profs[id].maxVol;
   }
 }
@@ -718,7 +716,12 @@ String personalJson(const Session& s) {
     d["guest"] = true;
   } else {
     d["account"] = s.account;
-    d["role"] = shantyman::roleName(s.role);
+    d["role"] = shantyman::roleName(s.role);  // this screen's: its profile's type
+    {
+      Lock l;
+      Account* acc = find(s.account);
+      d["accountRole"] = shantyman::roleName(acc ? acc->role : s.role);  // what its profiles can be at most
+    }
     profilesJson(s.account, d["profiles"].to<JsonArray>());
     JsonArray act = d["active"].to<JsonArray>();
     for (auto& id : s.profiles) act.add(id);

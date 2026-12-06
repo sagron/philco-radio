@@ -24,7 +24,7 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--cream); overflow: hidden;
     font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; user-select: none; }
-  body.kid #bGear, body.kid #bShare, body.kid #wmSettings, body.kid #wmShare, body.kid #wmAlerts, body.kid #bAlert { display: none !important; }
+  body.limited #bGear, body.limited #bShare, body.limited #wmSettings, body.limited #wmShare, body.limited #wmAlerts, body.limited #bAlert { display: none !important; }
   body { background: var(--holiBg, none), radial-gradient(ellipse at 30% 20%, var(--bg2) 0%, var(--bg) 70%); }
   /* Short portrait screens (most phones): smaller artwork and visualizer so nothing overlaps. */
   @media (orientation: portrait) and (max-height: 820px) {
@@ -82,6 +82,11 @@
   body.ctl.lib #tileBrowse { display: block; }
   body.ctl.radio #tileBrowse, body.ctl.inet #tileBrowse { display: block; bottom: auto; top: 2vmin; }
   body.ctl.lib #art, body.ctl.radio #art, body.ctl.inet #art { cursor: pointer; }
+  /* Radio, signed in with a profile: star the station for this profile's favorites. */
+  #tileFav { position: absolute; top: 2vmin; right: 2vmin; display: none; width: 6vmin; height: 6vmin; padding: 0; border-radius: 50%;
+    background: rgba(var(--bg-rgb),.8); border: 1px solid var(--line); color: var(--cream); font-size: 3.2vmin; line-height: 1; cursor: pointer; }
+  #tileFav.on { color: var(--amber); border-color: var(--amber); }
+  body.ctl.radio.signedin #tileFav { display: block; }
   header { display: flex; align-items: center; gap: 2vmin; font-size: 2.4vmin; color: var(--dim); letter-spacing: .12em; text-transform: uppercase; }
   header .brand { font-family: Georgia, "Times New Roman", serif; font-style: italic; text-transform: none; letter-spacing: .02em; font-size: 3.4vmin; color: var(--amber); }
   header .chip { border: 1px solid var(--line); border-radius: 99px; padding: .3em .9em; }
@@ -139,6 +144,7 @@
   @supports (width: 1cqw) {
     #tileBrowse { font-size: 4.4cqw; padding: 1.8cqw 4.4cqw; bottom: 4cqw; }
     body.ctl.radio #tileBrowse, body.ctl.inet #tileBrowse { top: 4cqw; }
+    #tileFav { top: 3.6cqw; right: 3.6cqw; width: 11cqw; height: 11cqw; font-size: 6cqw; }
     #tileCtl { gap: 2.2cqw; padding: 8cqw 3cqw 3cqw; }
     #tileCtl button { max-width: 19cqw; height: 13cqw; font-size: 5.4cqw; }
     #tileCtl #tDn, #tileCtl #tUp { font-size: 7cqw; }
@@ -532,6 +538,7 @@
   <main>
     <div id="art"><img id="artImg" alt=""><div class="ph" id="ph"></div>
       <div id="tileBrowse">☰ Browse</div>
+      <button id="tileFav" title="Add to your favorites" aria-label="Favorite" aria-pressed="false">☆</button>
       <div id="tileCtl"><button id="sDn" title="Previous station">⏮</button><button id="tDn" title="Tune down">‹</button><button id="tUp" title="Tune up">›</button><button id="sUp" title="Next station">⏭</button></div></div>
     <div class="meta">
       <div id="src"></div>
@@ -919,6 +926,8 @@ function render() {
   document.body.classList.toggle('inet', S.source === 'INTERNET');
   document.body.classList.toggle('lib', S.source === 'USB' || S.source === 'NET');
   $('#tileBrowse').textContent = S.source === 'RADIO' || S.source === 'INTERNET' ? '☰ Stations' : '☰ Browse';
+  { const fav = (S.favorites || []).includes(S.khz), b = $('#tileFav');
+    b.textContent = fav ? '★' : '☆'; b.classList.toggle('on', fav); b.setAttribute('aria-pressed', fav); b.title = fav ? 'Remove from your favorites' : 'Add to your favorites'; }
   const radio = S.source === 'RADIO', np = S.np || {};
   const castFrom = S.cast && S.cast.from;  // music sent straight to the WiiM: "Google Cast", "AirPlay"…
   $('#srcChip').textContent = S.source === 'RADIO' ? 'Radio · ' + (S.band || 'FM') : castFrom || SRC[S.source] || S.source;
@@ -1318,7 +1327,7 @@ async function showGuestCode() {
     $('#shareHint').textContent = untilText(c); $('#shareHint').hidden = !$('#shareHint').textContent;
   } catch (e) { $('#shareHint').textContent = e.message; $('#shareHint').hidden = false; }
 }
-function openShare(on) { if (on && isKid()) on = false;
+function openShare(on) { if (on && isLimited()) on = false;
   if (on && GUEST) return;
   $('#share').classList.toggle('open', on);
   clearInterval(shareTimer);
@@ -1337,6 +1346,8 @@ function openShare(on) { if (on && isKid()) on = false;
   if (g.on === false) { $('#shareHint').textContent = 'Guest access is off — turn it on in Settings → Guests.'; $('#shareHint').hidden = false; }
 }
 $('#bShare').onclick = e => { e.stopPropagation(); openShare(true); };
+$('#tileFav').onclick = e => { e.stopPropagation(); send({ cmd: 'favorite' });
+  if (DEMO) { const f = S.favorites = S.favorites || [], i = f.indexOf(S.khz); i >= 0 ? f.splice(i, 1) : f.push(S.khz); render(); } };
 $('#shareClose').onclick = () => openShare(false);
 $('#share').onclick = e => { e.stopPropagation(); if (e.target.id === 'share') openShare(false); };
 $('#share').onpointerdown = e => e.stopPropagation();
@@ -1365,7 +1376,7 @@ $('#gBtn').onclick = () => { GSET.btn = !GSET.btn; saveG(); applyGuestBtn(); dra
 $('#wSsid').oninput = e => { GSET.ssid = e.target.value.trim(); saveG(); };
 $('#wPass').oninput = e => { GSET.pass = e.target.value; saveG(); };
 $('#wSec').onchange = e => { GSET.sec = e.target.value; saveG(); };
-function openSettings(on, keep) { if (on && typeof isKid === 'function' && isKid()) on = false; $('#set').classList.toggle('open', on); if (on) { drawSettings(); $('#set [data-radio=smarthome]').hidden = !(typeof authMe !== 'undefined' && authMe && authMe.account); /* signed-in accounts: their own Alexa/Google links (Home Assistant stays admin-only) */ setMenu(!keep && narrowSet()); } }
+function openSettings(on, keep) { if (on && typeof isLimited === 'function' && isLimited()) on = false; $('#set').classList.toggle('open', on); if (on) { drawSettings(); $('#set [data-radio=smarthome]').hidden = !(typeof authMe !== 'undefined' && authMe && authMe.account); /* signed-in accounts: their own Alexa/Google links (Home Assistant stays admin-only) */ setMenu(!keep && narrowSet()); } }
 $('#setBack').onclick = () => setMenu(true);
 $('#bGear').onclick = e => { e.stopPropagation(); openSettings(true); };
 $('#setClose').onclick = () => openSettings(false);
@@ -1548,13 +1559,13 @@ if (GUEST) document.body.classList.add('guest');
 // to any screen; the guest Wi-Fi password stays on this screen only.
 let authMe = null, prefsSent = '';
 const signedIn = () => authMe && !authMe.legacy && !authMe.guest;
-const isKid = () => !!(authMe && authMe.role === 'kid');
+const isLimited = () => !!(authMe && authMe.role === 'limited');
 function renderWho() {
   const b = $('#bWho'); b.hidden = !signedIn();
   document.body.classList.toggle('signedin', signedIn());
-  // A kids profile: play and pick only. No settings, guest codes or the radio's setup pages.
-  document.body.classList.toggle('kid', isKid());
-  if (isKid()) { openSettings(false); openShare(false); }
+  // A limited profile: play, pick and keep favourites. No settings, guest codes or the radio's setup pages.
+  document.body.classList.toggle('limited', isLimited());
+  if (isLimited()) { openSettings(false); openShare(false); }
   if (!b.hidden) { b.textContent = ShantymanAuth.label() || authMe.account; b.dataset.initial = (b.textContent.trim()[0] || '?').toUpperCase(); }
   setTimeout(clockFit, 0);
   try { renderAlertChip(); } catch (e) {}
@@ -1821,8 +1832,8 @@ function startDemo() {
     else if (o.cmd === 'lightScene') { S.scenes.current = o.id; S.moods.current = ''; }
     else if (o.cmd === 'profile') S.profile = o.index;
     else if (o.cmd === 'sleep') S.sleepMin = o.minutes;
-    else if (o.cmd === 'volume') {  // a kids profile: no louder than its limit (the radio does this too)
-      const kp = isKid() && (authMe.profiles || []).find(p => p.id === (authMe.active || [])[0]), lim = kp ? kp.maxVol || 60 : 100;
+    else if (o.cmd === 'volume') {  // a limited profile: no louder than its limit (the radio does this too)
+      const kp = isLimited() && (authMe.profiles || []).find(p => p.id === (authMe.active || [])[0]), lim = kp ? kp.maxVol || 60 : 100;
       S.volume = o.value > lim ? Math.max(lim, Math.min(o.value, S.volume)) : o.value; }
     else if (o.cmd === 'playPause') { if (S.np.dur) { S.np.pos = trackPos(); S.np.playing = !S.np.playing; } }
     else if (o.cmd === 'seek') { S.np.pos = o.sec * 1000; }

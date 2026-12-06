@@ -476,16 +476,16 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   const char* c = d["cmd"] | "";
   bool guest = role == shantyman::Role::Guest;
   if (guest && !state.guestOn) return;
-  // The loudest these controls may set: guests' limit, a kids profile's own, or anything.
-  int kidMax = 60;
-  if (role == shantyman::Role::Kid && !mine.empty()) accounts::profileKid(mine[0], &kidMax);
-  const int maxVol = guest ? state.guestMaxVol : role == shantyman::Role::Kid ? kidMax : 100;
+  // The loudest these controls may set: guests' limit, a limited profile's own, or anything.
+  int limit = 60;
+  if (role == shantyman::Role::Limited && !mine.empty()) accounts::profileLimited(mine[0], &limit);
+  const int maxVol = guest ? state.guestMaxVol : role == shantyman::Role::Limited ? limit : 100;
   if (!shantyman::commandAllowed(role, c)) return;
   // Saving the radio's version (not the profile's own): admins asking for it, or no profiles at all.
   const bool forEveryone = mine.empty() || (admin && (d["everyone"] | false));
   if (!strcmp(c, "power")) {
     cmd::setPower(d["on"] | false);
-    if (state.power && state.volume > maxVol) cmd::setVolume(maxVol);  // it comes back at the last volume: not past their limit
+    if (state.power && state.volume > maxVol) cmd::setVolume(maxVol);  // it comes back at the last volume: not past the limit
   }
   else if (!strcmp(c, "volume")) {
     int v = d["value"] | state.volume;

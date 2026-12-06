@@ -38,7 +38,7 @@ const char* roleName(Role r) {
     case Role::Guest: return "guest";
     case Role::Member: return "member";
     case Role::Admin: return "admin";
-    case Role::Kid: return "kid";
+    case Role::Limited: return "limited";
   }
   return "guest";
 }
@@ -48,9 +48,13 @@ bool roleFromName(const char* s, Role& out) {
   if (!strcmp(s, "guest")) out = Role::Guest;
   else if (!strcmp(s, "member")) out = Role::Member;
   else if (!strcmp(s, "admin")) out = Role::Admin;
+  else if (!strcmp(s, "limited")) out = Role::Limited;
   else return false;
   return true;
 }
+
+int roleRank(Role r) { return r == Role::Admin ? 3 : r == Role::Member ? 2 : r == Role::Limited ? 1 : 0; }
+Role lowerRole(Role a, Role b) { return roleRank(a) <= roleRank(b) ? a : b; }
 
 static bool inList(const char* c, const char* const* list) {
   for (; *list; list++)
@@ -67,9 +71,10 @@ bool commandAllowed(Role r, const char* cmd) {
                                         "profile", "treble", "bass", "sub", "sleep", "brightness", "lightScene", "lightColor",
                                         "lightFx", "drawerLight", "drawerBright", "backLight", "backBright", "floorLight", "zoneLight", "zoneBright",
                                         "floorBright", "mood", "endMood", nullptr};
-  // Kids: play, pick and turn up or down (within their limit), never change how anything is set up:
-  // no tone or colour tweaks, nothing saved. Looks, moods and sound profiles are picked whole.
-  static const char* const kidOk[] = {"power", "volume", "mute", "source", "tune", "step", "next", "track", "playPause",
+  // Limited profiles: play, pick and turn up or down (within their limit), never change how anything
+  // is set up: no tone or colour tweaks, nothing saved for everyone. Looks, moods and sound profiles
+  // are picked whole. Their own favourites are theirs (secure.cpp handles those before this).
+  static const char* const limitedOk[] = {"power", "volume", "mute", "source", "tune", "step", "next", "track", "playPause",
                                       "playInternet", "seek", "musicWanted", "profile", "sleep", "lightScene", "mood", "endMood", nullptr};
   static const char* const adminOnly[] = {"wifiReset", "setWiim", "ampFind", "setHostName", "setSubnets", "guest",
                                           "guestNewKey", "fwCheck", "fwInstall", "fwAuto", "controlsReset", "knobZero", "test", "irLearn",
@@ -81,7 +86,7 @@ bool commandAllowed(Role r, const char* cmd) {
     case Role::Admin: return true;
     case Role::Member: return !inList(cmd, adminOnly);
     case Role::Guest: return inList(cmd, guestOk);
-    case Role::Kid: return inList(cmd, kidOk);
+    case Role::Limited: return inList(cmd, limitedOk);
   }
   return false;
 }
@@ -95,7 +100,7 @@ bool requestAllowed(Role r, const char* method, const char* path) {
   if (!plainPath(path)) return false;
   if (r == Role::Admin) return true;
   bool get = !strcmp(method, "GET");
-  if (r == Role::Guest || r == Role::Kid)  // kids look things up like guests (the library, artwork)
+  if (r == Role::Guest || r == Role::Limited)  // limited profiles look things up like guests (the library, artwork)
     return get && !startsWith(path, "/api/lib/addserver") && !startsWith(path, "/api/lib/rmserver") &&
            (startsWith(path, "/api/lib/") || !strcmp(path, "/api/lib") || startsWith(path, "/api/guest/stations") ||
             !strcmp(path, "/api/art"));  // the playing track's artwork

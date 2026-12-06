@@ -880,11 +880,13 @@ static void testLinkProto() {
   CHECK(commandAllowed(Role::Guest, "setPlace") && commandAllowed(Role::Member, "setPlace"));
   CHECK(commandAllowed(Role::Guest, "prefetchPlace"));
   // Guests use the radio's features (lights, sound, moods, sleep) but change nothing that's kept.
-  CHECK(commandAllowed(Role::Kid, "volume") && commandAllowed(Role::Kid, "mood") && commandAllowed(Role::Kid, "lightScene"));
-  CHECK(!commandAllowed(Role::Kid, "treble") && !commandAllowed(Role::Kid, "lightColor") && !commandAllowed(Role::Kid, "moodSave") &&
-        !commandAllowed(Role::Kid, "saveProfile") && !commandAllowed(Role::Kid, "guest") && !commandAllowed(Role::Kid, "favorite"));
-  CHECK(requestAllowed(Role::Kid, "GET", "/api/art") && !requestAllowed(Role::Kid, "POST", "/api/stations") && !requestAllowed(Role::Kid, "GET", "/api/backup"));
-  CHECK(std::string(roleName(Role::Kid)) == "kid");
+  CHECK(commandAllowed(Role::Limited, "volume") && commandAllowed(Role::Limited, "mood") && commandAllowed(Role::Limited, "lightScene"));
+  CHECK(!commandAllowed(Role::Limited, "treble") && !commandAllowed(Role::Limited, "lightColor") && !commandAllowed(Role::Limited, "moodSave") &&
+        !commandAllowed(Role::Limited, "saveProfile") && !commandAllowed(Role::Limited, "guest") && !commandAllowed(Role::Limited, "favorite"));
+  CHECK(requestAllowed(Role::Limited, "GET", "/api/art") && !requestAllowed(Role::Limited, "POST", "/api/stations") && !requestAllowed(Role::Limited, "GET", "/api/backup"));
+  CHECK(std::string(roleName(Role::Limited)) == "limited");
+  CHECK(lowerRole(Role::Admin, Role::Limited) == Role::Limited && lowerRole(Role::Member, Role::Admin) == Role::Member);
+  { Role x; CHECK(roleFromName("limited", x) && x == Role::Limited); }
   CHECK(commandAllowed(Role::Guest, "endMood") && !commandAllowed(Role::Guest, "moodSave"));
   CHECK(commandAllowed(Role::Guest, "mood") && commandAllowed(Role::Guest, "lightScene") && commandAllowed(Role::Guest, "sleep") &&
         commandAllowed(Role::Guest, "profile") && commandAllowed(Role::Guest, "lightFx") && commandAllowed(Role::Guest, "bass"));

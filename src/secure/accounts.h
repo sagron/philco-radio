@@ -69,9 +69,10 @@ bool importJson(JsonVariantConst in);
 // Profiles of an account
 void profilesJson(const std::string& account, JsonArray out);  // [{id, name, color}]
 bool addProfile(const std::string& account, const std::string& name, std::string& id, std::string& err);
-// Kids profiles (admins set them): only basic controls, the volume up to maxVol.
-bool profileKid(const std::string& id, int* maxVol = nullptr);
-bool setProfileKid(const std::string& account, const std::string& id, bool kid, int maxVol, std::string& err);
+// A profile's type: admin, member or limited (never more than its account). Limited ones play and
+// pick, keep favourites, and turn it up to maxVol.
+bool profileLimited(const std::string& id, int* maxVol = nullptr);
+bool setProfileType(const std::string& account, const std::string& id, shantyman::Role type, int maxVol, std::string& err);
 bool renameProfile(const std::string& account, const std::string& id, const std::string& name, const std::string& color,
                    std::string& err);
 bool removeProfile(const std::string& account, const std::string& id, std::string& err);

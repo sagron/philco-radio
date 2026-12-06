@@ -663,12 +663,14 @@ a real certificate for your own domain fixes it.
   on by itself. One profile per screen: to listen together, share moods and looks with everyone.
   A profile's display settings (theme, clock, visualizers, screensaver) follow it to any screen.
   *Manage profiles* adds, renames, recolours and removes them.
-- **Kids profiles.** An admin marks a profile as a *Kids profile* in *Manage profiles* and picks how
-  loud it can go (a profile called Kids starts as one). A screen or voice link on it can play,
-  change station and source, pick moods, light looks and sound profiles, set the sleep timer and turn
-  the volume up to its limit, and nothing else: no tone or colour tweaks, nothing saved, no settings,
-  guest codes or account changes. The app opens as the simple remote (the now-playing display). Give
-  the grown-ups' profiles a PIN so a kids screen can't just switch to them.
+- **Profile types.** Each profile is an *Admin*, *Member* or *Limited* one, never more than its
+  account (*Manage profiles* → *Profile type*). A screen or voice link acts as its profile's type. A
+  Limited profile (e.g. for kids) can play, change station and source, pick moods, light looks and
+  sound profiles, set the sleep timer, keep its own favourites (the ☆ on the dial) and its own display
+  settings, and turn the volume up to its limit (*Loudest it can go*). Nothing else: no tone or colour
+  tweaks, nothing saved for everyone, no settings, guest codes or account changes. The app opens as
+  the simple remote (the now-playing display). Give the other profiles a PIN so a limited screen can't
+  just switch to them.
 - **Your own versions.** Changing one of the radio's moods (Christmas, Party…), light looks or
   sound profiles changes it just for your profile; everyone else keeps the radio's. Only the
   settings you changed are kept, and each has its own *Reset* (or *Reset all*) to go back to the

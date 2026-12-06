@@ -16,9 +16,13 @@ std::string linkEncode(const std::string& json);
 bool linkDecode(const std::string& line, std::string& json);
 
 // Roles carried with every command and request.
-// Kid: a signed-in account's profile marked for kids (Manage profiles). Only an account is an admin
-// or member; a screen on a kids profile acts as Kid whatever its account is.
-enum class Role : uint8_t { Guest = 0, Member = 1, Admin = 2, Kid = 3 };
+// Accounts are admins or members; each of their profiles is an admin, member or limited one (never
+// more than its account). Limited: play and pick, keep favourites, change nothing else. Guests have
+// no account.
+enum class Role : uint8_t { Guest = 0, Member = 1, Admin = 2, Limited = 3 };
+// Admin > Member > Limited (guests aren't on this scale).
+int roleRank(Role r);
+Role lowerRole(Role a, Role b);
 const char* roleName(Role r);
 bool roleFromName(const char* s, Role& out);
 

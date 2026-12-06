@@ -23,8 +23,8 @@
     const d = dget();
     d.state = 'in'; d.account = name || d.account || 'Demo';
     // The admin's own profile is the PIN-locked one (Demo PIN 1234), so the demo starts at "Who's listening?".
-    if (!d.profiles) d.profiles = [{ id: 'p1', name: d.account, color: '#e8a33c', pin: true, pinCode: '1234' }, { id: 'p2', name: 'Kids', color: '#6fa8ff', kid: true, maxVol: 50 }];
-    if (!d.kidV1) { d.kidV1 = 1; for (const p of d.profiles) if (/^kids?$/i.test(p.name)) { p.kid = true; p.maxVol = p.maxVol || 50; } }
+    if (!d.profiles) d.profiles = [{ id: 'p1', name: d.account, color: '#e8a33c', pin: true, pinCode: '1234' }, { id: 'p2', name: 'Kids', color: '#6fa8ff', type: 'limited', maxVol: 50 }];
+    if (!d.typeV1) { d.typeV1 = 1; for (const p of d.profiles) { if (p.kid || /^kids?$/i.test(p.name)) { p.type = 'limited'; p.maxVol = p.maxVol || 50; } delete p.kid; } }
     if (!d.pinV2) {  // demos saved before: the PIN moves from Kids to the admin's profile
       d.pinV2 = 1;
       for (const p of d.profiles) { const mainP = p.id === 'p1'; p.pin = mainP; p.pinCode = mainP ? '1234' : ''; }
@@ -32,8 +32,8 @@
     }
     if (!d.active) d.active = [];
     dset(d);
-    const cur = d.profiles.find(p => p.id === (d.active || [])[0]);  // a kids profile acts as Kid
-    return { signedIn: true, account: d.account, role: cur && cur.kid ? 'kid' : 'admin', profiles: d.profiles, active: d.active, fav: {} };
+    const cur = d.profiles.find(p => p.id === (d.active || [])[0]);  // a screen acts as its profile's type
+    return { signedIn: true, account: d.account, accountRole: 'admin', role: (cur && cur.type) || 'admin', profiles: d.profiles.map(p => ({ ...p, type: p.type || 'admin' })), active: d.active, fav: {} };
   }
   function demoApi(path, body) {
     const d = dget();
@@ -46,8 +46,8 @@
     if (path === '/api/logout') { d.state = 'out'; dset(d); return {}; }
     if (path === '/api/profiles') {
       const ps = d.profiles || [], curP = ps.find(p => p.id === (d.active || [])[0]);
-      if (curP && curP.kid && body.action !== 'active') throw new Error('Switch to a grown-up\'s profile to do that.');
-      if (body.action === 'kid') { const p = ps.find(x => x.id === body.id); if (p) { p.kid = !!body.kid; p.maxVol = body.maxVol; } dset(d); return demoMe(); }
+      if (curP && curP.type === 'limited' && body.action !== 'active') throw new Error('A limited profile can\'t do that.');
+      if (body.action === 'type') { const p = ps.find(x => x.id === body.id); if (p) { p.type = body.type; p.maxVol = body.maxVol; } dset(d); return demoMe(); }
       if (body.action === 'add') { if (ps.length >= 8) throw new Error('8 profiles at most.'); ps.push({ id: 'p' + Date.now(), name: body.name, color: body.color || ['#7fc98f', '#d98cc4', '#e6d36a', '#8fd0e0'][ps.length % 4] }); }
       else if (body.action === 'rename') { const p = ps.find(x => x.id === body.id); if (p) { p.name = body.name; if (body.color) p.color = body.color; } }
       else if (body.action === 'remove') { if (ps.length < 2) throw new Error('An account keeps at least one profile.'); d.profiles = ps.filter(x => x.id !== body.id); d.active = (d.active || []).filter(x => x !== body.id); if (!d.active.length) d.active = [d.profiles[0].id]; }
@@ -91,7 +91,7 @@
 #pauth h2 { margin: 0 0 4px; font: italic 600 28px Georgia, serif; color: var(--amber, #e8a33c); }
 #pauth p { margin: 0 0 16px; color: var(--dim, #a8987a); font-size: 14px; line-height: 1.45; }
 #pauth label { display: block; font-size: 13px; color: var(--dim, #a8987a); margin: 12px 0 4px; }
-#pauth input[type=text], #pauth input[type=password] { box-sizing: border-box; width: 100%; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line, #4a3322);
+#pauth input[type=text], #pauth input[type=password], #pauth select { box-sizing: border-box; width: 100%; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line, #4a3322);
   background: #00000040; color: inherit; font-size: 16px; margin: 0; }
 #pauth button { appearance: none; border: 1px solid var(--line, #4a3322); background: #00000030; color: inherit; border-radius: 99px; height: 42px; padding: 0 18px;
   font: inherit; font-size: 15px; cursor: pointer; margin: 0; width: auto; }
@@ -247,7 +247,7 @@
           <h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}
           ${editing ? editForm() : `<div class="pa-grid">${tiles}</div>`}
           <div class="pa-err"></div>
-          ${editing ? '' : mode === 'pick' ? `<div class="pa-links">${me.role === 'kid' ? '' : '<button data-manage>Manage profiles</button>'}</div>
+          ${editing ? '' : mode === 'pick' ? `<div class="pa-links">${me.role === 'limited' ? '' : '<button data-manage>Manage profiles</button>'}</div>
             <div class="pa-count"></div>
             <div class="pa-foot"><span class="pa-note">Signed in as ${esc(me.account)}${me.role === 'admin' ? ' (admin)' : ''}</span><button data-out>Sign out</button></div>`
           : `<button class="pa-main" data-done>Done</button>`}
@@ -265,15 +265,20 @@
           ${p.pin && me.role !== 'admin' ? '<input type="password" class="pa-pincur" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Current PIN">' : ''}
           <input type="password" class="pa-pinnew" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="${p.pin ? 'New PIN (4–8 digits)' : '4–8 digits'}" style="margin-top:6px">
           <div class="pa-row" style="margin-top:6px"><button data-pin-set>${p.pin ? 'Change PIN' : 'Set PIN'}</button>${p.pin ? '<button data-pin-clear>Remove PIN</button>' : ''}</div>`}
-          ${editing !== 'new' && me.role === 'admin' ? `<label style="margin-top:14px;display:flex;gap:8px;align-items:center"><input type="checkbox" class="pa-kid" style="width:auto"${p.kid ? ' checked' : ''}> Kids profile</label>
-          <p style="margin:2px 0 6px;font-size:13px;opacity:.8">Play, pick moods and looks, and turn it up only so far. Nothing gets changed or saved, and the app opens as the simple remote.</p>
-          <label>Loudest it can go</label><select class="pa-kidvol">${[20, 30, 40, 50, 60, 70, 80, 100].map(v => `<option${v === (p.maxVol || 60) ? ' selected' : ''}>${v}</option>`).join('')}</select>` : ''}
+          ${editing !== 'new' && me.role !== 'limited' ? `<label style="margin-top:14px">Profile type</label>
+          <select class="pa-type">${typeChoices().map(([v, n]) => `<option value="${v}"${v === (p.type || acctRole()) ? ' selected' : ''}>${n}</option>`).join('')}</select>
+          <p style="margin:2px 0 6px;font-size:13px;opacity:.8">Limited: play, pick moods and looks, keep favourites, and turn it up only so far. Nothing else changes, and the app opens as the simple remote.</p>
+          <div class="pa-volrow"${(p.type || acctRole()) === 'limited' ? '' : ' hidden'}><label>Loudest it can go</label><select class="pa-maxvol">${[20, 30, 40, 50, 60, 70, 80, 100].map(v => `<option${v === (p.maxVol || 60) ? ' selected' : ''}>${v}</option>`).join('')}</select></div>` : ''}
           <div class="pa-row" style="margin-top:18px"><button class="pa-main" data-save style="margin:0;flex:1">Save</button>
             ${editing !== 'new' && me.profiles.length > 1 ? '<button data-del>Remove</button>' : ''}<button data-cancel>Cancel</button></div>
         </div>`;
       };
+      // Profile types up to the account's own role.
+      const acctRole = () => me.accountRole || 'admin';
+      const typeChoices = () => [['admin', 'Admin'], ['member', 'Member'], ['limited', 'Limited']].filter(([v]) => acctRole() === 'admin' || v !== 'admin');
       let col = null;
       const wire = () => {
+        const ty = $('.pa-type', root); if (ty) ty.onchange = () => { $('.pa-volrow', root).hidden = ty.value !== 'limited'; };
         root.querySelectorAll('.pa-tile[data-id]').forEach(b => b.onclick = () => {
           stopTimer();
           const id = b.dataset.id;
@@ -298,8 +303,8 @@
             if (editing === 'new') me = await api('/api/profiles', { action: 'add', name, color: col || undefined });
             else {
               const p = me.profiles.find(x => x.id === editing); me = await api('/api/profiles', { action: 'rename', id: editing, name, color: col || p.color });
-              const kid = $('.pa-kid', root), vol = $('.pa-kidvol', root);  // admins only
-              if (kid && (kid.checked !== !!p.kid || +vol.value !== (p.maxVol || 60))) me = await api('/api/profiles', { action: 'kid', id: editing, kid: kid.checked, maxVol: +vol.value });
+              const type = $('.pa-type', root), vol = $('.pa-maxvol', root);
+              if (type && (type.value !== (p.type || acctRole()) || +vol.value !== (p.maxVol || 60))) me = await api('/api/profiles', { action: 'type', id: editing, type: type.value, maxVol: +vol.value });
             }
             editing = null; draw(); notify();
           } catch (x) { $('.pa-err', root).textContent = x.message; }

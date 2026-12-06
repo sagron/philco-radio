@@ -395,7 +395,7 @@
     <div class="np" id="devMsg"></div>
     <div id="adminBox" hidden>
       <h2 style="margin-top:18px">Accounts</h2>
-      <p class="np" style="margin-top:0">Admins change settings, accounts and guest access; members use the radio. Each account can have several profiles (picked per screen).</p>
+      <p class="np" style="margin-top:0">Admins change settings, accounts and guest access; members use the radio. Each account can have several profiles (picked per screen); a profile can be an admin, member or limited one (play and pick only), never more than its account.</p>
       <div class="list" id="acctList"></div>
       <div class="row" style="margin-top:8px"><input id="newName" placeholder="Name" style="flex:1"><input id="newPw" type="password" placeholder="Password" autocomplete="new-password" style="flex:1"></div>
       <div class="row" style="margin-top:6px"><select id="newRole" style="flex:1"><option value="member">Member</option><option value="admin">Admin</option></select><button id="newAdd" style="flex:0 0 auto">Add account</button></div>
@@ -1169,11 +1169,11 @@ function startDemo() {
 // (the spare S3 build) the browser's password prompt guards /api/token as before.
 let authMe = null;
 async function connect() {
-  if (DEMO) { if (window.ShantymanAuth) ShantymanAuth.check().then(m => { authMe = m; if (!kidToRemote()) renderWho(); }); return startDemo(); }
+  if (DEMO) { if (window.ShantymanAuth) ShantymanAuth.check().then(m => { authMe = m; if (!limitedToRemote()) renderWho(); }); return startDemo(); }
   try {
     if (window.SHANTYMAN_HOST) { authMe = await SHANTYMAN_HOST.auth(); renderWho(); ws = SHANTYMAN_HOST.socket(); }
     else {
-      if (!authMe && window.ShantymanAuth) { authMe = await ShantymanAuth.check(); if (kidToRemote()) return; renderWho(); }
+      if (!authMe && window.ShantymanAuth) { authMe = await ShantymanAuth.check(); if (limitedToRemote()) return; renderWho(); }
       const t = (await (await fetch('/api/token')).json()).token;
       ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?t=${t}`);
     }
@@ -2304,13 +2304,13 @@ function renderWho() {
   $$('.adminOnly').forEach(x => x.hidden = authMe.role !== 'admin');
   $('#upBox').hidden = authMe.role !== 'admin';
 }
-// A kids profile gets the simple remote (the now-playing display), like guests do.
-function kidToRemote() {
-  if (!authMe || authMe.role !== 'kid' || window.SHANTYMAN_HOST) return false;
+// A limited profile gets the simple remote (the now-playing display), like guests do.
+function limitedToRemote() {
+  if (!authMe || authMe.role !== 'limited' || window.SHANTYMAN_HOST) return false;
   location.replace(window.SHANTYMAN_DISPLAY_URL || 'display.html');
   return true;
 }
-if (window.ShantymanAuth) { ShantymanAuth.init({ demo: DEMO }); ShantymanAuth.onChange(me => { authMe = me; if (!kidToRemote()) renderWho(); }); }
+if (window.ShantymanAuth) { ShantymanAuth.init({ demo: DEMO }); ShantymanAuth.onChange(me => { authMe = me; if (!limitedToRemote()) renderWho(); }); }
 $('#who').onclick = () => ShantymanAuth.openMenu();
 $('#profBtn').onclick = () => ShantymanAuth.openMenu();
 $('#pwBtn').onclick = () => { $('#pwBox').hidden = !$('#pwBox').hidden; };

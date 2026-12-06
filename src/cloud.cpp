@@ -176,8 +176,8 @@ static void onMessage(char* topic, byte* payload, unsigned int len) {
     }
     String js;
     serializeJson(c, js);
-    // Voice linked to a kids profile gets kids' controls (accounts.h).
-    shantyman::Role role = accounts::profileKid(prof.c_str()) ? shantyman::Role::Kid : shantyman::Role::Member;
+    // Voice linked to a limited profile gets its controls (accounts.h).
+    shantyman::Role role = accounts::profileLimited(prof.c_str()) ? shantyman::Role::Limited : shantyman::Role::Member;
     web::enqueueCommand(js.c_str(), (uint8_t)role, prof.c_str());
   };
   if (d["cmds"].is<JsonArrayConst>())
