@@ -12,6 +12,8 @@ loudness, written as one folder per voice for tools/audio_packs.py:
   python3 tools/gen_elevenlabs.py save --generated <id from a preview> --name "Announcer 1946"
   python3 tools/gen_elevenlabs.py polish --raw <folder of <clip>.mp3> --out voices-src/<id> --name "..."
                                                                   # clips made elsewhere (the app, the connector)
+  python3 tools/gen_elevenlabs.py script --clips modes            # one take's text for a whole set...
+  python3 tools/gen_elevenlabs.py split --take take.mp3 --clips modes --out raw/<id>   # ...cut into clips
 then  python3 tools/audio_packs.py build --voices voices-src --out site/audio
 
 The API key is read from ELEVENLABS_API_KEY or a file (--key-file, default ~/.elevenlabs_key) that you
@@ -22,7 +24,7 @@ credit ElevenLabs ("elevenlabs.io" in the title); paid plans include a commercia
 --credit (on by default) the voice's name carries "elevenlabs.io", which covers the free plan's rule.
 Check ElevenLabs' current terms before publishing.
 """
-import argparse, base64, json, os, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
+import argparse, base64, json, os, re, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gen_announcements import CLIPS, FILTER  # the phrases and the polish: one place for both
@@ -167,6 +169,55 @@ def cmd_save(a):
     print('Saved to your ElevenLabs voices as', json.loads(res).get('voice_id'), '- use it with make --voice <that id>')
 
 
+def clip_set(name):
+    """modes, wx, or a comma-separated list of clip ids, in the order they're spoken."""
+    if name in ('modes', 'wx'):
+        return [(c, t) for c, t in CLIPS if c.startswith('wx-') == (name == 'wx')]
+    texts = dict(CLIPS)
+    return [(c, texts[c]) for c in name.split(',')]
+
+
+def cmd_script(a):
+    # One take for the whole set: the same voice and tone in every clip, one request (the free plan
+    # limits requests a minute), and split splits it again. [pause] works on eleven_v3/eleven_v4.
+    lines = [t if t[-1] in '.!?' else t + '.' for _, t in clip_set(a.clips)]
+    print(f' {a.gap}\n'.join(lines))
+
+
+def silences(path, floor_db, min_len):
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', path, '-af',
+                        f'silencedetect=noise={floor_db}dB:d={min_len}', '-f', 'null', '-'],
+                       capture_output=True, text=True, check=True)
+    h, m, s = re.search(r'Duration: (\d+):(\d+):([\d.]+)', r.stderr).groups()
+    dur = int(h) * 3600 + int(m) * 60 + float(s)
+    starts = [float(x) for x in re.findall(r'silence_start: (-?[\d.]+)', r.stderr)]
+    ends = [float(x) for x in re.findall(r'silence_end: ([\d.]+)', r.stderr)]
+    ends += [dur] * (len(starts) - len(ends))  # a silence that runs to the end
+    return dur, list(zip(starts, ends))
+
+
+def cmd_split(a):
+    want = clip_set(a.clips)
+    dur, quiet = silences(a.take, a.floor, a.min_gap)
+    lead = next((e for s, e in quiet if s <= 0.05), 0.0)
+    tail = next((s for s, e in quiet if e >= dur - 0.05), dur)
+    inner = [(s, e) for s, e in quiet if s > 0.05 and e < dur - 0.05]
+    if len(inner) < len(want) - 1:
+        sys.exit(f'{a.take}: only {len(inner)} gaps for {len(want)} clips; try a lower --min-gap or a higher --floor')
+    # The breaks between clips are the longest gaps: the ones inside a phrase are much shorter.
+    gaps = sorted(sorted(inner, key=lambda g: g[1] - g[0], reverse=True)[:len(want) - 1])
+    edges = [lead] + [x for g in gaps for x in g] + [tail]
+    os.makedirs(a.out, exist_ok=True)
+    chars = sum(len(t) for _, t in want)
+    for i, (cid, text) in enumerate(want):
+        start, end = max(0.0, edges[2 * i] - 0.04), min(dur, edges[2 * i + 1] + 0.08)  # keep the breath in and the tail
+        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', a.take, '-ss', f'{start:.3f}', '-to', f'{end:.3f}',
+                        '-ac', '1', os.path.join(a.out, cid + '.wav')], check=True)
+        share = (end - start) / (tail - lead) * chars / len(text)  # near 1 when the cut matches the words
+        print(f'  {cid:32} {start:6.2f}-{end:6.2f}s  {end - start:4.2f}s  {"" if 0.35 < share < 2.5 else "check: "}{text}')
+    print(f'-> {a.out} (then polish --raw {a.out})')
+
+
 def cmd_polish(a):
     os.makedirs(a.out, exist_ok=True)
     ids = {cid for cid, _ in CLIPS}
@@ -212,10 +263,20 @@ def main():
     p.add_argument('--out', required=True)
     p.add_argument('--name', required=True)
     p.add_argument('--about')
+    sc = sub.add_parser('script', help='the text for one take of a whole set (the app, the connector)')
+    sc.add_argument('--clips', default='modes', help='modes, wx, or clip ids, e.g. am,fm')
+    sc.add_argument('--gap', default='[pause]', help='what goes between clips (default [pause], eleven_v3/v4)')
+    sp = sub.add_parser('split', help='cut a take of the script text into one file per clip')
+    sp.add_argument('--take', required=True, help='the take, e.g. an mp3 from the app or the connector')
+    sp.add_argument('--clips', default='modes', help='the same set script was given')
+    sp.add_argument('--out', required=True, help='a folder for <clip>.wav (then polish --raw it)')
+    sp.add_argument('--floor', type=float, default=-40, help='quieter than this (dB) is a gap')
+    sp.add_argument('--min-gap', type=float, default=0.12, help='shortest gap (seconds)')
     for x in (m, p):
         x.add_argument('--no-credit', dest='credit', action='store_false', help='leave "elevenlabs.io" out of the name (paid plans)')
     a = ap.parse_args()
-    {'voices': cmd_voices, 'make': cmd_make, 'design': cmd_design, 'save': cmd_save, 'polish': cmd_polish}[a.cmd](a)
+    {'voices': cmd_voices, 'make': cmd_make, 'design': cmd_design, 'save': cmd_save, 'polish': cmd_polish,
+     'script': cmd_script, 'split': cmd_split}[a.cmd](a)
 
 
 if __name__ == '__main__':

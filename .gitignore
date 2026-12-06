@@ -12,6 +12,12 @@ test/host/build/
 *.o
 __pycache__/
 
+# Downloadable voices: raw takes and the polished folders (tools/gen_elevenlabs.py); they're published
+# to the downloads library (tools/audio_packs.py), not kept in git
+voices-raw/
+voices-src/
+voices-library/
+
 # Editor and PlatformIO files (.vscode/ covers its c_cpp_properties.json, launch.json, ipch, etc.)
 .vscode/
 *.optional
