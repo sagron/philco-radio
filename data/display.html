@@ -981,25 +981,30 @@ function volSet(v) {  // while dragging: show at once, send at most ten times a 
 function drawMoods() {
   // Everyone's (built-in, radio-wide, shared) plus this screen's profiles' own (marked ●), by id.
   const md = S.moods || { list: [], current: '' }, sc = S.scenes || { list: [], current: '' }, pr = S.profiles || [], my = S.my || {};
-  // Holiday built-ins only in their season (or while in use); the app lists the rest.
+  // Holidays in season (or in use) come first; the rest wait behind a "More holidays" chip.
   const now = new Date(), today = (now.getMonth() + 1) * 100 + now.getDate();
   const inSeason = x => { if (!x.season) return true; const [f, t] = x.season.split('-').map(Number); return f <= t ? today >= f && today <= t : today >= f || today <= t; };
-  const mds = [...(md.list || []), ...(my.moods || [])].filter(x => inSeason(x) || x.id === md.current),
-    scs = [...(sc.list || []), ...(my.scenes || [])].filter(x => inSeason(x) || x.id === sc.current);
+  const allM = [...(md.list || []), ...(my.moods || [])], allS = [...(sc.list || []), ...(my.scenes || [])];
+  const shown = (x, cur) => inSeason(x) || x.id === cur;
+  const mds = allM.filter(x => shown(x, md.current)), scs = allS.filter(x => shown(x, sc.current));
+  const moreM = allM.filter(x => !shown(x, md.current)), moreS = allS.filter(x => !shown(x, sc.current));
   // Under each name: nothing for built-ins, "Everyone's", "Yours" (● private) or "Kids's" for one someone shared.
   const mine = my.active || [], grp = x => x.season ? -1 : !x.owner ? (x.builtIn ? 0 : 1) : mine.includes(x.owner) ? 2 : 3;
   const sub = x => x.season ? 'Holiday' : [null, 'Everyone\'s', x.shared ? 'Yours · shared' : 'Yours ●', `${x.ownerName || 'Someone'}'s` + (x.ownerAccount && my.account && x.ownerAccount !== my.account ? ` (${x.ownerAccount})` : '')][grp(x)];
   const order = l => l.map((x, i) => [x, i]).sort((a, b) => grp(a[0]) - grp(b[0]) || a[1] - b[1]).map(p => p[0]);
   const chips = (el, items) => { $(el).innerHTML = items.map(([label, on, cmd, small]) => `<button class="${on ? 'on' : ''}" data-cmd='${esc(JSON.stringify(cmd))}'>${esc(label)}${small ? `<small style="display:block;font-size:.7em;opacity:.7">${esc(small)}</small>` : ''}</button>`).join(''); };
-  chips('#mpMoods', order(mds).map(m => [m.name, m.id === md.current, { cmd: 'mood', id: m.id }, sub(m)]));
-  chips('#mpScenes', order(scs).map(x => [x.name, x.id === sc.current, { cmd: 'lightScene', id: x.id }, sub(x)]));
+  const more = (n) => moreOpen ? [] : n ? [['More holidays…', false, { more: 1 }]] : [];
+  chips('#mpMoods', [...order(mds), ...(moreOpen ? moreM : [])].map(m => [m.name, m.id === md.current, { cmd: 'mood', id: m.id }, sub(m)]).concat(more(moreM.length)));
+  chips('#mpScenes', [...order(scs), ...(moreOpen ? moreS : [])].map(x => [x.name, x.id === sc.current, { cmd: 'lightScene', id: x.id }, sub(x)]).concat(more(moreS.length)));
   chips('#mpProfiles', pr.map((n, i) => [n, i === S.profile, { cmd: 'profile', index: i }]));
   const left = S.sleepMin || 0;
   chips('#mpSleep', [[left ? `Off (${left} min left)` : 'Off', !left, { cmd: 'sleep', minutes: 0 }], ...[15, 30, 60, 90].map(n => [n < 60 ? `${n} min` : n === 60 ? '1 hour' : '90 min', false, { cmd: 'sleep', minutes: n }])]);
   $('#mpGenre').hidden = !S.genre;
   $('#bMood').hidden = !mds.length && !scs.length;
-  $$('#moodPop [data-cmd]').forEach(b => b.onclick = e => { e.stopPropagation(); send(JSON.parse(b.dataset.cmd)); });
+  $$('#moodPop [data-cmd]').forEach(b => b.onclick = e => { e.stopPropagation(); const c = JSON.parse(b.dataset.cmd);
+    if (c.more) { moreOpen = true; drawMoods(); fitPop($('#moodPop')); } else send(c); });
 }
+let moreOpen = false;  // "More holidays" stays open until the sheet closes
 // The touch buttons (Controls in the radio app): tap for the first action, hold 0.7 s for the second.
 function drawTouch() {
   let bar = $('#touchBar');
@@ -1031,7 +1036,7 @@ function applyMoodVis() {
   ShantymanVis.setMoodFx(fx);
   if (fx && !ShantymanVis.isOn() && ShantymanVis.idleMs() > 60000) ShantymanVis.start('saver');
 }
-function openMoods(on) { $('#moodPop').classList.toggle('open', on); $('#bMood').setAttribute('aria-expanded', on); if (on) { openVol(false); drawMoods(); fitPop($('#moodPop')); } }
+function openMoods(on) { if (!on) moreOpen = false; $('#moodPop').classList.toggle('open', on); $('#bMood').setAttribute('aria-expanded', on); if (on) { openVol(false); drawMoods(); fitPop($('#moodPop')); } }
 $('#bMood').onclick = e => { e.stopPropagation(); openMoods(!$('#moodPop').classList.contains('open')); };
 $('#moodPop').onclick = e => e.stopPropagation();
 document.addEventListener('pointerdown', e => { if (!$('#moodCtl').contains(e.target)) openMoods(false); }, true);
@@ -1707,7 +1712,7 @@ function startDemo() {
         ip: '192.168.1.50', host: 'shantyman.local', guest: { on: true, open: false, maxVol: 70, count: 0, hours: 24 },
         netOk: true, noInternet: false, pairing: false, np: { ...tracks[0], art: '' },
         profiles: ['Vintage', 'Music', 'Voice', 'Late night'], profile: 1, sleepMin: 0,
-        scenes: { list: [['classic', 'Classic'], ['warm-glow', 'Warm glow'], ['night', 'Night'], ['fireside', 'Fireside'], ['party', 'Party'], ['rainbow', 'Rainbow'], ['velvet', 'Velvet']].map(([id, name]) => ({ id, name, builtIn: true })).concat([{ id: 's00000002', name: 'Glow party', owner: 'p-kids', ownerName: 'Kids', shared: true }]), current: 'classic' },
+        scenes: { list: [['classic', 'Classic'], ['warm-glow', 'Warm glow'], ['night', 'Night'], ['fireside', 'Fireside'], ['party', 'Party'], ['rainbow', 'Rainbow'], ['velvet', 'Velvet']].map(([id, name]) => ({ id, name, builtIn: true })).concat([['christmas', 'Christmas', '1125-1226'], ['hanukkah', 'Hanukkah', '1120-105'], ['new-year', 'New Year', '1226-102'], ['valentine', 'Valentine', '207-215'], ['shamrock', 'Shamrock', '310-318'], ['fireworks', 'Fireworks', '628-705'], ['halloween', 'Halloween', '1001-1101'], ['harvest', 'Harvest', '1115-1130']].map(([id, name, season]) => ({ id, name, season, builtIn: true }))).concat([{ id: 's00000002', name: 'Glow party', owner: 'p-kids', ownerName: 'Kids', shared: true }]), current: 'classic' },
         moods: { current: '', list: [{ id: 'classic', name: 'Classic', scene: 'classic', music: 'radio', value: '', profile: 'Vintage' }, { id: 'party', name: 'Party', scene: 'rainbow', value: 'dance', volume: 60 }, { id: 'dinner', name: 'Dinner', scene: 'warm-glow', value: 'jazz', volume: 30 },
           { id: 'bedtime', name: 'Bedtime', scene: 'night', value: 'ambient', volume: 18, sleep: 30 }, { id: 'romantic', name: 'Romantic', scene: 'velvet', value: 'rnb', volume: 28, sleep: 60 }, { id: 'movie', name: 'Movie', scene: 'cinema', music: 'tv', value: '', volume: 40, sleep: 0 }]
           .concat([['christmas', 'Christmas', 'christmas', 'xmas-tree', '1125-1226'], ['hanukkah', 'Hanukkah', 'hanukkah', 'menorah', '1120-105'], ['new-years-eve', "New Year's Eve", 'new-year', 'fireworks', '1226-102'],
