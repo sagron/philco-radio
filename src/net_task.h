@@ -32,6 +32,8 @@ enum class JobType : uint8_t {
   PresetScan,   // read the WiiM's saved presets (set up in the WiiM Home app)
   AmpFind,      // list every WiiM/LinkPlay player we can reach (mDNS, then a subnet search)
   Seek,         // n = position in the track, seconds
+  AlertVolume,  // n = a weather alert's volume, or -1: back to the listening volume
+  AlertClip,    // s = clip URL; like Announce, but silenceAlert() cuts it (and the rest of the alert) short
 };
 
 // Another WiiM/LinkPlay player found on the network.
@@ -89,6 +91,7 @@ void begin(const char* wiimHost);
 bool post(JobType type, const char* s = "", int32_t n = 0);
 bool play(const PlayRequest& r);
 void setVolume(int v);       // coalesced: only the latest value is sent
+void silenceAlert();         // stop a weather alert's clips now (until the next alert)
 void setHost(const char* host);
 void setPolling(bool on);    // poll WiiM status about every second while powered
 void setIdleWatch(bool on);  // while not polling: check every 3 s anyway (to wake for a cast)

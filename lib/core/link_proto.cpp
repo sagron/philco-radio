@@ -72,10 +72,11 @@ bool commandAllowed(Role r, const char* cmd) {
   // versions of the radio's (built from looks and sound profiles, the volume within their limit).
   static const char* const limitedOwn[] = {"lightSceneDefault", "profileDefault", "moodSave", "moodDelete", "ovrReset", nullptr};
   static const char* const playOk[] = {"power", "volume", "mute", "source", "tune", "step", "next", "track", "playPause",
-                                       "playInternet", "seek", "musicWanted", "profile", "sleep", "lightScene", "mood", "endMood", nullptr};
+                                       "playInternet", "seek", "musicWanted", "profile", "sleep", "lightScene", "mood", "endMood",
+                                       "weatherRadio", "wxSilence", nullptr};  // anyone can silence a weather alert
   static const char* const adminOnly[] = {"wifiReset", "setWiim", "ampFind", "setHostName", "setSubnets", "guest",
                                           "guestNewKey", "fwCheck", "fwInstall", "fwAuto", "controlsReset", "knobZero", "test", "irLearn",
-                                          "setTz", "setZip", "setLocation", "locationAuto", "moodsReset", "lightScenesReset",
+                                          "setTz", "setZip", "setLocation", "locationAuto", "moodsReset", "lightScenesReset", "wxConfig", "wxTest",
                                           "haConfig", "haLinks", "haDevices", "haTest", "alertDismiss", "castConfig", "wiimName",
                                           // what's wired in: light pins, turntable, sub, TV input
                                           "ledLayout", "hasPhono", "hasSub", "tvInput", nullptr};  // Home Assistant and notifications are admin pages

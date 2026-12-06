@@ -890,6 +890,7 @@ static void testLinkProto() {
   CHECK(commandAllowed(Role::Guest, "source") && commandAllowed(Role::Guest, "mood") && commandAllowed(Role::Guest, "lightScene"));
   CHECK(!commandAllowed(Role::Guest, "treble") && !commandAllowed(Role::Guest, "lightColor") && !commandAllowed(Role::Guest, "brightness") &&
         !commandAllowed(Role::Guest, "setPlace") && !commandAllowed(Role::Limited, "setPlace"));
+  CHECK(commandAllowed(Role::Guest, "wxSilence") && commandAllowed(Role::Limited, "weatherRadio") && !commandAllowed(Role::Member, "wxConfig") && !commandAllowed(Role::Member, "wxTest"));
   CHECK(!commandAllowed(Role::Member, "moodsReset") && !commandAllowed(Role::Member, "lightScenesReset") && commandAllowed(Role::Admin, "moodsReset"));
   CHECK(lowerRole(Role::Admin, Role::Limited) == Role::Limited && lowerRole(Role::Member, Role::Admin) == Role::Member);
   { Role x; CHECK(roleFromName("limited", x) && x == Role::Limited); }
@@ -1401,6 +1402,7 @@ static void testCast() {
 }
 
 #include "holidays.h"
+#include "wx_alerts.h"
 static void testHolidays() {
   shantyman::HolidaySeason s;
   CHECK(shantyman::holidaySeason("christmas", s) && shantyman::inSeason(s, 12, 24) && !shantyman::inSeason(s, 7, 4));
@@ -1456,7 +1458,49 @@ static void testGuestCodes() {
   CHECK(m.clear().size() == GuestCodes::MAX - 1 && m.list.empty());
 }
 
+
+static void testWxAlerts() {
+  using namespace shantyman;
+  CHECK(wxKind("Tornado Warning") == WxKind::Warning && wxKind("Tornado Watch") == WxKind::Watch);
+  CHECK(wxKind("Wind Advisory") == WxKind::Advisory && wxKind("Special Weather Statement") == WxKind::Statement);
+  CHECK(wxKind("Flash Flood Emergency") == WxKind::Warning && wxKind("Something Else") == WxKind::Other);
+  WxRules r = defaultWxRules();
+  // Defaults: warnings sound and flash; watches and advisories only show; life-threatening also wake and break through.
+  CHECK(wxActions(r, "Winter Storm Warning") == (WX_SHOW | WX_SOUND | WX_FLASH));
+  CHECK(wxActions(r, "Tornado Watch") == WX_SHOW && wxActions(r, "Wind Advisory") == WX_SHOW);
+  CHECK(wxActions(r, "tornado warning") & WX_WAKE && wxActions(r, "Tornado Warning") & WX_BREAK);
+  // Quiet hours 22:00-07:00: Saturday 23:00 and Sunday 06:00 are quiet; Sunday 08:00 isn't.
+  CHECK(wxQuiet(r, 6, 23 * 60) && wxQuiet(r, 0, 6 * 60) && !wxQuiet(r, 0, 8 * 60));
+  r.quietDays = 0x3E;  // weeknights only (Mon-Fri start): Saturday 23:00 isn't quiet, Saturday 06:00 (Friday night's) is
+  CHECK(!wxQuiet(r, 6, 23 * 60) && wxQuiet(r, 6, 6 * 60));
+  r.quietDays = 0x7F;
+  // Radio off at 2am: a winter storm warning waits; a tornado warning wakes it.
+  WxDecision d = wxDecide(r, "Winter Storm Warning", false, 3, 2 * 60);
+  CHECK(d.show && !d.sound && !d.wake && d.flash);
+  d = wxDecide(r, "Tornado Warning", false, 3, 2 * 60);
+  CHECK(d.sound && d.wake && d.flash);
+  // Radio on at 2am: someone's listening, so the warning sounds (unless quietWhenOn); never "wakes".
+  d = wxDecide(r, "Winter Storm Warning", true, 3, 2 * 60);
+  CHECK(d.sound && !d.wake);
+  r.quietWhenOn = true;
+  CHECK(!wxDecide(r, "Winter Storm Warning", true, 3, 2 * 60).sound);
+  // Daytime, radio off: a warning sounds (powers up just for it) but doesn't wake.
+  d = wxDecide(r, "Winter Storm Warning", false, 3, 14 * 60);
+  CHECK(d.sound && !d.wake);
+  // An override: watches of tornadoes sound too.
+  r.byEvent.push_back({"Tornado Watch", WX_SOUND});
+  CHECK(wxDecide(r, "Tornado Watch", true, 3, 14 * 60).sound && !wxDecide(r, "Tornado Watch", true, 3, 14 * 60).flash);
+  r.on = false;
+  CHECK(!wxDecide(r, "Tornado Warning", false, 3, 14 * 60).sound);
+  CHECK(std::string(wxClip("Tornado Warning")) == "wx-tornado-warning" && std::string(wxClip("Dense Fog Advisory")) == "wx-alert");
+  CHECK(std::string(sameEvent("TOR")) == "Tornado Warning" && sameEvent("XYZ") == nullptr);
+  CHECK(wxClipIds().size() > 10 && std::string(wxClipIds()[0]) == "wx-alert");
+  CHECK(wxParseTime("2026-12-06T18:00:00-06:00") == wxParseTime("2026-12-07T00:00:00Z") && wxParseTime("2026-12-07T00:00:00Z") == 1796601600);
+  CHECK(wxParseTime("1970-01-01T00:00:00+00:00") == 0 && wxParseTime("nonsense") == 0 && wxParseTime("2026-12-06T18:00:00.5-06:00") == 1796601600);
+}
+
 int main() {
+  testWxAlerts();
   testHolidays();
   testCast();
   testLibraryUrls();

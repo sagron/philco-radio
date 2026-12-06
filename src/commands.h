@@ -8,6 +8,7 @@ namespace cmd {
 
 void setPower(bool on);
 void setVolume(int v);
+void resumeSource();  // play the current source again (after a weather alert's clips)
 void setMute(bool m);
 void selectSource(Source s);
 void castStarted(const char* from, bool wake);  // see main.cpp followCasts

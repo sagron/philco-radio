@@ -64,6 +64,22 @@
   /* Phones: the title a size down, and "connected" only when it isn't (offline still shows). */
   @media (max-width: 430px) { header > h1 { font-size: 18px; letter-spacing: .18em; } #conn.ok { display: none; } }
   #alertBar { margin: 8px 12px 0; }
+  /* Weather alerts: everyone sees them, whoever is signed in. */
+  #wxBar { margin: 8px 12px 0; display: grid; gap: 6px; }
+  #wxBar details { border-radius: 10px; padding: 8px 12px; background: #3a2a1c; color: #fff; border: 1px solid #ffffff30; }
+  #wxBar details.warning { background: #a8231b; }
+  #wxBar details.watch { background: #a35f00; }
+  #wxBar summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; gap: 8px; align-items: center; }
+  #wxBar summary small { font-weight: 400; opacity: .9; }
+  #wxBar p { white-space: pre-wrap; margin: 6px 0 0; font: 14px system-ui, sans-serif; line-height: 1.4; }
+  #wxBar button { margin-left: auto; }
+  .wxGrid { display: grid; grid-template-columns: 1fr repeat(4, auto); gap: 6px 10px; align-items: center; font: 13px system-ui, sans-serif; }
+  .wxGrid > span.h { color: var(--muted); font-size: 12px; text-align: center; }
+  .wxGrid input { width: auto; justify-self: center; accent-color: var(--amber); }
+  .wxGrid button.wxDel { all: unset; cursor: pointer; color: var(--muted); padding: 0 6px; font-size: 13px; }
+  .wxTimes { display: grid; grid-template-columns: 3em minmax(0, 1fr); gap: 8px; align-items: center; margin-top: 6px; }
+  .wxTimes label { margin: 0; }
+  .wxTimes input { min-width: 0; width: 100%; font-size: 16px; padding: 0 8px; }
   #alertBar .al { display: flex; gap: 10px; align-items: flex-start; background: #3a1d10; border: 1px solid var(--bad); color: var(--cream); border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; font: 14px/1.4 system-ui, sans-serif; }
   #alertBar .al span { flex: 1; } #alertBar .al button { flex: 0 0 auto; padding: 2px 10px; }
   .hpower { min-height: 40px; width: 40px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
@@ -130,6 +146,7 @@
   </div>
 </header>
 <main>
+  <div id="wxBar" hidden></div>
   <div id="alertBar" hidden></div>
   <div class="tab" data-tab="radio" hidden>
 
@@ -591,6 +608,32 @@
     <p class="np" style="margin-top:6px">Updates come from this project's GitHub releases. Stations, calibration, sound profiles and settings are kept.</p>
   </section>
 
+  <section id="wxSec" class="adminOnly">
+    <h2>Weather alerts</h2>
+    <p class="np" style="margin-top:0">Alerts from the National Weather Service for the radio's location (US). Every alert shows on every screen, signed in or not, guests too. Choose which ones also sound (the alert tone and a spoken alert), wake the radio, flash the lights, or break through quiet hours.</p>
+    <div class="list"><div class="item"><div>Weather alerts<small id="wxStatus"></small></div><button id="wxOn">On</button></div></div>
+    <label>Alert volume <span class="np" id="wxVolN"></span></label>
+    <input id="wxVol" type="range" min="5" max="100">
+    <p class="np" style="margin-top:2px">One volume for the whole radio, whatever the listening volume or a profile's limit. It goes back after the alert.</p>
+    <label>By kind</label>
+    <div class="wxGrid" id="wxKinds"></div>
+    <label style="margin-top:12px">Particular alerts</label>
+    <div class="wxGrid" id="wxEvents"></div>
+    <div class="row" style="margin-top:6px"><input id="wxAddEv" list="wxEvList" placeholder="Add an alert type, e.g. Winter Storm Warning" style="flex:1"><button id="wxAdd" style="flex:0 0 auto">Add</button></div>
+    <datalist id="wxEvList"></datalist>
+    <label style="margin-top:12px">Quiet hours</label>
+    <div class="list"><div class="item"><div>Hold back the sound<small>Alerts still show and flash; ones set to break through still sound</small></div><button id="wxQuiet">On</button></div></div>
+    <div class="wxTimes"><label for="wxQFrom">From</label><input id="wxQFrom" type="time"><label for="wxQTo">To</label><input id="wxQTo" type="time"></div>
+    <div class="chips" id="wxQDays" style="margin-top:6px"></div>
+    <div class="list"><div class="item"><div>Also while the radio is on<small>Off: someone's listening, so alerts set to sound play anyway</small></div><button id="wxQOn">Off</button></div></div>
+    <label style="margin-top:12px">A woken radio plays the weather radio for</label>
+    <select id="wxWake"><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="0">Until someone turns it off</option></select>
+    <label style="margin-top:12px">Weather radio stream</label>
+    <div class="row"><input id="wxStream" placeholder="https://… (your local NOAA Weather Radio stream)" style="flex:1"><button id="wxStreamSave" style="flex:0 0 auto">Save</button></div>
+    <p class="np" style="margin-top:2px">Adds Weather radio to the sources and plays when an alert wakes the radio. NOAA doesn't stream its broadcasts; volunteers stream many transmitters (search for your county's NOAA Weather Radio stream). The radio's receiver can't pick up the 162 MHz weather band; a weather-band receiver could be added later.</p>
+    <div class="row" style="margin-top:10px"><button id="wxTest">Send a test alert</button></div>
+  </section>
+
   <section id="voiceSec">
     <h2>Alexa &amp; Google</h2>
     <p class="np">Control the radio by voice from Echo and Nest speakers. Each person links their own Alexa or Google with a code for one of their profiles, so voice uses that profile's favorites. The radio connects out to the Shantyman voice service; nothing connects in.</p>
@@ -940,7 +983,14 @@ function startDemo() {
   const profiles = [['Vintage', -2, 2, true], ['Music', 1, 2, true], ['Voice/News', 2, -3, false], ['Late night', -1, -4, false], ['Phono', 0, 0, true]];
   const khz = { AM: 1010, SW: 9410, FM: 97300 }, favs = { AM: [1010], SW: [], FM: [89900, 97300] }, cal = { AM: [[550, 600], [1700, 11400]], SW: [[9300, 600], [15500, 11400]], FM: [[88000, 600], [108000, 11400]] };
   let settle, pairT, sleepAt = 0, prof = 0;
-  S = { type: 'state', power: true, source: 'RADIO', band: 'FM', khz: 97300, volume: 30, muted: false, volStep: 1, ip: '192.168.1.50', host: 'shantyman.local', hostAuto: true, guest: { on: true, open: false, maxVol: 70, count: 0, hours: 24 }, treble: -2, bass: 2, sub: true,
+  const WX_LIFE = ['Tornado Warning', 'Flash Flood Warning', 'Extreme Wind Warning', 'Tsunami Warning', 'Hurricane Warning', 'Storm Surge Warning', 'Earthquake Warning', 'Civil Danger Warning', 'Evacuation Immediate'];
+  const wxDemo = { wxAlerts: [{ id: 'demo-1', event: 'Wind Advisory', kind: 'advisory', severity: 'Moderate', area: 'Oklahoma; Cleveland', expires: Math.floor(Date.now() / 1000) + 5 * 3600,
+      headline: 'Wind Advisory issued for Oklahoma and Cleveland counties until this evening', instr: 'Secure outdoor objects. Use extra caution if driving.',
+      desc: 'WHAT...South winds 20 to 30 mph with gusts up to 45 mph expected.\n\nIMPACTS...Gusty winds will blow around unsecured objects.' }],
+    wxSounding: false, wxStream: true, wxPlaying: false,
+    wxCfg: { on: true, byKind: { warning: 11, watch: 1, advisory: 1, statement: 1, other: 1 }, byEvent: WX_LIFE.map(event => ({ event, acts: 31 })),
+      quietOn: true, quietStart: 1320, quietEnd: 420, quietDays: 127, quietWhenOn: false, volume: 50, wakeMinutes: 15, stream: 'https://example.com/noaa-weather-radio.mp3', status: 'ok', band: false } };
+  S = { ...wxDemo, type: 'state', power: true, source: 'RADIO', band: 'FM', khz: 97300, volume: 30, muted: false, volStep: 1, ip: '192.168.1.50', host: 'shantyman.local', hostAuto: true, guest: { on: true, open: false, maxVol: 70, count: 0, hours: 24 }, treble: -2, bass: 2, sub: true,
         profile: 0, profileModified: false, profiles: profiles.map(p => p[0]), brightness: 180, onStation: false, station: '', nowPlaying: '',
         streamError: false, netOk: true, pairing: false, dialHomed: true, sleepMin: 0, sleepSet: 0, dialPos: 6000, wiimHost: '', ampHost: '192.168.1.50', ampName: 'WiiM Amp Pro', ampHow: 'found automatically (mDNS)', ampBusy: false, wiimSubnets: '', amps: [], internetIdx: 0, favorites: [], stRev: 0,
         sked: { auto: true, season: 'b26', checked: Math.round(Date.now() / 1000) - 3 * 3600, status: 'Schedule b26: 1 broadcaster updated, 1 no longer listed', running: false },
@@ -991,6 +1041,11 @@ function startDemo() {
   ws = { readyState: 1, send(txt) { const m = JSON.parse(txt), c = m.cmd;
     if (c === 'power') { if (S.power !== m.on && S.moods && S.moods.current) { S.moods.current = ''; S.scenes.current = demoPreScene || 'classic'; }
       S.power = m.on; if (!m.on) { sleepAt = 0; S.pairing = false; } }
+    else if (c === 'wxConfig') { const n = m.cfg || {}; Object.assign(S.wxCfg, n, n.byKind ? { byKind: { ...S.wxCfg.byKind, ...n.byKind } } : {}); }
+    else if (c === 'wxSilence') S.wxSounding = false;
+    else if (c === 'weatherRadio') { S.power = true; S.wxPlaying = true; }
+    else if (c === 'wxTest') { S.wxAlerts = [{ id: 'test', test: true, event: 'Tornado Warning', kind: 'warning', severity: 'Extreme', area: 'Test', expires: Math.floor(Date.now() / 1000) + 300,
+      headline: 'TEST: this is a test of the radio\'s weather alerts. No action needed.' }, ...S.wxAlerts.filter(x => !x.test)]; S.wxSounding = true; setTimeout(() => { S.wxSounding = false; sync(); }, 8000); }
     else if (c === 'lightSceneDefault') { if (m.everyone || !S.my.active.length) S.scenes.def = m.id; else demoOvr().sceneDefault = m.id; }
     else if (c === 'profileDefault') { if (m.everyone || !S.my.active.length) S.profileDefault = m.index; else demoOvr().soundDefault = S.profiles[m.index]; }
     else if (c === 'ovrReset') { const o = demoOvr();
@@ -1217,6 +1272,7 @@ async function connect() {
 
 function render() {
   if (DEMO && window.SHANTYMAN_HOST) SHANTYMAN_HOST.demoState(S);  // keep the now-playing page's demo in step
+  try { renderWx(); renderWxCfg(); } catch (e) {}
   try { renderAlerts(); renderHa(); renderHaLinks(); renderVoice(); renderScenes(); renderMoods(); } catch (e) {}
   try { renderGuests(); } catch (e) {}
   // A key was stored from the panel (or another phone saved): refresh the editor if it's untouched.
@@ -2440,6 +2496,74 @@ $('#tlsUp').onclick = async () => {
 };
 $('#tlsSelf').onclick = async () => { if (!confirmInline($('#tlsSelf'), 'Sure? Tap again')) return; try { await ShantymanAuth.api('/api/tls', null, 'DELETE'); $('#tlsMsg').textContent = 'Back to a self-signed certificate; reload in a few seconds.'; } catch (e) { $('#tlsMsg').textContent = e.message; } };
 // ---------- alerts for admins (failed update, rolled-back version, certificate trouble)
+// ---------- weather alerts
+const WX = { SOUND: 2, WAKE: 4, FLASH: 8, BREAK: 16 }, WX_COLS = [['SOUND', 'Sound'], ['WAKE', 'Wake'], ['FLASH', 'Flash'], ['BREAK', 'Break quiet']];
+const WX_KINDS = [['warning', 'Warnings'], ['watch', 'Watches'], ['advisory', 'Advisories'], ['statement', 'Statements'], ['other', 'Other']];
+const WX_COMMON = ['Tornado Warning', 'Tornado Watch', 'Severe Thunderstorm Warning', 'Severe Thunderstorm Watch', 'Flash Flood Warning', 'Flash Flood Watch',
+  'Flood Warning', 'Flood Watch', 'Extreme Wind Warning', 'Hurricane Warning', 'Tropical Storm Warning', 'Winter Storm Warning', 'Winter Storm Watch',
+  'Winter Weather Advisory', 'Blizzard Warning', 'Ice Storm Warning', 'Wind Chill Warning', 'Extreme Heat Warning', 'Heat Advisory', 'High Wind Warning',
+  'Wind Advisory', 'Dense Fog Advisory', 'Special Weather Statement', 'Tsunami Warning', 'Civil Danger Warning', 'Evacuation Immediate'];
+const wxOrder = { warning: 0, watch: 1, advisory: 2, statement: 3, other: 4 };
+const wxTime = t => t ? new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+function renderWx() {
+  const list = (S.wxAlerts || []).slice().sort((a, b) => (wxOrder[a.kind] ?? 4) - (wxOrder[b.kind] ?? 4));
+  $('#wxBar').hidden = !list.length;
+  const open = new Set($$('#wxBar details[open]').map(d => d.dataset.id));
+  $('#wxBar').innerHTML = list.map((a, i) => `<details class="${esc(a.kind)}" data-id="${esc(a.id)}"${open.has(a.id) ? ' open' : ''}><summary>⚠ ${a.test ? 'TEST: ' : ''}${esc(a.event)}
+    <small>${[wxTime(a.expires) && 'until ' + esc(wxTime(a.expires)), esc(a.area || '')].filter(Boolean).join(' · ')}</small>
+    ${i === 0 && S.wxSounding ? '<button data-wxsil>Silence</button>' : ''}</summary>
+    ${a.headline ? `<p>${esc(a.headline)}</p>` : ''}${a.instr ? `<p><b>${esc(a.instr)}</b></p>` : ''}${a.desc ? `<p>${esc(a.desc)}</p>` : ''}</details>`).join('');
+  $$('[data-wxsil]').forEach(b => b.onclick = e => { e.preventDefault(); send({ cmd: 'wxSilence' }); });
+}
+let wxCfgKey = '';
+const wxSend = cfg => send({ cmd: 'wxConfig', cfg });
+function renderWxCfg() {
+  const c = S.wxCfg; if (!c || !amAdmin()) return;
+  const key = JSON.stringify(c); if (key === wxCfgKey) return; wxCfgKey = key;
+  const st = { ok: 'Checking every two minutes', 'outside the US': 'The National Weather Service covers the US only', 'no location': 'Set the radio\'s location (Setup → Location) first', unreachable: 'Couldn\'t reach the National Weather Service; trying again' }[c.status] || '';
+  $('#wxStatus').textContent = c.on ? st : 'Off';
+  $('#wxOn').textContent = c.on ? 'On' : 'Off'; $('#wxOn').classList.toggle('on', c.on);
+  $('#wxVol').value = c.volume; $('#wxVolN').textContent = c.volume;
+  const cells = (acts, attr) => WX_COLS.map(([k]) => `<input type="checkbox" ${attr}="${k}"${acts & WX[k] ? ' checked' : ''}>`).join('');
+  const head = '<span></span>' + WX_COLS.map(([, n]) => `<span class="h">${n}</span>`).join('');
+  $('#wxKinds').innerHTML = head + WX_KINDS.map(([k, n]) => `<span>${n}</span>${cells(c.byKind[k] || 1, 'data-wxk-' + k)}`).join('');
+  $('#wxEvents').innerHTML = (c.byEvent.length ? head : '') + c.byEvent.map((e, i) => `<span>${esc(e.event)} <button class="wxDel" data-wxdel="${i}" aria-label="Remove ${esc(e.event)}">✕</button></span>${cells(e.acts, 'data-wxe-' + i)}`).join('')
+    || '<span class="np" style="grid-column:1/-1">None: every alert follows its kind.</span>';
+  $('#wxEvList').innerHTML = WX_COMMON.filter(n => !c.byEvent.some(e => e.event.toLowerCase() === n.toLowerCase())).map(n => `<option value="${esc(n)}">`).join('');
+  const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  $('#wxQuiet').textContent = c.quietOn ? 'On' : 'Off'; $('#wxQuiet').classList.toggle('on', c.quietOn);
+  $('#wxQFrom').value = hm(c.quietStart); $('#wxQTo').value = hm(c.quietEnd);
+  $('#wxQDays').innerHTML = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => `<button class="chip${c.quietDays >> i & 1 ? ' on' : ''}" data-wxday="${i}">${d}</button>`).join('');
+  $('#wxQOn').textContent = c.quietWhenOn ? 'On' : 'Off'; $('#wxQOn').classList.toggle('on', c.quietWhenOn);
+  $('#wxWake').value = String(c.wakeMinutes);
+  if (document.activeElement !== $('#wxStream')) $('#wxStream').value = c.stream || '';
+  // Checkboxes: a kind's or an alert's actions.
+  const bits = (sel) => WX_COLS.reduce((a, [k]) => a | ($(`${sel}="${k}"]`).checked ? WX[k] : 0), 1);
+  WX_KINDS.forEach(([k]) => $$(`[data-wxk-${k}]`).forEach(x => x.onchange = () => wxSend({ byKind: { [k]: bits(`[data-wxk-${k}`) } })));
+  c.byEvent.forEach((e, i) => $$(`[data-wxe-${i}]`).forEach(x => x.onchange = () => {
+    const ev = c.byEvent.map((y, j) => j === i ? { event: y.event, acts: bits(`[data-wxe-${i}`) } : y); wxSend({ byEvent: ev }); }));
+  $$('[data-wxdel]').forEach(b => b.onclick = () => wxSend({ byEvent: c.byEvent.filter((_, j) => j !== +b.dataset.wxdel) }));
+  $$('[data-wxday]').forEach(b => b.onclick = () => wxSend({ quietDays: c.quietDays ^ (1 << +b.dataset.wxday) }));
+}
+$('#wxOn').onclick = () => wxSend({ on: !S.wxCfg.on });
+$('#wxVol').oninput = () => { $('#wxVolN').textContent = $('#wxVol').value; };
+$('#wxVol').onchange = () => wxSend({ volume: +$('#wxVol').value });
+$('#wxQuiet').onclick = () => wxSend({ quietOn: !S.wxCfg.quietOn });
+$('#wxQOn').onclick = () => wxSend({ quietWhenOn: !S.wxCfg.quietWhenOn });
+const toMin = v => { const [h, m] = (v || '0:0').split(':').map(Number); return h * 60 + m; };
+$('#wxQFrom').onchange = () => wxSend({ quietStart: toMin($('#wxQFrom').value) });
+$('#wxQTo').onchange = () => wxSend({ quietEnd: toMin($('#wxQTo').value) });
+$('#wxWake').onchange = () => wxSend({ wakeMinutes: +$('#wxWake').value });
+$('#wxStreamSave').onclick = () => { savePending = 'wx'; wxSend({ stream: $('#wxStream').value.trim() }); uiNote('Saved'); };
+$('#wxAdd').onclick = () => {
+  const n = $('#wxAddEv').value.trim(); if (!n) return;
+  if (S.wxCfg.byEvent.some(e => e.event.toLowerCase() === n.toLowerCase())) { uiNote('Already in the list'); return; }
+  // Starts like its kind does, so only the boxes you change differ.
+  const kind = /warning$|emergency$/i.test(n) ? 'warning' : /watch$/i.test(n) ? 'watch' : /advisory$/i.test(n) ? 'advisory' : /statement$/i.test(n) ? 'statement' : 'other';
+  wxSend({ byEvent: [...S.wxCfg.byEvent, { event: n, acts: S.wxCfg.byKind[kind] || 1 }] }); $('#wxAddEv').value = '';
+};
+$('#wxTest').onclick = () => { send({ cmd: 'wxTest' }); uiNote('Test alert sent'); };
+
 function renderAlerts() {
   const list = (authMe && authMe.role === 'admin' && S.alerts) || [];
   $('#alertBar').hidden = !list.length;

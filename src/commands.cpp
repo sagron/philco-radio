@@ -37,6 +37,8 @@ static void applySourceToAmp() {
   }
 }
 
+void resumeSource() { applySourceToAmp(); }
+
 static void powerOnSteps(bool forCast) {
   power::on();
   net::setPolling(true);

@@ -25,6 +25,7 @@
 #include "light_scenes.h"
 #include "moods.h"
 #include "overrides.h"
+#include "wxalerts.h"
 #include "lights.h"
 #include "rollback.h"
 #include "panel.h"
@@ -99,7 +100,7 @@ String guestStateJson(const String& full) {
   JsonDocument d;
   if (deserializeJson(d, full)) return "{}";
   for (const char* k : {"ha", "haLinks", "cloud", "alerts", "fw", "ip", "host", "local", "zip", "wiimHost", "wiimSubnets", "amps",
-                        "ampHost", "ampHow", "test", "alarm", "announce", "rooms", "sked", "streams"})
+                        "ampHost", "ampHow", "test", "alarm", "announce", "rooms", "sked", "streams", "wxCfg"})
     d.remove(k);
   if (d["guest"].is<JsonObject>()) d["guest"].remove("key");
   for (JsonObject m : d["moods"]["list"].as<JsonArray>()) m.remove("links");  // which devices in the house a mood switches
@@ -325,6 +326,8 @@ static String stateJson() {
   local::addStatus(d["local"].to<JsonObject>());
   local::addPlace(d["place"].to<JsonObject>());
   weather::addState(d["wx"].to<JsonObject>());
+  wxalerts::addState(d.as<JsonObject>());          // weather alerts: everyone
+  wxalerts::addConfig(d["wxCfg"].to<JsonObject>());  // their settings (not for guests)
   d["internetIdx"] = state.internetIdx;
   d["ctlRev"] = panel::revision();
   if (LittleFS.exists("/vis-custom.js")) d["visCustom"] = (int)LittleFS.open("/vis-custom.js").size();  // your own display effects
@@ -481,6 +484,12 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   if (role == shantyman::Role::Limited && !mine.empty()) accounts::profileLimited(mine[0], &limit);
   const int maxVol = guest ? state.guestMaxVol : role == shantyman::Role::Limited ? limit : 100;
   if (!shantyman::commandAllowed(role, c)) return;
+  // Someone's using the radio: one powered up for a weather alert stays on. Picking anything else
+  // ends the weather radio stream.
+  if (strcmp(c, "wxSilence")) wxalerts::userActed();
+  if (!strcmp(c, "source") || !strcmp(c, "tune") || !strcmp(c, "step") || !strcmp(c, "next") || !strcmp(c, "playInternet") ||
+      !strcmp(c, "mood") || (!strcmp(c, "power") && !(d["on"] | false)))
+    wxalerts::streamStopped();
   // Saving the radio's version (not the profile's own): admins asking for it, or no profiles at all.
   const bool forEveryone = mine.empty() || (admin && (d["everyone"] | false));
   if (!strcmp(c, "power")) {
@@ -802,13 +811,20 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
     String err;
     report("scene", scenes::removeId(d["id"] | "", mine, admin, err), err, "");
   } else if (!strcmp(c, "lightScenesReset")) scenes::reset();
-  else if (!strcmp(c, "ovrReset")) {  // members: {kind: mood|scene|sound|default, id, field?}, their own version back to the radio's
+  else if (!strcmp(c, "wxSilence")) wxalerts::silence();   // anyone, guests too
+  else if (!strcmp(c, "weatherRadio")) wxalerts::playStream();
+  else if (!strcmp(c, "wxTest")) wxalerts::test();          // admins
+  else if (!strcmp(c, "wxConfig")) {                         // admins: {cfg: {…}}
+    String err;
+    report("wx", wxalerts::setConfig(d["cfg"], err), err, "");
+  } else if (!strcmp(c, "ovrReset")) {  // members: {kind: mood|scene|sound|default, id, field?}, their own version back to the radio's
     if (!mine.empty() && ovr::reset(mine[0].c_str(), d["kind"] | "", d["id"] | "", d["field"] | "")) touchState(false);
   } else if (!strcmp(c, "mood")) {  // {id}: anyone who can see it, guests too (their volume stays within the guest limit)
     moods::applyId(d["id"] | "", mine, maxVol);
   } else if (!strcmp(c, "endMood")) {  // the mood on now ends: lights back to how they were
     moods::end();
   } else if (!strcmp(c, "moodSave")) {  // members: {mood: {id?, name, scene, music, value, profile, volume, sleep, shared}}
+    if (role == shantyman::Role::Limited) d["mood"]["shared"] = false;  // a limited profile's own stay its own
     String err, id = moods::save(d["mood"], mine, admin, err);
     report("mood", id.length() > 0, err, id);
   } else if (!strcmp(c, "moodShare")) {
@@ -1053,6 +1069,7 @@ static String backupJson() {
   cloud::exportJson(d["cloud"].to<JsonObject>());
   scenes::exportJson(d["lightScenes"].to<JsonArray>());
   moods::exportJson(d["moods"].to<JsonArray>());
+  wxalerts::exportJson(d["wxAlerts"].to<JsonObject>());
   String out;
   serializeJson(d, out);
   return out;
@@ -1189,6 +1206,7 @@ static bool applyRestore(const String& body) {
   if (d["ha"].is<JsonObject>()) ha::configure(d["ha"]);
   if (d["lightScenes"].is<JsonArray>()) scenes::restore(d["lightScenes"]);
   if (d["moods"].is<JsonArray>()) moods::restore(d["moods"]);
+  if (d["wxAlerts"].is<JsonObject>()) wxalerts::importJson(d["wxAlerts"]);
   if (d["cloud"].is<JsonObject>()) {
     String err;
     if (!cloud::configure(d["cloud"], err)) ok = false;

@@ -962,6 +962,41 @@ Matter devices itself, behind the same mood setting. The radio connects out to t
 a broker with a real certificate (port 8883). The Source list matches what's connected: TV only with
 a TV input set, Phono only with a turntable switched on (it updates by itself when those change).
 
+## Weather alerts and weather radio
+
+The radio checks the **National Weather Service** every two minutes for alerts at its own location
+(Setup → Location; US only). Settings are in the app's **Setup → Weather alerts** (admins).
+
+- **Every alert shows on every screen**, whoever is signed in, guests and limited profiles too: a
+  banner at the bottom of the display (over the standby clock, the screensaver and full-screen
+  visuals) and at the top of the app. Tap it for the details and what to do. It stays until the
+  alert expires. Warnings are red, watches amber, the rest quiet.
+- **Per kind and per alert type**, choose whether it also **sounds** (the alert tone, then a
+  spoken alert), **wakes** the radio (turns it on and keeps it on), **flashes the lights** (red for
+  warnings, amber otherwise, radio on or off), and **breaks through quiet hours**. Defaults:
+  warnings sound and flash; watches, advisories and statements only show; tornado, flash flood,
+  extreme wind, tsunami, hurricane, storm surge, earthquake, civil danger and evacuation alerts
+  also wake the radio and break through. Add any NWS alert type to set it on its own.
+- **Radio on**: the alert interrupts what's playing, then it carries on. **Radio off**: an alert
+  that sounds powers it up just for the alert and turns it off again; one that wakes it turns it on
+  and plays the weather radio (if set) for *A woken radio plays the weather radio for* (5 minutes
+  to until someone turns it off). Touching any control keeps it on.
+- **Alert volume**: one radio-wide volume for alerts, whatever the listening volume or a profile's
+  limit; the listening volume comes back after.
+- **Quiet hours** (default 10 pm–7 am, every night; days and times are settings): alerts still show
+  and flash, but only ones that break through sound or wake it. While the radio is on, someone's
+  listening, so alerts sound anyway unless *Also while the radio is on* is set.
+- **Silence**: anyone (guests too) can stop the sound from the banner; the alert stays shown.
+- **Send a test alert** acts as a Tornado Warning would, with your settings.
+- The tone is `data/announce/wx-tone.mp3` (two tones, made with ffmpeg). The spoken alerts are
+  announcer clips (`wx-…`, made by the announcements workflow in every voice; any can be replaced
+  from the app like the mode announcements). Without a clip the tone plays alone.
+- **Weather radio**: set your local NOAA Weather Radio stream's address and *Weather radio* appears
+  among the sources (and plays when an alert wakes the radio). NOAA doesn't stream its broadcasts;
+  volunteers stream many transmitters. The Si4732 can't receive the 162 MHz weather band. A
+  weather-band receiver would slot in at `weatherBand()` in `src/wxalerts.cpp`; its on-air alert
+  codes (SAME) are already mapped to NWS alert names (`sameEvent` in `lib/core/wx_alerts.cpp`).
+
 ## Guests (no app, no password)
 
 Guests scan a QR code and get a remote in their phone's browser: the **QR button** at the top of

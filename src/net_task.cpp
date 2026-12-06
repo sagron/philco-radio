@@ -39,6 +39,9 @@ static PlayResult result;
 static PlayRequest pendingPlay;           // latest request wins
 static std::atomic<bool> playPending{false};
 static volatile int pendingVolume = -1;
+// A weather alert plays at its own volume; the listening volume is kept and comes back after.
+static int alertVol = -1, listenVol = -1;
+static std::atomic<bool> alertSilenced{false};
 static volatile bool polling = false;
 static volatile bool idleWatch = false;  // radio off: still look every few seconds, to wake for a cast
 static std::atomic<bool> inetOk{true};    // assume up until a check says otherwise
@@ -258,7 +261,8 @@ static void applyVolume() {
   int v = pendingVolume;
   if (v >= 0) {
     pendingVolume = -1;
-    wiim.setVolume(v);
+    listenVol = v;
+    if (alertVol < 0) wiim.setVolume(v);  // during an alert it waits
   }
 }
 
@@ -434,6 +438,31 @@ static void runJob(const Job& j) {
     case JobType::PlayPause: wiim.playPause(); break;
     case JobType::Prev: wiim.prev(); break;
     case JobType::Seek: wiim.seek((uint32_t)j.n); break;
+    case JobType::AlertVolume:
+      applyVolume();
+      if (j.n >= 0) {
+        alertSilenced = false;
+        alertVol = j.n;
+        wiim.setVolume(alertVol);
+      } else {
+        alertVol = -1;
+        if (listenVol >= 0) wiim.setVolume(listenVol);
+      }
+      break;
+    case JobType::AlertClip: {
+      if (alertSilenced || !wiim.playUrl(j.s)) break;
+      uint32_t start = millis();
+      bool started = false;
+      while (millis() - start < 15000 && !alertSilenced) {
+        vTaskDelay(pdMS_TO_TICKS(250));
+        WiimStatus s;
+        if (!wiim.getStatus(s)) continue;
+        if (s.status == "play") started = true;
+        else if (started || millis() - start > 4000) break;  // finished (or never started)
+      }
+      if (alertSilenced) wiim.command("setPlayerCmd:stop");
+      break;
+    }
     case JobType::Mute: wiim.setMute(j.n != 0); break;
     case JobType::Treble: wiim.setTreble((int8_t)j.n); break;
     case JobType::Bass: wiim.setBass((int8_t)j.n); break;
@@ -613,6 +642,7 @@ bool play(const PlayRequest& r) {
 
 void setHost(const char* host) { post(JobType::SetHost, host); }
 void setVolume(int v) { pendingVolume = constrain(v, 0, 100); }
+void silenceAlert() { alertSilenced = true; }
 void setPolling(bool on) { polling = on; }
 void setIdleWatch(bool on) { idleWatch = on; }
 bool internetOk() { return inetOk; }

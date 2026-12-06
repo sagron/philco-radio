@@ -485,6 +485,36 @@
   #confirm button.danger { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
 
   /* Radio off: a quiet clock, dimmed, nudged around slowly against screen burn-in. */
+  /* Weather alerts: over everything (the standby clock, the screensaver, full-screen visuals), on
+     every screen whoever is signed in. Warnings red, watches amber, the rest quiet. */
+  #wxBan { position: fixed; left: 50%; bottom: max(2vmin, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 70;
+    display: flex; align-items: center; gap: 1.6vmin; max-width: min(94vw, 110vmin); padding: 1.2vmin 1.4vmin 1.2vmin 2vmin; border-radius: 2vmin;
+    background: #3a2a1c; color: #fff; border: 1px solid #ffffff30; box-shadow: 0 1vmin 4vmin #000a; cursor: pointer; font-size: max(13px, 2.4vmin); }
+  #wxBan[hidden] { display: none; }
+  body.wxOn #touchBar { bottom: calc(3vmin + max(52px, 9vmin)); }  /* above the banner */
+  #wxBan.warning { background: #a8231b; }
+  #wxBan.watch { background: #a35f00; }
+  #wxBan .wi { font-size: 1.6em; line-height: 1; }
+  #wxBan .tx { display: flex; flex-direction: column; min-width: 0; }
+  #wxBan .tx b { font-weight: 700; letter-spacing: .02em; }
+  #wxBan .tx small { opacity: .9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #wxBan button { appearance: none; flex: none; border: 1px solid #ffffff80; background: #0003; color: #fff; border-radius: 99px; padding: .5em 1em; font: inherit; font-weight: 600; cursor: pointer; }
+  body.wxSounding #wxBan { animation: wxPulse 1s ease-in-out infinite alternate; }
+  @keyframes wxPulse { to { box-shadow: 0 0 0 .6vmin #fff8, 0 1vmin 4vmin #000a; } }
+  @media (prefers-reduced-motion: reduce) { body.wxSounding #wxBan { animation: none; } }
+  #wxDet { position: fixed; inset: 0; z-index: 72; display: none; align-items: center; justify-content: center; background: #000c; padding: 3vmin; }
+  #wxDet.open { display: flex; }
+  #wxDet .sheet { width: min(96vw, 110vmin); max-height: 90vh; overflow: auto; background: var(--walnut); border: 1px solid var(--line); border-radius: 2vmin; padding: 0 2.4vmin 2vmin; color: var(--cream); }
+  #wxDet .hd { display: flex; align-items: center; position: sticky; top: 0; background: var(--walnut); padding: .8em 0 .5em; }
+  #wxDet .hd h3 { flex: 1; margin: 0; font-family: Georgia, serif; }
+  #wxDet .hd button { appearance: none; border: 1px solid var(--line); background: none; color: var(--cream); border-radius: 50%; width: 2.2em; height: 2.2em; cursor: pointer; }
+  #wxList .al { border-left: .5em solid #776; padding: .2em 0 .2em .9em; margin: .9em 0; }
+  #wxList .al.warning { border-color: #d2382e; }
+  #wxList .al.watch { border-color: #e08a00; }
+  #wxList h4 { margin: 0 0 .2em; font-size: 1.1em; }
+  #wxList .meta { color: var(--dim); font-size: .9em; margin-bottom: .5em; }
+  #wxList p { white-space: pre-wrap; margin: .4em 0; line-height: 1.4; }
+  #wxList p.do { font-weight: 600; }
   #standby { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 2vmin; background: #000; }
   body.off #standby { display: flex; }
   body.sbBlack #standby .t, body.sbBlack #standby .d { visibility: hidden; }
@@ -521,6 +551,7 @@
         <button data-src="USB">USB drive</button>
         <button data-src="NET">Network library</button>
         <button data-src="TV" hidden>TV</button>
+        <button data-wx hidden>Weather radio</button>
       </div></span>
 </span>
     <span id="warn"></span>
@@ -564,6 +595,12 @@
 <div id="all" role="dialog" aria-modal="true" aria-label="All controls"><div class="pane">
   <div class="hd"><button id="allBack" title="Back to settings">‹ Settings</button><b>RADIO SETTINGS</b><button id="allClose" title="Close">✕</button></div>
   <div id="premote"><div class="loading">Loading…</div></div>
+</div></div>
+<div id="wxBan" role="alert" hidden><span class="wi" aria-hidden="true">⚠</span><span class="tx"><b id="wxEv"></b><small id="wxSub"></small></span><button id="wxSil">Silence</button></div>
+<div id="wxDet" role="dialog" aria-modal="true" aria-label="Weather alerts"><div class="sheet">
+  <div class="hd"><h3>Weather alerts</h3><button id="wxClose" title="Close">✕</button></div>
+  <div id="wxList"></div>
+  <div class="note">From the National Weather Service for the radio's location. Each stays until it expires.</div>
 </div></div>
 <div id="whoMenu" role="menu" aria-label="Profile">
   <div class="wm-name" id="wmName"></div>
@@ -928,6 +965,7 @@ function render() {
   document.body.classList.toggle('guestoff', !!(S.guest && S.guest.on === false));  // guest access off: no QR anywhere
   try { prefetchAll(); renderPlace(); if (!render.ticked && S.wx && S.wx.sys) { render.ticked = true; tick(); } } catch (e) {}
   try { renderAlertChip(); } catch (e) {}
+  try { renderWxAlerts(); } catch (e) {}
   try { drawMoods(); } catch (e) {}
   try { applyMoodVis(); drawTouch(); } catch (e) {}
   document.body.classList.toggle('off', !S.power);
@@ -940,7 +978,8 @@ function render() {
     b.textContent = fav ? '★' : '☆'; b.classList.toggle('on', fav); b.setAttribute('aria-pressed', fav); b.title = fav ? 'Remove from your favorites' : 'Add to your favorites'; }
   const radio = S.source === 'RADIO', np = S.np || {};
   const castFrom = S.cast && S.cast.from;  // music sent straight to the WiiM: "Google Cast", "AirPlay"…
-  $('#srcChip').textContent = S.source === 'RADIO' ? 'Radio · ' + (S.band || 'FM') : castFrom || SRC[S.source] || S.source;
+  $('#srcChip').textContent = S.wxPlaying ? 'Weather radio' : S.source === 'RADIO' ? 'Radio · ' + (S.band || 'FM') : castFrom || SRC[S.source] || S.source;
+  $('#srcMenu [data-wx]').hidden = !S.wxStream;
   const w = S.pairing ? 'Bluetooth pairing…' : !S.netOk ? 'Amp not reachable' : S.noInternet ? 'No internet' : '';
   $('#warn').textContent = w; $('#warn').style.display = w ? '' : 'none';
 
@@ -1180,6 +1219,30 @@ function openMenu(on) { menu.classList.toggle('open', on); chip.setAttribute('ar
 chip.onclick = e => { e.stopPropagation(); openMenu(!menu.classList.contains('open')); };
 document.addEventListener('click', e => { if (!menu.contains(e.target)) openMenu(false); });
 $$('[data-src]').forEach(b => b.onclick = e => { e.stopPropagation(); send({ cmd: 'source', name: b.dataset.src }); openMenu(false); });
+$('#srcMenu [data-wx]').onclick = e => { e.stopPropagation(); send({ cmd: 'weatherRadio' }); openMenu(false); };
+// ---------- weather alerts: a banner for the most serious one (tap for all of them), on every screen
+const WX_ORDER = { warning: 0, watch: 1, advisory: 2, statement: 3, other: 4 };
+const wxUntil = a => a.expires ? new Date(a.expires * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+function renderWxAlerts() {
+  const list = (S.wxAlerts || []).slice().sort((a, b) => (WX_ORDER[a.kind] ?? 4) - (WX_ORDER[b.kind] ?? 4));
+  const ban = $('#wxBan');
+  ban.hidden = !list.length;
+  document.body.classList.toggle('wxOn', !!list.length);
+  document.body.classList.toggle('wxSounding', !!S.wxSounding && !!list.length);
+  $('#wxSil').hidden = !S.wxSounding;
+  if (!list.length) { $('#wxDet').classList.remove('open'); return; }
+  const a = list[0];
+  ban.className = a.kind;
+  $('#wxEv').textContent = (a.test ? 'TEST: ' : '') + a.event + (list.length > 1 ? `  +${list.length - 1} more` : '');
+  $('#wxSub').textContent = [wxUntil(a) && 'Until ' + wxUntil(a), a.area].filter(Boolean).join(' · ');
+  $('#wxList').innerHTML = list.map(x => `<div class="al ${esc(x.kind)}"><h4>${x.test ? 'TEST: ' : ''}${esc(x.event)}</h4>
+    <div class="meta">${[wxUntil(x) && 'Until ' + esc(wxUntil(x)), esc(x.area || '')].filter(Boolean).join(' · ')}</div>
+    ${x.headline ? `<p>${esc(x.headline)}</p>` : ''}${x.instr ? `<p class="do">${esc(x.instr)}</p>` : ''}${x.desc ? `<p>${esc(x.desc)}</p>` : ''}</div>`).join('');
+}
+$('#wxBan').onclick = e => { if (e.target.id !== 'wxSil') $('#wxDet').classList.add('open'); };
+$('#wxSil').onclick = e => { e.stopPropagation(); send({ cmd: 'wxSilence' }); if (DEMO) { S.wxSounding = false; render(); } };
+$('#wxClose').onclick = () => $('#wxDet').classList.remove('open');
+$('#wxDet').onclick = e => { if (e.target.id === 'wxDet') $('#wxDet').classList.remove('open'); };
 $$('[data-band]').forEach(b => b.onclick = e => { e.stopPropagation(); send({ cmd: 'source', name: b.dataset.band }); openMenu(false); });
 $('#tileCtl').onclick = e => e.stopPropagation();
 $('#bFull').onclick = e => { e.stopPropagation(); if (window.ShantymanVis) ShantymanVis.start('demand'); };
@@ -1820,6 +1883,10 @@ function startDemo() {
         place: { picked: false, lat: 35.47, lon: -97.52, label: 'Oklahoma City, OK', cc: 'US', sys: 'Oklahoma City, OK', sysCc: 'US', range: 120 },
         wx: { sys: { t: 18.5, code: 1, day: true, off: -21600, tz: 'CST' }, here: { t: 18.5, code: 1, day: true, off: -21600, tz: 'CST' } },
         ip: '192.168.1.50', host: 'shantyman.local', guest: { on: true, open: false, maxVol: 70, count: 0, hours: 24 },
+        wxAlerts: [{ id: 'demo-1', event: 'Wind Advisory', kind: 'advisory', severity: 'Moderate', area: 'Oklahoma; Cleveland', expires: Math.floor(Date.now() / 1000) + 5 * 3600,
+          headline: 'Wind Advisory issued for Oklahoma and Cleveland counties until this evening', instr: 'Secure outdoor objects. Use extra caution if driving.',
+          desc: 'WHAT...South winds 20 to 30 mph with gusts up to 45 mph expected.\n\nWHERE...Oklahoma and Cleveland counties.\n\nIMPACTS...Gusty winds will blow around unsecured objects. Tree limbs could be blown down.' }],
+        wxSounding: false, wxStream: true, wxPlaying: false,
         netOk: true, noInternet: false, pairing: false, np: { ...tracks[0], art: '' },
         profiles: ['Vintage', 'Music', 'Voice', 'Late night'], profile: 1, profileDefault: 0, sleepMin: 0,
         scenes: { list: [['classic', 'Classic'], ['warm-glow', 'Warm glow'], ['night', 'Night'], ['fireside', 'Fireside'], ['party', 'Party'], ['rainbow', 'Rainbow'], ['velvet', 'Velvet']].map(([id, name]) => ({ id, name, builtIn: true })).concat([['christmas', 'Christmas', '1125-1226'], ['hanukkah', 'Hanukkah', '1120-105'], ['new-year', 'New Year', '1226-102'], ['valentine', 'Valentine', '207-215'], ['shamrock', 'Shamrock', '310-318'], ['fireworks', 'Fireworks', '628-705'], ['halloween', 'Halloween', '1001-1101'], ['harvest', 'Harvest', '1115-1130']].map(([id, name, season]) => ({ id, name, season, builtIn: true }))).concat([{ id: 's00000002', name: 'Glow party', owner: 'p-kids', ownerName: 'Kids', shared: true }]), def: 'classic', current: 'classic' },
@@ -1831,11 +1898,16 @@ function startDemo() {
           .map(m => ({ ...m, builtIn: true, vis: m.vis || { classic: 'vu', party: 'tunnel', dinner: 'fireplace', romantic: 'lava' }[m.id] })) },
         my: { account: 'demo', active: ['p-me'], scenes: [{ id: 's00000001', name: 'Reading', owner: 'p-me', shared: false }], moods: [] } };
   window.demoCmdLocal = window.demoCmd = o => {
+    if (['source', 'tune', 'step', 'next', 'playInternet', 'mood'].includes(o.cmd) || (o.cmd === 'power' && !o.on)) S.wxPlaying = false;
     if (o.cmd === 'setPlace') {
       if (o.follow) { S.place = { ...S.place, picked: false, lat: 35.47, lon: -97.52, label: S.place.sys, cc: 'US' }; S.wx.here = { ...S.wx.sys }; }
       else { S.place = { ...S.place, picked: true, lat: o.lat, lon: o.lon, label: o.label || `${(+o.lat).toFixed(2)}, ${(+o.lon).toFixed(2)}`, cc: o.cc };
         S.wx.here = { t: Math.round(10 + 20 * Math.abs(Math.sin(o.lat))), code: [0, 2, 3, 61, 71][Math.abs(Math.round(o.lon)) % 5], day: true, off: Math.round(o.lon / 15) * 3600, tz: 'GMT' + (Math.round(o.lon / 15) >= 0 ? '+' : '') + Math.round(o.lon / 15) }; }
     } else if (o.cmd === 'power') { if (S.power !== o.on && S.moods.current) { S.moods.current = ''; S.scenes.current = S.preMoodScene || 'classic'; } S.power = o.on; }
+    else if (o.cmd === 'weatherRadio') { S.power = true; S.wxPlaying = true; }
+    else if (o.cmd === 'wxSilence') S.wxSounding = false;
+    else if (o.cmd === 'wxTest') { S.wxAlerts = [{ id: 'test', test: true, event: 'Tornado Warning', kind: 'warning', severity: 'Extreme', area: 'Test', expires: Math.floor(Date.now() / 1000) + 300,
+      headline: 'TEST: this is a test of the radio\'s weather alerts. No action needed.' }, ...(S.wxAlerts || []).filter(x => !x.test)]; S.wxSounding = true; setTimeout(() => { S.wxSounding = false; render(); }, 8000); }
     else if (o.cmd === 'endMood') { if (S.moods.current) { S.moods.current = ''; S.scenes.current = S.preMoodScene || 'classic'; } }
     else if (o.cmd === 'mood') { const m = [...S.moods.list, ...S.my.moods].find(x => x.id === o.id); if (m) { if (!S.moods.current) S.preMoodScene = S.scenes.current; S.moods.current = m.id; S.power = true; S.scenes.current = m.scene || S.scenes.current; if (m.volume >= 0) S.volume = m.volume; if (m.sleep) S.sleepMin = m.sleep;
       if (m.music === 'radio') { S.source = 'RADIO'; S.genre = false; S.station = 'Example Country 96.9'; S.np = { ...tracks[0], art: '' }; render(); return; }

@@ -16,6 +16,25 @@ CLIPS = [  # id, words as the announcer says them
     ("am", "A.M. Radio"), ("sw", "Shortwave"), ("fm", "F.M. Radio"), ("phono", "Phonograph"),
     ("bluetooth", "Bluetooth"), ("usb", "Music from U.S.B."), ("network", "Music library"),
     ("internet", "Internet radio"), ("tv", "T.V."),
+    # Weather alerts (lib/core/wx_alerts.cpp): spoken after the alert tone; the details are on the screens.
+    ("wx-alert", "Weather alert. Please check the screen for details."),
+    ("wx-tornado-warning", "Tornado warning. Take shelter now."),
+    ("wx-tornado-watch", "Tornado watch for this area."),
+    ("wx-severe-thunderstorm-warning", "Severe thunderstorm warning."),
+    ("wx-severe-thunderstorm-watch", "Severe thunderstorm watch for this area."),
+    ("wx-flash-flood-warning", "Flash flood warning. Move to higher ground."),
+    ("wx-flood-warning", "Flood warning."),
+    ("wx-extreme-wind-warning", "Extreme wind warning. Take shelter now."),
+    ("wx-hurricane-warning", "Hurricane warning."),
+    ("wx-tropical-storm-warning", "Tropical storm warning."),
+    ("wx-winter-storm-warning", "Winter storm warning."),
+    ("wx-blizzard-warning", "Blizzard warning."),
+    ("wx-ice-storm-warning", "Ice storm warning."),
+    ("wx-heat-warning", "Extreme heat warning."),
+    ("wx-high-wind-warning", "High wind warning."),
+    ("wx-tsunami-warning", "Tsunami warning. Move to high ground or inland now."),
+    ("wx-civil-danger-warning", "Civil danger warning."),
+    ("wx-evacuation", "Evacuation order. Please check the screen for details."),
 ]
 # Spelled out phonetically (the model's own phoneme set, misaki) so every voice says each word
 # the same way. The main fix: the model reads the last "o" of "radio" unstressed and cuts it

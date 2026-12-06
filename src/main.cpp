@@ -1,5 +1,6 @@
 // Shantyman — ESP32-P4 controller
 // See README.md and the project plan for the overall design.
+#include "wxalerts.h"
 #include "overrides.h"
 #include <Arduino.h>
 #include <ESPmDNS.h>
@@ -230,6 +231,7 @@ void setup() {
   inputs::configure(panel::map());  // where each control is wired (from the app)
   ir::begin(panel::map().irPin);    // an IR remote's receiver, if one is fitted
   ovr::begin();
+  wxalerts::begin();
   scenes::begin();
   moods::begin();
   lights::begin();
@@ -326,6 +328,7 @@ void loop() {
   sked::loop(now);
   local::loop(now);
   weather::loop(now);
+  wxalerts::loop(now);
   streams::loop(now);
   fwupdate::loop(now);
   rollback::loop(now, up);

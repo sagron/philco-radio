@@ -14,6 +14,9 @@ namespace announce {
 void mode(const char* id);       // announce if enabled (no-op otherwise)
 void preview(const char* id);    // play a clip now, enabled or not
 void powerOn();                  // announce the mode shortly after switching on (if enabled)
+// A weather alert: the alert tone, then the spoken clip (wx_alerts.h), at the alert volume.
+// net::silenceAlert() cuts it short.
+void alert(const char* clipId, int volume);
 void loop();
 const char* idForBand(int band);
 const char* idForSource(int source);

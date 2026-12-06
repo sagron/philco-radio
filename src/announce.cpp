@@ -1,5 +1,6 @@
 #include "web.h"
 #include "announce.h"
+#include "wx_alerts.h"
 
 #include <LittleFS.h>
 #include <WiFi.h>
@@ -30,7 +31,9 @@ bool validVoice(const char* voice) {
 bool validId(const char* id) {
   for (const char* x : IDS)
     if (!strcmp(x, id)) return true;
-  return false;
+  for (const char* x : shantyman::wxClipIds())  // weather alerts
+    if (!strcmp(x, id)) return true;
+  return !strcmp(id, "wx-tone");
 }
 
 const char* idForBand(int band) {
@@ -51,6 +54,7 @@ const char* idForSource(int source) {
 }
 
 String clipPath(const char* id) {
+  if (!strcmp(id, "wx-tone")) return "/announce/wx-tone.mp3";  // the same for every voice
   String custom = String("/announce/custom/") + id + ".mp3";
   if (LittleFS.exists(custom)) return custom;
   String mine = String("/announce/") + state.announceVoice + "/" + id + ".mp3";
@@ -58,15 +62,18 @@ String clipPath(const char* id) {
   return String("/announce/") + DEFAULT_VOICE + "/" + id + ".mp3";
 }
 
-static void play(const char* id) {
-  if (!validId(id) || !netlink::up()) return;
-  fx::setStaticGain(1.0f);  // full listening volume for the voice
+static String urlFor(const char* id) {
   // The WiiM fetches it from us; ?v= changes when a clip is replaced or the voice changes so it
   // isn't cached.
   String path = clipPath(id);
-  String url = web::selfUrl(String("/announce/") + id + ".mp3?v=") + String((uint32_t)LittleFS.open(path).size()) +
-               (path.startsWith("/announce/custom/") ? String("c") : "-" + state.announceVoice);
-  net::post(net::JobType::Announce, url.c_str());
+  return web::selfUrl(String("/announce/") + id + ".mp3?v=") + String((uint32_t)LittleFS.open(path).size()) +
+         (path.startsWith("/announce/custom/") ? String("c") : "-" + state.announceVoice);
+}
+
+static void play(const char* id) {
+  if (!validId(id) || !netlink::up()) return;
+  fx::setStaticGain(1.0f);  // full listening volume for the voice
+  net::post(net::JobType::Announce, urlFor(id).c_str());
 }
 
 static bool pendingPowerOn = false;
@@ -85,6 +92,17 @@ void loop() {
 }
 
 void preview(const char* id) { play(id); }
+
+void alert(const char* clipId, int volume) {
+  if (!netlink::up()) return;
+  fx::setStaticGain(1.0f);
+  net::post(net::JobType::AlertVolume, "", volume);  // its own volume (the listening volume comes back after)
+  net::post(net::JobType::Mute, "", 0);
+  net::post(net::JobType::AlertClip, urlFor("wx-tone").c_str());
+  if (validId(clipId)) net::post(net::JobType::AlertClip, urlFor(clipId).c_str());
+  net::post(net::JobType::AlertVolume, "", -1);
+  if (state.muted) net::post(net::JobType::Mute, "", 1);
+}
 
 void addStatus(JsonObject o) {
   o["on"] = state.announce;

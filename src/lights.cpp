@@ -1,3 +1,4 @@
+#include "wxalerts.h"
 #include "lights.h"
 
 #include "inputs.h"
@@ -325,6 +326,15 @@ void render(uint32_t now) {
     }
     showLimited();
     return;
+  }
+
+  {  // A weather alert set to flash: every light blinks red (warnings) or amber, radio on or off.
+    bool warning = true;
+    if (wxalerts::flashing(now, warning)) {
+      if ((now / 450) % 2) fill(0, totalN(), warning ? RgbwColor(255, 0, 0, 0) : RgbwColor(255, 110, 0, 0));
+      showLimited();
+      return;
+    }
   }
 
   if (!state.power) {
