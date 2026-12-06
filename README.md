@@ -57,15 +57,17 @@ knob controllers on the I2C bus (see *Haptic knobs*).
 | I2C SDA / SCL (MCP23017 0x20, INA219 0x40, knob controllers) | 7 / 8 |
 | MCP23017 INT | 46 |
 | Stepper STEP / DIR / EN (TMC2209) | 20 / 21 / 22 |
-| LED data (via 74AHCT125) | 23 |
+| LED data (via 74AHCT125) | 45 |
 | I2S MCLK / BCK / LRCK / DIN (music levels for the lights) | 3 / 4 / 5 / 6 |
 | IoT Power Relay trigger | 32 |
 | Sub speaker relay | 33 |
 | Reserved: Si4732 reset / input relay (Stage 2) | 47 / 48 |
+| Weather receiver (Si4743): reset / audio in (ADC) / audio switch | 2 / 23 / 26 |
 | BOOT button (admin password recovery) | 35 |
 
 **Every pin is marked VERIFY** — check them against the Waveshare header pinout on the bench
-before wiring; GPIO 14–19 and 54 belong to the onboard Wi-Fi chip and must stay free.
+before wiring. The board's own parts take 0–1, 9–19, 28–31, 34–44 and 49–54 (Wi-Fi chip, Ethernet,
+codec, SD card, USB serial, RTC crystal); `docs/WIRING.md` has the full list.
 
 MCP23017: A0 Power, A1 AM, A2 SW, A3 FM, A4 Phono, B0–B3 encoder pushes (Vol, Treble, Bass,
 Tune), B4 drawer switch, B5 home switch. All wired switch-to-ground (internal pull-ups).
