@@ -14,10 +14,12 @@
 
 namespace shantyman {
 
-enum class WxKind : uint8_t { Warning = 0, Watch, Advisory, Statement, Other };
-constexpr int WX_KINDS = 5;
-WxKind wxKind(const std::string& event);  // by the last word: "… Warning", "… Watch"…
-const char* wxKindName(WxKind k);         // "warning", "watch", "advisory", "statement", "other"
+// Test is the weather radio's own tests (Required Weekly Test, Required Monthly Test, National
+// Periodic Test, Practice/Demo Warning): like any other kind, but it can also be left off the screens.
+enum class WxKind : uint8_t { Warning = 0, Watch, Advisory, Statement, Other, Test };
+constexpr int WX_KINDS = 6;
+WxKind wxKind(const std::string& event);  // by the last word: "… Warning", "… Watch", "… Test"…
+const char* wxKindName(WxKind k);         // "warning", "watch", "advisory", "statement", "other", "test"
 
 enum : uint8_t { WX_SHOW = 1, WX_SOUND = 2, WX_WAKE = 4, WX_FLASH = 8, WX_BREAK = 16 };
 
@@ -28,7 +30,7 @@ struct WxEventRule {
 
 struct WxRules {
   bool on = true;
-  uint8_t byKind[WX_KINDS] = {WX_SHOW | WX_SOUND | WX_FLASH, WX_SHOW, WX_SHOW, WX_SHOW, WX_SHOW};
+  uint8_t byKind[WX_KINDS] = {WX_SHOW | WX_SOUND | WX_FLASH, WX_SHOW, WX_SHOW, WX_SHOW, WX_SHOW, 0};  // tests: only logged
   std::vector<WxEventRule> byEvent;  // overrides (case doesn't matter)
   // Quiet hours (local time): alerts that sound wait unless they break through. While the radio
   // is on someone's listening, so they sound anyway unless quietWhenOn.
@@ -58,7 +60,8 @@ struct WxRules {
 // through quiet hours (lifeThreatening()).
 WxRules defaultWxRules();
 const std::vector<std::string>& lifeThreatening();
-// An event's actions: its override, else its kind's. Always includes WX_SHOW.
+// An event's actions: its override, else its kind's. Always includes WX_SHOW, except for tests,
+// which may be left off the screens (0: only logged).
 uint8_t wxActions(const WxRules& r, const std::string& event);
 
 // Is it quiet hours at this local weekday (0 = Sunday) and minute? Hours that wrap past midnight
@@ -85,7 +88,7 @@ int64_t wxParseTime(const char* iso);
 // The SAME county codes an on-air alert must cover (empty: any). `own` is the radio's own county
 // ("040109"); not known yet, any alert counts (better one too many than a missed warning).
 std::vector<std::string> wxSameCodes(const WxRules& r, const std::string& own);
-// SAME tests and demonstrations (RWT, RMT, DMO, NPT): logged, never shown or sounded.
+// SAME tests and demonstrations (RWT, RMT, DMO, NPT); they act by the Test kind's settings.
 bool sameIsTest(const char* code);
 
 // SAME event codes (what a weather-band receiver decodes on air) as NWS event names:

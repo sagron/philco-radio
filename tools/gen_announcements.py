@@ -35,6 +35,7 @@ CLIPS = [  # id, words as the announcer says them
     ("wx-tsunami-warning", "Tsunami warning. Move to high ground or inland now."),
     ("wx-civil-danger-warning", "Civil danger warning."),
     ("wx-evacuation", "Evacuation order. Please check the screen for details."),
+    ("wx-test", "This is a test of the weather alert system. No action is needed."),
 ]
 # Spelled out phonetically (the model's own phoneme set, misaki) so every voice says each word
 # the same way. The main fix: the model reads the last "o" of "radio" unstressed and cuts it

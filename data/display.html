@@ -494,6 +494,7 @@
   body.wxOn #touchBar { bottom: calc(3vmin + max(52px, 9vmin)); }  /* above the banner */
   #wxBan.warning { background: #a8231b; }
   #wxBan.watch { background: #a35f00; }
+  #wxBan.test { background: #2e5670; }
   #wxBan .wi { font-size: 1.6em; line-height: 1; }
   #wxBan .tx { display: flex; flex-direction: column; min-width: 0; }
   #wxBan .tx b { font-weight: 700; letter-spacing: .02em; }
@@ -1222,7 +1223,7 @@ document.addEventListener('click', e => { if (!menu.contains(e.target)) openMenu
 $$('[data-src]').forEach(b => b.onclick = e => { e.stopPropagation(); send({ cmd: 'source', name: b.dataset.src }); openMenu(false); });
 $('#srcMenu [data-wx]').onclick = e => { e.stopPropagation(); send({ cmd: 'weatherRadio' }); openMenu(false); };
 // ---------- weather alerts: a banner for the most serious one (tap for all of them), on every screen
-const WX_ORDER = { warning: 0, watch: 1, advisory: 2, statement: 3, other: 4 };
+const WX_ORDER = { warning: 0, watch: 1, advisory: 2, statement: 3, other: 4, test: 5 };
 const wxUntil = a => a.expires ? new Date(a.expires * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
 function renderWxAlerts() {
   const list = (S.wxAlerts || []).slice().sort((a, b) => (WX_ORDER[a.kind] ?? 4) - (WX_ORDER[b.kind] ?? 4));

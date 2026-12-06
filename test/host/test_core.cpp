@@ -1611,6 +1611,19 @@ static void testSame() {
   r.sameArea = 2;
   CHECK(wxSameCodes(r, "047001").empty());
   CHECK(sameIsTest("RWT") && !sameIsTest("TOR"));
+  {  // tests: their own kind, off the screens unless set
+    WxRules t;
+    CHECK(wxKind("Required Weekly Test") == WxKind::Test && wxKind(sameEvent("DMO")) == WxKind::Test && wxKind("Test") == WxKind::Test);
+    CHECK(wxKind("Contest Advisory") == WxKind::Advisory && std::string(wxKindName(WxKind::Test)) == "test");
+    CHECK(wxActions(t, "Required Weekly Test") == 0 && !wxDecide(t, "Required Weekly Test", true, 2, 600).show);
+    t.byKind[(int)WxKind::Test] = WX_SHOW | WX_FLASH;
+    WxDecision d = wxDecide(t, "Required Monthly Test", false, 2, 600);
+    CHECK(d.show && d.flash && !d.sound);
+    t.byEvent.push_back({"Required Weekly Test", WX_SOUND});
+    d = wxDecide(t, "Required Weekly Test", true, 2, 600);
+    CHECK(!d.show && d.sound && wxActions(t, "Tornado Warning") & WX_SHOW);
+    CHECK(std::string(wxClip("Required Weekly Test")) == "wx-test" && std::string(sameEvent("NPT")) == "National Periodic Test");
+  }
   m.event = "TOR";
   v.burst(bad, 40000);  // a lone copy that parses counts after the wait
   CHECK(!v.take(m, 41000) && v.take(m, 44500) && m.event == "SXR");

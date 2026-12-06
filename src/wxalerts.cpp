@@ -411,10 +411,6 @@ static void endOnAir() {
 // A SAME message decoded by the watching receiver.
 static void onAirSame(const shantyman::SameMessage& m, uint32_t now) {
   if (m.eom) return endOnAir();
-  if (shantyman::sameIsTest(m.event.c_str())) {
-    log_i("wx: on-air %s (a test) from %s", m.event.c_str(), m.sender.c_str());
-    return;
-  }
   std::vector<std::string> mine = shantyman::wxSameCodes(rules, ownSame.c_str());
   if (!shantyman::sameCovers(m.locations, mine)) {
     log_i("wx: on-air %s for other areas (%u), not here", m.event.c_str(), (unsigned)m.locations.size());
@@ -426,22 +422,28 @@ static void onAirSame(const shantyman::SameMessage& m, uint32_t now) {
   localNow(wday, minute);
   uint8_t acts = name ? shantyman::wxActions(rules, name) : shantyman::WX_SHOW | shantyman::WX_SOUND;
   shantyman::WxDecision d = shantyman::wxDecideActs(rules, (uint8_t)(acts & rules.onAir), state.power, wday, minute);
+  // Tests (weekly, monthly…) act by the Test kind's settings; with nothing set they're only logged.
+  bool isTest = shantyman::wxKind(event.c_str()) == shantyman::WxKind::Test;
+  if (!d.show && !d.sound && !d.flash) {
+    log_i("wx: on-air %s from %s (set to log only)", event.c_str(), m.sender.c_str());
+    return;
+  }
 
   Alert a;
   a.id = "onair-" + String(now);
   a.event = event;
   if (!name) a.kind = "warning";
   a.area = String(wbChannel() / 1000.0f, 3) + " MHz";
-  a.headline = event + " broadcast on NOAA Weather Radio (" + m.sender.c_str() + ").";
+  a.headline = event + " broadcast on NOAA Weather Radio (" + m.sender.c_str() + ")." + (isTest ? " No action needed." : "");
   a.desc = m.locations.size() == 1 ? "It covers this area." : "It covers this area and " + String(m.locations.size() - 1) + " others.";
-  a.desc += " The National Weather Service alert shows here too once it's out.";
+  if (!isTest) a.desc += " The National Weather Service alert shows here too once it's out.";
   time_t t = time(nullptr);
   int64_t issued = shantyman::sameIssued(m, t);
   a.expires = issued ? issued + m.purgeMinutes * 60 : (t > 1700000000 ? t + 30 * 60 : 0);
   a.sound = d.sound;
   if (d.flash) {
     flashUntil = (now + 120000UL) | 1;
-    flashWarning = shantyman::wxKind(event.c_str()) != shantyman::WxKind::Watch;
+    flashWarning = !isTest && shantyman::wxKind(event.c_str()) != shantyman::WxKind::Watch;
   }
   if (d.sound) {
     silenced = false;
@@ -459,7 +461,7 @@ static void onAirSame(const shantyman::SameMessage& m, uint32_t now) {
     }
     soundedNow(event, now);
   }
-  active.insert(active.begin(), a);
+  if (d.show || d.sound) active.insert(active.begin(), a);  // a sounding alert shows, so it can be silenced
   log_i("wx: on-air %s (%u areas, from %s)%s", event.c_str(), (unsigned)m.locations.size(), m.sender.c_str(), d.sound ? " — playing it" : "");
   touchState(false);
 }

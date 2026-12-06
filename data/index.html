@@ -73,9 +73,10 @@
   #wxBar summary small { font-weight: 400; opacity: .9; }
   #wxBar p { white-space: pre-wrap; margin: 6px 0 0; font: 14px system-ui, sans-serif; line-height: 1.4; }
   #wxBar button { margin-left: auto; }
-  .wxGrid { display: grid; grid-template-columns: 1fr repeat(4, auto); gap: 6px 10px; align-items: center; font: 13px system-ui, sans-serif; }
+  .wxGrid { display: grid; grid-template-columns: 1fr repeat(5, auto); gap: 6px 10px; align-items: center; font: 13px system-ui, sans-serif; }
   .wxGrid > span.h { color: var(--muted); font-size: 12px; text-align: center; }
   .wxGrid input { width: auto; justify-self: center; accent-color: var(--amber); }
+  .wxGrid input:disabled { opacity: .45; }
   .wxGrid button.wxDel { all: unset; cursor: pointer; color: var(--muted); padding: 0 6px; font-size: 13px; }
   .wxTimes { display: grid; grid-template-columns: 3em minmax(0, 1fr); gap: 8px; align-items: center; margin-top: 6px; }
   .wxTimes label { margin: 0; }
@@ -617,6 +618,7 @@
     <p class="np" style="margin-top:2px">One volume for the whole radio, whatever the listening volume or a profile's limit. It goes back after the alert.</p>
     <label>By kind</label>
     <div class="wxGrid" id="wxKinds"></div>
+    <p class="np" style="margin-top:2px">Tests are the weather radio's weekly and monthly test broadcasts (heard with a weather-band receiver). With nothing ticked they're only logged. One set to sound also shows, so it can be silenced.</p>
     <label style="margin-top:12px">Particular alerts</label>
     <div class="wxGrid" id="wxEvents"></div>
     <div class="row" style="margin-top:6px"><input id="wxAddEv" list="wxEvList" placeholder="Add an alert type, e.g. Winter Storm Warning" style="flex:1"><button id="wxAdd" style="flex:0 0 auto">Add</button></div>
@@ -1006,7 +1008,7 @@ function startDemo() {
       headline: 'Wind Advisory issued for Oklahoma and Cleveland counties until this evening', instr: 'Secure outdoor objects. Use extra caution if driving.',
       desc: 'WHAT...South winds 20 to 30 mph with gusts up to 45 mph expected.\n\nIMPACTS...Gusty winds will blow around unsecured objects.' }],
     wxSounding: false, wxStream: true, wxPlaying: false,
-    wxCfg: { on: true, byKind: { warning: 11, watch: 1, advisory: 1, statement: 1, other: 1 }, byEvent: WX_LIFE.map(event => ({ event, acts: 31 })),
+    wxCfg: { on: true, byKind: { warning: 11, watch: 1, advisory: 1, statement: 1, other: 1, test: 0 }, byEvent: WX_LIFE.map(event => ({ event, acts: 31 })),
       quietOn: true, quietStart: 1320, quietEnd: 420, quietDays: 127, quietWhenOn: false, volume: 50, wakeMinutes: 15, stream: 'https://example.com/noaa-weather-radio.mp3', status: 'ok',
       band: true, watcher: true, onAir: 31, wbChannel: 0, wbPicked: 162475, sameArea: 0, sameCodes: '', sameOwn: '040109',
       receiver: 0, rxNow: 'USB SDR', rxChip: true, rxSdrBuilt: true, rxSdr: 'RTL-SDR Blog V4', rxDb: -31 } };
@@ -2517,13 +2519,16 @@ $('#tlsUp').onclick = async () => {
 $('#tlsSelf').onclick = async () => { if (!confirmInline($('#tlsSelf'), 'Sure? Tap again')) return; try { await ShantymanAuth.api('/api/tls', null, 'DELETE'); $('#tlsMsg').textContent = 'Back to a self-signed certificate; reload in a few seconds.'; } catch (e) { $('#tlsMsg').textContent = e.message; } };
 // ---------- alerts for admins (failed update, rolled-back version, certificate trouble)
 // ---------- weather alerts
-const WX = { SOUND: 2, WAKE: 4, FLASH: 8, BREAK: 16 }, WX_COLS = [['SOUND', 'Sound'], ['WAKE', 'Wake'], ['FLASH', 'Flash'], ['BREAK', 'Break quiet']];
-const WX_KINDS = [['warning', 'Warnings'], ['watch', 'Watches'], ['advisory', 'Advisories'], ['statement', 'Statements'], ['other', 'Other']];
+const WX = { SHOW: 1, SOUND: 2, WAKE: 4, FLASH: 8, BREAK: 16 }, WX_COLS = [['SHOW', 'Show'], ['SOUND', 'Sound'], ['WAKE', 'Wake'], ['FLASH', 'Flash'], ['BREAK', 'Break quiet']];
+const WX_KINDS = [['warning', 'Warnings'], ['watch', 'Watches'], ['advisory', 'Advisories'], ['statement', 'Statements'], ['other', 'Other'], ['test', 'Tests']];
+// Tests (the weather radio's weekly and monthly ones): like the rest, but they can stay off the screens too.
+const wxIsTest = n => /(^|\s)test$/i.test(n.trim()) || /practice\/demo/i.test(n);
 const WX_COMMON = ['Tornado Warning', 'Tornado Watch', 'Severe Thunderstorm Warning', 'Severe Thunderstorm Watch', 'Flash Flood Warning', 'Flash Flood Watch',
   'Flood Warning', 'Flood Watch', 'Extreme Wind Warning', 'Hurricane Warning', 'Tropical Storm Warning', 'Winter Storm Warning', 'Winter Storm Watch',
   'Winter Weather Advisory', 'Blizzard Warning', 'Ice Storm Warning', 'Wind Chill Warning', 'Extreme Heat Warning', 'Heat Advisory', 'High Wind Warning',
-  'Wind Advisory', 'Dense Fog Advisory', 'Special Weather Statement', 'Tsunami Warning', 'Civil Danger Warning', 'Evacuation Immediate'];
-const wxOrder = { warning: 0, watch: 1, advisory: 2, statement: 3, other: 4 };
+  'Wind Advisory', 'Dense Fog Advisory', 'Special Weather Statement', 'Tsunami Warning', 'Civil Danger Warning', 'Evacuation Immediate',
+  'Required Weekly Test', 'Required Monthly Test'];
+const wxOrder = { warning: 0, watch: 1, advisory: 2, statement: 3, other: 4, test: 5 };
 const wxTime = t => t ? new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
 function renderWx() {
   const list = (S.wxAlerts || []).slice().sort((a, b) => (wxOrder[a.kind] ?? 4) - (wxOrder[b.kind] ?? 4));
@@ -2544,10 +2549,12 @@ function renderWxCfg() {
   $('#wxStatus').textContent = c.on ? st : 'Off';
   $('#wxOn').textContent = c.on ? 'On' : 'Off'; $('#wxOn').classList.toggle('on', c.on);
   $('#wxVol').value = c.volume; $('#wxVolN').textContent = c.volume;
-  const cells = (acts, attr) => WX_COLS.map(([k]) => `<input type="checkbox" ${attr}="${k}"${acts & WX[k] ? ' checked' : ''}>`).join('');
+  // Show is always on except for tests (shown ticked and greyed out).
+  const cells = (acts, attr, test) => WX_COLS.map(([k]) => k === 'SHOW' && !test ? `<input type="checkbox" ${attr}="${k}" checked disabled title="Every alert shows on the screens">`
+    : `<input type="checkbox" ${attr}="${k}"${acts & WX[k] ? ' checked' : ''}>`).join('');
   const head = '<span></span>' + WX_COLS.map(([, n]) => `<span class="h">${n}</span>`).join('');
-  $('#wxKinds').innerHTML = head + WX_KINDS.map(([k, n]) => `<span>${n}</span>${cells(c.byKind[k] || 1, 'data-wxk-' + k)}`).join('');
-  $('#wxEvents').innerHTML = (c.byEvent.length ? head : '') + c.byEvent.map((e, i) => `<span>${esc(e.event)} <button class="wxDel" data-wxdel="${i}" aria-label="Remove ${esc(e.event)}">✕</button></span>${cells(e.acts, 'data-wxe-' + i)}`).join('')
+  $('#wxKinds').innerHTML = head + WX_KINDS.map(([k, n]) => `<span>${n}</span>${cells(c.byKind[k] ?? (k === 'test' ? 0 : 1), 'data-wxk-' + k, k === 'test')}`).join('');
+  $('#wxEvents').innerHTML = (c.byEvent.length ? head : '') + c.byEvent.map((e, i) => `<span>${esc(e.event)} <button class="wxDel" data-wxdel="${i}" aria-label="Remove ${esc(e.event)}">✕</button></span>${cells(e.acts, 'data-wxe-' + i, wxIsTest(e.event))}`).join('')
     || '<span class="np" style="grid-column:1/-1">None: every alert follows its kind.</span>';
   $('#wxEvList').innerHTML = WX_COMMON.filter(n => !c.byEvent.some(e => e.event.toLowerCase() === n.toLowerCase())).map(n => `<option value="${esc(n)}">`).join('');
   const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
@@ -2582,7 +2589,7 @@ function renderWxCfg() {
   }
   if (document.activeElement !== $('#wxStream')) $('#wxStream').value = c.stream || '';
   // Checkboxes: a kind's or an alert's actions.
-  const bits = (sel) => WX_COLS.reduce((a, [k]) => a | ($(`${sel}="${k}"]`).checked ? WX[k] : 0), 1);
+  const bits = (sel) => WX_COLS.reduce((a, [k]) => a | ($(`${sel}="${k}"]`).checked ? WX[k] : 0), 0);
   WX_KINDS.forEach(([k]) => $$(`[data-wxk-${k}]`).forEach(x => x.onchange = () => wxSend({ byKind: { [k]: bits(`[data-wxk-${k}`) } })));
   c.byEvent.forEach((e, i) => $$(`[data-wxe-${i}]`).forEach(x => x.onchange = () => {
     const ev = c.byEvent.map((y, j) => j === i ? { event: y.event, acts: bits(`[data-wxe-${i}`) } : y); wxSend({ byEvent: ev }); }));
@@ -2611,8 +2618,8 @@ $('#wxAdd').onclick = () => {
   const n = $('#wxAddEv').value.trim(); if (!n) return;
   if (S.wxCfg.byEvent.some(e => e.event.toLowerCase() === n.toLowerCase())) { uiNote('Already in the list'); return; }
   // Starts like its kind does, so only the boxes you change differ.
-  const kind = /warning$|emergency$/i.test(n) ? 'warning' : /watch$/i.test(n) ? 'watch' : /advisory$/i.test(n) ? 'advisory' : /statement$/i.test(n) ? 'statement' : 'other';
-  wxSend({ byEvent: [...S.wxCfg.byEvent, { event: n, acts: S.wxCfg.byKind[kind] || 1 }] }); $('#wxAddEv').value = '';
+  const kind = wxIsTest(n) ? 'test' : /warning$|emergency$/i.test(n) ? 'warning' : /watch$/i.test(n) ? 'watch' : /advisory$/i.test(n) ? 'advisory' : /statement$/i.test(n) ? 'statement' : 'other';
+  wxSend({ byEvent: [...S.wxCfg.byEvent, { event: n, acts: S.wxCfg.byKind[kind] ?? (kind === 'test' ? 0 : 1) }] }); $('#wxAddEv').value = '';
 };
 $('#wxTest').onclick = () => { send({ cmd: 'wxTest' }); uiNote('Test alert sent'); };
 

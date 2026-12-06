@@ -1013,7 +1013,10 @@ The radio checks the **National Weather Service** every two minutes for alerts a
   radio's location), listed counties, or anywhere the station covers. A matching alert does what its
   alert type is set to (the *On-air alerts* row is the most it may do): the spoken alert, then the
   live broadcast, then straight back to the station (no retuning) when the station sends its end of
-  message (or after 10 minutes). Weekly and monthly tests are only logged. An alert that sounded on
+  message (or after 10 minutes). The station's tests (Required Weekly and Monthly Test, National
+  Periodic Test, Practice/Demo) are their own kind, *Tests*, set like the others, plus whether they
+  show on the screens at all (default: only logged; one set to sound also shows, so it can be
+  silenced; spoken as "This is a test of the weather alert system"). An alert that sounded on
   air doesn't sound again when the NWS sends it over the internet (and the other way round, the
   broadcast still plays, without the spoken alert). With no SAME decoded (a weak signal), the 1050 Hz
   tone acts as it does with one receiver. The Si4743 is end of life (buy a spare); the decoder works

@@ -21,6 +21,7 @@ static bool endsWith(const std::string& s, const char* tail) {
 WxKind wxKind(const std::string& event) {
   std::string e = lower(event);
   while (!e.empty() && e.back() == ' ') e.pop_back();
+  if (endsWith(e, " test") || e == "test" || e.find("practice/demo") != std::string::npos) return WxKind::Test;
   if (endsWith(e, "warning") || endsWith(e, "emergency")) return WxKind::Warning;
   if (endsWith(e, "watch")) return WxKind::Watch;
   if (endsWith(e, "advisory")) return WxKind::Advisory;
@@ -29,7 +30,7 @@ WxKind wxKind(const std::string& event) {
 }
 
 const char* wxKindName(WxKind k) {
-  static const char* const n[] = {"warning", "watch", "advisory", "statement", "other"};
+  static const char* const n[] = {"warning", "watch", "advisory", "statement", "other", "test"};
   return n[(int)k];
 }
 
@@ -51,9 +52,11 @@ WxRules defaultWxRules() {
 
 uint8_t wxActions(const WxRules& r, const std::string& event) {
   std::string e = lower(event);
+  WxKind k = wxKind(event);
+  uint8_t always = k == WxKind::Test ? 0 : WX_SHOW;
   for (auto& x : r.byEvent)
-    if (lower(x.event) == e) return x.acts | WX_SHOW;
-  return r.byKind[(int)wxKind(event)] | WX_SHOW;
+    if (lower(x.event) == e) return x.acts | always;
+  return r.byKind[(int)k] | always;
 }
 
 bool wxQuiet(const WxRules& r, int weekday, int minute) {
@@ -73,6 +76,7 @@ WxDecision wxDecide(const WxRules& r, const std::string& event, bool radioOn, in
 
 WxDecision wxDecideActs(const WxRules& r, uint8_t a, bool radioOn, int weekday, int minute) {
   WxDecision d;
+  d.show = a & WX_SHOW;
   if (!r.on) return d;
   d.flash = a & WX_FLASH;
   d.sound = a & (WX_SOUND | WX_WAKE);  // waking it means it's heard
@@ -102,6 +106,10 @@ static const char* const CLIPS[][2] = {
     {"Tsunami Warning", "wx-tsunami-warning"},
     {"Civil Danger Warning", "wx-civil-danger-warning"},
     {"Evacuation Immediate", "wx-evacuation"},
+    {"Required Weekly Test", "wx-test"},
+    {"Required Monthly Test", "wx-test"},
+    {"National Periodic Test", "wx-test"},
+    {"Practice/Demo Warning", "wx-test"},
 };
 
 const char* wxClip(const std::string& event) {
@@ -183,6 +191,7 @@ const char* sameEvent(const char* code) {
       {"DSW", "Dust Storm Warning"},      {"SVS", "Severe Weather Statement"},
       {"SPS", "Special Weather Statement"}, {"RWT", "Required Weekly Test"},
       {"RMT", "Required Monthly Test"},   {"EAN", "Emergency Action Notification"},
+      {"NPT", "National Periodic Test"},  {"DMO", "Practice/Demo Warning"},
   };
   if (!code) return nullptr;
   for (auto& m : map)

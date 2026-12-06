@@ -2,11 +2,12 @@
 #   samples: renders every clip in several voices to the tts-samples branch, to listen and pick.
 #   commit:  renders every voice into data/announce/<voice>/ and commits it to main (the radio
 #            carries them all; the voice is picked in Settings → System → Accessibility).
+#   wx:      renders only the shared weather alert set (data/announce/wx/) and commits it.
 name: announcements
 on:
   workflow_dispatch:
     inputs:
-      mode: { description: "samples or commit", default: samples }
+      mode: { description: "samples, commit or wx", default: samples }
       am: { description: "samples only: ways of saying A.M. to compare", default: "" }
       only: { description: "samples only: clip ids", default: "" }
       oh: { description: "samples only: radio endings to compare", default: "" }
@@ -40,4 +41,12 @@ jobs:
           rm -f data/announce/phonemes.txt   # the log stays out of the radio's files
           git add -A data/announce
           git -c user.name="github-actions" -c user.email="actions@github.com" commit -qm "Announcer clips: Kokoro voices ${{ inputs.voices }}" || exit 0
+          git push -q
+      - name: Weather alert clips only
+        if: inputs.mode == 'wx'
+        run: |
+          python tools/gen_announcements.py --voice am_michael --wx --out data/announce/wx
+          rm -f data/announce/wx/phonemes.txt
+          git add -A data/announce/wx
+          git -c user.name="github-actions" -c user.email="actions@github.com" commit -qm "Announcer clips: weather alerts" || exit 0
           git push -q
