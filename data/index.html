@@ -2317,6 +2317,9 @@ function renderWho() {
 // A limited profile uses the same app with fine-tuning and setup hidden (CSS above).
 function markLimited() {
   document.body.classList.toggle('limited', !!(authMe && authMe.role === 'limited'));
+  // Its Setup tab holds only moods, lights and the sleep timer.
+  const st = document.querySelector('[data-go="setup"]');
+  if (st) st.lastChild.textContent = document.body.classList.contains('limited') ? 'Moods' : 'Setup';
   return false;
 }
 if (window.ShantymanAuth) { ShantymanAuth.init({ demo: DEMO }); ShantymanAuth.onChange(me => { authMe = me; if (!markLimited()) renderWho(); }); }

@@ -241,11 +241,11 @@
     if (!el) return;
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     const ml = mine(), mineSize = ml.reduce((a, m) => a + (m.size || 0), 0);
-    el.innerHTML = `<h4 style="margin-top:4px">My scenes</h4>
+    el.innerHTML = `<div class="scMineBox"><h4 style="margin-top:4px">My scenes</h4>
       <div class="note" style="margin-top:0">Your own videos and photos, kept on this screen only. They play like any scene (Scenes: My own, or mixed in with all of them).</div>
       ${ml.map(m => `<div class="it"><span>${esc(m.title)}<small>${m.kind === 'image' ? 'Photo' : 'Video'} · ${fmt(m.size || 0)}</small></span><button data-mrm="${esc(m.id)}">Remove</button></div>`).join('')}
       <div class="it"><span>Add from this device<small>${ml.length ? ml.length + ' added, ' + fmt(mineSize) : 'Videos (MP4, WebM) or photos; short loops look best'}</small></span><button id="scMineAdd"${canStore() ? '' : ' disabled title="Needs the secure address"'}>Add…</button></div>
-      <input type="file" id="scMineFile" accept="video/*,image/*" multiple hidden>
+      <input type="file" id="scMineFile" accept="video/*,image/*" multiple hidden></div>
       <h4>Scene library</h4>
       <div class="it"><span>Library address<small>Where scene packs come from: ours, or your own made with the scenes tool and hosted anywhere (a NAS too)</small></span><input class="txt" id="scBase" placeholder="https://scapes.shantyman.app/" value="${esc(base())}"></div><div id="scList" class="note">Looking for scenes…</div>`;
     el.querySelectorAll('[data-mrm]').forEach(b => b.onclick = () => removeMine(b.dataset.mrm).then(() => renderSettings(el)));

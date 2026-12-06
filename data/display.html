@@ -27,6 +27,11 @@
   body.limited #placeBar, body.guest #placeBar { cursor: default; }
   body.limited #placeBar .rg::after, body.guest #placeBar .rg::after { content: none; }
   /* Limited profiles keep this screen's settings (saved to the profile); not the radio's pages or guest codes. */
+  /* …and of this screen's settings only the personal ones: no screen setup (touch buttons, standby,
+     burn-in drift, reset), custom colours or the scenic-video library and uploads. */
+  body.limited #set .it:has(#sTouch), body.limited #set .it:has(#sStandby), body.limited #set .it:has(#sDrift),
+  body.limited #set .it:has(#sReset), body.limited #set section[data-pg=theme] > h4, body.limited #sColors, body.limited #set .it:has(#sThemeReset), body.limited #set .it:has(#scBase),
+  body.limited #set .scMineBox, body.limited #set section[data-pg=fx] > .note:last-child,
   body.limited .ownerOnly, body.limited #bShare, body.limited #wmShare, body.limited #wmAlerts, body.limited #bAlert { display: none !important; }
   body { background: var(--holiBg, none), radial-gradient(ellipse at 30% 20%, var(--bg2) 0%, var(--bg) 70%); }
   /* Short portrait screens (most phones): smaller artwork and visualizer so nothing overlaps. */
