@@ -4,6 +4,7 @@
 #include <Wire.h>
 
 #include "config.h"
+#include "si47xx.h"
 #include "tuner_logic.h"
 
 using shantyman::Band;
@@ -54,35 +55,19 @@ static void setBand(Band b, uint16_t u) {
   bandSet = true;
 }
 
-// A command the library doesn't have (the weather band): send it, wait for clear-to-send, read the
-// response (AN332). VERIFY on the bench with an Si4743.
+// A command the library doesn't have (the weather band).
 static bool command(const uint8_t* c, size_t n, uint8_t* resp = nullptr, size_t rn = 0) {
-  Wire.beginTransmission((uint8_t)addr);
-  Wire.write(c, n);
-  if (Wire.endTransmission() != 0) return false;
-  uint32_t t0 = millis();
-  do {
-    delay(2);
-    size_t want = rn ? rn : 1;
-    if (Wire.requestFrom((uint8_t)addr, (uint8_t)want) != want) continue;
-    uint8_t st = Wire.read();
-    if (st & 0x80) {  // CTS
-      if (resp) {
-        resp[0] = st;
-        for (size_t i = 1; i < rn; i++) resp[i] = Wire.read();
-      }
-      while (Wire.available()) Wire.read();
-      return true;
-    }
-    while (Wire.available()) Wire.read();
-  } while (millis() - t0 < 600);
-  return false;
+  return si47xx::command((uint8_t)addr, c, n, resp, rn);
 }
 
 bool begin() {
   if (PIN_INPUT_RELAY >= 0) {
     pinMode(PIN_INPUT_RELAY, OUTPUT);
     digitalWrite(PIN_INPUT_RELAY, LOW);  // the turntable until the receiver plays
+  }
+  if (PIN_WX_RESET >= 0) {  // the watching receiver stays off the bus while this one is found
+    pinMode(PIN_WX_RESET, OUTPUT);
+    digitalWrite(PIN_WX_RESET, LOW);
   }
   if (PIN_SI4732_RESET < 0) return false;
   addr = rx.getDeviceI2CAddress(PIN_SI4732_RESET);  // resets it and looks at both addresses
@@ -214,7 +199,8 @@ String rdsText() { return rdsRt; }
 int rdsPty() { return pty; }
 
 uint8_t partNumber() { return pn; }
-bool hasWeatherBand() { return ok && (pn == 42 || pn == 43 || pn == 36 || pn == 37 || pn == 38 || pn == 39); }
+bool hasWeatherBand() { return ok && si47xx::weatherBandPart(pn); }
+uint8_t address() { return (uint8_t)addr; }
 bool wbActive() { return wb; }
 uint32_t wbKhz() { return wb ? wbAt : 0; }
 bool wbTone() { return wb && wbToneOn; }

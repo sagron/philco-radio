@@ -142,6 +142,29 @@ int64_t wxParseTime(const char* iso) {
   return (int64_t)daysFromCivil(y, mo, d) * 86400 + h * 3600 + mi * 60 + s - off;
 }
 
+std::vector<std::string> wxSameCodes(const WxRules& r, const std::string& own) {
+  std::vector<std::string> out;
+  if (r.sameArea == 2) return out;
+  if (r.sameArea == 1) {
+    std::string cur;
+    for (char c : r.sameCodes + ",") {
+      if (c >= '0' && c <= '9') cur += c;
+      else if (c == ',' || c == ' ' || c == ';') {
+        if (cur.size() == 5) cur = "0" + cur;
+        if (cur.size() == 6) out.push_back(cur);
+        cur.clear();
+      }
+    }
+    if (!out.empty()) return out;
+  }
+  if (own.size() == 6) out.push_back(own);
+  return out;
+}
+
+bool sameIsTest(const char* code) {
+  return code && (!strcmp(code, "RWT") || !strcmp(code, "RMT") || !strcmp(code, "DMO") || !strcmp(code, "NPT"));
+}
+
 const char* sameEvent(const char* code) {
   static const char* const map[][2] = {
       {"TOR", "Tornado Warning"},         {"TOA", "Tornado Watch"},

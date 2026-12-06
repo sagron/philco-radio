@@ -44,6 +44,11 @@ struct WxRules {
   // isn't busy with another band), and the channel (1..7; 0 = the clearest one here).
   uint8_t onAir = WX_SHOW | WX_SOUND | WX_WAKE | WX_FLASH | WX_BREAK;
   uint8_t wbChannel = 0;
+  // With the second (watching) receiver the station's SAME data says what the alert is and where:
+  // which areas count. 0 = the radio's own county (from its location), 1 = the counties listed in
+  // sameCodes ("040109,040027"), 2 = anything the station sends.
+  uint8_t sameArea = 0;
+  std::string sameCodes;
 };
 
 // The defaults: warnings sound and flash; life-threatening warnings also wake the radio and break
@@ -73,6 +78,12 @@ const std::vector<const char*>& wxClipIds();  // every clip id, for the announce
 
 // An NWS time ("2026-12-06T18:00:00-06:00", ISO 8601 with an offset) as Unix seconds; 0 if not one.
 int64_t wxParseTime(const char* iso);
+
+// The SAME county codes an on-air alert must cover (empty: any). `own` is the radio's own county
+// ("040109"); not known yet, any alert counts (better one too many than a missed warning).
+std::vector<std::string> wxSameCodes(const WxRules& r, const std::string& own);
+// SAME tests and demonstrations (RWT, RMT, DMO, NPT): logged, never shown or sounded.
+bool sameIsTest(const char* code);
 
 // SAME event codes (what a weather-band receiver decodes on air) as NWS event names:
 // "TOR" → "Tornado Warning". nullptr if unknown.

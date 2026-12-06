@@ -55,6 +55,16 @@ constexpr int PIN_INPUT_RELAY = 48;
 // Stage 2 receiver (src/tuner.cpp): its line-level volume (0-63; 58 leaves headroom so loud
 // stations don't clip the WiiM's input) and FM de-emphasis (75 µs in the Americas, 50 elsewhere).
 constexpr uint8_t TUNER_VOLUME = 58;
+// The second receiver (another Si4743, src/wxwatch.cpp): parked on the weather band all the time,
+// its audio into an ADC pin through a coupling capacitor and a mid-supply bias, where the SAME
+// alert data and the 1050 Hz tone are decoded. Its SEN pin low (I2C 0x11), the main receiver's
+// high (0x63); its reset held low by a pull-down until the main receiver has been found. -1 = not
+// fitted. VERIFY: GPIO 49 is ADC2 channel 0 on the P4 (ADC1's pins 16-23 are all taken), and that
+// continuous sampling works on ADC2; if not, the PCM1808's spare input is the fallback.
+constexpr int PIN_WX_RESET = 27;
+constexpr int PIN_WX_AUDIO = 49;
+constexpr uint8_t WX_RX_ADDR = 0x11;
+constexpr int WX_AUDIO_RATE = 16000;
 constexpr int TUNER_FM_DEEMPHASIS_US = 75;
 // The board's BOOT button, read after start-up: held 10 s within 2 minutes of power-on it opens
 // admin password recovery (VERIFY: GPIO 35 is the P4's BOOT strap on the Waveshare kit).

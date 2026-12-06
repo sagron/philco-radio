@@ -31,6 +31,7 @@ int rdsPty();               // its programme type (0 = none; shantyman::rdsPtyNa
 // doesn't). Tuning any other band afterwards leaves it.
 bool hasWeatherBand();
 uint8_t partNumber();       // 32 for an Si4732, 43 for an Si4743…
+uint8_t address();          // its I2C address (0x11 or 0x63)
 bool wbTune(uint32_t khz);  // the receiver on a weather channel (stays muted until mute(false))
 bool wbActive();
 uint32_t wbKhz();

@@ -6,10 +6,10 @@
 // volume), wake the radio, or flash the lights; quiet hours hold back the sound unless an alert
 // breaks through. Anyone can silence the sound.
 //
-// Weather radio: a NOAA Weather Radio stream (its address set by an admin) plays like a source,
-// and a woken radio plays it. The Si4732 can't receive the 162 MHz weather band; a weather-band
-// receiver (Si4707) would slot in at weatherBand() in wx_alerts.cpp, its on-air alerts named by
-// their SAME codes (shantyman::sameEvent).
+// Weather radio: with a weather-band receiver (Si4743) it plays live; otherwise a NOAA Weather
+// Radio stream (its address set by an admin) plays like a source, and a woken radio plays it. A
+// second receiver (wxwatch) listens all the time and decodes the station's SAME data, so on-air
+// alerts are named, filtered by county, and end when the station says so.
 #include <Arduino.h>
 #include <ArduinoJson.h>
 

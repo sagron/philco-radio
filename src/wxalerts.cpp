@@ -18,7 +18,9 @@
 #include "netlink.h"
 #include "tuner.h"
 #include "tuner_logic.h"
+#include "same_decoder.h"
 #include "wx_alerts.h"  // lib/core: the rules
+#include "wxwatch.h"
 
 namespace wxalerts {
 
@@ -46,8 +48,37 @@ static bool streaming = false;
 static String fetchStatus = "";  // "", "ok", "outside the US", "no location", "unreachable"
 
 // A receiver with the weather band (Si4743…): it plays the weather radio (live, instead of the
-// stream) and listens for the station's alert tone whenever it isn't busy with another band.
+// stream) and, on its own, listens for the station's alert tone whenever it isn't busy with
+// another band. With the second receiver (wxwatch) fitted, that one listens all the time and
+// decodes the SAME data: which alert, which counties, and when the message ends.
 static bool weatherBand() { return tuner::hasWeatherBand(); }
+static bool watching() { return wxwatch::fitted(); }
+static String ownSame;      // the radio's own county as a SAME code ("040109"), from api.weather.gov
+static bool pointsDone = false;
+static double pointsLat = 0, pointsLon = 0;
+
+// An on-air alert being played: the radio switched to the broadcast and goes back when the station
+// sends the end of the message (or after `limit`, if that never comes through).
+static struct {
+  bool active = false, autoSwitched = false, wasOff = false, wake = false;
+  uint32_t at = 0, limit = 0;
+} oa;
+// Alerts that sounded lately, so the same one doesn't sound twice when it comes both on air and
+// from the internet.
+struct Recent {
+  String event;
+  uint32_t at;
+};
+static std::vector<Recent> recent;
+static void soundedNow(const String& event, uint32_t now) {
+  recent.push_back({event, now});
+  if (recent.size() > 8) recent.erase(recent.begin());
+}
+static bool soundedLately(const String& event, uint32_t now) {
+  for (auto& r : recent)
+    if (r.event.equalsIgnoreCase(event) && now - r.at < 30UL * 60 * 1000) return true;
+  return false;
+}
 static uint32_t wbPicked = 0, wbPickedAt = 0;  // the clearest channel here (when set to pick)
 static uint32_t wbChannel() {
   if (rules.wbChannel) return shantyman::wbChannelKhz(rules.wbChannel);
@@ -77,6 +108,9 @@ static void rulesToJson(JsonObject o) {
   o["stream"] = streamUrl;
   o["onAir"] = rules.onAir;
   o["wbChannel"] = rules.wbChannel;
+  o["sameArea"] = rules.sameArea;
+  o["sameCodes"] = rules.sameCodes.c_str();
+  if (ownSame.length()) o["sameOwn"] = ownSame;
 }
 
 static bool rulesFromJson(JsonVariantConst in, String& err) {
@@ -104,6 +138,15 @@ static bool rulesFromJson(JsonVariantConst in, String& err) {
   r.wakeMinutes = constrain((int)(in["wakeMinutes"] | (int)r.wakeMinutes), 0, 240);
   if (in["onAir"].is<int>()) r.onAir = (uint8_t)((in["onAir"].as<int>() & 0x1F) | shantyman::WX_SHOW);
   if (in["wbChannel"].is<int>()) r.wbChannel = constrain(in["wbChannel"].as<int>(), 0, 7);
+  if (in["sameArea"].is<int>()) r.sameArea = constrain(in["sameArea"].as<int>(), 0, 2);
+  if (in["sameCodes"].is<const char*>()) {
+    String c = (const char*)in["sameCodes"];
+    if (c.length() > 200) return err = "That's too many county codes.", false;
+    for (size_t i = 0; i < c.length(); i++)
+      if (!isdigit((unsigned char)c[i]) && !strchr(", ;", c[i])) return err = "County codes are six digits each (like 040109), separated by commas.", false;
+    r.sameCodes = c.c_str();
+  }
+  if (in["sameOwn"].is<const char*>() && strlen(in["sameOwn"]) == 6) ownSame = (const char*)in["sameOwn"];
   if (in["stream"].is<const char*>()) {
     String u = (const char*)in["stream"];
     u.trim();
@@ -142,8 +185,9 @@ bool setConfig(JsonVariantConst in, String& err) {
 void addConfig(JsonObject o) {
   rulesToJson(o);
   o["status"] = fetchStatus;
-  o["band"] = weatherBand();
-  if (weatherBand()) o["wbPicked"] = wbPicked;
+  o["band"] = weatherBand() || watching();
+  o["watcher"] = watching();
+  if (weatherBand() || watching()) o["wbPicked"] = wbPicked;
 }
 void exportJson(JsonObject o) { rulesToJson(o); }
 void importJson(JsonObjectConst o) {
@@ -158,11 +202,13 @@ void importJson(JsonObjectConst o) {
 struct Got {
   std::vector<Alert> list;
   bool ok = false;
+  String same;  // the county's SAME code, when asked for
   int code = 0;
 };
 static Got got;
 static std::atomic<bool> busy{false}, done{false};
 static double wantLat, wantLon;
+static bool wantPoints = false;
 
 static String clip(const char* s, size_t n) {
   String o = s ? s : "";
@@ -214,6 +260,20 @@ static void task(void*) {
     }
     http.end();
   }
+  if (wantPoints && g.ok) {  // which county this is (for the SAME data on air): once per place
+    snprintf(url, sizeof url, "https://api.weather.gov/points/%.4f,%.4f", wantLat, wantLon);
+    if (http.begin(tls, url)) {
+      http.addHeader("Accept", "application/geo+json");
+      if (http.GET() == 200) {
+        JsonDocument filter;
+        filter["properties"]["county"] = true;
+        JsonDocument d;
+        if (!deserializeJson(d, http.getStream(), DeserializationOption::Filter(filter)))
+          g.same = shantyman::sameFromNwsZone(d["properties"]["county"] | "").c_str();
+      }
+      http.end();
+    }
+  }
   got = g;
   done = true;
   busy = false;
@@ -259,12 +319,14 @@ static void act(Alert& a, uint32_t now) {
   localNow(wday, minute);
   shantyman::WxDecision d = shantyman::wxDecide(rules, a.event.c_str(), state.power, wday, minute);
   if (firstFetch && !(shantyman::wxActions(rules, a.event.c_str()) & shantyman::WX_BREAK)) d.sound = d.wake = false;  // already going before a restart
+  if (!a.test && soundedLately(a.event, now)) d.sound = d.wake = false;  // it came on air first
   if (d.flash) {
     flashUntil = (now + 120000UL) | 1;
     flashWarning = shantyman::wxKind(a.event.c_str()) == shantyman::WxKind::Warning;
   }
   a.sound = d.sound;
   if (d.sound) sound(a.event, d.wake, now);
+  if (d.sound && !a.test) soundedNow(a.event, now);
   log_i("wx: %s (%s)%s%s", a.event.c_str(), a.area.c_str(), d.sound ? " — sounding" : "", d.wake ? ", waking" : "");
 }
 
@@ -304,11 +366,89 @@ static void onAirTone(uint32_t now) {
     if (!wasOff) announce::alert("wx-alert", rules.volume);  // someone's listening: say so first
     playStream();                                             // then the live broadcast
     if (wasOff || d.wake) cmd::setVolume(rules.volume);
+    oa = {true, true, wasOff, d.wake, now, 5UL * 60 * 1000};  // no end-of-message without SAME: 5 minutes
     if (wasOff) powerOffAt = (now + (d.wake ? (rules.wakeMinutes ? rules.wakeMinutes * 60000UL : 0) : 120000UL)) | 1;
     if (wasOff && d.wake && !rules.wakeMinutes) powerOffAt = 0;
   }
   active.insert(active.begin(), a);
   log_i("wx: alert tone on %lu kHz%s", (unsigned long)wbChannel(), d.sound ? " — playing it" : "");
+  touchState(false);
+}
+
+// The broadcast's over (the station's end of message, or the time ran out): back to what was
+// playing, or off again if it powered up for this. Someone who picked something else meanwhile
+// has already ended it (streamStopped).
+static void endOnAir() {
+  if (!oa.active) return;
+  oa.active = false;
+  if (!streaming || !oa.autoSwitched) return;
+  if (oa.wasOff) {
+    if (oa.wake && powerOffAt) return;  // woken: it plays its wakeMinutes
+    if (oa.wake && !rules.wakeMinutes) return;
+    powerOffAt = 0;
+    streamStopped();
+    if (state.power) cmd::setPower(false);
+  } else {
+    streamStopped();
+    cmd::resumeSource();
+  }
+  log_i("wx: on-air alert over");
+  touchState(false);
+}
+
+// A SAME message decoded by the watching receiver.
+static void onAirSame(const shantyman::SameMessage& m, uint32_t now) {
+  if (m.eom) return endOnAir();
+  if (shantyman::sameIsTest(m.event.c_str())) {
+    log_i("wx: on-air %s (a test) from %s", m.event.c_str(), m.sender.c_str());
+    return;
+  }
+  std::vector<std::string> mine = shantyman::wxSameCodes(rules, ownSame.c_str());
+  if (!shantyman::sameCovers(m.locations, mine)) {
+    log_i("wx: on-air %s for other areas (%u), not here", m.event.c_str(), (unsigned)m.locations.size());
+    return;
+  }
+  const char* name = shantyman::sameEvent(m.event.c_str());
+  String event = name ? name : "Alert on NOAA Weather Radio";
+  int wday = 0, minute = 12 * 60;
+  localNow(wday, minute);
+  uint8_t acts = name ? shantyman::wxActions(rules, name) : shantyman::WX_SHOW | shantyman::WX_SOUND;
+  shantyman::WxDecision d = shantyman::wxDecideActs(rules, (uint8_t)(acts & rules.onAir), state.power, wday, minute);
+
+  Alert a;
+  a.id = "onair-" + String(now);
+  a.event = event;
+  if (!name) a.kind = "warning";
+  a.area = String(wbChannel() / 1000.0f, 3) + " MHz";
+  a.headline = event + " broadcast on NOAA Weather Radio (" + m.sender.c_str() + ").";
+  a.desc = m.locations.size() == 1 ? "It covers this area." : "It covers this area and " + String(m.locations.size() - 1) + " others.";
+  a.desc += " The National Weather Service alert shows here too once it's out.";
+  time_t t = time(nullptr);
+  int64_t issued = shantyman::sameIssued(m, t);
+  a.expires = issued ? issued + m.purgeMinutes * 60 : (t > 1700000000 ? t + 30 * 60 : 0);
+  a.sound = d.sound;
+  if (d.flash) {
+    flashUntil = (now + 120000UL) | 1;
+    flashWarning = shantyman::wxKind(event.c_str()) != shantyman::WxKind::Watch;
+  }
+  if (d.sound) {
+    silenced = false;
+    bool wasOff = !state.power;
+    bool already = soundedLately(event, now);
+    if (weatherBand()) {  // the live broadcast, from the main receiver
+      if (!already) announce::alert(shantyman::wxClip(event.c_str()), rules.volume);
+      playStream();
+      if (wasOff || d.wake) cmd::setVolume(rules.volume);
+      oa = {true, true, wasOff, d.wake, now, 10UL * 60 * 1000};
+      if (wasOff) powerOffAt = d.wake && rules.wakeMinutes ? (now + rules.wakeMinutes * 60000UL) | 1 : 0;
+      if (wasOff && !d.wake) powerOffAt = (now + 10UL * 60 * 1000) | 1;  // the end of message turns it off sooner
+    } else if (!already) {
+      sound(event, d.wake, now);  // the main receiver can't play the band: the clip, then the stream if set
+    }
+    soundedNow(event, now);
+  }
+  active.insert(active.begin(), a);
+  log_i("wx: on-air %s (%u areas, from %s)%s", event.c_str(), (unsigned)m.locations.size(), m.sender.c_str(), d.sound ? " — playing it" : "");
   touchState(false);
 }
 
@@ -378,6 +518,14 @@ void loop(uint32_t now) {
   if (active.size() != before) touchState(false);
 
   if (done.exchange(false)) {
+    if (got.ok && wantPoints) {
+      pointsDone = true, pointsLat = wantLat, pointsLon = wantLon;
+      if (got.same.length() && got.same != ownSame) {
+        ownSame = got.same;
+        log_i("wx: this county's SAME code is %s", ownSame.c_str());
+        save();
+      }
+    }
     if (got.ok) {
       fetchStatus = "ok";
       std::vector<Alert> next;
@@ -403,8 +551,37 @@ void loop(uint32_t now) {
     touchState(false);
   }
 
-  // The weather band: listen for the alert tone whenever the receiver's free (muted unless playing).
-  if (weatherBand() && rules.on) {
+  if (oa.active && now - oa.at > oa.limit) endOnAir();
+  if (oa.active && !streaming) oa.active = false;  // someone picked something else
+
+  // The watching receiver: on the band all the time, the SAME data decoded.
+  if (watching() && rules.on) {
+    if (!rules.wbChannel && !oa.active && (!wbPicked || now - wbPickedAt > 24UL * 3600 * 1000)) {
+      wbPicked = wxwatch::strongest();  // once a day: the clearest channel here
+      wbPickedAt = now | 1;
+      if (!wbPicked) wbPicked = shantyman::wbChannelKhz(1);
+    }
+    if (wxwatch::khz() != wbChannel()) wxwatch::tune(wbChannel());
+    wxwatch::loop(now);
+    static uint32_t lastSame = 0, lastTone = 0;
+    static bool toneWas = false;
+    shantyman::SameMessage m;
+    while (wxwatch::take(m, now)) {
+      if (!m.eom) lastSame = now | 1;
+      if (rules.onAir & ~shantyman::WX_SHOW) onAirSame(m, now);
+      else if (!m.eom) log_i("wx: on-air %s (on-air alerts are set to show only)", m.event.c_str());
+    }
+    // The tone with no SAME data decoded before it (a weak signal): as a single receiver would.
+    bool tone = wxwatch::tone();
+    if (tone && !toneWas && (!lastSame || now - lastSame > 60000UL) && (!lastTone || now - lastTone > 120000UL) && (rules.onAir & ~shantyman::WX_SHOW)) {
+      lastTone = now | 1;
+      onAirTone(now);
+    }
+    toneWas = tone;
+  }
+  // The weather band on the main receiver alone: listen for the alert tone whenever it's free
+  // (muted unless playing).
+  else if (weatherBand() && rules.on) {
     if (!rules.wbChannel && tunerFree() && !streaming && (!wbPicked || now - wbPickedAt > 24UL * 3600 * 1000)) {
       wbPicked = tuner::wbStrongest();  // once a day: the clearest channel here
       wbPickedAt = now | 1;
@@ -441,6 +618,7 @@ void loop(uint32_t now) {
   last = now | 1;
   wantLat = lat;
   wantLon = lon;
+  wantPoints = !pointsDone || fabs(lat - pointsLat) > 0.01 || fabs(lon - pointsLon) > 0.01;
   busy = true;
   if (xTaskCreatePinnedToCore(task, "wxalerts", 12288, nullptr, 1, nullptr, 0) != pdPASS) busy = false;
 }

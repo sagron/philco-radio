@@ -630,14 +630,20 @@
     <select id="wxWake"><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="0">Until someone turns it off</option></select>
     <div id="wxBandBox" hidden>
       <label style="margin-top:12px">Weather band receiver</label>
-      <p class="np" style="margin-top:0">The radio's receiver picks up NOAA Weather Radio itself: Weather radio plays it live, and while the receiver isn't playing another band it listens for the station's alert tone (sent before warnings and watches).</p>
+      <p class="np" style="margin-top:0" id="wxBandNote"></p>
       <div class="wxGrid" id="wxOnAir"></div>
       <label style="margin-top:8px">Channel</label>
       <select id="wxChan"></select>
+      <div id="wxAreaBox" hidden>
+        <label style="margin-top:8px" for="wxArea">On-air alerts for</label>
+        <select id="wxArea"><option value="0">This county</option><option value="1">These counties</option><option value="2">Anywhere the station covers</option></select>
+        <div class="row" id="wxCodesRow" hidden style="margin-top:6px"><input id="wxCodes" inputmode="numeric" placeholder="County codes, e.g. 040109, 040027" style="flex:1"><button id="wxCodesSave" style="flex:0 0 auto">Save</button></div>
+        <p class="np" style="margin-top:2px" id="wxAreaNote"></p>
+      </div>
     </div>
     <label style="margin-top:12px">Weather radio stream</label>
     <div class="row"><input id="wxStream" placeholder="https://… (your local NOAA Weather Radio stream)" style="flex:1"><button id="wxStreamSave" style="flex:0 0 auto">Save</button></div>
-    <p class="np" style="margin-top:2px">Adds Weather radio to the sources and plays when an alert wakes the radio. NOAA doesn't stream its broadcasts; volunteers stream many transmitters (search for your county's NOAA Weather Radio stream). The radio's receiver can't pick up the 162 MHz weather band; a weather-band receiver could be added later.</p>
+    <p class="np" style="margin-top:2px">Adds Weather radio to the sources and plays when an alert wakes the radio. NOAA doesn't stream its broadcasts; volunteers stream many transmitters (search for your county's NOAA Weather Radio stream). Not needed when the radio's own receiver has the weather band (it plays the broadcast live).</p>
     <div class="row" style="margin-top:10px"><button id="wxTest">Send a test alert</button></div>
   </section>
 
@@ -996,7 +1002,8 @@ function startDemo() {
       desc: 'WHAT...South winds 20 to 30 mph with gusts up to 45 mph expected.\n\nIMPACTS...Gusty winds will blow around unsecured objects.' }],
     wxSounding: false, wxStream: true, wxPlaying: false,
     wxCfg: { on: true, byKind: { warning: 11, watch: 1, advisory: 1, statement: 1, other: 1 }, byEvent: WX_LIFE.map(event => ({ event, acts: 31 })),
-      quietOn: true, quietStart: 1320, quietEnd: 420, quietDays: 127, quietWhenOn: false, volume: 50, wakeMinutes: 15, stream: 'https://example.com/noaa-weather-radio.mp3', status: 'ok', band: false } };
+      quietOn: true, quietStart: 1320, quietEnd: 420, quietDays: 127, quietWhenOn: false, volume: 50, wakeMinutes: 15, stream: 'https://example.com/noaa-weather-radio.mp3', status: 'ok',
+      band: true, watcher: true, onAir: 31, wbChannel: 0, wbPicked: 162475, sameArea: 0, sameCodes: '', sameOwn: '040109' } };
   S = { ...wxDemo, type: 'state', power: true, source: 'RADIO', band: 'FM', khz: 97300, volume: 30, muted: false, volStep: 1, ip: '192.168.1.50', host: 'shantyman.local', hostAuto: true, guest: { on: true, open: false, maxVol: 70, count: 0, hours: 24 }, treble: -2, bass: 2, sub: true,
         profile: 0, profileModified: false, profiles: profiles.map(p => p[0]), brightness: 180, onStation: false, station: '', nowPlaying: '',
         streamError: false, netOk: true, pairing: false, dialHomed: true, sleepMin: 0, sleepSet: 0, dialPos: 6000, wiimHost: '', ampHost: '192.168.1.50', ampName: 'WiiM Amp Pro', ampHow: 'found automatically (mDNS)', ampBusy: false, wiimSubnets: '', amps: [], internetIdx: 0, favorites: [], stRev: 0,
@@ -2545,7 +2552,17 @@ function renderWxCfg() {
   $('#wxWake').value = String(c.wakeMinutes);
   $('#wxBandBox').hidden = !c.band;
   if (c.band) {
-    $('#wxOnAir').innerHTML = head + `<span>Alert tone on air</span>${cells(c.onAir || 1, 'data-wxair')}`;
+    $('#wxBandNote').textContent = c.watcher
+      ? 'A second receiver stays on NOAA Weather Radio all the time and reads the data the station sends before each alert: which alert, which counties, and when it ends. Alerts here switch the radio to the broadcast (live from the receiver), then back to what was playing. Each alert type does what it\'s set to above; the row below is the most an on-air alert can do.'
+      : 'The radio\'s receiver picks up NOAA Weather Radio itself: Weather radio plays it live, and while the receiver isn\'t playing another band it listens for the station\'s alert tone (sent before warnings and watches).';
+    $('#wxOnAir').innerHTML = head + `<span>${c.watcher ? 'On-air alerts' : 'Alert tone on air'}</span>${cells(c.onAir || 1, 'data-wxair')}`;
+    $('#wxAreaBox').hidden = !c.watcher;
+    $('#wxArea').value = String(c.sameArea || 0);
+    $('#wxCodesRow').hidden = c.sameArea !== 1;
+    if (document.activeElement !== $('#wxCodes')) $('#wxCodes').value = c.sameCodes || '';
+    $('#wxAreaNote').textContent = c.sameArea === 2 ? 'Every alert the station sends counts, including neighbouring counties.'
+      : c.sameArea === 1 ? 'Six-digit SAME codes: 0, then the state and county numbers (Oklahoma County, Oklahoma is 040109).' + (c.sameOwn ? ` This county is ${c.sameOwn}.` : '')
+      : c.sameOwn ? `This county's code is ${c.sameOwn}, from the radio's location.` : 'The county comes from the radio\'s location; until it\'s known, every alert the station sends counts.';
     const mhz = k => (k / 1000).toFixed(3) + ' MHz';
     $('#wxChan').innerHTML = `<option value="0">The clearest one here${c.wbPicked ? ` (${mhz(c.wbPicked)})` : ''}</option>`
       + [1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}">${n}: ${mhz(162400 + (n - 1) * 25)}</option>`).join('');
@@ -2571,6 +2588,12 @@ $('#wxQFrom').onchange = () => wxSend({ quietStart: toMin($('#wxQFrom').value) }
 $('#wxQTo').onchange = () => wxSend({ quietEnd: toMin($('#wxQTo').value) });
 $('#wxWake').onchange = () => wxSend({ wakeMinutes: +$('#wxWake').value });
 $('#wxChan').onchange = () => wxSend({ wbChannel: +$('#wxChan').value });
+$('#wxArea').onchange = () => wxSend({ sameArea: +$('#wxArea').value });
+$('#wxCodesSave').onclick = () => {
+  const v = $('#wxCodes').value.trim();
+  if (v.split(/[\s,;]+/).filter(Boolean).some(x => !/^\d{5,6}$/.test(x))) { uiNote('County codes are six digits each, like 040109'); return; }
+  wxSend({ sameCodes: v }); uiNote('Saved');
+};
 $('#wxStreamSave').onclick = () => { savePending = 'wx'; wxSend({ stream: $('#wxStream').value.trim() }); uiNote('Saved'); };
 $('#wxAdd').onclick = () => {
   const n = $('#wxAddEv').value.trim(); if (!n) return;

@@ -1514,7 +1514,110 @@ static void testRdsAndWeatherBand() {
   CHECK(wbUnits(162400) == 64960 && wbUnits(162550) == 65020);
 }
 
+
+#include "same_decoder.h"
+// AFSK as a NOAA transmitter sends it: preamble, header, three bursts a second apart.
+static void sameAfsk(std::vector<int16_t>& out, float fs, const std::string& text, unsigned& seed, float rateErr) {
+  std::string b(16, (char)0xAB);
+  b += text;
+  const float spb = fs / (520.83f * rateErr);
+  double ph = 0;
+  size_t start = out.size(), bit = 0;
+  for (unsigned char c : b)
+    for (int k = 0; k < 8; k++, bit++) {
+      float f = ((c >> k) & 1) ? 2083.3f : 1562.5f;
+      size_t end = start + (size_t)((bit + 1) * spb);
+      while (out.size() < end) {
+        seed = seed * 1103515245u + 12345u;
+        float noise = ((int)((seed >> 16) & 0x7FFF) - 16384) * 0.25f;
+        out.push_back((int16_t)(9000 * std::sin(ph) + noise));
+        ph += 6.283185307 * f / fs;
+      }
+    }
+}
+static void sameGap(std::vector<int16_t>& out, float fs, float secs, unsigned& seed) {
+  for (int i = 0; i < (int)(fs * secs); i++) {
+    seed = seed * 1103515245u + 12345u;
+    out.push_back((int16_t)(((int)((seed >> 16) & 0x7FFF) - 16384) / 3));
+  }
+}
+
+static void testSame() {
+  using namespace shantyman;
+  SameMessage m;
+  CHECK(parseSame("ZCZC-WXR-TOR-040109-040027+0045-3401530-KOUN/NWS-", m) && !m.eom && m.org == "WXR" && m.event == "TOR");
+  CHECK(m.locations.size() == 2 && m.locations[1] == "040027" && m.purgeMinutes == 45 && m.issueDay == 340 && m.issueHour == 15 && m.issueMinute == 30 && m.sender == "KOUN/NWS");
+  CHECK(parseSame("NNNN", m) && m.eom);
+  CHECK(!parseSame("ZCZC-WXR-TOR-0010+0045-3401530-KOUN/NWS-", m));
+  CHECK(!parseSame("ZCZC-WXR-TOR-040109+0045-3401530-", m) && !parseSame("ZCZC-wxr-TOR-040109+0045-3401530-KOUN-", m));
+  CHECK(!parseSame("ZCZC-WXR-TOR-040109+0075-3401530-KOUN/NWS-", m));
+  CHECK(std::string(sameEvent("TOR")) == "Tornado Warning");
+
+  CHECK(sameCovers({"040109"}, {"040109"}) && sameCovers({"040109"}, {"40109"}) && sameCovers({"040000"}, {"040109"}));
+  CHECK(sameCovers({"240109"}, {"040109"}) && sameCovers({"040109"}, {"340109"}) && !sameCovers({"240109"}, {"340109"}));
+  CHECK(!sameCovers({"040027"}, {"040109"}) && !sameCovers({"048109"}, {"040109"}) && sameCovers({"048109"}, {}));
+  CHECK(sameFromNwsZone("OKC109") == "040109" && sameFromNwsZone("https://api.weather.gov/zones/county/TXC453") == "048453");
+  CHECK(sameFromNwsZone("OKZ025").empty() && sameFromNwsZone("XXC001").empty());
+
+  const std::string hdr = "ZCZC-WXR-SVR-040109-040027+0100-3401842-KOUN/NWS-";
+  for (float fs : {16000.0f, 22050.0f})
+    for (float err : {1.0f, 1.004f, 0.996f}) {
+      unsigned seed = 7;
+      std::vector<int16_t> a;
+      sameGap(a, fs, 0.4f, seed);
+      for (int i = 0; i < 3; i++) sameAfsk(a, fs, hdr, seed, err), sameGap(a, fs, 1.0f, seed);
+      sameGap(a, fs, 3.0f, seed);
+      for (int i = 0; i < 3; i++) sameAfsk(a, fs, "NNNN", seed, err), sameGap(a, fs, 1.0f, seed);
+      SameDemod d(fs);
+      SameVoter v;
+      std::vector<SameMessage> got;
+      int bursts = 0;
+      for (size_t i = 0; i < a.size(); i += 256) {
+        d.push(&a[i], std::min<size_t>(256, a.size() - i));
+        uint32_t ms = (uint32_t)(i * 1000.0 / fs);
+        std::string t;
+        while (d.pop(t)) v.burst(t, ms), bursts++;
+        SameMessage x;
+        if (v.take(x, ms)) got.push_back(x);
+      }
+      CHECK(bursts == 6);
+      CHECK(got.size() == 2 && got[0].event == "SVR" && got[0].locations.size() == 2 && got[0].sender == "KOUN/NWS" && got[1].eom);
+    }
+
+  // One copy garbled: the other two agree. All three different: character by character.
+  SameVoter v;
+  std::string bad = hdr;
+  bad[10] = 'X';
+  v.burst(bad, 0), v.burst(hdr, 1000);
+  CHECK(!v.take(m, 1500));
+  v.burst(hdr, 2000);
+  CHECK(v.take(m, 2000) && m.event == "SVR");
+  v.burst(hdr, 3000);  // a late copy of the same message: nothing new
+  CHECK(!v.take(m, 9000));
+  std::string b1 = hdr, b2 = hdr, b3 = hdr;
+  b1[9] = 'Q', b2[20] = '9', b3[40] = 'Z';
+  v.burst(b1, 20000), v.burst(b2, 21000), v.burst(b3, 22000);
+  CHECK(v.take(m, 22000) && m.event == "SVR" && m.locations[1] == "040027");
+  // 2026-12-06 is day 340
+  CHECK(parseSame(hdr, m) && sameIssued(m, 1796515200 + 3600) == 1796515200 + 18 * 3600 + 42 * 60);
+  m.issueDay = 365, m.issueHour = 23, m.issueMinute = 50;
+  CHECK(sameIssued(m, 1798761600 + 300) == 1798761600 - 600);  // just after New Year: last year's
+  WxRules r;
+  CHECK(wxSameCodes(r, "040109") == std::vector<std::string>{"040109"} && wxSameCodes(r, "").empty());
+  r.sameArea = 1, r.sameCodes = "40109, 040027;x";
+  CHECK((wxSameCodes(r, "047001") == std::vector<std::string>{"040109", "040027"}));
+  r.sameCodes = "";
+  CHECK(wxSameCodes(r, "047001") == std::vector<std::string>{"047001"});
+  r.sameArea = 2;
+  CHECK(wxSameCodes(r, "047001").empty());
+  CHECK(sameIsTest("RWT") && !sameIsTest("TOR"));
+  m.event = "TOR";
+  v.burst(bad, 40000);  // a lone copy that parses counts after the wait
+  CHECK(!v.take(m, 41000) && v.take(m, 44500) && m.event == "SXR");
+}
+
 int main() {
+  testSame();
   testRdsAndWeatherBand();
   testWxAlerts();
   testHolidays();
