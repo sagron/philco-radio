@@ -18,13 +18,17 @@
 #   bash cf-setup.sh --forget-token   delete the token saved in AWS, and stop
 #   bash cf-setup.sh --print-rules    print the firewall rules to add by hand in the dashboard, and stop
 #   bash cf-setup.sh --rotate-edge-secret   make a new Worker ↔ voice-service secret (otherwise kept)
+#   bash cf-setup.sh --ask-contact    ask again for the contact email on the privacy, terms and voice-help pages
+#   bash cf-setup.sh --allow-direct   let requests reach the voice service's AWS address directly again
 set -uo pipefail
 APP=shantyman.app DEV=shantyman.dev BUCKET=shantyman-scapes FN=shantyman-voice REGION=us-east-1
-REPLACE=0 RECORDS=1 FIREWALL=1 ASK=0 FORGET=0 PRINT=0 ROTATE=0
+REPLACE=0 RECORDS=1 FIREWALL=1 ASK=0 FORGET=0 PRINT=0 ROTATE=0 ASK_CONTACT=0 ALLOW_DIRECT=0
 # The setup token can be kept in AWS between runs while developing. Deliberately NOT under /shantyman/:
 # the voice service may read everything there, and this token can deploy the Worker and change DNS.
 TOKEN_PARAM=/shantyman-setup/cloudflare-token
-for a in "$@"; do case "$a" in --replace) REPLACE=1 ;; --skip-records) RECORDS=0 ;; --skip-firewall) FIREWALL=0 ;; --ask-token) ASK=1 ;; --forget-token) FORGET=1 ;; --print-rules) PRINT=1 ;; --rotate-edge-secret) ROTATE=1 ;; *) echo "unknown option $a"; exit 1 ;; esac; done
+# The contact email shown on the privacy notice, terms and voice help: kept in AWS, not in the repo.
+CONTACT_PARAM=/shantyman-setup/contact-email
+for a in "$@"; do case "$a" in --replace) REPLACE=1 ;; --skip-records) RECORDS=0 ;; --skip-firewall) FIREWALL=0 ;; --ask-token) ASK=1 ;; --forget-token) FORGET=1 ;; --print-rules) PRINT=1 ;; --rotate-edge-secret) ROTATE=1 ;; --ask-contact) ASK_CONTACT=1 ;; --allow-direct) ALLOW_DIRECT=1 ;; *) echo "unknown option $a"; exit 1 ;; esac; done
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 die() { printf '\n\033[31m%s\033[0m\n' "$*"; exit 1; }
 command -v node >/dev/null || die "node is missing (CloudShell has it; elsewhere install Node 20+)"
@@ -146,6 +150,28 @@ WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
 unpack() { base64 -d > "$WORK/$1"; }
 @@FILES@@
 
+say "Contact email for the privacy notice, terms and voice help"
+# The pages carry {{CONTACT_EMAIL}}; the address lives in AWS (Parameter Store, $CONTACT_PARAM).
+CONTACT=""
+if (( !ASK_CONTACT )); then
+  CONTACT=$(aws ssm get-parameter --region "$REGION" --name "$CONTACT_PARAM" --with-decryption --query Parameter.Value --output text 2>/dev/null) || CONTACT=""
+fi
+if [[ -n "$CONTACT" ]]; then
+  echo "  $CONTACT (saved in AWS; --ask-contact to change it)"
+else
+  read -r -p "  Email address to show on those pages: " CONTACT
+  [[ "$CONTACT" =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ ]] || die "That doesn't look like an email address."
+  aws ssm put-parameter --region "$REGION" --name "$CONTACT_PARAM" --type String --value "$CONTACT" --overwrite >/dev/null \
+    || die "Couldn't save it in AWS ($CONTACT_PARAM)."
+  echo "  saved in AWS ($CONTACT_PARAM)"
+fi
+for f in privacy.html terms.html voice-help.html; do
+  CONTACT="$CONTACT" node -e 'const fs = require("fs"), f = process.argv[1];
+    fs.writeFileSync(f, fs.readFileSync(f, "utf8").split("{{CONTACT_EMAIL}}").join(process.env.CONTACT));' "$WORK/$f" \
+    || die "Couldn't put the contact email in $f."
+done
+if grep -l '{{CONTACT_EMAIL}}' "$WORK"/*.html; then die "Those pages still have {{CONTACT_EMAIL}} in them."; fi
+
 # New Wrangler releases need a current Node; npm quietly falls back to an old Wrangler on an old Node.
 # CloudShell's Node can lag, so use our own Node 22 (kept in ~/.local, which CloudShell keeps).
 NODE_MAJOR=$(node -p 'process.versions.node.split(".")[0]')
@@ -187,14 +213,55 @@ else
   echo "  new secret set on the voice service$( [[ -n "$OLD" ]] && echo " (the old one still accepted until the Worker has this one)")"
 fi
 
+say "The voice service's address, for the Worker"
+# The Lambda function URL goes to the Worker as a secret (ORIGIN_URL), read from AWS on each run, so it
+# isn't in the repo. Set before the new code when the Worker already exists, so it's never without one.
+ORIGIN_URL=$(aws lambda get-function-url-config --region $REGION --function-name $FN --query FunctionUrl --output text 2>/dev/null) || ORIGIN_URL=""
+[[ "$ORIGIN_URL" == https://* ]] || die "Can't read the voice service's function URL (aws lambda get-function-url-config)."
+ORIGIN_URL=${ORIGIN_URL%/}
+put_origin() { ( cd "$WORK" && printf '%s' "$ORIGIN_URL" | "$WR" secret put ORIGIN_URL --config wrangler.toml >/dev/null ); }
+if put_origin; then ORIGIN_SET=1; echo "  stored"; else ORIGIN_SET=0; echo "  stored after the Worker is deployed (it doesn't exist yet)"; fi
+
 say "Deploying the Worker (homepage, www, find, api)"
 ( cd "$WORK" && "$WR" deploy --config wrangler.toml ) || die "Worker deploy failed (see above)."
+(( ORIGIN_SET )) || put_origin || die "Couldn't store the voice service's address in the Worker."
 ( cd "$WORK" && printf '%s' "$EDGE" | "$WR" secret put EDGE_SECRET --config wrangler.toml ) || die "Couldn't store the Worker's secret."
 if [[ "$EDGE" != "$OLD" && -n "$OLD" ]]; then  # the Worker has the new one: stop accepting the old
   aws lambda get-function-configuration --region $REGION --function-name $FN --query 'Environment.Variables' --output json \
     | jq '{Variables: del(.EDGE_SECRET_PREV)}' > "$WORK/env3.json" \
     && aws lambda update-function-configuration --region $REGION --function-name $FN --environment "file://$WORK/env3.json" >/dev/null \
     && aws lambda wait function-updated --region $REGION --function-name $FN && echo "  old secret retired"
+fi
+
+say "Direct calls to the voice service's AWS address"
+# Everything should come through api.$APP and find.$APP (the firewall and rate limits). The voice service
+# logs a 'direct' line for any request that skips them; with none in the last 14 days it is told to refuse
+# them (REQUIRE_EDGE=1). Alexa is unaffected (it calls the function itself, not its address).
+set_require() {  # $1: 1 to refuse, "" to allow; merges into the function's other settings
+  aws lambda get-function-configuration --region $REGION --function-name $FN --query 'Environment.Variables' --output json \
+    | jq --arg v "$1" '{Variables: (if $v == "" then del(.REQUIRE_EDGE) else (. + {REQUIRE_EDGE: $v}) end)}' > "$WORK/env4.json" \
+    && aws lambda update-function-configuration --region $REGION --function-name $FN --environment "file://$WORK/env4.json" >/dev/null \
+    && aws lambda wait function-updated --region $REGION --function-name $FN
+}
+REQ=$(aws lambda get-function-configuration --region $REGION --function-name $FN --query 'Environment.Variables.REQUIRE_EDGE' --output text 2>/dev/null)
+if (( ALLOW_DIRECT )); then
+  if [[ "$REQ" == 1 ]]; then set_require "" && echo "  allowed again (--allow-direct)" || echo "  couldn't change it"; else echo "  allowed (--allow-direct)"; fi
+elif [[ "$REQ" == 1 ]]; then
+  echo "  refused (--allow-direct to allow them again)"
+elif ! LOGS=$(aws logs filter-log-events --region $REGION --log-group-name "/aws/lambda/$FN" --start-time $(( ($(date +%s) - 14*86400) * 1000 )) \
+    --filter-pattern direct --query 'events[].message' --output text 2>/dev/null); then
+  echo "  couldn't read the voice service's logs, so left allowed"
+else
+  HITS=$(grep -oE 'INFO[[:space:]]+direct [A-Z]+ /[^[:space:]?]*' <<<"$LOGS" | sed -E 's/^INFO[[:space:]]+direct //' | sort | uniq -c | sort -rn)
+  if [[ -n "$HITS" ]]; then
+    echo "  left allowed: these came straight to the AWS address in the last 14 days:"
+    sed 's/^/    /' <<<"$HITS" | head -10
+    echo "  Point whatever sends them at https://api.$APP (cloud/README.md), then run this again."
+  elif set_require 1; then
+    echo "  refused from now on (none in the last 14 days; --allow-direct to undo)"
+  else
+    echo "  couldn't change it (see above)"
+  fi
 fi
 
 say "Scene library: R2 bucket $BUCKET on scapes.$APP"

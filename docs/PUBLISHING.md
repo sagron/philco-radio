@@ -136,7 +136,8 @@ Do these in the Google Home Developer Console, under the integration:
 5. **Documentation:** the Test Suite result ID, and tick that no safety-related device type
    (cooktop, oven, etc.) is included.
 6. Make sure the console's fulfillment, authorization and token URLs use
-   `https://api.shantyman.app/...`; then `REQUIRE_EDGE=1` can go on (see `cloud/README.md`).
+   `https://api.shantyman.app/...`; the next `cf-setup.sh` run then turns `REQUIRE_EDGE` on by itself
+   (see `cloud/README.md`).
 
 Until then, add household members' Google accounts to the Google Cloud project (IAM, Viewer) so
 they can link in test mode.

@@ -11,6 +11,8 @@ routes = [
   { pattern = "api.shantyman.app", custom_domain = true },
 ]
 
+# Secrets, set by cf-setup.sh on each run and kept out of this repo:
+#   ORIGIN_URL   the voice service's Lambda function URL, read from AWS
+#   EDGE_SECRET  shared with the voice service, so only this Worker can pass on a visitor's address
 [vars]
 APEX = "shantyman.app"
-ORIGIN = "https://xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.lambda-url.us-east-1.on.aws"

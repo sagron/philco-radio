@@ -177,7 +177,13 @@ saved copy; then delete the token in Cloudflare too. Giving it an end date in Cl
 good backstop. If Cloudflare refuses the saved token (expired or deleted), the script stops and says
 how to replace it.
 
-- **One Worker** (`edge/worker.mjs`, free plan) on `shantyman.app` (homepage `edge/home.html`), `www` (redirects to the apex), `find` (Find my radio) and `api` (the voice service, unchanged paths). It forwards to the Lambda function URL. It also passes the visitor's real address in `x-shantyman-client-ip`, together with `x-shantyman-edge: EDGE_SECRET`. The voice service only believes that address when the secret matches (`clientIp` in `index.mjs`), so nobody can pretend to be on someone else's home network.
+**Kept in AWS, not in this repo:** the voice service's Lambda function URL, which the script reads
+from AWS each run and gives the Worker as a secret (`ORIGIN_URL`), and the contact email on the privacy
+notice, terms and voice help. The pages carry `{{CONTACT_EMAIL}}`. The first run asks for the address
+and saves it in `/shantyman-setup/contact-email`; later runs fill it in from there, and
+`--ask-contact` changes it.
+
+- **One Worker** (`edge/worker.mjs`, free plan) on `shantyman.app` (homepage `edge/home.html`), `www` (redirects to the apex), `find` (Find my radio) and `api` (the voice service, unchanged paths). It forwards to the Lambda function URL (the `ORIGIN_URL` secret). It also passes the visitor's real address in `x-shantyman-client-ip`, together with `x-shantyman-edge: EDGE_SECRET`. The voice service only believes that address when the secret matches (`clientIp` in `index.mjs`), so nobody can pretend to be on someone else's home network.
 - **R2 bucket `shantyman-scapes`** on `scapes.shantyman.app`, with CORS and an empty `index.json` (the scene library; `tools/scapes`).
 - **Protective records:**
   - Both domains: null MX, SPF `-all` and DMARC reject, skipped on a domain that already has email.
@@ -223,9 +229,13 @@ Each alarm emails when it trips and again when it clears. To try one:
 `aws cloudwatch set-alarm-state --region us-east-1 --alarm-name "shantyman-voice errors" --state-value ALARM --state-reason test`.
 
 **Direct calls to the AWS address.** The voice service logs a `direct` line for any request that skips
-`api.shantyman.app` (and so skips the Cloudflare firewall). Once the Google console uses
-`https://api.shantyman.app/...` for its fulfillment, authorization and token URLs, and the logs show no
-`direct` lines, set `REQUIRE_EDGE=1` on the function to refuse them. To check the last week:
+`api.shantyman.app` (and so skips the Cloudflare firewall). `cf-setup.sh` (and so `publish.sh`) checks
+the last 14 days: with no `direct` lines it sets `REQUIRE_EDGE=1` on the function so they're refused;
+otherwise it lists them and leaves them allowed. The usual cause is the Google console still using the
+function's own address for its fulfillment, authorization or token URL: change those to
+`https://api.shantyman.app/...` and run it again. `cf-setup.sh --allow-direct` allows them again.
+
+By hand, to check the last week:
 
 ```bash
 aws logs filter-log-events --region us-east-1 --log-group-name /aws/lambda/shantyman-voice \

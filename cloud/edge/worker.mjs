@@ -3,8 +3,9 @@
 //   www.shantyman.app        → shantyman.app (permanent redirect)
 //   find.shantyman.app       Find my radio: /find on the voice service (/ = the page, /where = the lookup)
 //   api.shantyman.app        the voice service as is (radios, account linking, Google)
-// To the voice service (AWS Lambda function URL, env ORIGIN) it passes the visitor's real address,
+// To the voice service (AWS Lambda function URL, secret ORIGIN_URL) it passes the visitor's real address,
 // which Find my radio needs, with a shared secret (EDGE_SECRET) so nobody else can claim an address.
+// Both secrets are set by cf-setup.sh from AWS, so the function's address isn't in the repo.
 // Deployed by cloud/cf-setup.sh.
 // Firewall (setup.sh.in, "Shantyman:" rules): new pages on shantyman.app need nothing as long as they
 // only GET; a page that POSTs, or a new name (like find. or scapes.), needs the rules updated too, and
@@ -61,7 +62,8 @@ export default {
     } else if (host !== `api.${apex}`) {
       return new Response('Not found', { status: 404 });
     }
-    const origin = new URL(env.ORIGIN), target = new URL(path + u.search, origin);
+    if (!env.ORIGIN_URL) return new Response('The voice service is not connected yet', { status: 503 });
+    const origin = new URL(env.ORIGIN_URL), target = new URL(path + u.search, origin);
     const h = new Headers(req.headers);
     for (const k of HOP) h.delete(k);
     h.set('x-shantyman-edge', env.EDGE_SECRET);
