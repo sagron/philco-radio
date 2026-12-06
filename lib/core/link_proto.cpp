@@ -65,7 +65,7 @@ bool commandAllowed(Role r, const char* cmd) {
                                         "playPause", "playInternet", "seek", "musicWanted", "setPlace", "prefetchPlace",
                                         "profile", "treble", "bass", "sub", "sleep", "brightness", "lightScene", "lightColor",
                                         "lightFx", "drawerLight", "drawerBright", "backLight", "backBright", "floorLight", "zoneLight", "zoneBright",
-                                        "floorBright", "mood", nullptr};
+                                        "floorBright", "mood", "endMood", nullptr};
   static const char* const adminOnly[] = {"wifiReset", "setWiim", "ampFind", "setHostName", "setSubnets", "guest",
                                           "guestNewKey", "fwCheck", "fwInstall", "fwAuto", "controlsReset", "knobZero", "test", "irLearn",
                                           "setTz", "setZip", "setLocation", "locationAuto",

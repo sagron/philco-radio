@@ -880,6 +880,7 @@ static void testLinkProto() {
   CHECK(commandAllowed(Role::Guest, "setPlace") && commandAllowed(Role::Member, "setPlace"));
   CHECK(commandAllowed(Role::Guest, "prefetchPlace"));
   // Guests use the radio's features (lights, sound, moods, sleep) but change nothing that's kept.
+  CHECK(commandAllowed(Role::Guest, "endMood") && !commandAllowed(Role::Guest, "moodSave"));
   CHECK(commandAllowed(Role::Guest, "mood") && commandAllowed(Role::Guest, "lightScene") && commandAllowed(Role::Guest, "sleep") &&
         commandAllowed(Role::Guest, "profile") && commandAllowed(Role::Guest, "lightFx") && commandAllowed(Role::Guest, "bass"));
   CHECK(!commandAllowed(Role::Guest, "moodSave") && !commandAllowed(Role::Guest, "moodDelete") && !commandAllowed(Role::Guest, "lightSceneSave") &&

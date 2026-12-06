@@ -38,6 +38,9 @@ struct Mood {
 };
 static std::vector<Mood> list;
 static int cur = -1;
+// The lights as they were before the mood on now started, to go back to when it ends.
+static LightLook beforeLook;
+static String beforeScene;
 static const char* FILE_PATH = "/moods.json";
 static const size_t MAX_MOODS = 32;
 
@@ -295,7 +298,13 @@ bool applyId(const char* id, const Mine& mine, bool guest) {
   // "off": lights only. The radio turns off (or stays off) and the scene becomes its off look.
   // Otherwise it turns on first, so the scene becomes its on look.
   bool lightsOnly = m.music == "off";
-  if (state.power == lightsOnly) cmd::setPower(!lightsOnly);
+  if (state.power == lightsOnly) cmd::setPower(!lightsOnly);  // ends the mood on now, if any
+  if (cur < 0) {  // the lights before this mood (switching from one mood to another keeps the first's)
+    beforeLook = captureLightLook();
+    int s = scenes::current();
+    const String* sid = s >= 0 ? scenes::idOf(s) : nullptr;
+    beforeScene = sid ? *sid : String();
+  }
   if (m.scene.length()) {
     // Its scene as its owner sees it (a profile's mood may use that profile's own scene).
     Mine who = mine;
@@ -472,6 +481,27 @@ void restore(JsonArrayConst in) {
 }  // namespace moods
 
 namespace moods {
+// Lights back to how they were; Home Assistant devices it turned on go back off (if it says so).
+// Music, volume, the profile and a sleep timer stay as they are.
+static void restoreLights() {
+  applyLightLook(beforeLook);
+  scenes::setCurrentId(beforeScene);
+}
+bool end() {
+  Guard g;
+  if (cur < 0) return false;
+  cur = -1;
+  restoreLights();
+  halinks::moodEnded();
+  touchState();
+  return true;
+}
+void powerChanging() {
+  Guard g;
+  if (cur < 0) return;
+  cur = -1;
+  restoreLights();  // before the on and off looks trade places, so the mood's look isn't kept
+}
 String currentId() { return cur >= 0 && cur < (int)list.size() ? list[cur].id : String(); }
 String stepId(int dir) {
   std::vector<int> ok;

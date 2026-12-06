@@ -383,6 +383,14 @@ void reset() {  // the radio's scenes back to the built-ins; profiles keep their
   touchState(false);
 }
 
+void setCurrentId(const String& id) {
+  Guard g;
+  int i = id.length() ? findId(id.c_str()) : -1;
+  if (i < 0) { changed(); return; }
+  cur = i;
+  persist();
+}
+
 void changed() {
   Guard g;
   if (cur < 0) return;

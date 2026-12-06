@@ -24,7 +24,7 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--cream); overflow: hidden;
     font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; user-select: none; }
-  body { background: radial-gradient(ellipse at 30% 20%, var(--bg2) 0%, var(--bg) 70%); }
+  body { background: var(--holiBg, none), radial-gradient(ellipse at 30% 20%, var(--bg2) 0%, var(--bg) 70%); }
   /* Short portrait screens (most phones): smaller artwork and visualizer so nothing overlaps. */
   @media (orientation: portrait) and (max-height: 820px) {
     #art { --art: min(62vw, 27vh) !important; width: var(--art) !important; }
@@ -249,6 +249,7 @@
   #moodPop .mpChips { display: flex; flex-wrap: wrap; gap: 1vmin; }
   #moodPop .mpChips button { appearance: none; -webkit-appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); font-family: inherit; line-height: 1.15; cursor: pointer; width: auto; min-width: 0; height: auto; min-height: 40px; padding: .8vmin 1.8vmin; border-radius: 99px; font-size: max(14px, 2.2vmin); }
   #moodPop .mpChips button small { color: var(--dim); }
+  #moodPop .mpChips button[data-cmd*='endMood'] { border-style: dashed; border-color: var(--amber); color: var(--amber); }
   #moodPop .mpChips button.on small { color: inherit; opacity: .75; }
   #moodPop .mpChips button.on { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
   #moodPop .mpNote { color: var(--dim); font-size: max(12px, 1.9vmin); margin-top: 1vmin; }
@@ -573,6 +574,8 @@
     <div class="it"><span>24-hour clock</span><button class="sw" id="s24"></button></div>
     <div class="it"><span>Temperature</span><select id="sUnits"><option value="auto">Automatic (°F in the US)</option><option value="F">°F</option><option value="C">°C</option></select></div>
     <div class="it"><span>Mood visuals<small>Holiday and other moods show their own full-screen visual (fireworks, a Christmas tree…)</small></span><button class="sw" id="sHoli"></button></div>
+    <div class="it"><span>Holiday colours<small>While a holiday mood plays, buttons and highlights take its colours</small></span><button class="sw" id="sHoliCol"></button></div>
+    <div class="it"><span>Holiday backgrounds<small>While a holiday mood plays, a faint pattern of its own (snowflakes, hearts…) behind everything</small></span><button class="sw" id="sHoliBg"></button></div>
     <div class="it"><span>Touch buttons<small>The buttons set up under Controls in the radio app; tap, or hold for their second action</small></span><button class="sw" id="sTouch"></button></div>
     <div class="it"><span>Gentle drift<small>Moves everything a few pixels now and then so nothing burns in</small></span><button class="sw" id="sDrift"></button></div>
     <div class="it"><span>When the radio is off</span><select id="sStandby"><option value="clock">Show a dim clock</option><option value="black">Black screen</option></select></div>
@@ -674,11 +677,65 @@ const rgbStr = h => hexRgb(h).join(',');
 const T = {};  // colours for the canvas visualizers
 // Saved themes come from the profile's settings on the radio: only known presets and #rrggbb
 // colors get through (they end up in the page's styles and markup).
-function themeColors() {
+function themeColors(own) {  // own: the person's colours, without a holiday's
   if (!THEMES[THEME.preset]) THEME.preset = 'walnut';
   const base = THEMES[THEME.preset], out = { ...base };
   for (const [k, v] of Object.entries(THEME.custom || {})) if (k in base && /^#[0-9a-f]{6}$/i.test(v)) out[k] = v;
+  // While a holiday mood plays: its accent and glow (darker ones on a light theme). The background,
+  // panels and text stay the person's own, so everything stays readable.
+  const h = !own && holiColorsNow && HOLI_COLORS[holiColorsNow];
+  if (h) { const [amber, glow] = isLight(out.bg) ? h.light : h.dark; Object.assign(out, { amber, glow }); }
   return out;
+}
+// ---------- Holidays: colours and a background while a holiday mood plays (Display settings turn each off)
+// [accent, glow] on a dark theme, then on a light one.
+const HOLI_COLORS = {
+  'christmas':       { dark: ['#e0453a', '#7fdc98'], light: ['#b3261e', '#1e7a3c'] },
+  'hanukkah':        { dark: ['#5b9bff', '#e3ecff'], light: ['#1f4fb5', '#4a6ea8'] },
+  'new-years-eve':   { dark: ['#e9c25a', '#fff2c2'], light: ['#9a7412', '#6b5210'] },
+  'valentines-day':  { dark: ['#ff6f9a', '#ffc2d4'], light: ['#c2185b', '#8e1446'] },
+  'st-patricks-day': { dark: ['#3fbf5f', '#c2f5cb'], light: ['#1b7a35', '#145c28'] },
+  'fourth-of-july':  { dark: ['#ff5a5a', '#9dbcff'], light: ['#c62828', '#1f4fb5'] },
+  'halloween':       { dark: ['#ff8a1e', '#c09aff'], light: ['#c25e00', '#6a3fb5'] },
+  'thanksgiving':    { dark: ['#e08a2e', '#ffd08a'], light: ['#a85a12', '#7a3e0a'] },
+};
+const isLight = hex => { const [r, g, b] = hexRgb(hex); return r * .299 + g * .587 + b * .114 > 150; };
+let holiColorsNow = '', holiBgNow = '';
+// Original motifs, drawn in a 120-unit tile that repeats, so the background fits any screen shape.
+// a = accent, g = glow.
+const HOLI_ART = {
+  'christmas': (a, g) => `<g stroke="${g}" stroke-width="2" stroke-linecap="round" fill="none">${[0, 60, 120].map(r => `<path transform="translate(30 32) rotate(${r})" d="M0-14V14M0-9l-4-4M0-9l4-4M0 9l-4 4M0 9l4 4"/>`).join('')}</g>`
+    + `<g stroke="${a}" stroke-width="1.6" stroke-linecap="round" fill="none">${[0, 60, 120].map(r => `<path transform="translate(88 86) rotate(${r})" d="M0-9V9M0-6l-3-3M0-6l3-3M0 6l-3 3M0 6l3 3"/>`).join('')}</g>`
+    + `<circle cx="92" cy="22" r="2" fill="${g}"/><circle cx="22" cy="96" r="1.6" fill="${a}"/><circle cx="60" cy="62" r="1.3" fill="${g}"/>`,
+  'hanukkah': (a, g) => `<g fill="none" stroke="${a}" stroke-width="2" stroke-linejoin="round"><path d="M30 18l12 21H18zM30 46L18 25h24z"/></g>`
+    + `<g fill="none" stroke="${g}" stroke-width="1.5" stroke-linejoin="round"><path d="M90 76l8 14H82zM90 95l-8-14h16z"/></g>`
+    + `<path d="M88 26c3 3 3 7 0 9-3-2-3-6 0-9z" fill="${g}"/><path d="M26 92c3 3 3 7 0 9-3-2-3-6 0-9z" fill="${a}"/>`,
+  'new-years-eve': (a, g) => `<g stroke="${a}" stroke-width="2" stroke-linecap="round">${[...Array(10)].map((_, i) => { const t = i * Math.PI / 5; return `<path d="M${32 + 6 * Math.cos(t)} ${34 + 6 * Math.sin(t)}L${32 + 16 * Math.cos(t)} ${34 + 16 * Math.sin(t)}"/>`; }).join('')}</g>`
+    + `<g stroke="${g}" stroke-width="1.5" stroke-linecap="round">${[...Array(8)].map((_, i) => { const t = i * Math.PI / 4 + .3; return `<path d="M${88 + 4 * Math.cos(t)} ${86 + 4 * Math.sin(t)}L${88 + 11 * Math.cos(t)} ${86 + 11 * Math.sin(t)}"/>`; }).join('')}</g>`
+    + `<circle cx="90" cy="24" r="1.8" fill="${g}"/><circle cx="24" cy="94" r="1.5" fill="${a}"/><circle cx="62" cy="60" r="1.2" fill="${g}"/>`,
+  'valentines-day': (a, g) => `<path d="M32 46s-14-8-14-18a7 7 0 0 1 14-3 7 7 0 0 1 14 3c0 10-14 18-14 18z" fill="${a}"/>`
+    + `<path d="M88 96s-9-5-9-12a4.5 4.5 0 0 1 9-2 4.5 4.5 0 0 1 9 2c0 7-9 12-9 12z" fill="none" stroke="${g}" stroke-width="1.8"/>`
+    + `<circle cx="90" cy="26" r="1.8" fill="${g}"/><circle cx="24" cy="94" r="1.5" fill="${a}"/>`,
+  'st-patricks-day': (a, g) => `<g fill="${a}"><circle cx="32" cy="24" r="7"/><circle cx="24" cy="36" r="7"/><circle cx="40" cy="36" r="7"/></g><path d="M32 36q2 10 7 16" stroke="${a}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`
+    + `<g fill="none" stroke="${g}" stroke-width="1.6"><circle cx="88" cy="80" r="4.5"/><circle cx="83" cy="88" r="4.5"/><circle cx="93" cy="88" r="4.5"/></g>`
+    + `<circle cx="92" cy="24" r="1.6" fill="${g}"/><circle cx="22" cy="96" r="1.4" fill="${a}"/>`,
+  'fourth-of-july': (a, g) => { const star = (x, y, r) => `M${[...Array(10)].map((_, i) => { const t = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .42 : r; return `${(x + q * Math.cos(t)).toFixed(1)} ${(y + q * Math.sin(t)).toFixed(1)}`; }).join('L')}z`;
+    return `<path d="${star(30, 32, 13)}" fill="${a}"/><path d="${star(88, 86, 9)}" fill="none" stroke="${g}" stroke-width="1.6" stroke-linejoin="round"/>`
+      + `<g stroke="${g}" stroke-width="1.4" stroke-linecap="round">${[...Array(8)].map((_, i) => { const t = i * Math.PI / 4; return `<path d="M${90 + 3 * Math.cos(t)} ${26 + 3 * Math.sin(t)}L${90 + 8 * Math.cos(t)} ${26 + 8 * Math.sin(t)}"/>`; }).join('')}</g>`
+      + `<circle cx="24" cy="94" r="1.6" fill="${a}"/>`; },
+  'halloween': (a, g) => `<g fill="${a}"><ellipse cx="25" cy="38" rx="7" ry="9"/><ellipse cx="39" cy="38" rx="7" ry="9"/><ellipse cx="32" cy="38" rx="7" ry="10"/></g><path d="M32 28q1-5 4-6" stroke="${g}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`
+    + `<path d="M92 76a11 11 0 1 0 6 19 9 9 0 1 1-6-19z" fill="${g}"/>`
+    + `<circle cx="90" cy="26" r="1.6" fill="${g}"/><circle cx="22" cy="96" r="1.4" fill="${a}"/><circle cx="62" cy="60" r="1.2" fill="${g}"/>`,
+  'thanksgiving': (a, g) => `<path d="M32 18c10 6 12 18 0 30-12-12-10-24 0-30z" fill="${a}"/><path d="M32 22v30" stroke="${g}" stroke-width="1.4"/>`
+    + `<path transform="rotate(40 88 86)" d="M88 74c7 4 8 12 0 20-8-8-7-16 0-20z" fill="none" stroke="${g}" stroke-width="1.6"/>`
+    + `<circle cx="90" cy="24" r="1.6" fill="${g}"/><circle cx="22" cy="96" r="1.4" fill="${a}"/>`,
+};
+function holiBgLayer(id, c) {
+  const art = HOLI_ART[id]; if (!art) return 'none';
+  const light = isLight(c.bg), op = light ? .16 : .13;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120"><g opacity="${op}">${art(c.amber, c.glow)}</g></svg>`;
+  // The motifs repeat at about a quarter of the short side; a soft glow of the accent rises from the bottom.
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") center / max(110px, 24vmin) repeat, radial-gradient(ellipse 90% 55% at 50% 105%, rgba(${rgbStr(c.amber)}, ${light ? .14 : .2}), transparent 70%)`;
 }
 function applyTheme() {
   const c = themeColors(), st = document.documentElement.style;
@@ -691,8 +748,9 @@ function applyTheme() {
   Object.assign(T, { accent: c.amber, dim: c.dim, text: c.cream, accentRgb: rgbStr(c.amber), glowRgb: rgbStr(c.glow), textRgb: rgbStr(c.cream),
     mix: k => a.map((v, i) => Math.round(v + (g[i] - v) * k)).join(',') });
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = c.bg;
+  st.setProperty('--holiBg', holiBgNow ? holiBgLayer(holiBgNow, c) : 'none');
 }
-function saveTheme() { try { localStorage.setItem('shantymanTheme', JSON.stringify(THEME)); } catch (e) {} applyTheme(); }
+function saveTheme() { try { localStorage.setItem('shantymanTheme', JSON.stringify(THEME)); } catch (e) {} applyHoliday(); applyTheme(); }
 applyTheme();
 
 const svg = d => `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true">${d}</svg>`;
@@ -994,7 +1052,9 @@ function drawMoods() {
   const order = l => l.map((x, i) => [x, i]).sort((a, b) => grp(a[0]) - grp(b[0]) || a[1] - b[1]).map(p => p[0]);
   const chips = (el, items) => { $(el).innerHTML = items.map(([label, on, cmd, small]) => `<button class="${on ? 'on' : ''}" data-cmd='${esc(JSON.stringify(cmd))}'>${esc(label)}${small ? `<small style="display:block;font-size:.7em;opacity:.7">${esc(small)}</small>` : ''}</button>`).join(''); };
   const more = (n) => moreOpen ? [] : n ? [['More holidays…', false, { more: 1 }]] : [];
-  chips('#mpMoods', [...order(mds), ...(moreOpen ? moreM : [])].map(m => [m.name, m.id === md.current, { cmd: 'mood', id: m.id }, sub(m)]).concat(more(moreM.length)));
+  // A mood on now can be ended: the lights go back to how they were before it (music keeps playing).
+  const endIt = md.current ? [['End mood', false, { cmd: 'endMood' }]] : [];
+  chips('#mpMoods', endIt.concat([...order(mds), ...(moreOpen ? moreM : [])].map(m => [m.name, m.id === md.current, { cmd: 'mood', id: m.id }, sub(m)]), more(moreM.length)));
   chips('#mpScenes', [...order(scs), ...(moreOpen ? moreS : [])].map(x => [x.name, x.id === sc.current, { cmd: 'lightScene', id: x.id }, sub(x)]).concat(more(moreS.length)));
   chips('#mpProfiles', pr.map((n, i) => [n, i === S.profile, { cmd: 'profile', index: i }]));
   const left = S.sleepMin || 0;
@@ -1027,7 +1087,19 @@ function drawTouch() {
 // A mood's visual: the full-screen effect follows the playing mood, and starts by itself on a display
 // nobody has touched for a minute (a wall display shows the Christmas tree when Christmas starts).
 let moodVisFor = null;
+// The holiday mood on now (its id) sets the colours and background, unless this screen turned them
+// off or uses the dim Night theme (meant for a dark room).
+function applyHoliday() {
+  const id = S && S.moods && S.moods.current || '';
+  const m = id && (S.moods.list || []).find(x => x.id === id && x.season && x.builtIn !== false);
+  const h = m && HOLI_COLORS[id] && THEME.preset !== 'night' ? id : '';
+  const col = DSET.holiColors !== false ? h : '', bg = DSET.holiBg !== false ? h : '';
+  if (col === holiColorsNow && bg === holiBgNow) return;
+  holiColorsNow = col; holiBgNow = bg;
+  applyTheme();
+}
 function applyMoodVis() {
+  applyHoliday();
   if (!window.ShantymanVis || !S || !S.moods) return;
   const cur = S.power && DSET.holiday !== false ? S.moods.current || '' : '';
   if (cur === moodVisFor) return;
@@ -1150,7 +1222,7 @@ function drawSettings() {
     list.filter(p => !vs.off.includes(p.id)).map(p => `<option value="${p.id}">${p.name}</option>`).join('');
   $('#sSaverFx').value = [...$('#sSaverFx').options].some(o => o.value === vs.saverFx) ? vs.saverFx : 'random';
   drawTheme(); drawGuests();
-  sw('#sTouch', DSET.touchBtns !== false); sw('#s24', DSET.clock24); $('#sUnits').value = DSET.units || 'auto'; sw('#sDrift', DSET.drift); sw('#sHoli', DSET.holiday !== false); $('#sStandby').value = DSET.standby;
+  sw('#sTouch', DSET.touchBtns !== false); sw('#s24', DSET.clock24); $('#sUnits').value = DSET.units || 'auto'; sw('#sDrift', DSET.drift); sw('#sHoli', DSET.holiday !== false); sw('#sHoliCol', DSET.holiColors !== false); sw('#sHoliBg', DSET.holiBg !== false); $('#sStandby').value = DSET.standby;
   $$('#sFx [data-fx]').forEach(c => c.onchange = () => {
     const off = [...$$('#sFx [data-fx]')].filter(x => !x.checked).map(x => x.dataset.fx);
     if (off.length === list.length) { c.checked = true; return; }  // keep at least one
@@ -1178,7 +1250,7 @@ function showPage(pg) {
 if ('serviceWorker' in navigator && window.isSecureContext) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 $$('#set .sheet > .tabs button').forEach(b => b.onclick = () => showPage(b.dataset.pg));
 function drawTheme() {
-  const c = themeColors(), mod = Object.keys(THEME.custom || {}).length;
+  const c = themeColors(true), mod = Object.keys(THEME.custom || {}).length;
   $('#sThemes').innerHTML = Object.entries(THEMES).map(([id, t]) => `<button data-theme="${id}" class="${id === THEME.preset ? 'on' : ''}">
     <span class="sw4">${['bg', 'walnut', 'amber', 'glow', 'cream'].map(k => `<i style="background:${t[k]}"></i>`).join('')}</span>${t.name}</button>`).join('');
   $('#sThemeMod').textContent = mod ? `· ${mod} changed` : '';
@@ -1298,6 +1370,8 @@ $('#s24').onclick = () => { DSET.clock24 = !DSET.clock24; saveDset(); tick(); dr
 $('#sUnits').onchange = e => { DSET.units = e.target.value; saveDset(); renderPlace(); };
 $('#sDrift').onclick = () => { DSET.drift = !DSET.drift; saveDset(); tick(); drawSettings(); };
 $('#sHoli').onclick = () => { DSET.holiday = DSET.holiday === false; saveDset(); drawSettings(); render(); };
+$('#sHoliCol').onclick = () => { DSET.holiColors = DSET.holiColors === false; saveDset(); drawSettings(); applyHoliday(); };
+$('#sHoliBg').onclick = () => { DSET.holiBg = DSET.holiBg === false; saveDset(); drawSettings(); applyHoliday(); };
 $('#sTouch').onclick = () => { DSET.touchBtns = DSET.touchBtns === false; saveDset(); drawSettings(); render(); };
 $('#sStandby').onchange = e => { DSET.standby = e.target.value; saveDset(); tick(); };
 $('#sReset').onclick = () => {
@@ -1725,8 +1799,9 @@ function startDemo() {
       if (o.follow) { S.place = { ...S.place, picked: false, lat: 35.47, lon: -97.52, label: S.place.sys, cc: 'US' }; S.wx.here = { ...S.wx.sys }; }
       else { S.place = { ...S.place, picked: true, lat: o.lat, lon: o.lon, label: o.label || `${(+o.lat).toFixed(2)}, ${(+o.lon).toFixed(2)}`, cc: o.cc };
         S.wx.here = { t: Math.round(10 + 20 * Math.abs(Math.sin(o.lat))), code: [0, 2, 3, 61, 71][Math.abs(Math.round(o.lon)) % 5], day: true, off: Math.round(o.lon / 15) * 3600, tz: 'GMT' + (Math.round(o.lon / 15) >= 0 ? '+' : '') + Math.round(o.lon / 15) }; }
-    } else if (o.cmd === 'power') S.power = o.on;
-    else if (o.cmd === 'mood') { const m = [...S.moods.list, ...S.my.moods].find(x => x.id === o.id); if (m) { S.moods.current = m.id; S.power = true; S.scenes.current = m.scene || S.scenes.current; if (m.volume >= 0) S.volume = m.volume; if (m.sleep) S.sleepMin = m.sleep;
+    } else if (o.cmd === 'power') { if (S.power !== o.on && S.moods.current) { S.moods.current = ''; S.scenes.current = S.preMoodScene || 'classic'; } S.power = o.on; }
+    else if (o.cmd === 'endMood') { if (S.moods.current) { S.moods.current = ''; S.scenes.current = S.preMoodScene || 'classic'; } }
+    else if (o.cmd === 'mood') { const m = [...S.moods.list, ...S.my.moods].find(x => x.id === o.id); if (m) { if (!S.moods.current) S.preMoodScene = S.scenes.current; S.moods.current = m.id; S.power = true; S.scenes.current = m.scene || S.scenes.current; if (m.volume >= 0) S.volume = m.volume; if (m.sleep) S.sleepMin = m.sleep;
       if (m.music === 'radio') { S.source = 'RADIO'; S.genre = false; S.station = 'Example Country 96.9'; S.np = { ...tracks[0], art: '' }; render(); return; }
       const g = m.value[0].toUpperCase() + m.value.slice(1); S.source = 'INTERNET'; S.genre = true; S.station = g + ' · Demo FM'; S.np = { title: g + ' radio', artist: 'Demo FM', art: '' }; } }
     else if (o.cmd === 'lightScene') { S.scenes.current = o.id; S.moods.current = ''; }

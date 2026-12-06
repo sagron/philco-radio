@@ -88,6 +88,7 @@
   .chip.on b { color: inherit; opacity: .75; }
   button.chip { color: var(--cream); font: inherit; cursor: pointer; text-align: center; }
   button.chip.on { background: var(--amber); color: #241509; border-color: var(--amber); }
+  button.chip.endMood { border-style: dashed; border-color: var(--amber); color: var(--amber); }
   .chip.lit { background: var(--amber); color: var(--walnut); border-color: var(--amber); } .chip.lit b { color: var(--walnut); }
   .chip.good { border-color: var(--ok); } .chip.warn { border-color: var(--bad); color: var(--bad); }
   .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; } .days button { min-height: 38px; padding: 0; }
@@ -817,6 +818,7 @@ const uiAskText = (msg, input = 'text', ok = 'Save') => uiDialog({ msg, input, o
 // action is sent again by itself.
 const rawFetch = window.__shRawFetch || (window.__shRawFetch = window.fetch.bind(window));
 let confirming = null;
+let demoPreScene = '';  // demo: the light scene before the mood on now
 function confirmPassword() {
   if (confirming) return confirming;
   confirming = (async () => {
@@ -968,7 +970,9 @@ function startDemo() {
   const R = { AM: [550, 1700, 10], SW: [9300, 15500, 5], FM: [88000, 108000, 100] };
   const mod = () => { S.profileModified = true; };
   ws = { readyState: 1, send(txt) { const m = JSON.parse(txt), c = m.cmd;
-    if (c === 'power') { S.power = m.on; if (!m.on) { sleepAt = 0; S.pairing = false; } }
+    if (c === 'power') { if (S.power !== m.on && S.moods && S.moods.current) { S.moods.current = ''; S.scenes.current = demoPreScene || 'classic'; }
+      S.power = m.on; if (!m.on) { sleepAt = 0; S.pairing = false; } }
+    else if (c === 'endMood') { if (S.moods.current) { S.moods.current = ''; S.scenes.current = demoPreScene || 'classic'; } }
     else if (c === 'volume') S.volume = Math.max(0, Math.min(100, m.value));
     else if (c === 'mute') S.muted = m.on;
     else if (c === 'source' && ((m.name === 'PHONO' && S.hasPhono === false) || (m.name === 'USB' && S.usbDrive === 1) || (m.name === 'TV' && !S.tvInput))) { if (m.name === 'USB') Object.assign(S, { usbDrive: 2, power: true, source: 'USB', nowPlaying: 'USB drive — Track 1' }); }
@@ -1076,6 +1080,7 @@ function startDemo() {
     else if (c === 'mood') {
       const md = mdAll().find(x => x.id === m.id || (m.name !== undefined && nameKey(x.name) === nameKey(m.name)));
       if (md) {
+        if (!S.moods.current) demoPreScene = S.scenes.current;
         S.moods.current = md.id; S.power = md.music !== 'off';  // a lights-only mood turns the radio off
         if (md.scene) S.scenes.current = md.scene;
         if (md.volume >= 0) S.volume = md.volume;
@@ -2648,7 +2653,10 @@ let mdEditing = false, mdForm = null;  // mdForm: the mood being edited ({…, i
 function renderMoods() {
   const md = S.moods; if (!md) return;
   const { shown: list, toggle } = withHolidays(byGroup(mdAll()), md.current, 'data-mdholi');
-  $('#mdList').innerHTML = list.map(m => chip(m, m.id === md.current, 'data-md', mdEditing, mdEditing ? '✎ ' : '')).join('') + toggle;
+  // A mood on now can be ended: the lights go back to how they were before it; the music keeps playing.
+  const endIt = md.current && !mdEditing ? '<button class="chip endMood" data-mdend>End mood<b>Lights back as before</b></button>' : '';
+  $('#mdList').innerHTML = endIt + list.map(m => chip(m, m.id === md.current, 'data-md', mdEditing, mdEditing ? '✎ ' : '')).join('') + toggle;
+  $$('[data-mdend]').forEach(b => b.onclick = () => send({ cmd: 'endMood' }));
   $$('[data-mdholi]').forEach(b => b.onclick = () => { showHolidays = !showHolidays; renderMoods(); renderScenes(); });
   $$('[data-md]').forEach(b => b.onclick = () => {
     const m = list.find(x => x.id === b.dataset.md); if (!m) return;

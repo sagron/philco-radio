@@ -152,6 +152,8 @@ void touchState(bool persist = true);
 bool stateDirtyForBroadcast();
 void stateLoad();
 bool lightsShowFor(bool on);
+LightLook captureLightLook();               // the look showing now
+void applyLightLook(const LightLook& l);    // show this look (pushes it to the lights)
 void lookToJson(const LightLook& l, JsonObject o);         // backups: the look not showing
 void lookFromJson(JsonObjectConst o, LightLook& l);        // fields left out keep l's  // show the on or off look (the other is kept); false if it was already showing
 void stateSaveIfDue(uint32_t now);

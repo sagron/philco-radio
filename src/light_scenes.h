@@ -32,6 +32,7 @@ bool setShared(const char* id, bool shared, const Mine& mine, bool admin, String
 void dropOwner(const char* owner);     // a profile was removed
 void reset();                           // the radio's scenes back to the built-ins (profiles keep theirs)
 void changed();                         // a light setting changed by hand: no scene is current
+void setCurrentId(const String& id);    // mark a scene current without applying it ("" = none)
 void addStatus(JsonObject o);           // everyone's: {list:[{id, name, owner?, shared?}], current: id}
 void mineJson(const Mine& mine, JsonArray out);  // these profiles' own (not shared)
 void forVoice(JsonArray everyone, JsonObject byProfile);  // [{id, name}] for Alexa and Google

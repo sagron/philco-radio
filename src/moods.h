@@ -31,6 +31,8 @@ bool setShared(const char* id, bool shared, const Mine& mine, bool admin, String
 void dropOwner(const char* owner);            // a profile was removed
 void reset();                                 // the radio's moods back to the built-ins (profiles keep theirs)
 void addStatus(JsonObject o);                 // everyone's: {list:[{…}], current: id}
+bool end();                                   // the mood on now ends: lights back as they were before it
+void powerChanging();                         // the radio turns on or off: a mood on now ends
 String currentId();                           // the mood on now ("" for none)
 String stepId(int dir);                       // the next (dir 1) or previous mood everyone can see, in season
 void mineJson(const Mine& mine, JsonArray out);  // these profiles' own (not shared)

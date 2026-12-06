@@ -816,6 +816,16 @@ touched for a minute switches to it straight away. Your own moods can pick any v
 Holiday moods are in the display's ✦ moods sheet, marked *Holiday*. Display settings → *Mood visuals*
 turns the full-screen visuals off for that screen.
 
+While a holiday mood plays, the display also takes its colours (the accent and glow; the background and
+text stay your theme's) and shows a faint pattern of its own behind everything: snowflakes, hearts,
+shamrocks and so on. Display settings → *Holiday colours* and *Holiday backgrounds* turn each off for
+that screen; the dim Night theme never changes.
+
+**Ending a mood:** *End mood* (first in the moods list, in the app and on the display, while one is on)
+puts the lights back to how they were before it started. The music, volume, profile and sleep timer
+stay as they are. Turning the radio on or off also ends the mood, so the next time it turns on it shows
+its usual on look. In Home Assistant, choosing *None* in the Mood select does the same.
+
 The holiday visuals follow the music: the fireplace's flames are a spectrum (bass in the middle,
 louder = taller and hotter, a beat flares it with sparks), the tree's lights light up by band from
 bottom (bass) to top (treble) with a sparkle wave up the tree on each beat, and the menorah's eight

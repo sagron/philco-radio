@@ -776,6 +776,8 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   } else if (!strcmp(c, "lightScenesReset")) scenes::reset();
   else if (!strcmp(c, "mood")) {  // {id}: anyone who can see it, guests too (their volume stays within the guest limit)
     moods::applyId(d["id"] | "", mine, guest);
+  } else if (!strcmp(c, "endMood")) {  // the mood on now ends: lights back to how they were
+    moods::end();
   } else if (!strcmp(c, "moodSave")) {  // members: {mood: {id?, name, scene, music, value, profile, volume, sleep, shared}}
     String err, id = moods::save(d["mood"], mine, admin, err);
     report("mood", id.length() > 0, err, id);

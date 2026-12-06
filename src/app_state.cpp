@@ -184,6 +184,9 @@ void lookFromJson(JsonObjectConst o, LightLook& l) {
   }
 }
 
+LightLook captureLightLook() { return captureLook(); }
+void applyLightLook(const LightLook& l) { applyLook(l); touchState(); }
+
 static LightLook savedOther;  // as last written, so an unchanged look isn't written again
 static bool looksMoved = false;
 

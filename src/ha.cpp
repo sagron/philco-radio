@@ -136,7 +136,13 @@ static void onMessage(char* topic, byte* payload, unsigned int len) {
     d["cmd"] = state.source == Source::Radio ? "next" : "track";
     d["dir"] = t == base + "/next/set" ? 1 : -1;
   } else if (t == base + "/mood/set") {
-    if (v == NO_MOOD) return;
+    if (v == NO_MOOD) {  // choosing None ends the mood
+      d["cmd"] = "endMood";
+      String js;
+      serializeJson(d, js);
+      sendCommand(js.c_str());
+      return;
+    }
     String id;
     xSemaphoreTake(mu, portMAX_DELAY);
     eachMood(moodList, [&](const String& i, const String& n) { if (n == v && !id.length()) id = i; });
