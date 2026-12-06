@@ -48,9 +48,15 @@ static bool drawerWasOpen = false;
 // Pins that already do something else on this board: never let the app claim them.
 static bool reserved(int p) {
   const int used[] = {PIN_I2C_SDA, PIN_I2C_SCL, PIN_MCP_INT, PIN_STEP, PIN_DIR, PIN_STEPPER_EN, PIN_LED_DATA, PIN_I2S_MCLK,
-                      PIN_I2S_BCK, PIN_I2S_LRCK, PIN_I2S_DIN, PIN_IOT_RELAY, PIN_SUB_RELAY, PIN_SI4732_RESET, PIN_INPUT_RELAY};
+                      PIN_I2S_BCK, PIN_I2S_LRCK, PIN_I2S_DIN, PIN_IOT_RELAY, PIN_SUB_RELAY, PIN_SI4732_RESET, PIN_INPUT_RELAY,
+                      PIN_WX_RESET, PIN_WX_AUDIO, PIN_WX_ROUTE};
   for (int u : used) if (u == p) return true;
   if ((p >= 14 && p <= 19) || p == 54) return true;  // the onboard Wi-Fi chip (ESP32-C6) link
+  if (p <= 1 || (p >= 9 && p <= 13) || p == 53) return true;  // the RTC crystal; the onboard codec and its amp
+  if ((p >= 37 && p <= 44) || p == 36) return true;  // USB serial, the SD card; 36 is a boot strap pin
+#if defined(SHANTYMAN_SDR) && SHANTYMAN_SDR
+  if (p == PIN_WX_DAC_BCK || p == PIN_WX_DAC_WS || p == PIN_WX_DAC_DOUT) return true;  // the SDR's DAC
+#endif
   if ((p >= 28 && p <= 31) || p == 34 || (p >= 49 && p <= 52)) return true;  // the Ethernet port (35 is BOOT, below)
   if (p == PIN_RECOVERY_BTN) return true;             // BOOT: admin password recovery
   return p < 0 || p > 54;

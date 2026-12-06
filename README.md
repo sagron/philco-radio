@@ -1,6 +1,6 @@
 # Shantyman — controller firmware for a Philco radio refit
 
-ESP32-P4 firmware (Waveshare ESP32-P4-WIFI6-DEV-KIT) for a 1946 Philco 46-1209 radio-phonograph console rebuilt with modern
+ESP32-P4 firmware (Waveshare ESP32-P4-WIFI6-DEV-KIT or ESP32-P4-WIFI6-POE-ETH) for a 1946 Philco 46-1209 radio-phonograph console rebuilt with modern
 hardware: WiiM Amp Pro, Fosi TP-02 sub amp, AT-LP70X turntable, the original pushbuttons
 and knobs, a motor-driven dial pointer and RGBW dial lights.
 
@@ -604,6 +604,11 @@ The board's BOOT button shares a pin with Ethernet. With a saved Wi-Fi network, 
 minutes after power-on, once the BOOT recovery window has closed (Wi-Fi covers those two minutes). A
 radio with no Wi-Fi saved starts Ethernet at once; recovery then uses the Volume and Tuning knobs held
 together. VERIFY on the bench: plug in a cable and look for `ethernet: up` in the log.
+
+**The PoE board** (Waveshare ESP32-P4-WIFI6-POE-ETH) has the same on-board wiring as the DEV-KIT
+(the same Ethernet chip and pins, codec, SD card and Wi-Fi chip), so it takes the same firmware and
+pin map. With Waveshare's plug-in PoE module fitted, a PoE switch powers the controller through the
+network cable. It has 32 MB of flash; the firmware uses the first 16 MB.
 
 ## Networks and VLANs
 

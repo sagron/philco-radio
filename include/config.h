@@ -1,5 +1,6 @@
 #pragma once
-// Pin map and tunables for the ESP32-P4 board (Waveshare ESP32-P4-WIFI6-DEV-KIT).
+// Pin map and tunables for the ESP32-P4 board: the Waveshare ESP32-P4-WIFI6-DEV-KIT or its
+// sibling the ESP32-P4-WIFI6-POE-ETH. Both carry the same on-board wiring, so one map fits both.
 //
 // Pushbuttons, encoder pushes and limit switches go through an MCP23017 I/O expander
 // on I2C, so the ESP32 pins stay free for encoders, stepper, LEDs, relays and Stage 2.
@@ -10,10 +11,16 @@
 #if !defined(CONFIG_IDF_TARGET_ESP32P4)
 #error "This firmware is for the ESP32-P4 (env shantyman); the ESP32-S3 build was removed."
 #endif
-// ---------- ESP32-P4 board (Waveshare ESP32-P4-WIFI6-DEV-KIT): the one board for everything.
-// Wi-Fi comes through the onboard ESP32-C6 (SDIO, GPIO 14-19 + 54: leave alone), and the board's
-// own Ethernet, SD card, USB and audio codec use more pins. These are picked from the 40-pin
-// header's free GPIOs — VERIFY every one against Waveshare's pin definition before wiring.
+// ---------- ESP32-P4 board (Waveshare ESP32-P4-WIFI6-DEV-KIT or ESP32-P4-WIFI6-POE-ETH).
+// Taken on the board (identical on both, from the schematics and Espressif's board packages):
+//   0-1 RTC crystal · 6 a spare 0 Ω link to the C6's IO2 · 7-8 I2C · 9-13 onboard codec (I2S) ·
+//   14-19 + 54 the ESP32-C6 (SDIO, Wi-Fi) · 28-31, 34, 35, 49-52 Ethernet (IP101GRI, RMII; 35 is
+//   also BOOT) · 37-38 USB serial · 39-44 SD card · 53 the onboard speaker amp.
+// Free for us: 2-5, 20-27, 32, 33, 45-48 (36 is a boot strap pin: kept free). ADC pins: only
+// 20-23 (ADC1) are free; ADC2 (49-54) is all on board. Pins we use are picked from these; VERIFY
+// each reaches the 40-pin header on your board before wiring (27, 33 and 48 especially).
+// GPIO 6 (the turntable ADC's data) is an input that shares the C6's unused IO2: fine while the
+// C6's firmware leaves IO2 alone; if not, remove that 0 Ω link.
 constexpr int PIN_I2C_SDA = 7;
 constexpr int PIN_I2C_SCL = 8;
 constexpr uint8_t MCP23017_ADDR = 0x20;
@@ -38,7 +45,7 @@ constexpr int PIN_STEP = 20;
 constexpr int PIN_DIR = 21;
 constexpr int PIN_STEPPER_EN = 22;
 
-constexpr int PIN_LED_DATA = 23;
+constexpr int PIN_LED_DATA = 45;  // was 23: that's one of the four free ADC pins, now the weather receiver's
 
 constexpr int PIN_I2S_MCLK = 3;
 constexpr int PIN_I2S_BCK = 4;
@@ -61,10 +68,10 @@ constexpr uint8_t TUNER_VOLUME = 58;
 // an analog switch (or relay) ahead of the input relay: high puts the weather receiver's audio on
 // the WiiM's line input instead of the main receiver's, for the live broadcast. Its SEN pin low
 // (I2C 0x11), the main receiver's high (0x63); its reset held low by a pull-down until the main
-// receiver has been found. -1 = not fitted. VERIFY: GPIO 49 is ADC2 channel 0 on the P4 (ADC1's pins 16-23 are all taken), and that
-// continuous sampling works on ADC2; if not, the PCM1808's spare input is the fallback.
-constexpr int PIN_WX_RESET = 27;
-constexpr int PIN_WX_AUDIO = 49;
+// receiver has been found. -1 = not fitted. Its audio goes to GPIO 23 (ADC1 channel 7: the only
+// ADC pins free on this board are 20-23; ADC2's are all Ethernet and on-board parts).
+constexpr int PIN_WX_RESET = 2;
+constexpr int PIN_WX_AUDIO = 23;
 constexpr int PIN_WX_ROUTE = 26;
 // The USB SDR weather receiver (env shantyman-sdr): the dongle on the P4's high-speed USB host
 // port, its audio out of a PCM5102A I2S DAC (its line out to the audio switch's weather input).
@@ -72,7 +79,7 @@ constexpr int PIN_WX_ROUTE = 26;
 // back to the stream address).
 constexpr int PIN_WX_DAC_BCK = 24;
 constexpr int PIN_WX_DAC_WS = 25;
-constexpr int PIN_WX_DAC_DOUT = 28;
+constexpr int PIN_WX_DAC_DOUT = 27;  // (28 is Ethernet)
 constexpr uint8_t WX_RX_ADDR = 0x11;
 constexpr int WX_AUDIO_RATE = 16000;
 constexpr int TUNER_FM_DEEMPHASIS_US = 75;

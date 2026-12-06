@@ -1,7 +1,9 @@
 # Wiring Guide — the Philco build
 
-Pin numbers match `include/config.h`. If you change a pin there, change it here too. **VERIFY every
-pin** against Waveshare's ESP32-P4-WIFI6-DEV-KIT header pinout before wiring.
+Pin numbers match `include/config.h`. If you change a pin there, change it here too. The board is
+the Waveshare **ESP32-P4-WIFI6-DEV-KIT** or its sibling the **ESP32-P4-WIFI6-POE-ETH** (the same
+on-board wiring, plus PoE): the same firmware and pins for both. **VERIFY every pin** against the
+header pinout printed for your board before wiring.
 
 ## Block diagram
 
@@ -23,7 +25,7 @@ pin** against Waveshare's ESP32-P4-WIFI6-DEV-KIT header pinout before wiring.
  ESP32-P4 ── Wi-Fi (or Ethernet) ──► WiiM (control), phone app and display, voice service
           ── I2C (GPIO 7/8) ──► MCP23017 (buttons, drawer, home), 4 knob controllers, INA219
           ── GPIO 20/21/22 ──► TMC2209 ──► 28BYJ-48 dial pointer
-          ── GPIO 23 ──► 74AHCT125 ──► SK6812 chain (dial, drawer, back wall)
+          ── GPIO 45 ──► 74AHCT125 ──► SK6812 chain (dial, drawer, back wall)
           ── GPIO 32 ──► IoT Power Relay trigger
           ── any free GPIO (set in the app) ◄── IR receiver
 ```
@@ -93,17 +95,24 @@ GND straight from the converter's output, with the 1000 µF capacitor across the
 | 20 | TMC2209 STEP | |
 | 21 | TMC2209 DIR | Swap if the pointer moves the wrong way (or flip the motor's A/B coil wires) |
 | 22 | TMC2209 EN | Active low; firmware handles it |
-| 23 | 74AHCT125 input 1A | LED data |
+| 45 | 74AHCT125 input 1A | LED data (moved from 23, which the weather receiver's audio needs: it's an ADC pin) |
 | 3 / 4 / 5 / 6 | I2S MCLK / BCK / LRCK / DIN | Music levels for the light effects |
 | 32 | IoT Relay trigger `+` | Trigger `−` to GND |
 | 33 | Spare | Was the passive sub's relay; not used with the powered SVS |
 | 46 | MCP23017 `INTA` (optional) | Firmware polls; leave unconnected for now |
 | 47 / 48 | Stage 2: Si4732 RESET / input relay | Leave free |
+| 2 | Weather receiver (Si4743) RESET | With a 10 kΩ pull-down: it stays off the bus until the Si4732 is found |
+| 23 | Weather receiver audio in (ADC) | Si4743 LOUT → 1 µF → GPIO 23, with 100 kΩ to 3.3 V and 100 kΩ to GND (mid-supply bias) |
+| 26 | Audio switch select | Low: the Si4732 to the input relay; high: the weather receiver (the live broadcast) |
+| 24 / 25 / 27 | Optional SDR build only: PCM5102A BCK / LRCK / DIN | Leave free otherwise |
 | 35 | BOOT button (on the board) | Admin password recovery; shares the pin with Ethernet TXD1 (see the README's *Ethernet*) |
 | IR receiver | Any free GPIO | Pick it in the app: **Setup → Controls → Remote control** |
 
-**Don't use:** 14–19 and 54 (the onboard Wi-Fi chip), 28–31, 34, 35 and 49–52 (the Ethernet port), and
-anything the SD card, USB and audio codec use. The app's controls and lights editors won't offer these.
+**Don't use:** 0–1 (RTC crystal), 9–13 and 53 (the onboard codec and speaker amp), 14–19 and 54 (the
+onboard Wi-Fi chip), 28–31, 34, 35 and 49–52 (the Ethernet port), 36 (a boot strap pin), 37–38 (USB
+serial) and 39–44 (SD card). The app's controls and lights editors won't offer these. Still free for
+add-ons: 33 (once the spare is reassigned) and anything above not listed. GPIO 6 shares a spare 0 Ω
+link with the Wi-Fi chip's IO2: fine as the turntable ADC's data input; remove the link if it misbehaves.
 
 ## Front panel
 
@@ -244,7 +253,9 @@ to wire beyond the cable.
 
 Leave a 5-pin JST-XH header near the electronics board, wired now:
 `3V3, GND, SDA (GPIO 7), SCL (GPIO 8), RST (GPIO 47)`. Also run a spare shielded RCA cable from the
-board area to the WiiM, and leave GPIO 48 free for the radio/turntable input relay.
+board area to the WiiM, and leave GPIO 48 free for the radio/turntable input relay. The weather
+receiver (Si4743, SEN low → I2C 0x11; the Si4732's SEN high → 0x63) shares the I2C header and needs
+GPIO 2 (reset), 23 (audio) and 26 (the audio switch); see the pin table.
 
 ## Bench bring-up order
 
@@ -257,4 +268,7 @@ board area to the WiiM, and leave GPIO 48 free for the radio/turntable input rel
 7. WiiM over Wi-Fi: volume, mute, play a stream from the station editor; then the sub and the speakers.
 8. IoT relay: the SVS and turntable outlets switch with the radio.
 9. INA219 on the turntable lead: check the "running" threshold in the serial log.
-10. Optional: a network cable, and look for `ethernet: up` in the log.
+10. Optional: a network cable, and look for `ethernet: up` in the log. With a saved Wi-Fi network
+    the port starts about two minutes after power-on (BOOT shares its pin, and the admin recovery
+    window comes first); with none it starts at once. On the PoE board, a PoE switch can power the
+    radio's controller through the same cable (fit Waveshare's PoE module).
