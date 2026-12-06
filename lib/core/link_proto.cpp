@@ -68,6 +68,9 @@ bool commandAllowed(Role r, const char* cmd) {
   // (within their limit) and pick the radio's or shared moods, looks and sound profiles whole. No
   // fine-tuning (tone, colours, effects, brightness), no place change, nothing saved. Limited
   // profiles also keep their own favourites (secure.cpp handles those before this).
+  // Limited profiles also keep their own choices: their defaults, their own (private) moods and their
+  // versions of the radio's (built from looks and sound profiles, the volume within their limit).
+  static const char* const limitedOwn[] = {"lightSceneDefault", "profileDefault", "moodSave", "moodDelete", "ovrReset", nullptr};
   static const char* const playOk[] = {"power", "volume", "mute", "source", "tune", "step", "next", "track", "playPause",
                                        "playInternet", "seek", "musicWanted", "profile", "sleep", "lightScene", "mood", "endMood", nullptr};
   static const char* const adminOnly[] = {"wifiReset", "setWiim", "ampFind", "setHostName", "setSubnets", "guest",
@@ -79,8 +82,8 @@ bool commandAllowed(Role r, const char* cmd) {
   switch (r) {
     case Role::Admin: return true;
     case Role::Member: return !inList(cmd, adminOnly);
-    case Role::Guest:
-    case Role::Limited: return inList(cmd, playOk);
+    case Role::Guest: return inList(cmd, playOk);
+    case Role::Limited: return inList(cmd, playOk) || inList(cmd, limitedOwn);
   }
   return false;
 }

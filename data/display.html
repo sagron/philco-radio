@@ -26,7 +26,8 @@
     font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; user-select: none; }
   body.limited #placeBar, body.guest #placeBar { cursor: default; }
   body.limited #placeBar .rg::after, body.guest #placeBar .rg::after { content: none; }
-  body.limited #bGear, body.limited #bShare, body.limited #wmSettings, body.limited #wmShare, body.limited #wmAlerts, body.limited #bAlert { display: none !important; }
+  /* Limited profiles keep this screen's settings (saved to the profile); not the radio's pages or guest codes. */
+  body.limited .ownerOnly, body.limited #bShare, body.limited #wmShare, body.limited #wmAlerts, body.limited #bAlert { display: none !important; }
   body { background: var(--holiBg, none), radial-gradient(ellipse at 30% 20%, var(--bg2) 0%, var(--bg) 70%); }
   /* Short portrait screens (most phones): smaller artwork and visualizer so nothing overlaps. */
   @media (orientation: portrait) and (max-height: 820px) {
@@ -1380,7 +1381,7 @@ $('#gBtn').onclick = () => { GSET.btn = !GSET.btn; saveG(); applyGuestBtn(); dra
 $('#wSsid').oninput = e => { GSET.ssid = e.target.value.trim(); saveG(); };
 $('#wPass').oninput = e => { GSET.pass = e.target.value; saveG(); };
 $('#wSec').onchange = e => { GSET.sec = e.target.value; saveG(); };
-function openSettings(on, keep) { if (on && typeof isLimited === 'function' && isLimited()) on = false; $('#set').classList.toggle('open', on); if (on) { drawSettings(); $('#set [data-radio=smarthome]').hidden = !(typeof authMe !== 'undefined' && authMe && authMe.account); /* signed-in accounts: their own Alexa/Google links (Home Assistant stays admin-only) */ setMenu(!keep && narrowSet()); } }
+function openSettings(on, keep) { $('#set').classList.toggle('open', on); if (on) { drawSettings(); $('#set [data-radio=smarthome]').hidden = !(typeof authMe !== 'undefined' && authMe && authMe.account); /* signed-in accounts: their own Alexa/Google links (Home Assistant stays admin-only) */ setMenu(!keep && narrowSet()); } }
 $('#setBack').onclick = () => setMenu(true);
 $('#bGear').onclick = e => { e.stopPropagation(); openSettings(true); };
 $('#setClose').onclick = () => openSettings(false);
@@ -1567,9 +1568,9 @@ const isLimited = () => !!(authMe && authMe.role === 'limited');
 function renderWho() {
   const b = $('#bWho'); b.hidden = !signedIn();
   document.body.classList.toggle('signedin', signedIn());
-  // A limited profile: play, pick and keep favourites. No settings, guest codes or the radio's setup pages.
+  // A limited profile: play, pick and keep its own choices. No guest codes or the radio's setup pages.
   document.body.classList.toggle('limited', isLimited());
-  if (isLimited()) { openSettings(false); openShare(false); }
+  if (isLimited()) openShare(false);
   if (!b.hidden) { b.textContent = ShantymanAuth.label() || authMe.account; b.dataset.initial = (b.textContent.trim()[0] || '?').toUpperCase(); }
   setTimeout(clockFit, 0);
   try { renderAlertChip(); } catch (e) {}
@@ -1741,6 +1742,7 @@ function filterRadio(tab) {
   $$('#premote .item').forEach(it => { if (/^\s*Now-playing display/.test(it.textContent)) it.classList.add('rg-off'); });
 }
 function showRadio(tab) {
+  if (GUEST || isLimited()) return;  // the radio's pages are for members and admins
   if (tab === 'setup') tab = 'system';
   const host = $('#setRadio');
   host.dataset.tab = tab;

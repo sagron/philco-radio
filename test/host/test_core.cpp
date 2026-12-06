@@ -881,7 +881,9 @@ static void testLinkProto() {
   CHECK(!commandAllowed(Role::Guest, "prefetchPlace") && commandAllowed(Role::Member, "prefetchPlace"));
   // Limited profiles: play and pick, no fine-tuning, nothing saved.
   CHECK(commandAllowed(Role::Limited, "volume") && commandAllowed(Role::Limited, "mood") && commandAllowed(Role::Limited, "lightScene"));
-  CHECK(!commandAllowed(Role::Limited, "treble") && !commandAllowed(Role::Limited, "lightColor") && !commandAllowed(Role::Limited, "moodSave") &&
+  CHECK(commandAllowed(Role::Limited, "moodSave") && commandAllowed(Role::Limited, "lightSceneDefault") && commandAllowed(Role::Limited, "ovrReset") &&
+        !commandAllowed(Role::Limited, "moodShare") && !commandAllowed(Role::Limited, "lightSceneSave") && !commandAllowed(Role::Guest, "moodSave"));
+  CHECK(!commandAllowed(Role::Limited, "treble") && !commandAllowed(Role::Limited, "lightColor") &&
         !commandAllowed(Role::Limited, "saveProfile") && !commandAllowed(Role::Limited, "guest") && !commandAllowed(Role::Limited, "favorite"));
   CHECK(requestAllowed(Role::Limited, "GET", "/api/art") && !requestAllowed(Role::Limited, "POST", "/api/stations") && !requestAllowed(Role::Limited, "GET", "/api/backup"));
   CHECK(std::string(roleName(Role::Limited)) == "limited");

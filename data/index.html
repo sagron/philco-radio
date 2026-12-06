@@ -87,7 +87,15 @@
   .chip b { display: block; font-weight: normal; color: var(--muted); font-size: 11px; }
   .chip.on b { color: inherit; opacity: .75; }
   button.chip { color: var(--cream); font: inherit; cursor: pointer; text-align: center; }
-  [hidden] { display: none !important; }  /* even where an inline style sets display */
+  [hidden] { display: none !important; }
+  /* Limited profiles: play, pick and keep their own choices (moods, defaults, favourites); no
+     fine-tuning (tone, light colours and effects) and no setup. The radio enforces this too. */
+  body.limited .fine, body.limited [data-go="stations"], body.limited .tab[data-tab="stations"],
+  body.limited .tab[data-tab="sound"] > section:not(#soundSec),
+  body.limited .tab[data-tab="setup"] > section:not(#moodsSec):not(#lightsSec):not(#sleepSec),
+  body.limited #saveProfile, body.limited #sndEveryL, body.limited #sndOvr, body.limited #scShareL, body.limited #scReset,
+  body.limited #scRen, body.limited #scShr, body.limited #scHere, body.limited #scDel, body.limited #scEveryL, body.limited #scOvr,
+  body.limited #mdShareL, body.limited #mdEveryL, body.limited #mdReset { display: none !important; }  /* even where an inline style sets display */
   .ovrBox { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; font: 13px system-ui, sans-serif; color: var(--muted); }
   .ovrBox span { width: 100%; }
   button.chip.on { background: var(--amber); color: #241509; border-color: var(--amber); }
@@ -187,7 +195,7 @@
   <div class="tab" data-tab="sound" hidden>
 
 
-  <section>
+  <section id="soundSec">
     <h2>Sound</h2>
     <label>Profile <span id="mod" class="err"></span></label>
     <div class="row">
@@ -197,14 +205,14 @@
     </div>
     <label id="sndEveryL" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="sndEvery" style="width:auto"> Save and Make default change the radio's (for everyone)</label>
     <div id="sndOvr" class="np"></div>
-    <div class="kv" style="margin-top:10px">
+    <div class="kv fine" style="margin-top:10px">
       <span>Treble</span><input id="treble" type="range" min="-10" max="10"><span id="trebv"></span>
       <span>Bass</span><input id="bass" type="range" min="-10" max="10"><span id="bassv"></span>
     </div>
-    <p class="np" style="margin-top:4px">Bass sets the subwoofer level (dB).</p>
-    <label>Volume step <span class="np">— per click of the volume knob or tap of − / + on the display</span></label>
-    <select id="volStep"><option value="1">1 (finest)</option><option value="2">2</option><option value="3">3</option><option value="5">5</option><option value="10">10</option></select>
-    <div class="row" style="margin-top:8px">
+    <p class="np fine" style="margin-top:4px">Bass sets the subwoofer level (dB).</p>
+    <label class="fine">Volume step <span class="np">— per click of the volume knob or tap of − / + on the display</span></label>
+    <select id="volStep" class="fine"><option value="1">1 (finest)</option><option value="2">2</option><option value="3">3</option><option value="5">5</option><option value="10">10</option></select>
+    <div class="row fine" style="margin-top:8px">
       <button id="sub">Subwoofer</button>
       <button id="pair">Pair new phone</button>
     </div>
@@ -457,7 +465,7 @@
     </div>
     <div class="adminOnly" id="gLinksA"></div>
   </section>
-  <section>
+  <section id="sleepSec">
     <h2>Sleep timer</h2>
     <div class="row" id="sleepRow">
       <button data-sleep="0">Off</button><button data-sleep="15">15 min</button>
@@ -676,17 +684,18 @@
     </div>
   </section>
 
-  <section>
+  <section id="lightsSec">
     <h2>Lights</h2>
     <p class="np" id="lookNote" style="margin-top:0"></p>
     <label>Lighting scenes</label>
     <p class="np" style="margin-top:0">A look for all the lights at once — brightness, the drawer light, your light zones, and the color and effect for every mode. Also by voice: "Alexa, turn on Shantyman Night", "Hey Google, activate Shantyman Party".</p>
     <div class="chips" id="scList"></div>
-    <div class="row" style="margin-top:6px"><input id="scName" placeholder="Save the current look as…" maxlength="30" style="flex:1"><button id="scSave" style="flex:0 0 auto">Save</button></div>
+    <div class="row fine" style="margin-top:6px"><input id="scName" placeholder="Save the current look as…" maxlength="30" style="flex:1"><button id="scSave" style="flex:0 0 auto">Save</button></div>
     <div id="scDefNote" class="np"></div>
     <label id="scShareL" style="display:flex;gap:8px;align-items:center;margin-top:4px"><input type="checkbox" id="scShare" style="width:auto"> Share new scenes with everyone on this radio</label>
     <div class="row" style="margin-top:6px"><button id="scEdit">Change a scene…</button><button id="scReset">Built-in scenes</button></div>
     <div id="scTools" hidden class="item" style="margin-top:6px"><div id="scToolsName"></div><button id="scRen">Rename</button><button id="scShr">Share</button><button id="scHere">Save the current look into it</button><button id="scDef">Make default</button><label id="scEveryL" style="display:flex;gap:8px;align-items:center;width:100%"><input type="checkbox" id="scEvery" style="width:auto"> For everyone (the radio's)</label><div id="scOvr" style="width:100%"></div><button id="scDel">Delete</button><button id="scDone">Done</button></div>
+    <div class="fine">
     <label>Dial light brightness</label>
     <input id="bright" type="range" min="10" max="255">
     <div class="list" style="margin-top:8px"><div class="item"><div>Phono drawer light<small>Lights the drawer when it's open, like the original's door-switched lamp</small></div><button id="drwLight">On</button></div></div>
@@ -742,6 +751,7 @@
       <label>Cabinet warm white</label><input id="lcCabW" type="range" min="0" max="255">
       <div class="row" style="margin-top:8px"><button id="lcReset">Reset all colors</button></div>
     </details>
+    </div>
   </section>
 
   <section>
@@ -1169,11 +1179,11 @@ function startDemo() {
 // (the spare S3 build) the browser's password prompt guards /api/token as before.
 let authMe = null;
 async function connect() {
-  if (DEMO) { if (window.ShantymanAuth) ShantymanAuth.check().then(m => { authMe = m; if (!limitedToRemote()) renderWho(); }); return startDemo(); }
+  if (DEMO) { if (window.ShantymanAuth) ShantymanAuth.check().then(m => { authMe = m; if (!markLimited()) renderWho(); }); return startDemo(); }
   try {
     if (window.SHANTYMAN_HOST) { authMe = await SHANTYMAN_HOST.auth(); renderWho(); ws = SHANTYMAN_HOST.socket(); }
     else {
-      if (!authMe && window.ShantymanAuth) { authMe = await ShantymanAuth.check(); if (limitedToRemote()) return; renderWho(); }
+      if (!authMe && window.ShantymanAuth) { authMe = await ShantymanAuth.check(); if (markLimited()) return; renderWho(); }
       const t = (await (await fetch('/api/token')).json()).token;
       ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?t=${t}`);
     }
@@ -2304,13 +2314,12 @@ function renderWho() {
   $$('.adminOnly').forEach(x => x.hidden = authMe.role !== 'admin');
   $('#upBox').hidden = authMe.role !== 'admin';
 }
-// A limited profile gets the simple remote (the now-playing display), like guests do.
-function limitedToRemote() {
-  if (!authMe || authMe.role !== 'limited' || window.SHANTYMAN_HOST) return false;
-  location.replace(window.SHANTYMAN_DISPLAY_URL || 'display.html');
-  return true;
+// A limited profile uses the same app with fine-tuning and setup hidden (CSS above).
+function markLimited() {
+  document.body.classList.toggle('limited', !!(authMe && authMe.role === 'limited'));
+  return false;
 }
-if (window.ShantymanAuth) { ShantymanAuth.init({ demo: DEMO }); ShantymanAuth.onChange(me => { authMe = me; if (!limitedToRemote()) renderWho(); }); }
+if (window.ShantymanAuth) { ShantymanAuth.init({ demo: DEMO }); ShantymanAuth.onChange(me => { authMe = me; if (!markLimited()) renderWho(); }); }
 $('#who').onclick = () => ShantymanAuth.openMenu();
 $('#profBtn').onclick = () => ShantymanAuth.openMenu();
 $('#pwBtn').onclick = () => { $('#pwBox').hidden = !$('#pwBox').hidden; };

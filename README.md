@@ -665,12 +665,13 @@ a real certificate for your own domain fixes it.
   *Manage profiles* adds, renames, recolours and removes them.
 - **Profile types.** Each profile is an *Admin*, *Member* or *Limited* one, never more than its
   account (*Manage profiles* → *Profile type*). A screen or voice link acts as its profile's type. A
-  Limited profile (e.g. for kids) can play, change station and source, pick moods, light looks and
-  sound profiles, set the sleep timer, keep its own favourites (the ☆ on the dial) and its own display
-  settings, and turn the volume up to its limit (*Loudest it can go*). Nothing else: no tone or colour
-  tweaks, nothing saved for everyone, no settings, guest codes or account changes. The app opens as
-  the simple remote (the now-playing display). Give the other profiles a PIN so a limited screen can't
-  just switch to them.
+  Limited profile (e.g. for kids) plays anything (any source, station or track), picks moods, light
+  looks and sound profiles, sets the sleep timer and turns the volume up to its limit (*Loudest it can
+  go*). It keeps its own choices too: favourites (the ☆ on the dial), display settings, default look
+  and sound, its own private moods and its own versions of the radio's moods. What it can't do is
+  fine-tune (tone, light colours, effects, brightness), change the radio's stations, place or setup,
+  share anything, or make guest codes and account changes; the app hides those for it. Give the
+  other profiles a PIN so a limited screen can't just switch to them.
 - **Your own versions.** Changing one of the radio's moods (Christmas, Party…), light looks or
   sound profiles changes it just for your profile; everyone else keeps the radio's. Only the
   settings you changed are kept, and each has its own *Reset* (or *Reset all*) to go back to the
@@ -889,10 +890,10 @@ someone else uses is refused until it's renamed. A mood and a scene with the sam
 in the app; by voice the mood wins. The app checks before sending and the radio checks again and
 says why if it refuses.
 
-**Guests** (and limited profiles) play and pick: any source, station or track, the volume up to
-their limit, the sleep timer, and the radio's or shared moods, light looks and sound profiles
-picked whole. No fine-tuning (bass, treble, sub, colours, effects, brightness), no place change,
-no saving or editing, no station lists or settings. Limited profiles also keep their own favourites.
+**Guests** play and pick: any source, station or track, the volume up to their limit, the sleep
+timer, and the radio's or shared moods, light looks and sound profiles picked whole. No fine-tuning
+(bass, treble, sub, colours, effects, brightness), no place change, no saving or editing, no station
+lists or settings. (Limited profiles play the same way and also keep their own choices; see Profile types.)
 
 ## No certificate warning: the radio's own name
 
