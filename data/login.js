@@ -106,7 +106,7 @@
 #pauth .pa-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 14px; }
 #pauth .pa-count { font-size: 13px; color: var(--dim, #a8987a); margin-top: 12px; min-height: 18px; }
 #pauth .pa-x { position: absolute; top: 14px; right: 14px; }
-#pauth .pa-box { position: relative; }
+#pauth .pa-box { position: relative; max-height: calc(100vh - 8vmin); max-height: calc(100dvh - 8vmin); overflow-y: auto; box-sizing: border-box; }  /* phones on their side: it scrolls */
 #pauth .pa-ed { text-align: left; }
 #pauth .pa-row { display: flex; gap: 8px; margin-top: 12px; } #pauth .pa-row input { flex: 1; }
 #pauth .pa-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 20px; }
