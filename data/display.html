@@ -249,7 +249,6 @@
   #moodPop .mpChips { display: flex; flex-wrap: wrap; gap: 1vmin; }
   #moodPop .mpChips button { appearance: none; -webkit-appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); font-family: inherit; line-height: 1.15; cursor: pointer; width: auto; min-width: 0; height: auto; min-height: 40px; padding: .8vmin 1.8vmin; border-radius: 99px; font-size: max(14px, 2.2vmin); }
   #moodPop .mpChips button small { color: var(--dim); }
-  #moodPop .mpChips button[data-cmd*='endMood'] { border-style: dashed; border-color: var(--amber); color: var(--amber); }
   #moodPop .mpChips button.on small { color: inherit; opacity: .75; }
   #moodPop .mpChips button.on { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
   #moodPop .mpNote { color: var(--dim); font-size: max(12px, 1.9vmin); margin-top: 1vmin; }
@@ -1052,9 +1051,9 @@ function drawMoods() {
   const order = l => l.map((x, i) => [x, i]).sort((a, b) => grp(a[0]) - grp(b[0]) || a[1] - b[1]).map(p => p[0]);
   const chips = (el, items) => { $(el).innerHTML = items.map(([label, on, cmd, small]) => `<button class="${on ? 'on' : ''}" data-cmd='${esc(JSON.stringify(cmd))}'>${esc(label)}${small ? `<small style="display:block;font-size:.7em;opacity:.7">${esc(small)}</small>` : ''}</button>`).join(''); };
   const more = (n) => moreOpen ? [] : n ? [['More holidays…', false, { more: 1 }]] : [];
-  // A mood on now can be ended: the lights go back to how they were before it (music keeps playing).
-  const endIt = md.current ? [['End mood', false, { cmd: 'endMood' }]] : [];
-  chips('#mpMoods', endIt.concat([...order(mds), ...(moreOpen ? moreM : [])].map(m => [m.name, m.id === md.current, { cmd: 'mood', id: m.id }, sub(m)]), more(moreM.length)));
+  // Tapping the mood on now ends it: the lights go back to how they were before it (music keeps playing).
+  chips('#mpMoods', [...order(mds), ...(moreOpen ? moreM : [])].map(m => m.id === md.current
+    ? [m.name, true, { cmd: 'endMood' }, 'Tap to end'] : [m.name, false, { cmd: 'mood', id: m.id }, sub(m)]).concat(more(moreM.length)));
   chips('#mpScenes', [...order(scs), ...(moreOpen ? moreS : [])].map(x => [x.name, x.id === sc.current, { cmd: 'lightScene', id: x.id }, sub(x)]).concat(more(moreS.length)));
   chips('#mpProfiles', pr.map((n, i) => [n, i === S.profile, { cmd: 'profile', index: i }]));
   const left = S.sleepMin || 0;

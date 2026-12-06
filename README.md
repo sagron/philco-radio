@@ -821,7 +821,7 @@ text stay your theme's) and shows a faint pattern of its own behind everything: 
 shamrocks and so on. Display settings → *Holiday colours* and *Holiday backgrounds* turn each off for
 that screen; the dim Night theme never changes.
 
-**Ending a mood:** *End mood* (first in the moods list, in the app and on the display, while one is on)
+**Ending a mood:** tap the highlighted mood again (it says *Tap to end*), in the app or on the display. That
 puts the lights back to how they were before it started. The music, volume, profile and sleep timer
 stay as they are. Turning the radio on or off also ends the mood, so the next time it turns on it shows
 its usual on look. In Home Assistant, choosing *None* in the Mood select does the same.

@@ -88,7 +88,6 @@
   .chip.on b { color: inherit; opacity: .75; }
   button.chip { color: var(--cream); font: inherit; cursor: pointer; text-align: center; }
   button.chip.on { background: var(--amber); color: #241509; border-color: var(--amber); }
-  button.chip.endMood { border-style: dashed; border-color: var(--amber); color: var(--amber); }
   .chip.lit { background: var(--amber); color: var(--walnut); border-color: var(--amber); } .chip.lit b { color: var(--walnut); }
   .chip.good { border-color: var(--ok); } .chip.warn { border-color: var(--bad); color: var(--bad); }
   .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; } .days button { min-height: 38px; padding: 0; }
@@ -2653,15 +2652,14 @@ let mdEditing = false, mdForm = null;  // mdForm: the mood being edited ({…, i
 function renderMoods() {
   const md = S.moods; if (!md) return;
   const { shown: list, toggle } = withHolidays(byGroup(mdAll()), md.current, 'data-mdholi');
-  // A mood on now can be ended: the lights go back to how they were before it; the music keeps playing.
-  const endIt = md.current && !mdEditing ? '<button class="chip endMood" data-mdend>End mood<b>Lights back as before</b></button>' : '';
-  $('#mdList').innerHTML = endIt + list.map(m => chip(m, m.id === md.current, 'data-md', mdEditing, mdEditing ? '✎ ' : '')).join('') + toggle;
-  $$('[data-mdend]').forEach(b => b.onclick = () => send({ cmd: 'endMood' }));
+  // Tapping the mood on now ends it: the lights go back to how they were before it; the music keeps playing.
+  $('#mdList').innerHTML = list.map(m => { const on = m.id === md.current && !mdEditing;
+    return on ? chip({ ...m }, true, 'data-md', false, '').replace(/<b>.*<\/b>/, '<b>Tap to end</b>') : chip(m, m.id === md.current, 'data-md', mdEditing, mdEditing ? '✎ ' : ''); }).join('') + toggle;
   $$('[data-mdholi]').forEach(b => b.onclick = () => { showHolidays = !showHolidays; renderMoods(); renderScenes(); });
   $$('[data-md]').forEach(b => b.onclick = () => {
     const m = list.find(x => x.id === b.dataset.md); if (!m) return;
     if (mdEditing) { mdEditing = false; mdOpen({ ...m }); }
-    else send({ cmd: 'mood', id: m.id });
+    else send(m.id === md.current ? { cmd: 'endMood' } : { cmd: 'mood', id: m.id });
   });
   $('#mdGenre').hidden = !S.genre;
   $('#mdEdit').textContent = mdEditing ? 'Done' : 'Edit a mood…';
