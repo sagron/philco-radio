@@ -1,0 +1,13 @@
+# Shantyman: 32 MB flash (the ESP32-P4-WIFI6-POE-ETH board).
+# spiffs  = the web files (the app, the display, sign-in) plus your settings files; updates replace
+#           the web files and keep yours. LittleFS despite the name (the name is what updates and
+#           the uploader look for).
+# extras  = downloads (scene packs, extra voices) when no SD card is fitted. Updates never touch it.
+# Name,     Type, SubType,  Offset,    Size
+nvs,        data, nvs,      0x9000,    0x5000
+otadata,    data, ota,      0xE000,    0x2000
+app0,       app,  ota_0,    0x10000,   0x640000
+app1,       app,  ota_1,    0x650000,  0x640000
+spiffs,     data, spiffs,   0xC90000,  0x600000
+extras,     data, littlefs, 0x1290000, 0xD60000
+coredump,   data, coredump, 0x1FF0000, 0x10000

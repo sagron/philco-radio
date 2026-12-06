@@ -79,7 +79,10 @@ bool commandAllowed(Role r, const char* cmd) {
                                           "setTz", "setZip", "setLocation", "locationAuto", "moodsReset", "lightScenesReset", "wxConfig", "wxTest",
                                           "haConfig", "haLinks", "haDevices", "haTest", "alertDismiss", "castConfig", "wiimName",
                                           // what's wired in: light pins, turntable, sub, TV input
-                                          "ledLayout", "hasPhono", "hasSub", "tvInput", nullptr};  // Home Assistant and notifications are admin pages
+                                          "ledLayout", "hasPhono", "hasSub", "tvInput",
+                                          // downloads (extra voices) and the SD card
+                                          "dlRefresh", "dlInstall", "dlRemove", "dlCancel", "dlLibrary", "sdCheck", "sdEject", "sdFormat",
+                                          nullptr};  // Home Assistant and notifications are admin pages
   switch (r) {
     case Role::Admin: return true;
     case Role::Member: return !inList(cmd, adminOnly);
@@ -113,8 +116,8 @@ bool requestAllowed(Role r, const char* method, const char* path) {
 
 bool commandNeedsConfirm(const char* cmd) {
   // Forget the Wi-Fi (the radio drops off the network), install firmware, send everything to a
-  // Home Assistant server.
-  static const char* const risky[] = {"wifiReset", "fwInstall", "haConfig", "haLinks", nullptr};
+  // Home Assistant server, erase the SD card.
+  static const char* const risky[] = {"wifiReset", "fwInstall", "haConfig", "haLinks", "sdFormat", nullptr};
   return cmd && inList(cmd, risky);
 }
 

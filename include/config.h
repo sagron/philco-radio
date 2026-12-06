@@ -16,10 +16,12 @@
 // Taken on the board (identical on both, from the schematics and Espressif's board packages):
 //   0-1 RTC crystal · 6 a spare 0 Ω link to the C6's IO2 · 7-8 I2C · 9-13 onboard codec (I2S) ·
 //   14-19 + 54 the ESP32-C6 (SDIO, Wi-Fi) · 28-31, 34, 35, 49-52 Ethernet (IP101GRI, RMII; 35 is
-//   also BOOT) · 37-38 USB serial · 39-44 SD card · 53 the onboard speaker amp.
-// Free for us: 2-5, 20-27, 32, 33, 45-48 (36 is a boot strap pin: kept free). ADC pins: only
-// 20-23 (ADC1) are free; ADC2 (49-54) is all on board. Pins we use are picked from these; VERIFY
-// each reaches the 40-pin header on your board before wiring (27, 33 and 48 especially).
+//   also BOOT) · 37-38 USB serial · 39-44 SD card · 45 the SD card's power switch (low = on) ·
+//   53 the onboard speaker amp.
+// Free for us: 2-5, 20-27, 32, 33, 46-48, and 36 (a boot strap pin with a pull-up on the board: an
+// output only, for a part that doesn't pull it low at power-on). ADC pins: only 20-23 (ADC1) are
+// free; ADC2 (49-54) is all on board. All of these reach the 40-pin header (the POE-ETH schematic:
+// pin 37 = GPIO27, pin 23 = GPIO36, pin 39 = GPIO45).
 // GPIO 6 (the turntable ADC's data) is an input that shares the C6's unused IO2: fine while the
 // C6's firmware leaves IO2 alone; if not, remove that 0 Ω link.
 constexpr int PIN_I2C_SDA = 7;
@@ -46,7 +48,7 @@ constexpr int PIN_STEP = 20;
 constexpr int PIN_DIR = 21;
 constexpr int PIN_STEPPER_EN = 22;
 
-constexpr int PIN_LED_DATA = 45;  // was 23: that's one of the four free ADC pins, now the weather receiver's
+constexpr int PIN_LED_DATA = 27;  // header pin 37. Was 45, which turned out to be the SD card's power switch
 
 constexpr int PIN_I2S_MCLK = 3;
 constexpr int PIN_I2S_BCK = 4;
@@ -80,10 +82,15 @@ constexpr int PIN_WX_ROUTE = 26;
 // back to the stream address).
 constexpr int PIN_WX_DAC_BCK = 24;
 constexpr int PIN_WX_DAC_WS = 25;
-constexpr int PIN_WX_DAC_DOUT = 27;  // (28 is Ethernet)
+constexpr int PIN_WX_DAC_DOUT = 36;  // header pin 23 (27 is the LEDs'; 28 is Ethernet)
 constexpr uint8_t WX_RX_ADDR = 0x11;
 constexpr int WX_AUDIO_RATE = 16000;
 constexpr int TUNER_FM_DEEMPHASIS_US = 75;
+// The microSD slot (src/sdcard.cpp): on the board, SDMMC slot 0 on GPIO 39-44 (4-bit). Its power
+// goes through a P-MOSFET whose gate is on GPIO 45 (low = on, a pull-down keeps it on by default);
+// its I/O voltage comes from the chip's LDO channel 4.
+constexpr int PIN_SD_POWER = 45;
+constexpr int SD_IO_LDO_CHANNEL = 4;
 // The board's BOOT button, read after start-up: held 10 s within 2 minutes of power-on it opens
 // admin password recovery (VERIFY: GPIO 35 is the P4's BOOT strap on the Waveshare kit).
 #define PIN_RECOVERY_BTN 35
@@ -151,6 +158,12 @@ constexpr int LOCAL_AM_KM = 150;
 // fallback.) LOCAL_FM_KM is the default range; it's a setting (AM a quarter further).
 constexpr const char* STATION_LIST_BASE = "https://raw.githubusercontent.com/sagron/shantyman-radio/station-data/";
 constexpr size_t STATION_LIST_MAX_BYTES = 2u << 20;  // one tile
+// Downloads (src/downloads.cpp): extra announcer voices and sound packs, from a library on the web:
+// <address>index.json plus the files beside it (tools/audio_packs.py builds one). Kept with the
+// scene packs and photo plates; changeable in the app (Setup > Downloads), https on port 443 only.
+#ifndef AUDIO_LIBRARY_URL
+#define AUDIO_LIBRARY_URL "https://scapes.shantyman.app/audio/"
+#endif
 // Internet check (a tiny "204 No Content" page). WiFi can be up while the internet is down.
 constexpr const char* INTERNET_CHECK_URL = "http://connectivitycheck.gstatic.com/generate_204";
 

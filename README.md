@@ -35,11 +35,12 @@ changes.
 | `src/cloud.*` | The radio's side of voice control (AWS IoT) |
 | `src/ha.*` | Home Assistant (MQTT discovery) |
 | `src/announce.*` | Spoken announcements of the source and band |
+| `src/sdcard.*`, `src/storage.*`, `src/downloads.*` | The SD card (FAT32 and exFAT), where downloads live, and downloading extra voices |
 | `src/inputs.*`, `src/knobs.*`, `src/ir.*` | Buttons, switches, haptic knobs, IR remote |
 | `src/dial.*`, `src/power.*` | Stepper dial pointer; power relay, sub relay sequencing, platter detection |
 | `data/` | The phone app (`index.html`), the now-playing display (`display.html`), setup page, voice clips: flashed to LittleFS |
 | `cloud/` | The voice service (AWS Lambda), shantyman.app on Cloudflare, and their setup scripts (`cloud/README.md`) |
-| `tools/` | Announcement clips, station lists, firmware signing, the CI headroom report |
+| `tools/` | Announcement clips and the voice library, station lists, firmware signing, the CI headroom report |
 | `docs/WIRING.md` | Pin-by-pin wiring, power budget, bring-up order |
 | `test/host/` | `make -C test/host` runs the core tests with g++ |
 
@@ -57,7 +58,7 @@ knob controllers on the I2C bus (see *Haptic knobs*).
 | I2C SDA / SCL (MCP23017 0x20, INA219 0x40, knob controllers) | 7 / 8 |
 | MCP23017 INT | 46 |
 | Stepper STEP / DIR / EN (TMC2209) | 20 / 21 / 22 |
-| LED data (via 74AHCT125) | 45 |
+| LED data (via 74AHCT125) | 27 |
 | I2S MCLK / BCK / LRCK / DIN (music levels for the lights) | 3 / 4 / 5 / 6 |
 | IoT Power Relay trigger | 32 |
 | Sub speaker relay | 33 |
@@ -66,8 +67,8 @@ knob controllers on the I2C bus (see *Haptic knobs*).
 | BOOT button (admin password recovery) | 35 |
 
 **Every pin is marked VERIFY** — check them against the Waveshare header pinout on the bench
-before wiring. The board's own parts take 0–1, 9–19, 28–31, 34–44 and 49–54 (Wi-Fi chip, Ethernet,
-codec, SD card, USB serial, RTC crystal); `docs/WIRING.md` has the full list.
+before wiring. The board's own parts take 0–1, 9–19, 28–31, 34–45 and 49–54 (Wi-Fi chip, Ethernet,
+codec, SD card and its power switch, USB serial, RTC crystal); `docs/WIRING.md` has the full list.
 
 MCP23017: A0 Power, A1 AM, A2 SW, A3 FM, A4 Phono, B0–B3 encoder pushes (Vol, Treble, Bass,
 Tune), B4 drawer switch, B5 home switch. All wired switch-to-ground (internal pull-ups).
@@ -87,6 +88,7 @@ Tune), B4 drawer switch, B5 home switch. All wired switch-to-ground (internal pu
    pio run -t upload        # firmware
    pio run -t uploadfs      # web app + data files
    ```
+   That's for the POE-ETH board (32 MB of flash). The DEV-KIT has 16 MB: add `-e shantyman-16mb` to both.
 4. Open `https://shantyman.local`. The first visit asks you to create the admin account (see
    *Accounts, profiles and HTTPS* below); the browser warns about the self-signed certificate
    until you trust it or install your own. The name is yours to change
@@ -307,7 +309,39 @@ rendered by the hand-run `announcements` workflow because it downloads the model
 "Classic robot", the old espeak-ng/MBROLA placeholder (`tools/gen_announcements.sh`). All nine
 ship on the radio, about 1 MB in all (`data/announce/<voice>/`). The radio serves the chosen
 clip at `/announce/<id>.mp3`. Upload your own MP3 for any phrase (up to 400 kB); a recording
-takes the place of that phrase in every voice and is kept across firmware updates.
+takes the place of that phrase in every voice and is kept across firmware updates. More voices can
+be downloaded (next section); a downloaded voice can bring its own weather-alert clips too.
+
+## SD card and downloads
+
+The board's microSD slot holds **downloads**: extra announcer voices now, other sound packs later.
+FAT32 and exFAT both work, so cards over 32 GB work as they come. The radio finds a card at start-up,
+or press **Look for a card** under Setup → **Downloads**. Press **Eject** before taking it out.
+**Erase…** formats it: FAT32 up to 32 GB, exFAT above. It asks for your password again.
+
+Without a card, downloads go to a 13 MB space in the radio's own flash. That's on the 32 MB POE-ETH
+board; the 16 MB DEV-KIT has none, so it needs a card. Firmware and web-file updates never touch
+either place. The built-in voices, the weather clips, the app and the displays' own effects and scenes
+stay in the web files as before. Scene videos are downloaded by each display itself (Display
+settings › Scenes), not by the radio.
+
+Setup → **Downloads** (admins) lists what the library offers, with **Download**, **Update** (when a
+newer version is out) and **Remove**. Downloaded voices join the announcer's voice list. Every file
+is checked against the size and SHA-256 in the library's catalog before it's kept. The radio fetches
+only over https on port 443, from the library address (changeable under *Library address*; ours sits
+beside the scene packs, `AUDIO_LIBRARY_URL` in `include/config.h`). To make your own library, render
+clips with `tools/gen_announcements.py`, build it with `tools/audio_packs.py` (its header says how),
+and put the folder on any https site.
+
+The card is driven directly (`src/sdcard.cpp`) with the SdFat library on top: the framework's own SD
+support is built without exFAT. The slot's power is switched by GPIO 45 (low = on); the card's I/O
+voltage comes from the chip's LDO channel 4.
+
+**Flash layout** (`partitions_32mb.csv`): two 6.25 MB app slots (for updates), 6 MB for the web files
+and your settings files, 13.4 MB for downloads. The layout changes only with a USB flash (`pio run -t
+upload`): a radio that has only had over-the-air updates keeps its old one, and web-file updates for
+the new layout won't fit it (it says so). The web files' partition starts where it always did, so
+your stations and accounts there stay, and it grows to its new size the next time it starts.
 
 ## Speakers, subwoofer and room system
 
@@ -610,7 +644,8 @@ together. VERIFY on the bench: plug in a cable and look for `ethernet: up` in th
 **The PoE board** (Waveshare ESP32-P4-WIFI6-POE-ETH) has the same on-board wiring as the DEV-KIT
 (the same Ethernet chip and pins, codec, SD card and Wi-Fi chip), so it takes the same firmware and
 pin map. With Waveshare's plug-in PoE module fitted, a PoE switch powers the controller through the
-network cable. It has 32 MB of flash; the firmware uses the first 16 MB.
+network cable. It has 32 MB of flash, and the default build uses all of it (see *SD card and downloads*);
+the DEV-KIT has 16 MB and its own build, `-e shantyman-16mb`.
 
 ## Networks and VLANs
 

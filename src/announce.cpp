@@ -7,6 +7,7 @@
 
 #include "app_state.h"
 #include "audio_fx.h"
+#include "downloads.h"
 #include "net_task.h"
 #include "netlink.h"
 
@@ -22,11 +23,15 @@ static const char* const VOICES[][2] = {
 };
 static const char* const DEFAULT_VOICE = "am_michael";
 
-bool validVoice(const char* voice) {
+static bool builtIn(const char* voice) {
   for (auto& v : VOICES)
     if (!strcmp(v[0], voice)) return true;
   return false;
 }
+
+bool validVoice(const char* voice) { return builtIn(voice) || downloads::hasVoice(voice); }
+
+const char* defaultVoice() { return DEFAULT_VOICE; }
 
 bool validId(const char* id) {
   for (const char* x : IDS)
@@ -53,22 +58,32 @@ const char* idForSource(int source) {
   }
 }
 
-String clipPath(const char* id) {
-  if (!strcmp(id, "wx-tone")) return "/announce/wx-tone.mp3";  // the same for every voice
-  String custom = String("/announce/custom/") + id + ".mp3";
-  if (LittleFS.exists(custom)) return custom;
-  // Weather alerts: one shared set (the file system can't hold them in every voice).
-  if (!strncmp(id, "wx-", 3)) return String("/announce/wx/") + id + ".mp3";
-  String mine = String("/announce/") + state.announceVoice + "/" + id + ".mp3";
-  if (LittleFS.exists(mine)) return mine;
-  return String("/announce/") + DEFAULT_VOICE + "/" + id + ".mp3";
+fs::FS& clipFile(const char* id, String& path) {
+  if (!strcmp(id, "wx-tone")) {  // the same for every voice
+    path = "/announce/wx-tone.mp3";
+    return LittleFS;
+  }
+  path = String("/announce/custom/") + id + ".mp3";
+  if (LittleFS.exists(path)) return LittleFS;
+  const char* voice = state.announceVoice.c_str();
+  bool wx = !strncmp(id, "wx-", 3);
+  if (!builtIn(voice)) {  // a downloaded voice: its own clips, weather ones included if it has them
+    if (fs::FS* f = downloads::voiceClip(voice, id, path)) return *f;
+  } else if (!wx) {
+    path = String("/announce/") + voice + "/" + id + ".mp3";
+    if (LittleFS.exists(path)) return LittleFS;
+  }
+  // Weather alerts: one shared set in the web files (they'd not fit in every built-in voice).
+  path = wx ? String("/announce/wx/") + id + ".mp3" : String("/announce/") + DEFAULT_VOICE + "/" + id + ".mp3";
+  return LittleFS;
 }
 
 static String urlFor(const char* id) {
   // The WiiM fetches it from us; ?v= changes when a clip is replaced or the voice changes so it
   // isn't cached.
-  String path = clipPath(id);
-  return web::selfUrl(String("/announce/") + id + ".mp3?v=") + String((uint32_t)LittleFS.open(path).size()) +
+  String path;
+  fs::FS& f = clipFile(id, path);
+  return web::selfUrl(String("/announce/") + id + ".mp3?v=") + String((uint32_t)f.open(path).size()) +
          (path.startsWith("/announce/custom/") ? String("c") : "-" + state.announceVoice);
 }
 
@@ -116,6 +131,7 @@ void addStatus(JsonObject o) {
     x["id"] = v[0];
     x["name"] = v[1];
   }
+  downloads::addVoices(voices);
   JsonArray custom = o["custom"].to<JsonArray>();
   for (const char* id : IDS)
     if (LittleFS.exists(String("/announce/custom/") + id + ".mp3")) custom.add(id);

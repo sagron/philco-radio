@@ -16,7 +16,9 @@
 #include "commands.h"
 #include "config.h"
 #include "dial.h"
+#include "downloads.h"
 #include "net_task.h"
+#include "storage.h"
 #include "netconfig.h"
 #include "cloud.h"
 #include "ha.h"
@@ -100,7 +102,7 @@ String guestStateJson(const String& full) {
   JsonDocument d;
   if (deserializeJson(d, full)) return "{}";
   for (const char* k : {"ha", "haLinks", "cloud", "alerts", "fw", "ip", "host", "local", "zip", "wiimHost", "wiimSubnets", "amps",
-                        "ampHost", "ampHow", "test", "alarm", "announce", "rooms", "sked", "streams", "wxCfg"})
+                        "ampHost", "ampHow", "test", "alarm", "announce", "rooms", "sked", "streams", "wxCfg", "dl"})
     d.remove(k);
   if (d["guest"].is<JsonObject>()) d["guest"].remove("key");
   for (JsonObject m : d["moods"]["list"].as<JsonArray>()) m.remove("links");  // which devices in the house a mood switches
@@ -378,6 +380,7 @@ static String stateJson() {
   sked::addStatus(d["sked"].to<JsonObject>());
   streams::addStatus(d["streams"].to<JsonObject>());
   fwupdate::addStatus(d["fw"].to<JsonObject>());
+  downloads::addStatus(d["dl"].to<JsonObject>());  // downloads and the SD card
   wake::addStatus(d["alarm"].to<JsonObject>());
   announce::addStatus(d["announce"].to<JsonObject>());
   if (selftest::active()) selftest::addStatus(d["test"].to<JsonObject>());
@@ -697,6 +700,21 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   else if (!strcmp(c, "fwCheck")) fwupdate::checkNow();
   else if (!strcmp(c, "fwInstall")) fwupdate::install();
   else if (!strcmp(c, "fwAuto")) fwupdate::setAuto(d["on"] | true);
+  // Downloads (extra voices) and the SD card
+  else if (!strcmp(c, "dlRefresh")) downloads::refresh();
+  else if (!strcmp(c, "dlInstall")) downloads::install(d["id"] | "");
+  else if (!strcmp(c, "dlRemove")) {
+    const char* id = d["id"] | "";
+    if (downloads::remove(id) && state.announceVoice == id) {  // the voice in use: back to the default
+      state.announceVoice = announce::defaultVoice();
+      touchState();
+    }
+  }
+  else if (!strcmp(c, "dlCancel")) downloads::cancel();
+  else if (!strcmp(c, "dlLibrary")) downloads::setLibrary(d["url"] | "");
+  else if (!strcmp(c, "sdCheck")) storage::cardCheck();
+  else if (!strcmp(c, "sdEject")) storage::cardEject();
+  else if (!strcmp(c, "sdFormat")) storage::cardFormat();
   else if (!strcmp(c, "haConfig")) ha::configure(d);
   else if (!strcmp(c, "haLinks")) halinks::configure(d);  // {url, token} or {clear: true}
   else if (!strcmp(c, "haDevices")) halinks::listDevices();  // answers {"type":"haDevices"}
@@ -1553,13 +1571,18 @@ void begin(const char* password) {
   controlsHandler->setAuthentication("shantyman", uiPassword.c_str());
   server.addHandler(controlsHandler);
 
-  // Announcement clips: the WiiM fetches them (no password); upload/reset from the app.
-  for (const char* id : {"am", "sw", "fm", "phono", "bluetooth", "usb", "network", "internet"}) {
-    String clipId = id;
-    server.on((String("/announce/") + id + ".mp3").c_str(), HTTP_GET, [clipId](AsyncWebServerRequest* r) {
-      r->send(LittleFS, announce::clipPath(clipId.c_str()), "audio/mpeg");
-    });
-  }
+  // Announcement clips, /announce/<id>.mp3: the WiiM fetches them (no password); upload/reset from
+  // the app. Every clip id, the weather ones included, from wherever it is now (announce::clipFile).
+  server.on("/announce/*", HTTP_GET, [](AsyncWebServerRequest* r) {
+    String id = r->url().substring(strlen("/announce/"));
+    if (!id.endsWith(".mp3")) return r->send(404);
+    id.remove(id.length() - 4);
+    if (!announce::validId(id.c_str())) return r->send(404);
+    String path;
+    fs::FS& f = announce::clipFile(id.c_str(), path);
+    if (!f.exists(path)) return r->send(404);
+    r->send(f, path, "audio/mpeg");
+  });
   server.on(
       "/api/announce", HTTP_POST,
       [](AsyncWebServerRequest* r) {

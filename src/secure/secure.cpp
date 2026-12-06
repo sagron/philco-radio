@@ -670,7 +670,7 @@ static esp_err_t hUpdate(httpd_req_t* r) {
     kept = fwupdate::keepUserData();
     LittleFS.end();
   }
-  bool ok = Update.begin(total, fs ? U_SPIFFS : U_FLASH);
+  bool ok = Update.begin(total, fs ? U_SPIFFS : U_FLASH, -1, LOW, fs ? "spiffs" : nullptr);  // never the downloads space
   mbedtls_sha256_context sha;
   mbedtls_sha256_init(&sha);
   mbedtls_sha256_starts(&sha, 0);

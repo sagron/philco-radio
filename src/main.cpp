@@ -15,6 +15,7 @@
 #include "commands.h"
 #include "config.h"
 #include "dial.h"
+#include "downloads.h"
 #include "fw_update.h"
 #include "inputs.h"
 #include "knobs.h"
@@ -37,6 +38,7 @@
 #include "radio.h"
 #include "selftest.h"
 #include "sked_update.h"
+#include "storage.h"
 #include "local_stations.h"
 #include "weather.h"
 #include "stream_health.h"
@@ -222,6 +224,8 @@ void setup() {
   if (PIN_RECOVERY_BTN >= 0) pinMode(PIN_RECOVERY_BTN, INPUT_PULLUP);
   power::begin();  // relays to a safe state first
   if (!LittleFS.begin(true)) log_e("LittleFS mount failed");
+  storage::begin();    // the SD card, or the radio's extras space: downloaded voices
+  downloads::begin();
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL, 400000);
 
   netcfg::load();
@@ -335,6 +339,7 @@ void loop() {
   wxalerts::loop(now);
   streams::loop(now);
   fwupdate::loop(now);
+  storage::loop(now);  // notices the SD card being taken out
   rollback::loop(now, up);
   recoveryButton(now);
   ha::loop(now);

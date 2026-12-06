@@ -25,6 +25,7 @@
 #include "led_layout.h"
 #include "location.h"
 #include "music_vis.h"
+#include "pack_logic.h"
 #include "subnets.h"
 #include "tap_hold.h"
 #include "url_util.h"
@@ -1713,7 +1714,43 @@ static void testNbfm() {
   CHECK(!NbfmDemod(250000, 62500).ok());
 }
 
+static void testPacks() {
+  // Library addresses: https on 443 only, a host name, a trailing slash added.
+  CHECK(normalizeLibraryUrl("https://scapes.example.app/audio/") == "https://scapes.example.app/audio/");
+  CHECK(normalizeLibraryUrl("https://scapes.example.app/audio") == "https://scapes.example.app/audio/");
+  CHECK(normalizeLibraryUrl("https://scapes.example.app") == "https://scapes.example.app/");
+  CHECK(normalizeLibraryUrl("https://nas.lan:443/packs/") == "https://nas.lan/packs/");
+  CHECK(normalizeLibraryUrl("http://scapes.example.app/audio/").empty());   // not https
+  CHECK(normalizeLibraryUrl("https://nas.lan:5001/packs/").empty());        // another port
+  CHECK(normalizeLibraryUrl("https://nas.lan:80/").empty());
+  CHECK(normalizeLibraryUrl("https://user@nas.lan/").empty());              // no user names
+  CHECK(normalizeLibraryUrl("https:///audio/").empty());
+  CHECK(normalizeLibraryUrl("https://nas.lan/a b/").empty());
+  CHECK(normalizeLibraryUrl("https://nas.lan/audio/?x=1").empty());
+  CHECK(normalizeLibraryUrl("https://nas.lan/a/../b/").empty());
+  CHECK(normalizeLibraryUrl("ftp://nas.lan/").empty() && normalizeLibraryUrl("").empty());
+  // Pack ids and file paths from a catalog.
+  CHECK(packIdOk("af_sky") && packIdOk("classic-2") && packIdOk("9to5"));
+  CHECK(!packIdOk("") && !packIdOk("_x") && !packIdOk("Sky") && !packIdOk("a/b") && !packIdOk("..") &&
+        !packIdOk("abcdefghijklmnopqrstuvwxyz0123456"));  // 33 characters
+  CHECK(packPathOk("voices/af_sky/am.mp3") && packPathOk("am.mp3") && packPathOk("x/wx-tornado-warning.mp3") &&
+        packPathOk("readme.txt"));
+  CHECK(!packPathOk("/voices/am.mp3") && !packPathOk("voices/../am.mp3") && !packPathOk("voices/.hidden.mp3") &&
+        !packPathOk("voices//am.mp3") && !packPathOk("voices/am.exe") && !packPathOk("voices/am") &&
+        !packPathOk("voices/a m.mp3") && !packPathOk("voices\am.mp3") && !packPathOk("https://x/am.mp3") &&
+        !packPathOk(""));
+  CHECK(pathBaseName("voices/af_sky/am.mp3") == "am.mp3" && pathBaseName("am.mp3") == "am.mp3");
+  CHECK(sha256HexOk(std::string(64, 'a')) && sha256HexOk(std::string(32, 'F') + std::string(32, '0')));
+  CHECK(!sha256HexOk(std::string(63, 'a')) && !sha256HexOk(std::string(64, 'g')));
+  CHECK(std::string(packFolder("voice")) == "/voices" && std::string(packFolder("scenes")).empty());
+  // Downloads are admins' business; erasing the card asks for the password again.
+  CHECK(commandAllowed(Role::Admin, "dlInstall") && !commandAllowed(Role::Member, "dlInstall") &&
+        !commandAllowed(Role::Member, "sdFormat") && !commandAllowed(Role::Guest, "dlRemove"));
+  CHECK(commandNeedsConfirm("sdFormat") && !commandNeedsConfirm("dlInstall"));
+}
+
 int main() {
+  testPacks();
   testNbfm();
   testSame();
   testRdsAndWeatherBand();

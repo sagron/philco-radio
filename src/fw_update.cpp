@@ -285,14 +285,16 @@ static bool flashMatches(const esp_partition_t* part, size_t len, const uint8_t 
   return ok && !memcmp(got, want, 32);
 }
 
+// The web files' partition, "spiffs" (LittleFS inside; never "extras", the downloads space).
 static const esp_partition_t* fsPartition() {
-  const esp_partition_t* p = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, nullptr);
+  const esp_partition_t* p = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, "spiffs");
+  if (!p) p = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, nullptr);
   if (!p) p = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, (esp_partition_subtype_t)0x83 /* LittleFS */, nullptr);
   return p;
 }
 
 static bool writeOnce(const Blob& img, int kind, int p0, int span, String& err) {
-  if (!Update.begin(img.len, kind)) return err = Update.errorString(), false;
+  if (!Update.begin(img.len, kind, -1, LOW, kind == U_SPIFFS ? "spiffs" : nullptr)) return err = Update.errorString(), false;
   for (size_t off = 0; off < img.len; off += 4096) {
     size_t n = std::min((size_t)4096, img.len - off);
     if (Update.write(img.data + off, n) != n) {
@@ -338,6 +340,10 @@ static void installTask(void*) {
             (fs.isEmpty() || (fetch(fs, fsImg, 12u << 20, 30, 20, msg) &&
                               checksumOk(fsImg, fsDig, fsSha, "web files", fsHash, msg) &&
                               signatureOk(fsImg, fsSig, "web files", msg)));
+  if (ok && fsImg.len && fsPartition() && fsImg.len > fsPartition()->size) {
+    ok = false;  // built for the 32 MB layout; this radio still has the old one (it changes only over USB)
+    msg = "These web files need the new flash layout: update this radio once over USB (pio run -t upload)";
+  }
   if (ok && fsImg.len) {
     // Keep your files (stations, accounts, certificates, clips…) in memory while the filesystem
     // image is replaced, then put them back.
