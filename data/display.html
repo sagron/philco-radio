@@ -247,7 +247,9 @@
   #moodPop .mpH { color: var(--dim); font-size: max(12px, 2vmin); margin: 1.2vmin 0 .8vmin; }
   #moodPop .mpH:first-child { margin-top: 0; }
   #moodPop .mpChips { display: flex; flex-wrap: wrap; gap: 1vmin; }
-  #moodPop .mpChips button { width: auto; min-width: 0; height: auto; min-height: 40px; padding: .8vmin 1.8vmin; border-radius: 99px; font-size: max(14px, 2.2vmin); }
+  #moodPop .mpChips button { appearance: none; -webkit-appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); font-family: inherit; line-height: 1.15; cursor: pointer; width: auto; min-width: 0; height: auto; min-height: 40px; padding: .8vmin 1.8vmin; border-radius: 99px; font-size: max(14px, 2.2vmin); }
+  #moodPop .mpChips button small { color: var(--dim); }
+  #moodPop .mpChips button.on small { color: inherit; opacity: .75; }
   #moodPop .mpChips button.on { background: var(--amber); color: var(--walnut); border-color: var(--amber); }
   #moodPop .mpNote { color: var(--dim); font-size: max(12px, 1.9vmin); margin-top: 1vmin; }
   #volTrack { position: relative; width: 6vmin; min-width: 30px; height: 34vmin; min-height: 150px; border-radius: 99px; background: #ffffff14; cursor: pointer;
