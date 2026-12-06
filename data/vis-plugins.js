@@ -1125,7 +1125,9 @@
   // ---------------------------------------------------------------- Menorah (realistic)
   // A polished brass menorah with wax candles; the right number lit for the night of Hanukkah
   // (all eight outside it), shamash in the middle. Flames sway with a little noise and light the metal.
-  const HANUKKAH_FIRST_EVE = { 2025: [12, 14], 2026: [12, 4], 2027: [12, 24], 2028: [12, 12], 2029: [12, 1], 2030: [12, 20], 2031: [12, 9], 2032: [11, 27] };
+  const HANUKKAH_FIRST_EVE = { 2025: [12, 14], 2026: [12, 4], 2027: [12, 24], 2028: [12, 12], 2029: [12, 1], 2030: [12, 20], 2031: [12, 9], 2032: [11, 27],
+  2033: [12, 16], 2034: [12, 6], 2035: [12, 25], 2036: [12, 13], 2037: [12, 2], 2038: [12, 21], 2039: [12, 11], 2040: [11, 29],
+  2041: [12, 17], 2042: [12, 7], 2043: [12, 26], 2044: [12, 14] };  // hebcal.com
   // Candles lit tonight: the first is lit at nightfall on the eve (taken as 5 pm); the count goes up
   // by one each evening to eight. In the weeks before, only the shamash is lit (waiting); after the
   // eighth night, and in years past the table, all eight.
