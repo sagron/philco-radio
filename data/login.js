@@ -22,8 +22,14 @@
   function demoMe(name) {
     const d = dget();
     d.state = 'in'; d.account = name || d.account || 'Demo';
-    if (!d.profiles) d.profiles = [{ id: 'p1', name: d.account, color: '#e8a33c' }, { id: 'p2', name: 'Kids', color: '#6fa8ff', pin: true, pinCode: '1234' }];
-    if (!d.active) d.active = ['p1'];
+    // The admin's own profile is the PIN-locked one (Demo PIN 1234), so the demo starts at "Who's listening?".
+    if (!d.profiles) d.profiles = [{ id: 'p1', name: d.account, color: '#e8a33c', pin: true, pinCode: '1234' }, { id: 'p2', name: 'Kids', color: '#6fa8ff' }];
+    if (!d.pinV2) {  // demos saved before: the PIN moves from Kids to the admin's profile
+      d.pinV2 = 1;
+      for (const p of d.profiles) { const mainP = p.id === 'p1'; p.pin = mainP; p.pinCode = mainP ? '1234' : ''; }
+      d.active = [];
+    }
+    if (!d.active) d.active = [];
     dset(d);
     return { signedIn: true, account: d.account, role: 'admin', profiles: d.profiles, active: d.active, fav: {} };
   }
@@ -42,7 +48,7 @@
       else if (body.action === 'rename') { const p = ps.find(x => x.id === body.id); if (p) { p.name = body.name; if (body.color) p.color = body.color; } }
       else if (body.action === 'remove') { if (ps.length < 2) throw new Error('An account keeps at least one profile.'); d.profiles = ps.filter(x => x.id !== body.id); d.active = (d.active || []).filter(x => x !== body.id); if (!d.active.length) d.active = [d.profiles[0].id]; }
       else if (body.action === 'active') {
-        for (const id of body.ids) {  // demo PINs: whatever was set (the Kids profile starts with 1234)
+        for (const id of body.ids) {  // demo PINs: whatever was set (the admin's profile starts with 1234)
           const p = ps.find(x => x.id === id);
           if (p && p.pin && !(d.active || []).includes(id) && (body.pins || {})[id] !== (p.pinCode || '1234')) throw new Error((body.pins || {})[id] ? 'That PIN isn\'t right. (Demo: 1234)' : 'Enter the PIN for ' + p.name + '.');
         }
@@ -195,7 +201,7 @@
       const stopTimer = () => { clearInterval(timer); timer = 0; const c = $('.pa-count', root); if (c) c.textContent = ''; };
       // A PIN-protected profile this screen doesn't have yet asks for its PIN first.
       const askPin = p => new Promise(ok => {
-        root.innerHTML = `<div class="pa-box"><h2>${esc(p.name)}</h2><p>Enter the PIN for this profile.</p>
+        root.innerHTML = `<div class="pa-box"><h2>${esc(p.name)}</h2><p>Enter the PIN for this profile.${demo ? ' (Demo PIN: 1234)' : ''}</p>
           <input type="password" class="pa-pin" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="PIN" style="font-size:24px;letter-spacing:.3em;text-align:center">
           <div class="pa-err"></div><div class="pa-row" style="margin-top:14px"><button class="pa-main" data-pin-ok style="margin:0;flex:1">OK</button><button data-pin-no>Cancel</button></div></div>`;
         const inp = $('.pa-pin', root);

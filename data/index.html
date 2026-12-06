@@ -2508,7 +2508,7 @@ function vcAgo(t) {
 }
 function vcDemo() {
   return { setUp: true, settingUp: false, on: true, connected: true, name: 'Shantyman', admin: true, busy: false,
-    profiles: [{ id: 'p0000demo', name: 'Sam', color: '#e8a33c', pin: false }, { id: 'p0000kids', name: 'Kids', color: '#5fb3d9', pin: true }],
+    profiles: [{ id: 'p0000demo', name: 'Sam', color: '#e8a33c', pin: true }, { id: 'p0000kids', name: 'Kids', color: '#5fb3d9', pin: false }],
     links: [{ id: 'a'.repeat(32), assistant: 'alexa', acct: 'Sam', prof: 'p0000demo', name: 'Sam', at: Math.floor(Date.now() / 1000) - 86400 * 3, used: Math.floor(Date.now() / 1000) - 600, mine: true }] };
 }
 async function vcLoad() {
