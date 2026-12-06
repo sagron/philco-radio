@@ -34,8 +34,6 @@ OVERLAYS = [
     ("source menu", "document.querySelector('#srcChip').click()", "#srcMenu", "document.querySelector('#srcChip').click()"),
     ("volume", "document.querySelector('#bVol').click()", "#volPop", "document.querySelector('#bVol').click()"),
     ("moods", "document.querySelector('#bMood').click()", "#moodPop", "document.querySelector('#bMood').click()"),
-    ("holiday", "document.querySelector('#bHoli') && document.querySelector('#bHoli').click()", "#holiPop",
-     "document.querySelector('#holiPop') && document.querySelector('#holiPop').classList.remove('open')"),
     ("profile menu", "document.querySelector('#bWho').click()", "#whoMenu", "document.querySelector('#bWho').click()"),
     ("guest QR", "document.querySelector('#bShare').click()", "#share .box", "document.querySelector('#share').classList.remove('open')"),
     ("settings", "document.querySelector('#bGear').click()", "#set .sheet", "document.querySelector('#set').classList.remove('open')"),

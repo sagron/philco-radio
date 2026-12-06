@@ -813,10 +813,8 @@ shamrocks, jack-o'-lanterns with bats, falling autumn leaves, a fireplace for Di
 Romantic, the VU meters for Classic (Bedtime leaves it alone). While the mood plays, the visual stays
 on that effect (no cycling), the screensaver and the ⛶ button start with it, and a display nobody has
 touched for a minute switches to it straight away. Your own moods can pick any visual in the editor.
-In season, the display's top bar also has a **holiday button** with the holiday's picture (the next
-holiday, plus a second one if it's within two weeks, like Hanukkah and Christmas): tap to start its
-mood; it glows while it plays, and tapping again opens the moods sheet. Display settings → *Holiday
-button and visuals* turns both off for that screen.
+Holiday moods are in the display's ✦ moods sheet, marked *Holiday*. Display settings → *Mood visuals*
+turns the full-screen visuals off for that screen.
 
 The holiday visuals follow the music: the fireplace's flames are a spectrum (bass in the middle,
 louder = taller and hotter, a beat flares it with sparks), the tree's lights light up by band from
