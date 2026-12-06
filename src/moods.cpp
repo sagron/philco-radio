@@ -311,7 +311,7 @@ static void diff(const Mood& base, const Mood& now, JsonObject out) {
   if (now.vis != base.vis) out["vis"] = now.vis;
 }
 
-bool applyId(const char* id, const Mine& mine, bool guest) {
+bool applyId(const char* id, const Mine& mine, int maxVol) {
   JsonDocument ov;  // the first profile's own versions (read before taking the lock)
   String pid = mine.empty() ? String() : String(mine[0].c_str());
   if (pid.length()) ovr::get(pid, ov);
@@ -349,7 +349,7 @@ bool applyId(const char* id, const Mine& mine, bool guest) {
         cmd::selectProfile((int)p, pid);
         break;
       }
-  if (m.volume >= 0) cmd::setVolume(guest ? min(m.volume, (int)state.guestMaxVol) : m.volume);
+  if (m.volume >= 0) cmd::setVolume(min(m.volume, maxVol));
   if (m.sleep > 0) cmd::setSleep(m.sleep);
   if (m.music == "genre") {
     String label = m.value;

@@ -880,6 +880,11 @@ static void testLinkProto() {
   CHECK(commandAllowed(Role::Guest, "setPlace") && commandAllowed(Role::Member, "setPlace"));
   CHECK(commandAllowed(Role::Guest, "prefetchPlace"));
   // Guests use the radio's features (lights, sound, moods, sleep) but change nothing that's kept.
+  CHECK(commandAllowed(Role::Kid, "volume") && commandAllowed(Role::Kid, "mood") && commandAllowed(Role::Kid, "lightScene"));
+  CHECK(!commandAllowed(Role::Kid, "treble") && !commandAllowed(Role::Kid, "lightColor") && !commandAllowed(Role::Kid, "moodSave") &&
+        !commandAllowed(Role::Kid, "saveProfile") && !commandAllowed(Role::Kid, "guest") && !commandAllowed(Role::Kid, "favorite"));
+  CHECK(requestAllowed(Role::Kid, "GET", "/api/art") && !requestAllowed(Role::Kid, "POST", "/api/stations") && !requestAllowed(Role::Kid, "GET", "/api/backup"));
+  CHECK(std::string(roleName(Role::Kid)) == "kid");
   CHECK(commandAllowed(Role::Guest, "endMood") && !commandAllowed(Role::Guest, "moodSave"));
   CHECK(commandAllowed(Role::Guest, "mood") && commandAllowed(Role::Guest, "lightScene") && commandAllowed(Role::Guest, "sleep") &&
         commandAllowed(Role::Guest, "profile") && commandAllowed(Role::Guest, "lightFx") && commandAllowed(Role::Guest, "bass"));

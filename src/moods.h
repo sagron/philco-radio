@@ -21,7 +21,8 @@ using Mine = std::vector<std::string>;  // the profiles a command speaks for
 void begin();
 int count();
 String name(int i);
-bool applyId(const char* id, const Mine& mine, bool guest);
+// maxVol: the loudest the mood may set (guests' or a kids profile's limit).
+bool applyId(const char* id, const Mine& mine, int maxVol = 100);
 // {id?, name, scene (scene id or ""), music: keep|genre|internet|station|radio, value, profile,
 //  volume (-1 keep), sleep (0 keep), shared}. Without id: a new mood owned by mine[0] (the
 // radio's if none). Returns the id, or "" with a reason.

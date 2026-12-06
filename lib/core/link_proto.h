@@ -16,7 +16,9 @@ std::string linkEncode(const std::string& json);
 bool linkDecode(const std::string& line, std::string& json);
 
 // Roles carried with every command and request.
-enum class Role : uint8_t { Guest = 0, Member = 1, Admin = 2 };
+// Kid: a signed-in account's profile marked for kids (Manage profiles). Only an account is an admin
+// or member; a screen on a kids profile acts as Kid whatever its account is.
+enum class Role : uint8_t { Guest = 0, Member = 1, Admin = 2, Kid = 3 };
 const char* roleName(Role r);
 bool roleFromName(const char* s, Role& out);
 

@@ -69,6 +69,9 @@ bool importJson(JsonVariantConst in);
 // Profiles of an account
 void profilesJson(const std::string& account, JsonArray out);  // [{id, name, color}]
 bool addProfile(const std::string& account, const std::string& name, std::string& id, std::string& err);
+// Kids profiles (admins set them): only basic controls, the volume up to maxVol.
+bool profileKid(const std::string& id, int* maxVol = nullptr);
+bool setProfileKid(const std::string& account, const std::string& id, bool kid, int maxVol, std::string& err);
 bool renameProfile(const std::string& account, const std::string& id, const std::string& name, const std::string& color,
                    std::string& err);
 bool removeProfile(const std::string& account, const std::string& id, std::string& err);

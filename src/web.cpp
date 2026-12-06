@@ -476,13 +476,20 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   const char* c = d["cmd"] | "";
   bool guest = role == shantyman::Role::Guest;
   if (guest && !state.guestOn) return;
+  // The loudest these controls may set: guests' limit, a kids profile's own, or anything.
+  int kidMax = 60;
+  if (role == shantyman::Role::Kid && !mine.empty()) accounts::profileKid(mine[0], &kidMax);
+  const int maxVol = guest ? state.guestMaxVol : role == shantyman::Role::Kid ? kidMax : 100;
   if (!shantyman::commandAllowed(role, c)) return;
   // Saving the radio's version (not the profile's own): admins asking for it, or no profiles at all.
   const bool forEveryone = mine.empty() || (admin && (d["everyone"] | false));
-  if (!strcmp(c, "power")) cmd::setPower(d["on"] | false);
+  if (!strcmp(c, "power")) {
+    cmd::setPower(d["on"] | false);
+    if (state.power && state.volume > maxVol) cmd::setVolume(maxVol);  // it comes back at the last volume: not past their limit
+  }
   else if (!strcmp(c, "volume")) {
     int v = d["value"] | state.volume;
-    if (guest && v > state.guestMaxVol) v = max((int)state.guestMaxVol, min(v, (int)state.volume));  // no higher than the limit (or where it already is)
+    if (v > maxVol) v = max(maxVol, min(v, (int)state.volume));  // no higher than the limit (or where it already is)
     cmd::setVolume(v);
   }
   else if (!strcmp(c, "mute")) cmd::setMute(d["on"] | !state.muted);
@@ -798,7 +805,7 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   else if (!strcmp(c, "ovrReset")) {  // members: {kind: mood|scene|sound|default, id, field?}, their own version back to the radio's
     if (!mine.empty() && ovr::reset(mine[0].c_str(), d["kind"] | "", d["id"] | "", d["field"] | "")) touchState(false);
   } else if (!strcmp(c, "mood")) {  // {id}: anyone who can see it, guests too (their volume stays within the guest limit)
-    moods::applyId(d["id"] | "", mine, guest);
+    moods::applyId(d["id"] | "", mine, maxVol);
   } else if (!strcmp(c, "endMood")) {  // the mood on now ends: lights back to how they were
     moods::end();
   } else if (!strcmp(c, "moodSave")) {  // members: {mood: {id?, name, scene, music, value, profile, volume, sleep, shared}}

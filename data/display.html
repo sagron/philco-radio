@@ -24,6 +24,7 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--cream); overflow: hidden;
     font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; user-select: none; }
+  body.kid #bGear, body.kid #bShare, body.kid #wmSettings, body.kid #wmShare, body.kid #wmAlerts, body.kid #bAlert { display: none !important; }
   body { background: var(--holiBg, none), radial-gradient(ellipse at 30% 20%, var(--bg2) 0%, var(--bg) 70%); }
   /* Short portrait screens (most phones): smaller artwork and visualizer so nothing overlaps. */
   @media (orientation: portrait) and (max-height: 820px) {
@@ -1317,7 +1318,7 @@ async function showGuestCode() {
     $('#shareHint').textContent = untilText(c); $('#shareHint').hidden = !$('#shareHint').textContent;
   } catch (e) { $('#shareHint').textContent = e.message; $('#shareHint').hidden = false; }
 }
-function openShare(on) {
+function openShare(on) { if (on && isKid()) on = false;
   if (on && GUEST) return;
   $('#share').classList.toggle('open', on);
   clearInterval(shareTimer);
@@ -1364,7 +1365,7 @@ $('#gBtn').onclick = () => { GSET.btn = !GSET.btn; saveG(); applyGuestBtn(); dra
 $('#wSsid').oninput = e => { GSET.ssid = e.target.value.trim(); saveG(); };
 $('#wPass').oninput = e => { GSET.pass = e.target.value; saveG(); };
 $('#wSec').onchange = e => { GSET.sec = e.target.value; saveG(); };
-function openSettings(on, keep) { $('#set').classList.toggle('open', on); if (on) { drawSettings(); $('#set [data-radio=smarthome]').hidden = !(typeof authMe !== 'undefined' && authMe && authMe.account); /* signed-in accounts: their own Alexa/Google links (Home Assistant stays admin-only) */ setMenu(!keep && narrowSet()); } }
+function openSettings(on, keep) { if (on && typeof isKid === 'function' && isKid()) on = false; $('#set').classList.toggle('open', on); if (on) { drawSettings(); $('#set [data-radio=smarthome]').hidden = !(typeof authMe !== 'undefined' && authMe && authMe.account); /* signed-in accounts: their own Alexa/Google links (Home Assistant stays admin-only) */ setMenu(!keep && narrowSet()); } }
 $('#setBack').onclick = () => setMenu(true);
 $('#bGear').onclick = e => { e.stopPropagation(); openSettings(true); };
 $('#setClose').onclick = () => openSettings(false);
@@ -1547,9 +1548,13 @@ if (GUEST) document.body.classList.add('guest');
 // to any screen; the guest Wi-Fi password stays on this screen only.
 let authMe = null, prefsSent = '';
 const signedIn = () => authMe && !authMe.legacy && !authMe.guest;
+const isKid = () => !!(authMe && authMe.role === 'kid');
 function renderWho() {
   const b = $('#bWho'); b.hidden = !signedIn();
   document.body.classList.toggle('signedin', signedIn());
+  // A kids profile: play and pick only. No settings, guest codes or the radio's setup pages.
+  document.body.classList.toggle('kid', isKid());
+  if (isKid()) { openSettings(false); openShare(false); }
   if (!b.hidden) { b.textContent = ShantymanAuth.label() || authMe.account; b.dataset.initial = (b.textContent.trim()[0] || '?').toUpperCase(); }
   setTimeout(clockFit, 0);
   try { renderAlertChip(); } catch (e) {}
@@ -1816,7 +1821,9 @@ function startDemo() {
     else if (o.cmd === 'lightScene') { S.scenes.current = o.id; S.moods.current = ''; }
     else if (o.cmd === 'profile') S.profile = o.index;
     else if (o.cmd === 'sleep') S.sleepMin = o.minutes;
-    else if (o.cmd === 'volume') S.volume = o.value;
+    else if (o.cmd === 'volume') {  // a kids profile: no louder than its limit (the radio does this too)
+      const kp = isKid() && (authMe.profiles || []).find(p => p.id === (authMe.active || [])[0]), lim = kp ? kp.maxVol || 60 : 100;
+      S.volume = o.value > lim ? Math.max(lim, Math.min(o.value, S.volume)) : o.value; }
     else if (o.cmd === 'playPause') { if (S.np.dur) { S.np.pos = trackPos(); S.np.playing = !S.np.playing; } }
     else if (o.cmd === 'seek') { S.np.pos = o.sec * 1000; }
     else if (o.cmd === 'mute') S.muted = o.on;

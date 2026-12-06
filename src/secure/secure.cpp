@@ -439,6 +439,10 @@ static esp_err_t hGuestApi(httpd_req_t* r) { return guestSession(r, false); }
 static bool requireAccount(httpd_req_t* r, accounts::Session& s, std::string* tok = nullptr) {
   if (!sessionOf(r, s, tok)) return sendErr(r, 401, "Sign in first."), false;
   if (s.account.empty()) return sendErr(r, 403, "Guests can't do that."), false;
+  // A kids profile picks profiles (a PIN keeps grown-ups' locked) and keeps its own display settings;
+  // nothing else on the account (passwords, guest codes, voice links, devices) is theirs to change.
+  if (s.role == Role::Kid && strcmp(r->uri, "/api/profiles") && strncmp(r->uri, "/api/me/prefs", 13))
+    return sendErr(r, 403, "Switch to a grown-up's profile to do that."), false;
   return true;
 }
 static bool requireAdmin(httpd_req_t* r, accounts::Session& s) {
@@ -521,7 +525,11 @@ static esp_err_t hProfiles(httpd_req_t* r) {
   JsonDocument d = bodyJson(r, ok);
   if (!ok) return sendErr(r, 400, "Bad request.");
   std::string action = (const char*)(d["action"] | ""), err, id = (const char*)(d["id"] | "");
-  if (action == "add") {
+  if (s.role == Role::Kid && action != "active") return sendErr(r, 403, "Switch to a grown-up's profile to do that.");
+  if (action == "kid") {  // admins: {id, kid, maxVol}
+    if (s.role != Role::Admin) return sendErr(r, 403, "Only an admin can do that.");
+    ok = accounts::setProfileKid(s.account, id, d["kid"] | false, d["maxVol"] | 60, err);
+  } else if (action == "add") {
     ok = accounts::addProfile(s.account, (const char*)(d["name"] | ""), id, err);
     const char* color = d["color"] | "";
     if (ok && *color) accounts::renameProfile(s.account, id, (const char*)(d["name"] | ""), color, err);

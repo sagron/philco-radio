@@ -23,7 +23,8 @@
     const d = dget();
     d.state = 'in'; d.account = name || d.account || 'Demo';
     // The admin's own profile is the PIN-locked one (Demo PIN 1234), so the demo starts at "Who's listening?".
-    if (!d.profiles) d.profiles = [{ id: 'p1', name: d.account, color: '#e8a33c', pin: true, pinCode: '1234' }, { id: 'p2', name: 'Kids', color: '#6fa8ff' }];
+    if (!d.profiles) d.profiles = [{ id: 'p1', name: d.account, color: '#e8a33c', pin: true, pinCode: '1234' }, { id: 'p2', name: 'Kids', color: '#6fa8ff', kid: true, maxVol: 50 }];
+    if (!d.kidV1) { d.kidV1 = 1; for (const p of d.profiles) if (/^kids?$/i.test(p.name)) { p.kid = true; p.maxVol = p.maxVol || 50; } }
     if (!d.pinV2) {  // demos saved before: the PIN moves from Kids to the admin's profile
       d.pinV2 = 1;
       for (const p of d.profiles) { const mainP = p.id === 'p1'; p.pin = mainP; p.pinCode = mainP ? '1234' : ''; }
@@ -31,7 +32,8 @@
     }
     if (!d.active) d.active = [];
     dset(d);
-    return { signedIn: true, account: d.account, role: 'admin', profiles: d.profiles, active: d.active, fav: {} };
+    const cur = d.profiles.find(p => p.id === (d.active || [])[0]);  // a kids profile acts as Kid
+    return { signedIn: true, account: d.account, role: cur && cur.kid ? 'kid' : 'admin', profiles: d.profiles, active: d.active, fav: {} };
   }
   function demoApi(path, body) {
     const d = dget();
@@ -43,7 +45,9 @@
     }
     if (path === '/api/logout') { d.state = 'out'; dset(d); return {}; }
     if (path === '/api/profiles') {
-      const ps = d.profiles || [];
+      const ps = d.profiles || [], curP = ps.find(p => p.id === (d.active || [])[0]);
+      if (curP && curP.kid && body.action !== 'active') throw new Error('Switch to a grown-up\'s profile to do that.');
+      if (body.action === 'kid') { const p = ps.find(x => x.id === body.id); if (p) { p.kid = !!body.kid; p.maxVol = body.maxVol; } dset(d); return demoMe(); }
       if (body.action === 'add') { if (ps.length >= 8) throw new Error('8 profiles at most.'); ps.push({ id: 'p' + Date.now(), name: body.name, color: body.color || ['#7fc98f', '#d98cc4', '#e6d36a', '#8fd0e0'][ps.length % 4] }); }
       else if (body.action === 'rename') { const p = ps.find(x => x.id === body.id); if (p) { p.name = body.name; if (body.color) p.color = body.color; } }
       else if (body.action === 'remove') { if (ps.length < 2) throw new Error('An account keeps at least one profile.'); d.profiles = ps.filter(x => x.id !== body.id); d.active = (d.active || []).filter(x => x !== body.id); if (!d.active.length) d.active = [d.profiles[0].id]; }
@@ -243,7 +247,7 @@
           <h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}
           ${editing ? editForm() : `<div class="pa-grid">${tiles}</div>`}
           <div class="pa-err"></div>
-          ${editing ? '' : mode === 'pick' ? `<div class="pa-links"><button data-manage>Manage profiles</button></div>
+          ${editing ? '' : mode === 'pick' ? `<div class="pa-links">${me.role === 'kid' ? '' : '<button data-manage>Manage profiles</button>'}</div>
             <div class="pa-count"></div>
             <div class="pa-foot"><span class="pa-note">Signed in as ${esc(me.account)}${me.role === 'admin' ? ' (admin)' : ''}</span><button data-out>Sign out</button></div>`
           : `<button class="pa-main" data-done>Done</button>`}
@@ -261,6 +265,9 @@
           ${p.pin && me.role !== 'admin' ? '<input type="password" class="pa-pincur" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Current PIN">' : ''}
           <input type="password" class="pa-pinnew" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="${p.pin ? 'New PIN (4–8 digits)' : '4–8 digits'}" style="margin-top:6px">
           <div class="pa-row" style="margin-top:6px"><button data-pin-set>${p.pin ? 'Change PIN' : 'Set PIN'}</button>${p.pin ? '<button data-pin-clear>Remove PIN</button>' : ''}</div>`}
+          ${editing !== 'new' && me.role === 'admin' ? `<label style="margin-top:14px;display:flex;gap:8px;align-items:center"><input type="checkbox" class="pa-kid" style="width:auto"${p.kid ? ' checked' : ''}> Kids profile</label>
+          <p style="margin:2px 0 6px;font-size:13px;opacity:.8">Play, pick moods and looks, and turn it up only so far. Nothing gets changed or saved, and the app opens as the simple remote.</p>
+          <label>Loudest it can go</label><select class="pa-kidvol">${[20, 30, 40, 50, 60, 70, 80, 100].map(v => `<option${v === (p.maxVol || 60) ? ' selected' : ''}>${v}</option>`).join('')}</select>` : ''}
           <div class="pa-row" style="margin-top:18px"><button class="pa-main" data-save style="margin:0;flex:1">Save</button>
             ${editing !== 'new' && me.profiles.length > 1 ? '<button data-del>Remove</button>' : ''}<button data-cancel>Cancel</button></div>
         </div>`;
@@ -289,7 +296,11 @@
           if (!name) { $('.pa-err', root).textContent = 'Give it a name.'; return; }
           try {
             if (editing === 'new') me = await api('/api/profiles', { action: 'add', name, color: col || undefined });
-            else { const p = me.profiles.find(x => x.id === editing); me = await api('/api/profiles', { action: 'rename', id: editing, name, color: col || p.color }); }
+            else {
+              const p = me.profiles.find(x => x.id === editing); me = await api('/api/profiles', { action: 'rename', id: editing, name, color: col || p.color });
+              const kid = $('.pa-kid', root), vol = $('.pa-kidvol', root);  // admins only
+              if (kid && (kid.checked !== !!p.kid || +vol.value !== (p.maxVol || 60))) me = await api('/api/profiles', { action: 'kid', id: editing, kid: kid.checked, maxVol: +vol.value });
+            }
             editing = null; draw(); notify();
           } catch (x) { $('.pa-err', root).textContent = x.message; }
         });

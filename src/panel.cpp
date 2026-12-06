@@ -144,11 +144,11 @@ void run(const Binding& b, int key) {
     case Action::PlayPause: cmd::playPause(); break;
     case Action::VolumeUp: cmd::setVolume(state.volume + state.volStep); break;
     case Action::VolumeDown: cmd::setVolume(state.volume - state.volStep); break;
-    case Action::Mood: moods::applyId(b.mood.c_str(), moods::Mine{}, false); break;
+    case Action::Mood: moods::applyId(b.mood.c_str(), moods::Mine{}); break;
     case Action::NextMood:
     case Action::PrevMood: {
       String id = moods::stepId(b.action == Action::NextMood ? 1 : -1);
-      if (id.length()) moods::applyId(id.c_str(), moods::Mine{}, false);
+      if (id.length()) moods::applyId(id.c_str(), moods::Mine{});
       break;
     }
     case Action::Lights: {  // the radio's own lights off, and back on at their last brightness
@@ -226,7 +226,7 @@ static void turn(int knob, KnobTurn t, int d) {
       if (millis() - lastAt < 300) break;
       lastAt = millis();
       String id = moods::stepId(d > 0 ? 1 : -1);
-      if (id.length()) moods::applyId(id.c_str(), moods::Mine{}, false);
+      if (id.length()) moods::applyId(id.c_str(), moods::Mine{});
       break;
     }
     case KnobTurn::Tune:

@@ -33,7 +33,16 @@ struct Account {
 struct Profile {
   std::string name, color;
   std::string pinSalt, pinHash;  // optional PIN ("" = none), salted and stretched like passwords
+  // A kids profile: a screen on it acts as Kid (link_proto.h) whatever its account is, with the
+  // volume up to maxVol. Admins set it; a new profile called Kids starts as one.
+  bool kid = false;
+  uint8_t maxVol = 60;
 };
+static bool kidsName(const std::string& n) {
+  std::string l;
+  for (char c : n) l += (char)tolower((unsigned char)c);
+  return l == "kids" || l == "kid";
+}
 // Wrong PINs: 5 in a row lock that profile for 5 minutes (counted per profile, not per screen).
 struct PinTries {
   int fails = 0;
@@ -110,6 +119,8 @@ static void saveAccounts() {
       o["pinSalt"] = kv.second.pinSalt;
       o["pinHash"] = kv.second.pinHash;
     }
+    o["kid"] = kv.second.kid;
+    o["maxVol"] = kv.second.maxVol;
   }
   writeAtomic("/accounts.json", d);
 }
@@ -166,8 +177,12 @@ void load() {
       for (JsonPair kv : d["profiles"].as<JsonObject>()) {
         std::string id = kv.key().c_str(), color = (const char*)(kv.value()["color"] | "#e8a33c");
         if (!shantyman::validProfileId(id)) continue;
-        profs[id] = {(const char*)(kv.value()["name"] | ""), shantyman::validHexColor(color) ? color : "#e8a33c",
-                     (const char*)(kv.value()["pinSalt"] | ""), (const char*)(kv.value()["pinHash"] | "")};
+        Profile& p = profs[id];
+        p = {(const char*)(kv.value()["name"] | ""), shantyman::validHexColor(color) ? color : "#e8a33c",
+             (const char*)(kv.value()["pinSalt"] | ""), (const char*)(kv.value()["pinHash"] | "")};
+        // Saved before kids profiles existed: one called Kids becomes one (an admin can turn it off).
+        p.kid = kv.value()["kid"].is<bool>() ? (bool)kv.value()["kid"] : kidsName(p.name);
+        p.maxVol = constrain((int)(kv.value()["maxVol"] | 60), 5, 100);
       }
     }
     f.close();
@@ -213,7 +228,9 @@ bool needsSetup() {
 static std::string newProfileLocked(const std::string& name) {
   std::string id = "p" + randomHex(4);
   static const char* colors[] = {"#e8a33c", "#6fa8ff", "#3fd67a", "#e0533d", "#c084fc", "#f2c94c"};
-  profs[id] = {name, colors[profs.size() % 6]};
+  Profile p{name, colors[profs.size() % 6]};
+  p.kid = kidsName(name);
+  profs[id] = p;
   return id;
 }
 
@@ -383,6 +400,29 @@ bool session(const std::string& tok, Session& out) {
     }
   }
   out = it->second;
+  // A screen on a kids profile acts as Kid, whatever its account is.
+  if (!out.account.empty() && !out.profiles.empty()) {
+    auto p = profs.find(out.profiles[0]);
+    if (p != profs.end() && p->second.kid) out.role = shantyman::Role::Kid;
+  }
+  return true;
+}
+
+bool profileKid(const std::string& id, int* maxVol) {
+  Lock l;
+  auto p = profs.find(id);
+  if (p == profs.end() || !p->second.kid) return false;
+  if (maxVol) *maxVol = p->second.maxVol;
+  return true;
+}
+
+bool setProfileKid(const std::string& account, const std::string& id, bool kid, int maxVol, std::string& err) {
+  Lock l;
+  Account* a = find(account);
+  if (!a || std::find(a->profiles.begin(), a->profiles.end(), id) == a->profiles.end()) return err = "No such profile.", false;
+  profs[id].kid = kid;
+  profs[id].maxVol = constrain(maxVol, 5, 100);
+  saveAccounts();
   return true;
 }
 
@@ -527,6 +567,8 @@ void profilesJson(const std::string& account, JsonArray out) {
     o["name"] = profs[id].name;
     o["color"] = profs[id].color;
     o["pin"] = !profs[id].pinHash.empty();
+    o["kid"] = profs[id].kid;
+    o["maxVol"] = profs[id].maxVol;
   }
 }
 

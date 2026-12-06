@@ -1169,11 +1169,11 @@ function startDemo() {
 // (the spare S3 build) the browser's password prompt guards /api/token as before.
 let authMe = null;
 async function connect() {
-  if (DEMO) { if (window.ShantymanAuth) ShantymanAuth.check().then(m => { authMe = m; renderWho(); }); return startDemo(); }
+  if (DEMO) { if (window.ShantymanAuth) ShantymanAuth.check().then(m => { authMe = m; if (!kidToRemote()) renderWho(); }); return startDemo(); }
   try {
     if (window.SHANTYMAN_HOST) { authMe = await SHANTYMAN_HOST.auth(); renderWho(); ws = SHANTYMAN_HOST.socket(); }
     else {
-      if (!authMe && window.ShantymanAuth) { authMe = await ShantymanAuth.check(); renderWho(); }
+      if (!authMe && window.ShantymanAuth) { authMe = await ShantymanAuth.check(); if (kidToRemote()) return; renderWho(); }
       const t = (await (await fetch('/api/token')).json()).token;
       ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?t=${t}`);
     }
@@ -2304,7 +2304,13 @@ function renderWho() {
   $$('.adminOnly').forEach(x => x.hidden = authMe.role !== 'admin');
   $('#upBox').hidden = authMe.role !== 'admin';
 }
-if (window.ShantymanAuth) { ShantymanAuth.init({ demo: DEMO }); ShantymanAuth.onChange(me => { authMe = me; renderWho(); }); }
+// A kids profile gets the simple remote (the now-playing display), like guests do.
+function kidToRemote() {
+  if (!authMe || authMe.role !== 'kid' || window.SHANTYMAN_HOST) return false;
+  location.replace(window.SHANTYMAN_DISPLAY_URL || 'display.html');
+  return true;
+}
+if (window.ShantymanAuth) { ShantymanAuth.init({ demo: DEMO }); ShantymanAuth.onChange(me => { authMe = me; if (!kidToRemote()) renderWho(); }); }
 $('#who').onclick = () => ShantymanAuth.openMenu();
 $('#profBtn').onclick = () => ShantymanAuth.openMenu();
 $('#pwBtn').onclick = () => { $('#pwBox').hidden = !$('#pwBox').hidden; };
