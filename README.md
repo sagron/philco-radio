@@ -1018,9 +1018,11 @@ The radio checks the **National Weather Service** every two minutes for alerts a
   broadcast still plays, without the spoken alert). With no SAME decoded (a weak signal), the 1050 Hz
   tone acts as it does with one receiver. The Si4743 is end of life (buy a spare); the decoder works
   with any weather receiver's audio, so it outlives the part.
-- **USB SDR weather receiver** (build `pio run -e shantyman-sdr`): an RTL-SDR dongle (RTL-SDR Blog
-  V4 first; the driver also has V3, V4L and Nooelec SMArt v5 profiles) in the P4's high-speed USB
-  host port does the same job as the Si4743, from current, easy-to-buy parts. The driver is
+- **USB SDR weather receiver** (optional, build `pio run -e shantyman-sdr`; the Si4743 is the plan):
+  an RTL-SDR dongle (the driver has Blog V4, V4L, V3 and Nooelec SMArt v5 profiles) in the P4's
+  high-speed USB host port does the same job as the Si4743. Not the main choice: the tuner chips
+  behind these dongles are going end of life too (the Blog V4's R828D ended in May 2026; the V4L is
+  a limited run), so it's kept as a fallback for when the Si4743s run out. The driver is
   [esp-rtl-sdr](https://github.com/hardcoreerik/esp-rtl-sdr) (pinned commit; version 0.9.x, early):
   the dongle streams 256 k samples a second tuned 64 kHz below the channel, `lib/core/nbfm` turns
   that into 16 kHz audio (channel filter, FM discriminator), and the same SAME decoder and a 1050 Hz
