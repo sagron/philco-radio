@@ -188,8 +188,8 @@
     header #clockBox { margin: 0 auto; }
     /* One button size across the row. */
     #bPower, #bShare, #volCtl #bVol, #srcChip, #bWho { height: max(9vmin, 34px) !important; min-height: 0 !important; }
-    #bPower, #bShare, #bMood, #holiCtl button { width: max(9vmin, 34px) !important; min-width: 0 !important; margin-right: 0; }
-    #bMood, #holiCtl button { height: max(9vmin, 34px) !important; min-height: 0 !important; }
+    #bPower, #bShare, #bMood, #bHoli { width: max(9vmin, 34px) !important; min-width: 0 !important; margin-right: 0; }
+    #bMood, #bHoli { height: max(9vmin, 34px) !important; min-height: 0 !important; }
     #volCtl { margin-right: 0; }
     #volCtl #bVol { width: max(12vmin, 44px) !important; min-width: 0 !important; }
     #bWho { width: max(9vmin, 34px) !important; min-width: 0 !important; padding: 0 !important; border-radius: 50% !important; font-size: 0 !important; }
@@ -206,7 +206,7 @@
   html, body { overflow-x: hidden; }
   /* Popups that hang from a header button never run past the screen's edges: fitPop() nudges
      them back (with translate, so their own transform stays) and they scroll if taller. */
-  #srcMenu, #volPop, #moodPop, #whoMenu { max-width: calc(100vw - 16px); box-sizing: border-box; }
+  #srcMenu, #volPop, #moodPop, #whoMenu, #holiPop { max-width: calc(100vw - 16px); box-sizing: border-box; }
   #srcMenu, #whoMenu { max-height: calc(100vh - 24px); overflow-y: auto; }
   #album { min-height: 1.25em; font-size: clamp(14px, 2.8vmin, 36px); color: var(--dim); margin-top: .8vmin; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -237,14 +237,27 @@
   /* Moods button: a sheet of moods, light scenes, sound profiles and the sleep timer (guests too). */
   #moodCtl { position: relative; }
   /* Holiday button(s): the in-season holiday's picture; tap to start its mood (glows while it plays). */
-  #holiCtl { display: contents; }
+  /* One holiday button; its menu lists the holidays in season. */
+  #holiCtl { position: relative; display: inline-flex; order: 20; }
+  #holiPop { position: absolute; top: calc(100% + 1.2vmin); right: 0; z-index: 6; display: none; width: min(88vw, 44vmin); min-width: 240px; max-height: 70vh;
+    overflow-y: auto; padding: 1.2vmin; background: rgba(var(--bg-rgb),.97); border: 1px solid var(--line); border-radius: 2vmin; box-shadow: 0 2vmin 5vmin #000a; text-align: left; }
+  #holiPop.open { display: block; }
+  #holiPop .hpH { color: var(--dim); font-size: max(12px, 2vmin); margin: .4vmin .8vmin 1vmin; }
+  #holiPop .hpRow { appearance: none; display: flex; align-items: center; gap: 1.6vmin; width: 100%; min-height: max(44px, 7vmin); padding: .8vmin 1.2vmin; border: 0; border-radius: 1.4vmin;
+    background: none; color: var(--cream); font: inherit; font-size: max(15px, 2.4vmin); text-align: left; cursor: pointer; }
+  #holiPop .hpRow svg { width: 1.3em; height: 1.3em; flex: none; }
+  #holiPop .hpRow small { display: block; color: var(--dim); font-size: .75em; }
+  #holiPop .hpRow:hover, #holiPop .hpRow:focus-visible { background: #ffffff10; }
+  #holiPop .hpRow.on { background: var(--amber); color: var(--walnut); }
+  #holiPop .hpRow.on small { color: inherit; opacity: .8; }
+  #holiPop .hpAll { border-top: 1px solid var(--line); margin-top: .8vmin; padding-top: .8vmin; }
   /* Touch buttons set up under Controls in the radio app (power, next mood, lights…) */
   #touchBar { position: fixed; left: 50%; bottom: 3vmin; transform: translateX(-50%); z-index: 6; display: flex; gap: 1.6vmin; flex-wrap: wrap; justify-content: center; max-width: 92vw; }
   #touchBar button { appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); border-radius: 99px; padding: 1.6vmin 3vmin;
     font: 600 max(2.6vmin, 14px) system-ui, -apple-system, sans-serif; min-height: max(8vmin, 44px); touch-action: manipulation; }
   #touchBar button:active, #touchBar button.held { background: var(--amber); color: var(--walnut); }
-  #holiCtl button svg { width: 1.15em; height: 1.15em; }
-  #holiCtl button.on { box-shadow: 0 0 0 2px var(--accent, #e8a33c), 0 0 2.4vmin var(--accent, #e8a33c); }
+  #bHoli svg { width: 1.15em; height: 1.15em; }
+  #bHoli.on { box-shadow: 0 0 0 2px var(--accent, #e8a33c), 0 0 2.4vmin var(--accent, #e8a33c); }
   #moodPop { position: absolute; top: calc(100% + 1.2vmin); right: 0; z-index: 6; display: none; width: min(88vw, 64vmin); min-width: 260px; max-height: 70vh;
     overflow-y: auto; padding: 1.6vmin 1.8vmin; background: rgba(var(--bg-rgb),.97); border: 1px solid var(--line); border-radius: 2vmin; box-shadow: 0 2vmin 5vmin #000a; text-align: left; }
   #moodPop.open { display: block; }
@@ -441,10 +454,9 @@
     min-width: 32px; min-height: 32px; font-size: 3.4vmin; display: flex; align-items: center; justify-content: center; padding: 0; margin-right: 1vmin; cursor: pointer; }
   #bShare:active { background: var(--amber); color: var(--walnut); }
   /* The moods ✦ button and the holiday button(s) look like the QR button. */
-  #bMood, #holiCtl button { appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); border-radius: 99px; width: 7vmin; height: 7vmin;
+  #bMood, #bHoli { appearance: none; border: 1px solid var(--line); background: var(--btn); color: var(--cream); border-radius: 99px; width: 7vmin; height: 7vmin;
     min-width: 32px; min-height: 32px; font-size: 3.4vmin; display: flex; align-items: center; justify-content: center; padding: 0; margin-right: 1vmin; cursor: pointer; }
-  #bMood:active, #holiCtl button:active { background: var(--amber); color: var(--walnut); }
-  #holiCtl button { order: 20; }  /* the span is display: contents, so its buttons sit in the header's row */
+  #bMood:active, #bHoli:active { background: var(--amber); color: var(--walnut); }
   body.noguest #bShare, body.guestoff #bShare, body.guest .ownerOnly { display: none !important; }
   body.guest #bShare, body.guest #wmShare { display: none !important; }  /* guests never get a QR to hand on */
   #share { position: fixed; inset: 0; z-index: 36; display: none; align-items: center; justify-content: center; background: #000c; padding: 3vmin; }
@@ -1017,9 +1029,14 @@ const HOLI_ICON = {
   'thanksgiving': '<path d="M12 3l1.5 3.5 3-1.5-.5 3.5 3.5.5-2.5 2.5 2 2.5h-3.5l.5 3-3-2-1 3.5-1-3.5-3 2 .5-3H5.5l2-2.5L5 9l3.5-.5L8 5l3 1.5z" fill="currentColor" stroke="none"/><path d="M12 15v6"/>',
 };
 // The holiday's own day this year (month*100+day), to pick the next one when seasons overlap.
+// Hanukkah's first candle (evening) moves with the Hebrew calendar (hebcal.com); the same table as
+// the menorah visual in vis-plugins.js. It lasts eight nights.
+const HANUKKAH_FIRST_EVE = { 2025: [12, 14], 2026: [12, 4], 2027: [12, 24], 2028: [12, 12], 2029: [12, 1], 2030: [12, 20], 2031: [12, 9], 2032: [11, 27] };
+const HOLI_DAYS = { hanukkah: 8 };
 function holiDay(id, y) {
   if (id === 'thanksgiving') { const d = new Date(y, 10, 1), first = (11 - d.getDay()) % 7 + 1; return 1100 + first + 21; }  // 4th Thursday of November
-  return { christmas: 1225, hanukkah: 1218, 'new-years-eve': 1231, 'valentines-day': 214, 'st-patricks-day': 317, 'fourth-of-july': 704, halloween: 1031 }[id] || 0;
+  if (id === 'hanukkah') { const e = HANUKKAH_FIRST_EVE[y]; return e ? e[0] * 100 + e[1] : 1214; }  // past the table: about mid-December
+  return { christmas: 1225, 'new-years-eve': 1231, 'valentines-day': 214, 'st-patricks-day': 317, 'fourth-of-july': 704, halloween: 1031 }[id] || 0;
 }
 // The touch buttons (Controls in the radio app): tap for the first action, hold 0.7 s for the second.
 function drawTouch() {
@@ -1046,15 +1063,46 @@ function drawHoliday() {
   if (DSET.holiday === false || !md) { box.innerHTML = ''; return; }
   const now = new Date(), today = (now.getMonth() + 1) * 100 + now.getDate(), y = now.getFullYear();
   const inSeason = x => { const [f, t] = x.season.split('-').map(Number); return f <= t ? today >= f && today <= t : today >= f || today <= t; };
-  const until = d => { const a = new Date(y, Math.floor(d / 100) - 1, d % 100), n = new Date(y, now.getMonth(), now.getDate()); let k = (a - n) / 864e5; if (k < -3) k += 365; return k; };
-  const list = (md.list || []).filter(x => x.season && HOLI_ICON[x.id] && inSeason(x)).map(x => ({ x, k: until(holiDay(x.id, y)) })).sort((a, b) => a.k - b.k);
-  const pick = list.filter((e, i) => i === 0 || (i === 1 && e.k - list[0].k <= 14)).map(e => e.x);  // the next one, and a second close behind
-  box.innerHTML = pick.map(x => `<button data-holi="${esc(x.id)}" class="${x.id === md.current ? 'on' : ''}" title="${esc(x.name)}" aria-label="${esc(x.name)} mood"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HOLI_ICON[x.id]}</svg></button>`).join('');
-  $$('#holiCtl [data-holi]').forEach(b => b.onclick = e => {
+  // Days until the holiday: 0 or less while it's on (Hanukkah's eight nights, a day otherwise);
+  // last year's, this year's or next year's, whichever is on or comes next.
+  const n0 = new Date(y, now.getMonth(), now.getDate());
+  const until = id => {
+    const len = HOLI_DAYS[id] || 1;
+    let best = Infinity;
+    for (const yy of [y - 1, y, y + 1]) {
+      const d = holiDay(id, yy); if (!d) continue;
+      const k = Math.round((new Date(yy, Math.floor(d / 100) - 1, d % 100) - n0) / 864e5);
+      if (k > -len && k < best) best = k;
+    }
+    return best;
+  };
+  const list = (md.list || []).filter(x => x.season && HOLI_ICON[x.id] && inSeason(x)).map(x => ({ x, k: until(x.id) })).filter(e => e.k <= 60).sort((a, b) => a.k - b.k);  // over for this year: not listed
+  // One button: the holiday playing now, or the next one coming. It opens a menu of every holiday
+  // in season, nearest first, with how far off it is; tapping one starts its mood.
+  if (!list.length) { box.innerHTML = ''; openHoli(false); return; }
+  const playing = list.find(e => e.x.id === md.current), lead = (playing || list[0]).x;
+  const ico = id => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HOLI_ICON[id]}</svg>`;
+  const when = (k, id) => k < 0 ? (id === 'hanukkah' ? `Night ${1 - k}` : 'Today') : k === 0 ? (id === 'hanukkah' ? 'Tonight: first night' : 'Today') : k === 1 ? 'Tomorrow' : `In ${k} days`;
+  const open = $('#holiPop') && $('#holiPop').classList.contains('open');
+  box.innerHTML = `<button id="bHoli" class="${playing ? 'on' : ''}" title="Holidays" aria-label="Holiday moods" aria-haspopup="true" aria-expanded="${open}">${ico(lead.id)}</button>
+    <div id="holiPop" class="${open ? 'open' : ''}" role="menu"><div class="hpH">Holidays</div>
+    ${list.map(e => `<button class="hpRow${e.x.id === md.current ? ' on' : ''}" role="menuitem" data-holi="${esc(e.x.id)}">${ico(e.x.id)}<span>${esc(e.x.name)}<small>${e.x.id === md.current ? 'Playing now' : when(e.k, e.x.id)}</small></span></button>`).join('')}
+    <div class="hpAll"><button class="hpRow" data-holiall>All moods…</button></div></div>`;
+  $('#bHoli').onclick = e => { e.stopPropagation(); openHoli(!$('#holiPop').classList.contains('open')); };
+  $('#holiPop').onclick = e => e.stopPropagation();
+  $$('#holiPop [data-holi]').forEach(b => b.onclick = e => {
     e.stopPropagation();
-    if (b.dataset.holi === md.current) openMoods(true); else send({ cmd: 'mood', id: b.dataset.holi });
+    if (b.dataset.holi !== md.current) send({ cmd: 'mood', id: b.dataset.holi });
+    openHoli(false);
   });
+  $('#holiPop [data-holiall]').onclick = e => { e.stopPropagation(); openHoli(false); openMoods(true); };
 }
+function openHoli(on) {
+  const p = $('#holiPop'), b = $('#bHoli'); if (!p) return;
+  p.classList.toggle('open', on); if (b) b.setAttribute('aria-expanded', on);
+  if (on) { openMoods(false); openVol(false); fitPop(p); }
+}
+document.addEventListener('pointerdown', e => { const c = $('#holiCtl'); if (c && !c.contains(e.target)) openHoli(false); }, true);
 // A mood's visual: the full-screen effect follows the playing mood, and starts by itself on a display
 // nobody has touched for a minute (a wall display shows the Christmas tree when Christmas starts).
 let moodVisFor = null;
@@ -1067,7 +1115,7 @@ function applyMoodVis() {
   ShantymanVis.setMoodFx(fx);
   if (fx && !ShantymanVis.isOn() && ShantymanVis.idleMs() > 60000) ShantymanVis.start('saver');
 }
-function openMoods(on) { $('#moodPop').classList.toggle('open', on); $('#bMood').setAttribute('aria-expanded', on); if (on) { openVol(false); drawMoods(); fitPop($('#moodPop')); } }
+function openMoods(on) { $('#moodPop').classList.toggle('open', on); $('#bMood').setAttribute('aria-expanded', on); if (on) { openVol(false); openHoli(false); drawMoods(); fitPop($('#moodPop')); } }
 $('#bMood').onclick = e => { e.stopPropagation(); openMoods(!$('#moodPop').classList.contains('open')); };
 $('#moodPop').onclick = e => e.stopPropagation();
 document.addEventListener('pointerdown', e => { if (!$('#moodCtl').contains(e.target)) openMoods(false); }, true);
@@ -1336,7 +1384,7 @@ $('#sReset').onclick = () => {
   if (window.ShantymanVis) ShantymanVis.setSettings({ saver: 0, saverFx: 'random', cycle: true, cycleSecs: 30, off: [] });
   tick(); drawSettings();
 };
-addEventListener('keydown', e => { if (e.key === 'Escape') { openSettings(false); openShare(false); closeAll(); openWho(false); } });
+addEventListener('keydown', e => { if (e.key === 'Escape') { openSettings(false); openShare(false); closeAll(); openWho(false); openHoli(false); } });
 // Turning the screen: some tablets (iPad Safari, Android WebViews) report the new size a moment
 // late and keep stale sizes on screen-relative units until something forces a new layout. Lay out
 // again at once and twice more as the rotation settles, and redraw what's sized from code.
@@ -1391,7 +1439,7 @@ function fitPop(el) {
   new MutationObserver(() => { clearTimeout(t); t = setTimeout(clockFit, 60); })
     .observe(document.querySelector('header'), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class', 'style', 'data-initial'] });
 }
-function onTurn() { relayout(); setTimeout(relayout, 150); setTimeout(relayout, 500); ['#srcMenu', '#volPop', '#moodPop', '#whoMenu'].forEach(q => { const e = $(q); if (e && e.classList.contains('open')) fitPop(e); }); }
+function onTurn() { relayout(); setTimeout(relayout, 150); setTimeout(relayout, 500); ['#srcMenu', '#volPop', '#moodPop', '#whoMenu', '#holiPop'].forEach(q => { const e = $(q); if (e && e.classList.contains('open')) fitPop(e); }); }
 addEventListener('resize', onTurn);
 setTimeout(onTurn, 300);  // once everything has its first size
 addEventListener('orientationchange', onTurn);
