@@ -87,6 +87,9 @@
   .chip b { display: block; font-weight: normal; color: var(--muted); font-size: 11px; }
   .chip.on b { color: inherit; opacity: .75; }
   button.chip { color: var(--cream); font: inherit; cursor: pointer; text-align: center; }
+  [hidden] { display: none !important; }  /* even where an inline style sets display */
+  .ovrBox { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; font: 13px system-ui, sans-serif; color: var(--muted); }
+  .ovrBox span { width: 100%; }
   button.chip.on { background: var(--amber); color: #241509; border-color: var(--amber); }
   .chip.lit { background: var(--amber); color: var(--walnut); border-color: var(--amber); } .chip.lit b { color: var(--walnut); }
   .chip.good { border-color: var(--ok); } .chip.warn { border-color: var(--bad); color: var(--bad); }
@@ -192,6 +195,8 @@
       <button id="saveProfile" style="flex:0 0 auto">Save</button>
       <button id="defProfile" style="flex:0 0 auto" title="The profile used when the selected one is tapped on the display">Make default</button>
     </div>
+    <label id="sndEveryL" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="sndEvery" style="width:auto"> Save and Make default change the radio's (for everyone)</label>
+    <div id="sndOvr" class="np"></div>
     <div class="kv" style="margin-top:10px">
       <span>Treble</span><input id="treble" type="range" min="-10" max="10"><span id="trebv"></span>
       <span>Bass</span><input id="bass" type="range" min="-10" max="10"><span id="bassv"></span>
@@ -664,7 +669,9 @@
         <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="mdLinksOff" style="width:auto"> Turn them back off when the mood ends (another mood, or the radio on or off)</label>
       </div>
       <label id="mdShareL" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="mdShare" style="width:auto"> Share with everyone on this radio</label>
+      <label id="mdEveryL" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="mdEvery" style="width:auto"> Change it for everyone (the radio's version)</label>
       <p class="np" id="mdWhose" style="margin:2px 0 0"></p>
+      <div id="mdOvr"></div>
       <div class="row" style="margin-top:10px"><button id="mdSave">Save mood</button><button id="mdDel">Delete</button><button id="mdCancel">Cancel</button></div>
     </div>
   </section>
@@ -676,9 +683,10 @@
     <p class="np" style="margin-top:0">A look for all the lights at once — brightness, the drawer light, your light zones, and the color and effect for every mode. Also by voice: "Alexa, turn on Shantyman Night", "Hey Google, activate Shantyman Party".</p>
     <div class="chips" id="scList"></div>
     <div class="row" style="margin-top:6px"><input id="scName" placeholder="Save the current look as…" maxlength="30" style="flex:1"><button id="scSave" style="flex:0 0 auto">Save</button></div>
+    <div id="scDefNote" class="np"></div>
     <label id="scShareL" style="display:flex;gap:8px;align-items:center;margin-top:4px"><input type="checkbox" id="scShare" style="width:auto"> Share new scenes with everyone on this radio</label>
     <div class="row" style="margin-top:6px"><button id="scEdit">Change a scene…</button><button id="scReset">Built-in scenes</button></div>
-    <div id="scTools" hidden class="item" style="margin-top:6px"><div id="scToolsName"></div><button id="scRen">Rename</button><button id="scShr">Share</button><button id="scDef">Make default</button><button id="scDel">Delete</button><button id="scDone">Done</button></div>
+    <div id="scTools" hidden class="item" style="margin-top:6px"><div id="scToolsName"></div><button id="scRen">Rename</button><button id="scShr">Share</button><button id="scHere">Save the current look into it</button><button id="scDef">Make default</button><label id="scEveryL" style="display:flex;gap:8px;align-items:center;width:100%"><input type="checkbox" id="scEvery" style="width:auto"> For everyone (the radio's)</label><div id="scOvr" style="width:100%"></div><button id="scDel">Delete</button><button id="scDone">Done</button></div>
     <label>Dial light brightness</label>
     <input id="bright" type="range" min="10" max="255">
     <div class="list" style="margin-top:8px"><div class="item"><div>Phono drawer light<small>Lights the drawer when it's open, like the original's door-switched lamp</small></div><button id="drwLight">On</button></div></div>
@@ -818,7 +826,8 @@ const uiAskText = (msg, input = 'text', ok = 'Save') => uiDialog({ msg, input, o
 // action is sent again by itself.
 const rawFetch = window.__shRawFetch || (window.__shRawFetch = window.fetch.bind(window));
 let confirming = null;
-let demoPreScene = '';  // demo: the light scene before the mood on now
+let demoPreScene = '';
+const demoOvr = () => (S.my.ovr = S.my.ovr || {});  // demo: this profile's own versions  // demo: the light scene before the mood on now
 function confirmPassword() {
   if (confirming) return confirming;
   confirming = (async () => {
@@ -972,8 +981,26 @@ function startDemo() {
   ws = { readyState: 1, send(txt) { const m = JSON.parse(txt), c = m.cmd;
     if (c === 'power') { if (S.power !== m.on && S.moods && S.moods.current) { S.moods.current = ''; S.scenes.current = demoPreScene || 'classic'; }
       S.power = m.on; if (!m.on) { sleepAt = 0; S.pairing = false; } }
-    else if (c === 'lightSceneDefault') S.scenes.def = m.id;
-    else if (c === 'profileDefault') S.profileDefault = m.index;
+    else if (c === 'lightSceneDefault') { if (m.everyone || !S.my.active.length) S.scenes.def = m.id; else demoOvr().sceneDefault = m.id; }
+    else if (c === 'profileDefault') { if (m.everyone || !S.my.active.length) S.profileDefault = m.index; else demoOvr().soundDefault = S.profiles[m.index]; }
+    else if (c === 'ovrReset') { const o = demoOvr();
+      if (m.kind === 'default') delete o[m.id];
+      else if (o[m.kind] && o[m.kind][m.id]) {
+        if (!m.field) delete o[m.kind][m.id];
+        else { const keys = m.kind === 'scene' ? Object.keys(o.scene[m.id]).filter(k => lookSetting(k) === m.field) : m.field === 'music' ? ['music', 'value'] : [m.field];
+          keys.forEach(k => delete o[m.kind][m.id][k]); if (!Object.keys(o[m.kind][m.id]).length) delete o[m.kind][m.id]; } } }
+    else if (c === 'moodSave' && m.mood.id && !m.mood.everyone && S.my.active.length && S.moods.list.some(x => x.id === m.mood.id && !x.owner)) {
+      const base = S.moods.list.find(x => x.id === m.mood.id), d = {};
+      ['scene', 'profile', 'volume', 'sleep', 'vis'].forEach(k => { if ((m.mood[k] ?? '') !== (base[k] ?? '')) d[k] = m.mood[k]; });
+      if (m.mood.music !== base.music || (m.mood.value || '') !== (base.value || '')) Object.assign(d, { music: m.mood.music, value: m.mood.value });
+      const o = demoOvr(); o.mood = o.mood || {}; if (Object.keys(d).length) o.mood[m.mood.id] = d; else delete o.mood[m.mood.id];
+      setTimeout(() => onSaved({ type: 'saved', what: 'mood', ok: true }), 0); }
+    else if (c === 'lightSceneSave' && m.id && !m.everyone && S.my.active.length && S.scenes.list.some(x => x.id === m.id && !x.owner)) {
+      const o = demoOvr(); o.scene = o.scene || {}; o.scene[m.id] = { bright: S.brightness }; S.scenes.current = m.id;
+      setTimeout(() => onSaved({ type: 'saved', what: 'scene', ok: true }), 0); }
+    else if (c === 'saveProfile' && !m.everyone && S.my.active.length) { const p = profiles[prof], d = {};
+      if (S.treble !== p[1]) d.treble = S.treble; if (S.bass !== p[2]) d.bass = S.bass; if (S.sub !== p[3]) d.sub = S.sub;
+      const o = demoOvr(); o.sound = o.sound || {}; if (Object.keys(d).length) o.sound[p[0]] = d; else delete o.sound[p[0]]; S.profileModified = false; }
     else if (c === 'endMood') { if (S.moods.current) { S.moods.current = ''; S.scenes.current = demoPreScene || 'classic'; } }
     else if (c === 'volume') S.volume = Math.max(0, Math.min(100, m.value));
     else if (c === 'mute') S.muted = m.on;
@@ -987,7 +1014,8 @@ function startDemo() {
     else if (c === 'favRemove') { const f = favs[S.band], i = f.indexOf(m.khz); if (i >= 0) f.splice(i, 1); }
     else if (c === 'favorite') { const f = favs[S.band], i = f.indexOf(khz[S.band]); i >= 0 ? f.splice(i, 1) : f.push(khz[S.band]); }
     else if (c === 'treble') { S.treble = m.value; mod(); } else if (c === 'bass') { S.bass = m.value; mod(); } else if (c === 'sub') { S.sub = m.on; mod(); }
-    else if (c === 'profile') { prof = m.index; const p = profiles[prof]; S.profile = prof; S.treble = p[1]; S.bass = p[2]; S.sub = p[3]; S.profileModified = false; }
+    else if (c === 'profile') { prof = m.index; const p = profiles[prof], o = ((S.my.ovr || {}).sound || {})[p[0]] || {}; S.profile = prof;
+      S.treble = o.treble ?? p[1]; S.bass = o.bass ?? p[2]; S.sub = o.sub ?? p[3]; S.profileModified = false; }
     else if (c === 'saveProfile') { profiles[prof] = [profiles[prof][0], S.treble, S.bass, S.sub]; S.profileModified = false; }
     else if (c === 'pair') { S.pairing = true; clearTimeout(pairT); pairT = setTimeout(() => { S.pairing = false; S.source = 'BT'; S.nowPlaying = 'New phone connected (demo)'; sync(); }, 6000); }
     else if (c === 'cancelPair') { S.pairing = false; clearTimeout(pairT); }
@@ -1228,9 +1256,14 @@ function render() {
   renderWiimApp();
   renderLocalAlts(radio);
   const sel = $('#profile');
-  const pdKey = (S.profiles || []).join('\u0001') + '|' + (S.profileDefault || 0);  // the default is marked in the list
-  if (sel.dataset.key !== pdKey) { sel.dataset.key = pdKey; sel.innerHTML = S.profiles.map((p, i) => `<option value="${i}">${esc(p)}${i === (S.profileDefault || 0) ? ' (default)' : ''}</option>`).join(''); }
-  $('#defProfile').hidden = S.profile === (S.profileDefault || 0) || (authMe && authMe.guest && !authMe.legacy);
+  const dSnd = defSound(), pdKey = (S.profiles || []).join('\u0001') + '|' + dSnd;  // the default is marked in the list
+  if (sel.dataset.key !== pdKey) { sel.dataset.key = pdKey; sel.innerHTML = S.profiles.map((p, i) => `<option value="${i}">${esc(p)}${i === dSnd ? ' (default)' : ''}</option>`).join(''); }
+  $('#defProfile').hidden = S.profile === dSnd || (authMe && authMe.guest && !authMe.legacy);
+  $('#sndEveryL').hidden = !(hasProfile() && amAdmin());
+  { const pn = (S.profiles || [])[S.profile], o = (myOvr().sound || {})[pn] || {}, od = myOvr().soundDefault;
+    const rd = (S.profiles || [])[S.profileDefault || 0];
+    $('#sndOvr').innerHTML = (hasProfile() ? ovrResets('sound', pn, Object.keys(o).map(k => k), SOUND_SETTINGS) : '')
+      + (od && od !== rd && (S.profiles || []).includes(od) ? `<div class="ovrBox"><span>Your default sound is ${esc(od)}.</span><button class="chip" data-ovr="default|soundDefault|">Use the radio's (${esc(rd || '')})</button></div>` : ''); }
   sel.value = S.profile;
   $('#mod').textContent = S.profileModified ? '(modified)' : '';
   renderExtras();
@@ -1477,8 +1510,11 @@ $$('[data-next]').forEach(b => b.onclick = () => send({ cmd: 'next', dir: +b.dat
 $$('[data-track]').forEach(b => b.onclick = () => send({ cmd: 'track', dir: +b.dataset.track }));
 $('#fav').onclick = () => send({ cmd: 'favorite' });
 $('#profile').onchange = e => send({ cmd: 'profile', index: +e.target.value });
-$('#defProfile').onclick = () => send({ cmd: 'profileDefault', index: S.profile });
-$('#saveProfile').onclick = () => send({ cmd: 'saveProfile' });
+const sndEvery = () => !$('#sndEveryL').hidden && $('#sndEvery').checked;
+$('#defProfile').onclick = () => send({ cmd: 'profileDefault', index: S.profile, ...(sndEvery() ? { everyone: true } : {}) });
+$('#saveProfile').onclick = () => { send({ cmd: 'saveProfile', ...(sndEvery() ? { everyone: true } : {}) });
+  if (sndEvery()) send({ cmd: 'ovrReset', kind: 'sound', id: (S.profiles || [])[S.profile] });
+  uiNote(hasProfile() && !sndEvery() ? 'Saved your version of this sound' : 'Saved'); };
 $('#sub').onclick = () => send({ cmd: 'sub', on: !S.sub });
 $('#pair').onclick = () => send({ cmd: S.pairing ? 'cancelPair' : 'pair' });
 
@@ -2602,8 +2638,37 @@ $('#vcForget').onclick = async () => {
 // ---------- scenes and moods: everyone's (built-in, radio-wide or shared) plus this screen's profiles' own, by id.
 // Names don't clash: something everyone sees has a name nobody else uses; a private one only has to avoid those
 // and its owner's own (the radio checks and says why in a "saved" message).
-const scAll = () => [...((S.scenes && S.scenes.list) || []), ...((S.my && S.my.scenes) || [])];
-const mdAll = () => [...((S.moods && S.moods.list) || []), ...((S.my && S.my.moods) || [])];
+// This profile's own versions of the radio's moods, looks and sound profiles (only what it changed),
+// and its own defaults. Lists show its versions; `changed` names the settings it changed.
+const myOvr = () => (S.my && S.my.ovr) || {};
+const withOvr = (kind, x) => { const o = !x.owner && (myOvr()[kind] || {})[x.id]; return o ? { ...x, ...o, changed: Object.keys(o) } : x; };
+const scAll = () => [...((S.scenes && S.scenes.list) || []).map(x => withOvr('scene', x)), ...((S.my && S.my.scenes) || [])];
+const mdAll = () => [...((S.moods && S.moods.list) || []).map(x => withOvr('mood', x)), ...((S.my && S.my.moods) || [])];
+const hasProfile = () => myIds().length > 0;
+// The default look and sound for this profile: its own, or the radio's.
+const defScene = () => { const d = myOvr().sceneDefault; return d && scAll().some(x => x.id === d) ? d : (S.scenes && S.scenes.def) || 'classic'; };
+const defSound = () => { const n = myOvr().soundDefault, i = (S.profiles || []).indexOf(n); return i >= 0 ? i : S.profileDefault || 0; };
+// The settings a profile can change and reset one by one.
+const MOOD_SETTINGS = [['scene', 'Lights'], ['music', 'Music'], ['profile', 'Sound'], ['volume', 'Volume'], ['sleep', 'Sleep timer'], ['vis', 'Display visual']];
+const LOOK_SETTINGS = [['bright', 'Brightness'], ['drawer', 'Drawer light'], ['dial', 'Dial and cabinet'], ['glow', 'Back and floor glows']];
+const SOUND_SETTINGS = [['treble', 'Treble'], ['bass', 'Bass'], ['sub', 'Subwoofer']];
+const lookSetting = k => k === 'bright' ? 'bright' : k === 'drawer' || k === 'drawerBright' ? 'drawer' : ['colors', 'fx', 'amt', 'spd'].includes(k) ? 'dial' : 'glow';
+// "Your version" line with a Reset for each changed setting and Reset all.
+function ovrResets(kind, id, changed, settings) {
+  const have = settings.filter(([k]) => changed.includes(k));
+  if (!have.length) return '';
+  return `<div class="ovrBox"><span>Your version changes ${have.map(([, n]) => n.toLowerCase()).join(', ')}.</span>`
+    + have.map(([k, n]) => `<button class="chip" data-ovr="${kind}|${esc(id)}|${k}">Reset ${esc(n.toLowerCase())}</button>`).join('')
+    + (have.length > 1 ? `<button class="chip" data-ovr="${kind}|${esc(id)}|">Reset all</button>` : '') + '</div>';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-ovr]'); if (!b) return;
+  const [kind, id, field] = b.dataset.ovr.split('|');
+  send({ cmd: 'ovrReset', kind, id, field });
+  uiNote(field ? 'Back to the radio\'s setting' : 'Back to the radio\'s version');
+  if (kind === 'mood') { $('#mdForm').hidden = true; mdForm = null; }
+  if (kind === 'scene') scClose();
+});
 const myIds = () => (S.my && S.my.active) || (authMe && authMe.active) || [];
 const profName = id => (((S.my && S.my.profiles) || (authMe && authMe.profiles) || []).find(p => p.id === id) || {}).name || 'another profile';
 const amAdmin = () => !authMe || authMe.legacy || authMe.role === 'admin';
@@ -2630,6 +2695,7 @@ function withHolidays(list, current, attr) {
 }
 function tag(x) {
   const g = group(x), who = myIds().length > 1 ? `${ownerOf(x)}'s` : 'Yours';  // two people on one screen: say which
+  if (x.changed) return x.season ? 'Holiday · yours' : 'Your version';
   if (x.season) return seasonOn(x) ? 'Holiday · now' : 'Holiday';
   return g === 0 ? 'Built-in' : g === 1 ? 'Everyone\'s' : g === 2 ? `${who} · ${x.shared ? 'shared' : 'private'}` : `Shared by ${ownerOf(x)}`;
 }
@@ -2694,8 +2760,17 @@ function mdOpen(m) {
   const radioWide = m.id !== undefined && !m.owner;
   $('#mdShareL').hidden = radioWide || !myIds().length && !m.owner;
   $('#mdShare').checked = !!m.shared;
-  $('#mdWhose').textContent = radioWide ? `${whose(m)}.` : m.owner ? `${whose(m)}.` : myIds().length ? `Saved as ${profName(myIds()[0])}'s.` : '';
-  $('#mdDel').hidden = m.id === undefined;
+  // The radio's moods: a profile's changes are its own version; admins can change the radio's instead.
+  const ownVersion = radioWide && hasProfile();
+  $('#mdEveryL').hidden = !ownVersion || !amAdmin();
+  $('#mdEvery').checked = false;
+  $('#mdName').disabled = ownVersion;
+  // Your own version can't delete the radio's mood (an admin ticking For everyone can).
+  const delShow = () => { $('#mdDel').hidden = m.id === undefined || (ownVersion && !$('#mdEvery').checked); };
+  $('#mdEvery').onchange = () => { $('#mdName').disabled = !$('#mdEvery').checked; delShow(); };
+  $('#mdWhose').textContent = ownVersion ? `${whose(m)}. Your changes are just for ${profName(myIds()[0])}.` : radioWide ? `${whose(m)}.` : m.owner ? `${whose(m)}.` : myIds().length ? `Saved as ${profName(myIds()[0])}'s.` : '';
+  $('#mdOvr').innerHTML = ownVersion ? ovrResets('mood', m.id, m.changed || [], MOOD_SETTINGS) : '';
+  delShow();
   mdShow();
   $('#mdName').focus();
 }
@@ -2744,14 +2819,18 @@ $('#mdSave').onclick = () => {
   if (music === 'internet') { value = $('#mdInet').value; if (!value) { uiNote('Add an internet station first'); return; } }
   if (music === 'station') { if (S.source !== 'RADIO') { uiNote('Tune the radio to the station first'); return; } value = `${S.band}:${S.khz}`; }
   const id = mdForm && mdForm.id, owner = id !== undefined ? mdForm.owner || '' : (myIds()[0] || ''), shared = $('#mdShare').checked;
-  const clash = nameClash(mdAll(), name, owner, shared, id);
+  const everyone = id !== undefined && !mdForm.owner && hasProfile() && amAdmin() && $('#mdEvery').checked;
+  const own = id !== undefined && !mdForm.owner && hasProfile() && !everyone;  // this profile's own version: the name stays
+  const clash = !own && nameClash(mdAll(), name, owner, shared, id);
   if (clash) { uiTell(`There's already a mood called ${clash.name}${clash.owner && !clash.shared ? ` (${profName(clash.owner)}'s)` : ''}. Pick another name.`); return; }
   const mood = { ...(id !== undefined ? { id } : {}), name, scene: $('#mdScene').value, music, value, profile: $('#mdProfile').value,
     volume: $('#mdVolOn').value === 'set' ? +$('#mdVol').value : -1, sleep: +$('#mdSleep').value, vis: $('#mdVis').value, shared,
     ...(amAdmin() ? { links: mdLinks, linksOff: $('#mdLinksOff').checked } : {}) };
+  if (everyone) mood.everyone = true;
   savePending = 'mood'; send({ cmd: 'moodSave', mood });
+  if (everyone) send({ cmd: 'ovrReset', kind: 'mood', id });  // the admin sees the radio's version they just set
   $('#mdForm').hidden = true; mdForm = null;
-  uiNote(`Saved ${name}`);
+  uiNote(own ? `Saved your version of ${name}` : `Saved ${name}`);
 };
 
 // ---------- lighting scenes
@@ -2760,7 +2839,7 @@ function renderScenes() {
   const sc = S.scenes; if (!sc) return;
   const { shown: list, toggle } = withHolidays(byGroup(scAll()), sc.current, 'data-scholi');
   // Tapping the selected look goes back to the default look (Make default, below, picks it).
-  const def = sc.def || 'classic', note = (h, t) => h.replace(/<b>.*<\/b>/, `<b>${t}</b>`);
+  const def = defScene(), note = (h, t) => h.replace(/<b>.*<\/b>/, `<b>${t}</b>`);
   $('#scList').innerHTML = list.map(x => { const h = chip(x, x.id === sc.current, 'data-sc', scEditing, scEditing ? '✎ ' : '');
     return scEditing ? h : x.id === sc.current && x.id !== def ? note(h, 'Tap for default') : x.id === def ? note(h, 'Default') : h; }).join('') + toggle;
   $$('[data-scholi]').forEach(b => b.onclick = () => { showHolidays = !showHolidays; renderMoods(); renderScenes(); });
@@ -2771,6 +2850,9 @@ function renderScenes() {
   $('#scEdit').textContent = scEditing ? 'Done' : 'Change a scene…';
   $('#scShareL').hidden = !myIds().length;
   $('#scReset').hidden = !amAdmin();
+  // Your own default look, with a way back to the radio's.
+  const od = myOvr().sceneDefault, rd = (S.scenes && S.scenes.def) || 'classic', nm = id => (scAll().find(x => x.id === id) || {}).name || id;
+  $('#scDefNote').innerHTML = od && od !== rd ? `Your default look is ${esc(nm(od))}. <button class="chip" data-ovr="default|sceneDefault|">Use the radio's (${esc(nm(rd))})</button>` : '';
   if (scPick) { const x = list.find(y => y.id === scPick.id); if (x) scOpen(x); else scClose(); }
 }
 function scOpen(x) {
@@ -2779,8 +2861,13 @@ function scOpen(x) {
   $('#scToolsName').innerHTML = `${esc(x.name)}<small>${esc(whose(x))}</small>`;
   $('#scShr').hidden = !x.owner;
   $('#scShr').textContent = x.shared ? 'Make private' : 'Share';
-  // The default is everyone's: the radio's looks or shared ones.
-  $('#scDef').hidden = x.id === (S.scenes.def || 'classic') || (!!x.owner && !x.shared) || (authMe && authMe.guest && !authMe.legacy);
+  // A profile's own default is any look it sees; the radio's (admins, For everyone) its own or shared ones.
+  const radioWide = !x.owner;
+  $('#scEveryL').hidden = !(radioWide && hasProfile() && amAdmin());
+  $('#scEvery').checked = false;
+  $('#scHere').hidden = !radioWide || !hasProfile() && !amAdmin();
+  $('#scDef').hidden = x.id === defScene() || (authMe && authMe.guest && !authMe.legacy);
+  $('#scOvr').innerHTML = radioWide && hasProfile() ? ovrResets('scene', x.id, [...new Set((x.changed || []).map(lookSetting))], LOOK_SETTINGS) : '';
 }
 function scClose() { scPick = null; $('#scTools').hidden = true; }
 $('#scSave').onclick = () => {
@@ -2789,6 +2876,7 @@ $('#scSave').onclick = () => {
   const owner = myIds()[0] || '', shared = !owner || $('#scShare').checked;
   // Same name as one of yours (or a radio-wide one, for an admin): save over it. Anyone else's: pick another name.
   const same = scAll().find(x => nameKey(x.name) === nameKey(n));
+  if (same && !same.owner && owner) { savePending = 'scene'; send({ cmd: 'lightSceneSave', name: same.name, id: same.id, shared: true }); uiNote(`Saved your version of ${same.name}`); $('#scName').value = ''; return; }
   if (same && canChange(same) && (same.owner || '') === owner) { savePending = 'scene'; send({ cmd: 'lightSceneSave', name: n, id: same.id, shared: same.shared }); $('#scName').value = ''; return; }
   const clash = nameClash(scAll(), n, owner, shared);
   if (clash) { uiTell(`There's already a scene called ${clash.name}${clash.owner && !clash.shared ? ` (${profName(clash.owner)}'s)` : ''}. Pick another name.`); return; }
@@ -2805,7 +2893,12 @@ $('#scRen').onclick = async () => {
   if (clash) { uiTell(`There's already a scene called ${clash.name}. Pick another name.`); return; }
   savePending = 'scene'; send({ cmd: 'lightSceneRename', id: scPick.id, name: n });
 };
-$('#scDef').onclick = () => { if (scPick) { send({ cmd: 'lightSceneDefault', id: scPick.id }); scClose(); } };
+$('#scDef').onclick = () => { if (!scPick) return; const everyone = !$('#scEveryL').hidden && $('#scEvery').checked;
+  send({ cmd: 'lightSceneDefault', id: scPick.id, ...(everyone ? { everyone } : {}) }); uiNote(`${scPick.name} is ${everyone ? 'the radio\'s' : 'your'} default look`); scClose(); };
+$('#scHere').onclick = () => { if (!scPick) return; const everyone = !hasProfile() || (!$('#scEveryL').hidden && $('#scEvery').checked);
+  savePending = 'scene'; send({ cmd: 'lightSceneSave', name: scPick.name, id: scPick.id, shared: true, ...(everyone ? { everyone } : {}) });
+  if (everyone && hasProfile()) send({ cmd: 'ovrReset', kind: 'scene', id: scPick.id });
+  uiNote(everyone ? `Saved the look into ${scPick.name}` : `Saved your version of ${scPick.name}`); scClose(); };
 $('#scShr').onclick = () => {
   if (!scPick) return;
   if (!scPick.shared) { const clash = nameClash(scAll(), scPick.name, '', true, scPick.id); if (clash) { uiTell(`Someone else has a scene called ${clash.name}. Rename yours before sharing it.`); return; } }

@@ -660,10 +660,15 @@ a real certificate for your own domain fixes it.
   a power cut. A profile can have a **PIN** (4–8 digits, set in *Manage profiles*): it's asked when
   a screen picks that profile for the first time and when someone links Alexa or Google to it;
   five wrong tries lock it for five minutes, and admins can reset it. A PIN profile never carries
-  on by itself. *Listen together* picks several: their favorites show up together (starring saves
-  to the one marked 1) and display settings (theme, clock, visualizers, screensaver) come from the
-  one marked 1 and follow that profile to any screen. *Manage profiles* adds, renames, recolours
-  and removes them.
+  on by itself. One profile per screen: to listen together, share moods and looks with everyone.
+  A profile's display settings (theme, clock, visualizers, screensaver) follow it to any screen.
+  *Manage profiles* adds, renames, recolours and removes them.
+- **Your own versions.** Changing one of the radio's moods (Christmas, Party…), light looks or
+  sound profiles changes it just for your profile; everyone else keeps the radio's. Only the
+  settings you changed are kept, and each has its own *Reset* (or *Reset all*) to go back to the
+  radio's, no admin needed. Your default look and sound are yours too (*Use the radio's* goes
+  back). Admins also get *For everyone* to change the radio's own version. The radio's knobs and
+  Home Assistant use the radio's versions; voice uses the linked profile's.
 - **Signed-in devices** (Setup → People): each device's browser and when it was last used; sign
   one out (a lost phone) or *Sign out everywhere else*. Admins see everyone's.
 - **Forgot the admin password?** Switch the radio on, then within 2 minutes **press in the Volume
@@ -822,8 +827,8 @@ shamrocks and so on. Display settings → *Holiday colours* and *Holiday backgro
 that screen; the dim Night theme never changes.
 
 **Default look and sound:** tap the highlighted light look or sound profile to go back to the default
-(Classic and the first profile to start). Pick another in the radio app: *Change a scene…* → a look →
-*Make default* (the radio's or shared looks only), or *Make default* next to the sound profile.
+(Classic and the first profile to start). Pick your own in the radio app: *Change a scene…* → a look →
+*Make default*, or *Make default* next to the sound profile.
 
 **Ending a mood:** tap the highlighted mood again (it says *Tap to end*), in the app or on the display. That
 puts the lights back to how they were before it started. The music, volume, profile and sleep timer

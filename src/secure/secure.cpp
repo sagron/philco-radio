@@ -1,3 +1,4 @@
+#include "overrides.h"
 #include "secure.h"
 
 
@@ -528,7 +529,7 @@ static esp_err_t hProfiles(httpd_req_t* r) {
   else if (action == "rename") ok = accounts::renameProfile(s.account, id, (const char*)(d["name"] | ""), (const char*)(d["color"] | ""), err);
   else if (action == "remove") {
     ok = accounts::removeProfile(s.account, id, err);
-    if (ok) scenes::dropOwner(id.c_str()), moods::dropOwner(id.c_str());  // its own scenes and moods go too
+    if (ok) scenes::dropOwner(id.c_str()), moods::dropOwner(id.c_str()), ovr::drop(id.c_str());  // its own scenes and moods go too
   }
   else if (action == "active") {
     std::vector<std::string> ids;

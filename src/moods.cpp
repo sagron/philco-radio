@@ -1,4 +1,5 @@
 #include "moods.h"
+#include "overrides.h"
 #include "holidays.h"
 #include <Preferences.h>
 
@@ -290,11 +291,35 @@ String name(int i) {
   return i >= 0 && i < (int)list.size() ? list[i].name : String();
 }
 
+// A profile's own version of one of the radio's moods: its changed settings over the radio's.
+static void overlay(Mood& m, JsonObjectConst o) {
+  if (o.isNull()) return;
+  if (o["scene"].is<const char*>()) m.scene = (const char*)o["scene"];
+  if (o["music"].is<const char*>()) m.music = (const char*)o["music"], m.value = (const char*)(o["value"] | "");
+  if (o["profile"].is<const char*>()) m.profile = (const char*)o["profile"];
+  if (o["volume"].is<int>()) m.volume = o["volume"];
+  if (o["sleep"].is<int>()) m.sleep = o["sleep"];
+  if (o["vis"].is<const char*>()) m.vis = (const char*)o["vis"];
+}
+// What `now` changes in the radio's mood `base`, setting by setting (music and what to play are one).
+static void diff(const Mood& base, const Mood& now, JsonObject out) {
+  if (now.scene != base.scene) out["scene"] = now.scene;
+  if (now.music != base.music || now.value != base.value) out["music"] = now.music, out["value"] = now.value;
+  if (now.profile != base.profile) out["profile"] = now.profile;
+  if (now.volume != base.volume) out["volume"] = now.volume;
+  if (now.sleep != base.sleep) out["sleep"] = now.sleep;
+  if (now.vis != base.vis) out["vis"] = now.vis;
+}
+
 bool applyId(const char* id, const Mine& mine, bool guest) {
+  JsonDocument ov;  // the first profile's own versions (read before taking the lock)
+  String pid = mine.empty() ? String() : String(mine[0].c_str());
+  if (pid.length()) ovr::get(pid, ov);
   Guard g;
   int i = findId(id);
   if (i < 0 || !visible(list[i], mine)) return false;
-  const Mood m = list[i];  // a copy: applying can't be confused by an edit in between
+  Mood m = list[i];  // a copy: applying can't be confused by an edit in between
+  if (m.owner.isEmpty()) overlay(m, ov["mood"][m.id]);
   // "off": lights only. The radio turns off (or stays off) and the scene becomes its off look.
   // Otherwise it turns on first, so the scene becomes its on look.
   bool lightsOnly = m.music == "off";
@@ -321,7 +346,7 @@ bool applyId(const char* id, const Mine& mine, bool guest) {
   if (m.profile.length())
     for (size_t p = 0; p < profiles.size(); p++)
       if (profiles[p].name.equalsIgnoreCase(m.profile)) {
-        cmd::selectProfile((int)p);
+        cmd::selectProfile((int)p, pid);
         break;
       }
   if (m.volume >= 0) cmd::setVolume(guest ? min(m.volume, (int)state.guestMaxVol) : m.volume);
@@ -363,6 +388,16 @@ String save(JsonVariantConst o, const Mine& mine, bool admin, String& err) {
   String id = o["id"] | "";
   int i = id.length() ? findId(id.c_str()) : -1;
   if (id.length() && i < 0) return err = "That mood is gone.", "";
+  // The radio's mood, saved by a profile: its own version (only what differs), unless an admin saves
+  // it for everyone. Without profiles (no accounts) it's the radio's, as before.
+  if (i >= 0 && list[i].owner.isEmpty() && !mine.empty() && !(admin && (o["everyone"] | false))) {
+    JsonDocument d;
+    diff(list[i], m, d.to<JsonObject>());
+    String mid = list[i].id;
+    ovr::setItem(mine[0].c_str(), "mood", mid, d.as<JsonObjectConst>());
+    touchState(false);
+    return mid;
+  }
   if (i >= 0 && !mayEdit(list[i], mine, admin)) return err = "Only its owner (or an admin) can change that mood.", "";
   if (!admin) {  // switching devices in the house is for admins: members keep what an admin set
     m.links = i >= 0 ? list[i].links : std::vector<halinks::Link>();

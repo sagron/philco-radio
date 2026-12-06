@@ -3,11 +3,11 @@
 //   await ShantymanAuth.check()   → {signedIn, account, role, profiles:[{id,name,color}], active:[ids]}
 //                                or {legacy:true} when the page isn't served over HTTPS (the older
 //                                password-prompt way on port 80 keeps working).
-//   ShantymanAuth.openMenu()      → "Who's listening?": switch profile, listen together, manage, sign out.
+//   ShantymanAuth.openMenu()      → "Who's listening?": switch profile, manage, sign out.
 //   ShantymanAuth.onChange(fn)    → called with the new "me" after profiles change.
 // Like Netflix: an account signs in once per device and owns several profiles; each time the page
-// opens it asks "Who's listening?", and the name chip switches profile. Several can listen
-// together (favorites merge; display settings come from the first picked).
+// opens it asks "Who's listening?", and the name chip switches profile. One profile per screen:
+// sharing moods and looks covers listening together.
 (function () {
   'use strict';
   let me = null, listeners = [], root = null, demo = false;
@@ -46,7 +46,7 @@
           const p = ps.find(x => x.id === id);
           if (p && p.pin && !(d.active || []).includes(id) && (body.pins || {})[id] !== (p.pinCode || '1234')) throw new Error((body.pins || {})[id] ? 'That PIN isn\'t right. (Demo: 1234)' : 'Enter the PIN for ' + p.name + '.');
         }
-        d.active = body.ids;
+        d.active = body.ids.slice(0, 1);  // one profile per screen
       } else if (body.action === 'pin') {
         const p = ps.find(x => x.id === body.id);
         if (p) { p.pin = !!body.pin; p.pinCode = body.pin || ''; }
@@ -184,8 +184,7 @@
 
   // ---------------------------------------------------------------- profiles sheet
   // Netflix-style: the account signs in once on a device; then "Who's listening?" shows the
-  // account's profiles as tiles. Tap one to go in; tap the name chip later to switch. "Listen
-  // together" picks several at once (favorites merge; settings come from the first picked).
+  // account's profiles as tiles. Tap one to go in; tap the name chip later to switch.
   // At start-up a screen nobody touches carries on as its last profile after a few seconds,
   // so a wall display comes back by itself after a power cut.
   const lastKey = () => 'shantymanLast.' + (me && me.account);
@@ -227,23 +226,21 @@
         root.className = first ? 'open' : 'open sheet';
         const ps = me.profiles || [];
         const tiles = ps.map(p => {
-          const cls = mode === 'together' ? (sel.includes(p.id) ? 'sel' : '') : (!first && mode === 'pick' && (me.active || []).includes(p.id) ? 'cur' : '');
+          const cls = !first && mode === 'pick' && (me.active || []).includes(p.id) ? 'cur' : '';
           return `<button class="pa-tile ${cls}" data-id="${p.id}" title="${esc(p.name)}">${av(p)}<span class="pa-nm">${esc(p.name)}${p.pin ? ' 🔒' : ''}</span>
-            ${mode === 'together' && sel.includes(p.id) ? `<span class="pa-badge">${sel.indexOf(p.id) + 1}</span>` : ''}
             ${mode === 'manage' ? '<span class="pa-edit">✎</span>' : ''}</button>`;
         }).join('') + (mode === 'manage' && ps.length < 8 ? `<button class="pa-tile pa-addt" data-add><div class="pa-av">+</div><span class="pa-nm">Add profile</span></button>` : '');
-        const title = mode === 'manage' ? 'Manage profiles' : mode === 'together' ? 'Who\'s listening together?' : 'Who\'s listening?';
-        const sub = mode === 'manage' ? 'Tap a profile to rename or remove it.'
-          : mode === 'together' ? 'Pick everyone listening. Favorites from all of them show up; settings come from the one marked 1.' : '';
+        const title = mode === 'manage' ? 'Manage profiles' : 'Who\'s listening?';
+        const sub = mode === 'manage' ? 'Tap a profile to rename or remove it.' : '';
         root.innerHTML = `<div class="pa-box pa-wide">
           ${first ? '' : '<button class="pa-x" data-close title="Close">✕</button>'}
           <h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}
           ${editing ? editForm() : `<div class="pa-grid">${tiles}</div>`}
           <div class="pa-err"></div>
-          ${editing ? '' : mode === 'pick' ? `<div class="pa-links">${ps.length > 1 ? '<button data-together>Listen together</button>' : ''}<button data-manage>Manage profiles</button></div>
+          ${editing ? '' : mode === 'pick' ? `<div class="pa-links"><button data-manage>Manage profiles</button></div>
             <div class="pa-count"></div>
             <div class="pa-foot"><span class="pa-note">Signed in as ${esc(me.account)}${me.role === 'admin' ? ' (admin)' : ''}</span><button data-out>Sign out</button></div>`
-          : `<button class="pa-main" data-done>${mode === 'together' ? 'Start listening' : 'Done'}</button>`}
+          : `<button class="pa-main" data-done>Done</button>`}
         </div>`;
         wire();
       };
@@ -268,17 +265,14 @@
           stopTimer();
           const id = b.dataset.id;
           if (mode === 'pick') return done([id]);
-          if (mode === 'together') { sel = sel.includes(id) ? sel.filter(x => x !== id) : sel.concat(id); return draw(); }
           if (mode === 'manage') { editing = id; col = null; draw(); setTimeout(() => { const n = $('.pa-name', root); if (n) n.focus(); }, 30); }
         });
         const on = (q, f) => { const el = $(q, root); if (el) el.onclick = e => { e.preventDefault(); stopTimer(); f(el); }; };
         on('[data-add]', () => { editing = 'new'; col = null; draw(); setTimeout(() => $('.pa-name', root).focus(), 30); });
-        on('[data-together]', () => { mode = 'together'; sel = (me.active || []).slice(); draw(); });
         on('[data-manage]', () => { mode = 'manage'; draw(); });
         on('[data-close]', () => { close(); resolve(me); });
         on('[data-out]', async () => { try { await api('/api/logout', {}); } catch (x) {} try { localStorage.removeItem(lastKey()); } catch (x) {} location.reload(); });
         on('[data-done]', () => {
-          if (mode === 'together') { if (!sel.length) { $('.pa-err', root).textContent = 'Pick at least one profile.'; return; } return done(sel); }
           mode = 'pick'; draw();
         });
         root.querySelectorAll('[data-col]').forEach(b => b.onclick = e => { e.preventDefault(); col = b.dataset.col;

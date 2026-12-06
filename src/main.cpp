@@ -1,5 +1,6 @@
 // Shantyman — ESP32-P4 controller
 // See README.md and the project plan for the overall design.
+#include "overrides.h"
 #include <Arduino.h>
 #include <ESPmDNS.h>
 #include <LittleFS.h>
@@ -228,6 +229,7 @@ void setup() {
   panel::begin();
   inputs::configure(panel::map());  // where each control is wired (from the app)
   ir::begin(panel::map().irPin);    // an IR remote's receiver, if one is fitted
+  ovr::begin();
   scenes::begin();
   moods::begin();
   lights::begin();

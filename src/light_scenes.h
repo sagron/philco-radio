@@ -25,7 +25,9 @@ bool applyId(const char* id, const Mine& mine);  // only one these profiles can 
 bool ensureBuiltIn(const char* id);    // a built-in look missing from the list comes back (true if there)
 // The current look as a new scene (owned by mine[0]; the radio's if none) or over scene `id`.
 // Names are unique within what anyone sees. Returns the id, or "" with a reason.
-String save(const char* name, const char* id, const Mine& mine, bool shared, bool admin, String& err);
+// Over one of the radio's looks, a profile saves its own version (see overrides.h) unless an admin
+// saves it for everyone.
+String save(const char* name, const char* id, const Mine& mine, bool shared, bool admin, String& err, bool everyone = false);
 bool rename(const char* id, const char* name, const Mine& mine, bool admin, String& err);
 bool removeId(const char* id, const Mine& mine, bool admin, String& err);
 bool setShared(const char* id, bool shared, const Mine& mine, bool admin, String& err);
@@ -33,7 +35,9 @@ void dropOwner(const char* owner);     // a profile was removed
 void reset();                           // the radio's scenes back to the built-ins (profiles keep theirs)
 void changed();                         // a light setting changed by hand: no scene is current
 void setCurrentId(const String& id);    // mark a scene current without applying it ("" = none)
-bool setDefault(const char* id, String& err);  // the look chosen when the selected one is tapped (the radio's or a shared one)
+// The look chosen when the selected one is tapped: the radio's (its own or a shared look), or with
+// forProfile that profile's own (any look it can see).
+bool setDefault(const char* id, String& err, const String& forProfile = String());
 String defaultId();                     // that look's id (Classic if it's gone)
 void addStatus(JsonObject o);           // everyone's: {list:[{id, name, owner?, shared?}], current: id}
 void mineJson(const Mine& mine, JsonArray out);  // these profiles' own (not shared)

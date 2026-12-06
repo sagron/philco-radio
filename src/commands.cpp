@@ -1,6 +1,7 @@
 #include "commands.h"
 #include "light_scenes.h"
 #include "moods.h"
+#include "overrides.h"
 #include "ha_links.h"
 
 #include "announce.h"
@@ -151,17 +152,36 @@ void setSub(bool on) {
   touchState();
 }
 
-void selectProfile(int index) {
+void selectProfile(int index, const String& pid) {
   applyProfile((uint8_t)index);
+  if (pid.length() && index >= 0 && index < (int)profiles.size()) {
+    JsonDocument ov;
+    ovr::get(pid, ov);
+    JsonObjectConst o = ov["sound"][profiles[index].name];
+    if (o["treble"].is<int>()) state.treble = constrain((int)o["treble"], -10, 10);
+    if (o["bass"].is<int>()) state.bass = constrain((int)o["bass"], -10, 10);
+    if (o["sub"].is<bool>()) state.subOn = o["sub"];
+  }
   net::post(net::JobType::Treble, "", state.treble);
   net::post(net::JobType::Bass, "", state.bass);
   net::post(net::JobType::Sub, "", state.subOn && state.hasSub ? 1 : 0);
   fx::applyNow();
 }
 
-void saveProfile() {
+void saveProfile(const String& pid) {
   if (state.profile >= profiles.size()) return;
   SoundProfile& p = profiles[state.profile];
+  if (pid.length()) {  // only what differs from the radio's
+    JsonDocument d;
+    JsonObject o = d.to<JsonObject>();
+    if (state.treble != p.treble) o["treble"] = state.treble;
+    if (state.bass != p.bass) o["bass"] = state.bass;
+    if (state.subOn != p.subOn) o["sub"] = state.subOn;
+    ovr::setItem(pid, "sound", p.name, o);
+    state.profileModified = false;
+    touchState();
+    return;
+  }
   p.treble = state.treble;
   p.bass = state.bass;
   p.subOn = state.subOn;

@@ -1055,7 +1055,9 @@ function drawMoods() {
   chips('#mpMoods', [...order(mds), ...(moreOpen ? moreM : [])].map(m => m.id === md.current
     ? [m.name, true, { cmd: 'endMood' }, 'Tap to end'] : [m.name, false, { cmd: 'mood', id: m.id }, sub(m)]).concat(more(moreM.length)));
   // Lights and sound: tapping the selected one goes back to the default (set in the radio app).
-  const scDef = sc.def || 'classic', prDef = S.profileDefault || 0;
+  // This profile's own defaults, or the radio's.
+  const ov = my.ovr || {}, scDef = ov.sceneDefault && [...(sc.list || []), ...(my.scenes || [])].some(x => x.id === ov.sceneDefault) ? ov.sceneDefault : sc.def || 'classic';
+  const prDef = pr.indexOf(ov.soundDefault) >= 0 ? pr.indexOf(ov.soundDefault) : S.profileDefault || 0;
   chips('#mpScenes', [...order(scs), ...(moreOpen ? moreS : [])].map(x => x.id === sc.current && x.id !== scDef
     ? [x.name, true, { cmd: 'lightScene', id: scDef }, 'Tap for default']
     : [x.name, x.id === sc.current, { cmd: 'lightScene', id: x.id }, x.id === scDef ? 'Default' : sub(x)]).concat(more(moreS.length)));
@@ -1109,7 +1111,9 @@ function applyMoodVis() {
   const cur = S.power && DSET.holiday !== false ? S.moods.current || '' : '';
   if (cur === moodVisFor) return;
   moodVisFor = cur;
-  const m = [...(S.moods.list || []), ...((S.my && S.my.moods) || [])].find(x => x.id === cur), fx = (m && m.vis) || null;
+  const m = [...(S.moods.list || []), ...((S.my && S.my.moods) || [])].find(x => x.id === cur);
+  const own = m && !m.owner && (((S.my && S.my.ovr) || {}).mood || {})[m.id];  // this profile's own version
+  const fx = (own && own.vis !== undefined ? own.vis : m && m.vis) || null;
   ShantymanVis.setMoodFx(fx);
   if (fx && !ShantymanVis.isOn() && ShantymanVis.idleMs() > 60000) ShantymanVis.start('saver');
 }

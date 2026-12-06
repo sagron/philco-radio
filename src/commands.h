@@ -16,8 +16,10 @@ void setCastWake(bool on, int offMin);
 void setTreble(int v);
 void setBass(int v);
 void setSub(bool on);
-void selectProfile(int index);
-void saveProfile();
+// A sound profile; with pid, that profile's own version of it (overrides.h).
+void selectProfile(int index, const String& pid = String());
+// The tone now saved to the sound profile: the radio's, or with pid that profile's own version.
+void saveProfile(const String& pid = String());
 void startPairing();
 void cancelPairing();
 void trackSkip(int dir);

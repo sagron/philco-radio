@@ -1,4 +1,5 @@
 #include "light_scenes.h"
+#include "overrides.h"
 #include "holidays.h"
 
 #include <esp_random.h>
@@ -40,6 +41,9 @@ struct Scene {
   AmbientLight amb[AMB_COUNT];  // back-wall and floor glows (their `always` isn't part of a scene)
 };
 static std::vector<Scene> list;
+static void lookToJson(const Scene& s, JsonObject o);
+static void lookFromJson(Scene& s, JsonObjectConst o);
+static void lookDiff(const Scene& base, const Scene& now, JsonObject out);
 static const size_t MAX_SCENES = 32;
 using Mine = std::vector<std::string>;
 static bool isMine(const String& owner, const Mine& mine) {
@@ -236,10 +240,8 @@ int current() {
   return cur;
 }
 
-bool apply(int i) {
-  Guard g;
-  if (i < 0 || i >= (int)list.size()) return false;
-  const Scene& s = list[i];
+// Show scene i, as `s` (the radio's, or a profile's version of it).
+static bool show(int i, const Scene& s) {
   state.brightness = s.brightness;
   state.drawerBright = s.drawerBright;
   state.drawerLight = s.drawerLight;
@@ -254,6 +256,11 @@ bool apply(int i) {
   persist();
   touchState();
   return true;
+}
+bool apply(int i) {
+  Guard g;
+  if (i < 0 || i >= (int)list.size()) return false;
+  return show(i, list[i]);
 }
 
 // A built-in look that isn't in the list (deleted, or saved before it existed) comes back.
@@ -273,9 +280,14 @@ bool ensureBuiltIn(const char* id) {
 }
 
 bool applyId(const char* id, const Mine& mine) {
+  JsonDocument ov;  // the first profile's own version of the radio's looks (read before taking the lock)
+  if (!mine.empty()) ovr::get(mine[0].c_str(), ov);
   Guard g;
   int i = findId(id);
-  return i >= 0 && visible(list[i], mine) && apply(i);
+  if (i < 0 || !visible(list[i], mine)) return false;
+  Scene s = list[i];
+  if (s.owner.isEmpty() && ov["scene"][s.id].is<JsonObjectConst>()) lookFromJson(s, ov["scene"][s.id]);
+  return show(i, s);
 }
 
 // A profile's scene: its owner (active on the screen) or an admin. The radio's: members and admins.
@@ -283,7 +295,28 @@ static bool mayEdit(const Scene& s, const Mine& mine, bool admin) { return admin
 
 // The current look saved as a new scene (owned by mine[0], or the radio's if there's no profile),
 // or over scene `id`. Returns the id, or "" with a reason.
-String save(const char* n, const char* id, const Mine& mine, bool shared, bool admin, String& err) {
+String save(const char* n, const char* id, const Mine& mine, bool shared, bool admin, String& err, bool everyone) {
+  {
+    // The radio's look, saved by a profile: its own version (only what differs), unless an admin
+    // saves it for everyone. Without profiles (no accounts) it's the radio's, as before.
+    JsonDocument diff;
+    String sid;
+    {
+      Guard g;
+      int i = id && *id ? findId(id) : -1;
+      if (i >= 0 && list[i].owner.isEmpty() && !mine.empty() && !(admin && everyone)) {
+        lookDiff(list[i], capture(list[i].name.c_str()), diff.to<JsonObject>());
+        sid = list[i].id;
+        cur = i;
+        persist();
+      }
+    }
+    if (sid.length()) {
+      ovr::setItem(mine[0].c_str(), "scene", sid, diff.as<JsonObjectConst>());
+      touchState(false);
+      return sid;
+    }
+  }
   Guard g;
   String nm = n;
   nm.trim();
@@ -409,6 +442,67 @@ static bool builtInId(const String& id) {
     if (id == b) return true;
   return false;
 }
+// A scene's look as JSON (the file's and backups' format; a profile's changes use the same keys).
+static void lookToJson(const Scene& s, JsonObject o) {
+  o["bright"] = s.brightness;
+  o["drawer"] = s.drawerLight;
+  o["drawerBright"] = s.drawerBright;
+  JsonArray c = o["colors"].to<JsonArray>(), fx = o["fx"].to<JsonArray>(), amt = o["amt"].to<JsonArray>(), spd = o["spd"].to<JsonArray>();
+  for (int m = 0; m < 7; m++) {
+    JsonArray p = c.add<JsonArray>();
+    p.add(s.color[m][0]);
+    p.add(s.color[m][1]);
+    fx.add(shantyman::lightFxName((shantyman::LightFx)s.fx[m]));
+    amt.add(s.amt[m]);
+    spd.add(s.spd[m]);
+  }
+  for (int a = 0; a < AMB_COUNT; a++) s.amb[a].toJson(o[ambName(a)].to<JsonObject>(), false);
+}
+// Only the keys present change: a profile's changes overlay the radio's look this way.
+static void lookFromJson(Scene& s, JsonObjectConst o) {
+  s.brightness = o["bright"] | s.brightness;
+  s.drawerLight = o["drawer"] | s.drawerLight;
+  s.drawerBright = o["drawerBright"] | s.drawerBright;
+  for (int m = 0; m < 7; m++) {
+    if (o["colors"][m].is<JsonArrayConst>()) {
+      s.color[m][0] = o["colors"][m][0] | s.color[m][0];
+      s.color[m][1] = o["colors"][m][1] | s.color[m][1];
+    }
+    shantyman::LightFx f;
+    if (shantyman::lightFxFromName(o["fx"][m] | "", f)) s.fx[m] = (uint8_t)f;
+    s.amt[m] = o["amt"][m] | s.amt[m];
+    s.spd[m] = o["spd"][m] | s.spd[m];
+  }
+  for (int a = 0; a < AMB_COUNT; a++)
+    if (o[ambName(a)].is<JsonObjectConst>()) s.amb[a].fromJson(o[ambName(a)]);
+}
+// What a profile changed in look `base` to make `now`, setting by setting (see overrides.h):
+// "bright", "drawer", "dial", "glow". Each changed setting is kept whole.
+static void lookDiff(const Scene& base, const Scene& now, JsonObject out) {
+  JsonDocument a, b;
+  lookToJson(base, a.to<JsonObject>());
+  lookToJson(now, b.to<JsonObject>());
+  auto same = [&](const char* k) {
+    String x, y;
+    serializeJson(a[k], x);
+    serializeJson(b[k], y);
+    return x == y;
+  };
+  auto group = [&](std::initializer_list<const char*> keys) {
+    bool changed = false;
+    for (auto k : keys) changed |= !same(k);
+    if (changed)
+      for (auto k : keys) out[k].set(b[k]);
+  };
+  group({"bright"});
+  group({"drawer", "drawerBright"});
+  group({"colors", "fx", "amt", "spd"});
+  bool glow = false;
+  for (int a2 = 0; a2 < AMB_COUNT; a2++) glow |= !same(ambName(a2));
+  if (glow)
+    for (int a2 = 0; a2 < AMB_COUNT; a2++) out[ambName(a2)].set(b[ambName(a2)]);
+}
+
 static void addSeason(const Scene& s, JsonObject x) {  // holiday scenes: when they're offered up front
   shantyman::HolidaySeason h;
   if (s.owner.isEmpty() && shantyman::holidaySeason(s.id.c_str(), h)) x["season"] = String(h.from) + "-" + String(h.to);
@@ -424,11 +518,17 @@ static void item(const Scene& s, JsonArray a) {
     x["shared"] = s.shared;
   }
 }
-bool setDefault(const char* id, String& err) {
+bool setDefault(const char* id, String& err, const String& forProfile) {
   Guard g;
   int i = findId(id);
   if (i < 0) return err = "That scene is gone.", false;
-  if (!list[i].owner.isEmpty() && !list[i].shared) return err = "Share that scene first: the default is for everyone.", false;
+  if (forProfile.length()) {  // that profile's own default: any look it can see
+    if (!list[i].owner.isEmpty() && !list[i].shared && list[i].owner != forProfile) return err = "That scene is gone.", false;
+    ovr::setDefault(forProfile, "sceneDefault", list[i].id);
+    touchState(false);
+    return true;
+  }
+  if (!list[i].owner.isEmpty() && !list[i].shared) return err = "Share that scene first: the radio's default is for everyone.", false;
   defId = list[i].id;
   Preferences p;
   p.begin("scenes", false);
@@ -483,19 +583,7 @@ void exportJson(JsonArray out) {
       o["owner"] = s.owner;
       o["shared"] = s.shared;
     }
-    o["bright"] = s.brightness;
-    o["drawer"] = s.drawerLight;
-    o["drawerBright"] = s.drawerBright;
-    JsonArray c = o["colors"].to<JsonArray>(), fx = o["fx"].to<JsonArray>(), amt = o["amt"].to<JsonArray>(), spd = o["spd"].to<JsonArray>();
-    for (int m = 0; m < 7; m++) {
-      JsonArray p = c.add<JsonArray>();
-      p.add(s.color[m][0]);
-      p.add(s.color[m][1]);
-      fx.add(shantyman::lightFxName((shantyman::LightFx)s.fx[m]));
-      amt.add(s.amt[m]);
-      spd.add(s.spd[m]);
-    }
-    for (int a = 0; a < AMB_COUNT; a++) s.amb[a].toJson(o[ambName(a)].to<JsonObject>(), false);
+    lookToJson(s, o);
   }
 }
 
@@ -528,24 +616,9 @@ void importJson(JsonArrayConst in) {
       for (auto& x : next) ok &= x.id != id;
     }
     s.id = ok ? id : newId();
-    s.brightness = o["bright"] | s.brightness;
-    s.drawerLight = o["drawer"] | s.drawerLight;
-    s.drawerBright = o["drawerBright"] | s.drawerBright;
-    for (int m = 0; m < 7; m++) {
-      if (o["colors"][m].is<JsonArrayConst>()) {
-        s.color[m][0] = o["colors"][m][0] | s.color[m][0];
-        s.color[m][1] = o["colors"][m][1] | s.color[m][1];
-      }
-      shantyman::LightFx f;
-      if (shantyman::lightFxFromName(o["fx"][m] | "", f)) s.fx[m] = (uint8_t)f;
-      s.amt[m] = o["amt"][m] | s.amt[m];
-      s.spd[m] = o["spd"][m] | s.spd[m];
-    }
     // Scenes saved before a glow existed have it off.
-    for (int a = 0; a < AMB_COUNT; a++) {
-      s.amb[a].on = false;
-      if (o[ambName(a)].is<JsonObjectConst>()) s.amb[a].fromJson(o[ambName(a)]);
-    }
+    for (int a = 0; a < AMB_COUNT; a++) s.amb[a].on = false;
+    lookFromJson(s, o);
     next.push_back(s);
   }
   if (!next.empty()) list = next;

@@ -1,3 +1,4 @@
+#include "overrides.h"
 #include "accounts.h"
 
 #include "light_scenes.h"
@@ -194,7 +195,7 @@ void load() {
         x.seen = o["s"] | 0;
         for (JsonVariant v : o["p"].as<JsonArray>()) {
           std::string id = (const char*)(v | "");
-          if (shantyman::validProfileId(id)) x.profiles.push_back(id);
+          if (shantyman::validProfileId(id) && x.profiles.empty()) x.profiles.push_back(id);  // one per screen
         }
         std::string h = (const char*)(o["h"] | "");
         if (h.size() == 64) sessions[h] = x;
@@ -287,8 +288,9 @@ bool remove(const std::string& name, std::string& err) {
   if (a->role == shantyman::Role::Admin && adminCount() == 1) return err = "Keep at least one admin.", false;
   for (auto& id : a->profiles) {
     profs.erase(id);
-    scenes::dropOwner(id.c_str());  // its own scenes and moods go with it
+    scenes::dropOwner(id.c_str());  // its own scenes and moods go with it, and its own versions of the radio's
     moods::dropOwner(id.c_str());
+    ovr::drop(id.c_str());
     LittleFS.remove(("/profiles/" + id + ".json").c_str());
   }
   accts.erase(accts.begin() + (a - accts.data()));
@@ -508,7 +510,8 @@ bool setActiveProfiles(const std::string& tok, const std::vector<std::string>& i
         if (!already && !pinOkLocked(id, pin == pins.end() ? "" : pin->second, err)) return false;
         ok.push_back(id);
       }
-  if (ok.empty()) return err = "Pick at least one of your profiles.", false;
+  if (ok.empty()) return err = "Pick one of your profiles.", false;
+  ok.resize(1);  // one profile per screen (sharing moods and looks covers listening together)
   it->second.profiles = ok;
   saveSessions();
   return true;
@@ -684,6 +687,12 @@ String personalJson(const Session& s) {
       JsonArray a = d["fav"][band].to<JsonArray>();
       for (uint32_t k : shantyman::mergeFavorites(lists)) a.add(k);
     }
+    // This screen's profile's own versions of the radio's moods, looks and sound, and its defaults.
+    if (!s.profiles.empty()) {
+      JsonDocument ov;
+      ovr::get(s.profiles[0].c_str(), ov);
+      d["ovr"] = ov;
+    }
     // This screen's profiles' own scenes and moods (shared ones are in everyone's state).
     scenes::mineJson(s.profiles, d["scenes"].to<JsonArray>());
     moods::mineJson(s.profiles, d["moods"].to<JsonArray>());
@@ -725,6 +734,7 @@ void exportJson(JsonObject out) {
     if (!deserializeJson(d, f)) out["accounts"] = d.as<JsonObject>();
     f.close();
   }
+  ovr::exportJson(out["overrides"].to<JsonObject>());
   JsonObject data = out["profileData"].to<JsonObject>();
   for (auto& kv : profs) {
     File p = LittleFS.open(("/profiles/" + kv.first + ".json").c_str(), "r");
@@ -752,6 +762,7 @@ bool importJson(JsonVariantConst in) {
       serializeJson(kv.value(), p);
       p.close();
     }
+    ovr::importJson(in["overrides"].as<JsonObjectConst>());
     LittleFS.remove("/sessions.json");  // everyone signs in again
   }
   load();

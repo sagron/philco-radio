@@ -24,6 +24,7 @@
 #include "light_color.h"
 #include "light_scenes.h"
 #include "moods.h"
+#include "overrides.h"
 #include "lights.h"
 #include "rollback.h"
 #include "panel.h"
@@ -476,6 +477,8 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   bool guest = role == shantyman::Role::Guest;
   if (guest && !state.guestOn) return;
   if (!shantyman::commandAllowed(role, c)) return;
+  // Saving the radio's version (not the profile's own): admins asking for it, or no profiles at all.
+  const bool forEveryone = mine.empty() || (admin && (d["everyone"] | false));
   if (!strcmp(c, "power")) cmd::setPower(d["on"] | false);
   else if (!strcmp(c, "volume")) {
     int v = d["value"] | state.volume;
@@ -524,12 +527,16 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   else if (!strcmp(c, "treble")) cmd::setTreble(d["value"] | 0);
   else if (!strcmp(c, "bass")) cmd::setBass(d["value"] | 0);
   else if (!strcmp(c, "sub")) cmd::setSub(d["on"] | true);
-  else if (!strcmp(c, "profile")) cmd::selectProfile(d["index"] | 0);
+  else if (!strcmp(c, "profile")) cmd::selectProfile(d["index"] | 0, mine.empty() ? String() : String(mine[0].c_str()));
   else if (!strcmp(c, "profileDefault")) {  // members: {index}, the profile chosen when the selected one is tapped
     int i = d["index"] | -1;
-    if (i >= 0 && i < (int)profiles.size()) { state.profileDefault = profiles[i].name; touchState(); }
+    if (i >= 0 && i < (int)profiles.size()) {
+      if (forEveryone) state.profileDefault = profiles[i].name;
+      else ovr::setDefault(mine[0].c_str(), "soundDefault", profiles[i].name);
+      touchState();
+    }
   }
-  else if (!strcmp(c, "saveProfile")) cmd::saveProfile();
+  else if (!strcmp(c, "saveProfile")) cmd::saveProfile(forEveryone ? String() : String(mine[0].c_str()));
   else if (!strcmp(c, "pair")) cmd::startPairing();
   else if (!strcmp(c, "cancelPair")) cmd::cancelPairing();
   else if (!strcmp(c, "playPause")) {
@@ -774,9 +781,9 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
     scenes::applyId(d["id"] | "", mine);
   } else if (!strcmp(c, "lightSceneDefault")) {  // members: {id}, the look chosen when the selected one is tapped
     String err;
-    report("scene", scenes::setDefault(d["id"] | "", err), err, d["id"] | "");
+    report("scene", scenes::setDefault(d["id"] | "", err, forEveryone ? String() : String(mine[0].c_str())), err, d["id"] | "");
   } else if (!strcmp(c, "lightSceneSave")) {  // {name, id?, shared}: the current look (a new scene, or over one)
-    String err, id = scenes::save(d["name"] | "", d["id"] | "", mine, d["shared"] | false, admin, err);
+    String err, id = scenes::save(d["name"] | "", d["id"] | "", mine, d["shared"] | false, admin, err, d["everyone"] | false);
     report("scene", id.length() > 0, err, id);
   } else if (!strcmp(c, "lightSceneRename")) {
     String err;
@@ -788,7 +795,9 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
     String err;
     report("scene", scenes::removeId(d["id"] | "", mine, admin, err), err, "");
   } else if (!strcmp(c, "lightScenesReset")) scenes::reset();
-  else if (!strcmp(c, "mood")) {  // {id}: anyone who can see it, guests too (their volume stays within the guest limit)
+  else if (!strcmp(c, "ovrReset")) {  // members: {kind: mood|scene|sound|default, id, field?}, their own version back to the radio's
+    if (!mine.empty() && ovr::reset(mine[0].c_str(), d["kind"] | "", d["id"] | "", d["field"] | "")) touchState(false);
+  } else if (!strcmp(c, "mood")) {  // {id}: anyone who can see it, guests too (their volume stays within the guest limit)
     moods::applyId(d["id"] | "", mine, guest);
   } else if (!strcmp(c, "endMood")) {  // the mood on now ends: lights back to how they were
     moods::end();
