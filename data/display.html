@@ -1054,8 +1054,14 @@ function drawMoods() {
   // Tapping the mood on now ends it: the lights go back to how they were before it (music keeps playing).
   chips('#mpMoods', [...order(mds), ...(moreOpen ? moreM : [])].map(m => m.id === md.current
     ? [m.name, true, { cmd: 'endMood' }, 'Tap to end'] : [m.name, false, { cmd: 'mood', id: m.id }, sub(m)]).concat(more(moreM.length)));
-  chips('#mpScenes', [...order(scs), ...(moreOpen ? moreS : [])].map(x => [x.name, x.id === sc.current, { cmd: 'lightScene', id: x.id }, sub(x)]).concat(more(moreS.length)));
-  chips('#mpProfiles', pr.map((n, i) => [n, i === S.profile, { cmd: 'profile', index: i }]));
+  // Lights and sound: tapping the selected one goes back to the default (set in the radio app).
+  const scDef = sc.def || 'classic', prDef = S.profileDefault || 0;
+  chips('#mpScenes', [...order(scs), ...(moreOpen ? moreS : [])].map(x => x.id === sc.current && x.id !== scDef
+    ? [x.name, true, { cmd: 'lightScene', id: scDef }, 'Tap for default']
+    : [x.name, x.id === sc.current, { cmd: 'lightScene', id: x.id }, x.id === scDef ? 'Default' : sub(x)]).concat(more(moreS.length)));
+  chips('#mpProfiles', pr.map((n, i) => i === S.profile && i !== prDef
+    ? [n, true, { cmd: 'profile', index: prDef }, 'Tap for default']
+    : [n, i === S.profile, { cmd: 'profile', index: i }, i === prDef ? 'Default' : '']));
   const left = S.sleepMin || 0;
   chips('#mpSleep', [[left ? `Off (${left} min left)` : 'Off', !left, { cmd: 'sleep', minutes: 0 }], ...[15, 30, 60, 90].map(n => [n < 60 ? `${n} min` : n === 60 ? '1 hour' : '90 min', false, { cmd: 'sleep', minutes: n }])]);
   $('#mpGenre').hidden = !S.genre;
@@ -1784,8 +1790,8 @@ function startDemo() {
         wx: { sys: { t: 18.5, code: 1, day: true, off: -21600, tz: 'CST' }, here: { t: 18.5, code: 1, day: true, off: -21600, tz: 'CST' } },
         ip: '192.168.1.50', host: 'shantyman.local', guest: { on: true, open: false, maxVol: 70, count: 0, hours: 24 },
         netOk: true, noInternet: false, pairing: false, np: { ...tracks[0], art: '' },
-        profiles: ['Vintage', 'Music', 'Voice', 'Late night'], profile: 1, sleepMin: 0,
-        scenes: { list: [['classic', 'Classic'], ['warm-glow', 'Warm glow'], ['night', 'Night'], ['fireside', 'Fireside'], ['party', 'Party'], ['rainbow', 'Rainbow'], ['velvet', 'Velvet']].map(([id, name]) => ({ id, name, builtIn: true })).concat([['christmas', 'Christmas', '1125-1226'], ['hanukkah', 'Hanukkah', '1120-105'], ['new-year', 'New Year', '1226-102'], ['valentine', 'Valentine', '207-215'], ['shamrock', 'Shamrock', '310-318'], ['fireworks', 'Fireworks', '628-705'], ['halloween', 'Halloween', '1001-1101'], ['harvest', 'Harvest', '1115-1130']].map(([id, name, season]) => ({ id, name, season, builtIn: true }))).concat([{ id: 's00000002', name: 'Glow party', owner: 'p-kids', ownerName: 'Kids', shared: true }]), current: 'classic' },
+        profiles: ['Vintage', 'Music', 'Voice', 'Late night'], profile: 1, profileDefault: 0, sleepMin: 0,
+        scenes: { list: [['classic', 'Classic'], ['warm-glow', 'Warm glow'], ['night', 'Night'], ['fireside', 'Fireside'], ['party', 'Party'], ['rainbow', 'Rainbow'], ['velvet', 'Velvet']].map(([id, name]) => ({ id, name, builtIn: true })).concat([['christmas', 'Christmas', '1125-1226'], ['hanukkah', 'Hanukkah', '1120-105'], ['new-year', 'New Year', '1226-102'], ['valentine', 'Valentine', '207-215'], ['shamrock', 'Shamrock', '310-318'], ['fireworks', 'Fireworks', '628-705'], ['halloween', 'Halloween', '1001-1101'], ['harvest', 'Harvest', '1115-1130']].map(([id, name, season]) => ({ id, name, season, builtIn: true }))).concat([{ id: 's00000002', name: 'Glow party', owner: 'p-kids', ownerName: 'Kids', shared: true }]), def: 'classic', current: 'classic' },
         moods: { current: '', list: [{ id: 'classic', name: 'Classic', scene: 'classic', music: 'radio', value: '', profile: 'Vintage' }, { id: 'party', name: 'Party', scene: 'rainbow', value: 'dance', volume: 60 }, { id: 'dinner', name: 'Dinner', scene: 'warm-glow', value: 'jazz', volume: 30 },
           { id: 'bedtime', name: 'Bedtime', scene: 'night', value: 'ambient', volume: 18, sleep: 30 }, { id: 'romantic', name: 'Romantic', scene: 'velvet', value: 'rnb', volume: 28, sleep: 60 }, { id: 'movie', name: 'Movie', scene: 'cinema', music: 'tv', value: '', volume: 40, sleep: 0 }]
           .concat([['christmas', 'Christmas', 'christmas', 'xmas-tree', '1125-1226'], ['hanukkah', 'Hanukkah', 'hanukkah', 'menorah', '1120-105'], ['new-years-eve', "New Year's Eve", 'new-year', 'fireworks', '1226-102'],

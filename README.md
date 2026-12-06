@@ -821,6 +821,10 @@ text stay your theme's) and shows a faint pattern of its own behind everything: 
 shamrocks and so on. Display settings → *Holiday colours* and *Holiday backgrounds* turn each off for
 that screen; the dim Night theme never changes.
 
+**Default look and sound:** tap the highlighted light look or sound profile to go back to the default
+(Classic and the first profile to start). Pick another in the radio app: *Change a scene…* → a look →
+*Make default* (the radio's or shared looks only), or *Make default* next to the sound profile.
+
 **Ending a mood:** tap the highlighted mood again (it says *Tap to end*), in the app or on the display. That
 puts the lights back to how they were before it started. The music, volume, profile and sleep timer
 stay as they are. Turning the radio on or off also ends the mood, so the next time it turns on it shows

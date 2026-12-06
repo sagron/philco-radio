@@ -319,6 +319,7 @@ void stateLoad() {
   if (state.source == Source::Phono && !state.hasPhono) state.source = Source::Radio;
   state.castWake = prefs.getBool("castWake", true);
   state.castOffMin = constrain(prefs.getUChar("castOff", 15), 1, 240);
+  state.profileDefault = prefs.getString("profDef", "");
   state.wiimName = prefs.getString("wiimName", "");
   state.volStep = constrain(prefs.getUChar("volStep", 1), 1, 10);
   state.guestOn = prefs.getBool("gOn", true);
@@ -417,6 +418,7 @@ static void stateSave() {
   prefs.putBool("hasSub", state.hasSub);
   prefs.putBool("castWake", state.castWake);
   prefs.putUChar("castOff", state.castOffMin);
+  if (prefs.getString("profDef", "") != state.profileDefault) prefs.putString("profDef", state.profileDefault);
   prefs.putString("wiimName", state.wiimName);
   prefs.putUChar("volStep", state.volStep);
   prefs.putBool("gOn", state.guestOn);

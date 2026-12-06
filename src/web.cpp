@@ -81,6 +81,12 @@ class RadioWebServer : public AsyncWebServer {
  private:
   uint16_t _port;
 };
+// The default sound profile's index (its name is kept, so it follows renames and removals: gone = the first).
+static int profileDefaultIndex() {
+  for (size_t i = 0; i < profiles.size(); i++)
+    if (profiles[i].name.equalsIgnoreCase(state.profileDefault)) return (int)i;
+  return 0;
+}
 static RadioWebServer server(80);
 static AsyncServer* setupListener = nullptr;
 static AsyncWebSocket ws("/ws");
@@ -194,6 +200,7 @@ static String stateJson() {
   d["sub"] = state.subOn;
   d["profile"] = state.profile;
   d["profileModified"] = state.profileModified;
+  d["profileDefault"] = profileDefaultIndex();
   JsonArray pr = d["profiles"].to<JsonArray>();
   for (const auto& p : profiles) pr.add(p.name);
   d["brightness"] = state.brightness;
@@ -518,6 +525,10 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   else if (!strcmp(c, "bass")) cmd::setBass(d["value"] | 0);
   else if (!strcmp(c, "sub")) cmd::setSub(d["on"] | true);
   else if (!strcmp(c, "profile")) cmd::selectProfile(d["index"] | 0);
+  else if (!strcmp(c, "profileDefault")) {  // members: {index}, the profile chosen when the selected one is tapped
+    int i = d["index"] | -1;
+    if (i >= 0 && i < (int)profiles.size()) { state.profileDefault = profiles[i].name; touchState(); }
+  }
   else if (!strcmp(c, "saveProfile")) cmd::saveProfile();
   else if (!strcmp(c, "pair")) cmd::startPairing();
   else if (!strcmp(c, "cancelPair")) cmd::cancelPairing();
@@ -761,6 +772,9 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
     }
   } else if (!strcmp(c, "lightScene")) {  // {id}: a lighting scene these profiles can see
     scenes::applyId(d["id"] | "", mine);
+  } else if (!strcmp(c, "lightSceneDefault")) {  // members: {id}, the look chosen when the selected one is tapped
+    String err;
+    report("scene", scenes::setDefault(d["id"] | "", err), err, d["id"] | "");
   } else if (!strcmp(c, "lightSceneSave")) {  // {name, id?, shared}: the current look (a new scene, or over one)
     String err, id = scenes::save(d["name"] | "", d["id"] | "", mine, d["shared"] | false, admin, err);
     report("scene", id.length() > 0, err, id);
@@ -992,6 +1006,8 @@ static String backupJson() {
   sp["hasSub"] = state.hasSub;
   st["castWake"] = state.castWake;
   st["castOffMin"] = state.castOffMin;
+  st["profileDefault"] = state.profileDefault;
+  st["sceneDefault"] = scenes::defaultId();
   st["volStep"] = state.volStep;
   st["guestOn"] = state.guestOn;
   st["guestOpen"] = state.guestOpen;
@@ -1130,6 +1146,8 @@ static bool applyRestore(const String& body) {
       state.hasSub = sp["hasSub"] | true;
       if (st["castWake"].is<bool>()) state.castWake = st["castWake"];
       if (st["castOffMin"].is<int>()) state.castOffMin = constrain((int)st["castOffMin"], 1, 240);
+      if (st["profileDefault"].is<const char*>()) state.profileDefault = (const char*)st["profileDefault"];
+      if (st["sceneDefault"].is<const char*>()) { String e; scenes::setDefault(st["sceneDefault"], e); }
       if (st["volStep"].is<int>()) state.volStep = constrain((int)st["volStep"], 1, 10);
       if (st["guestOn"].is<bool>()) state.guestOn = st["guestOn"];
       if (st["guestOpen"].is<bool>()) state.guestOpen = st["guestOpen"];

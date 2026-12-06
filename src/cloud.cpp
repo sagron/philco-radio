@@ -44,6 +44,12 @@ struct Cfg {
   String name = "Shantyman", service = VOICE_SERVICE_URL, endpoint, thing, cert, key, radio, secret;
   String room;  // the room Google Home puts the radio and its lights in when they first appear ("" = it asks)
 };
+// The default sound profile's index (its name is kept, so it follows renames and removals: gone = the first).
+static int profileDefaultIndex() {
+  for (size_t i = 0; i < profiles.size(); i++)
+    if (profiles[i].name.equalsIgnoreCase(state.profileDefault)) return (int)i;
+  return 0;
+}
 static Cfg cfg;
 
 // Links (Alexa or Google accounts that can control this radio), as the service lists them.
@@ -604,6 +610,7 @@ void loop(uint32_t now) {
   // Not the track ("now playing"): Alexa and Google have nowhere to show it, so it would only be
   // listening history kept in AWS. The station name is used (Alexa's channel callSign).
   d["profile"] = state.profile;
+  d["profileDefault"] = profileDefaultIndex();
   JsonArray pr = d["profiles"].to<JsonArray>();
   for (auto& p : profiles) pr.add(p.name);
   d["treble"] = state.treble;

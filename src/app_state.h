@@ -95,6 +95,7 @@ struct AppState {
   bool fixedVolume = false;  // while on the room system: full level, the receiver sets loudness
   // Music played straight to the WiiM ("Hey Google, play jazz on Shantyman", AirPlay, Spotify…)
   bool castWake = true;      // the radio turns on for it
+  String profileDefault;    // the sound profile chosen when the selected one is tapped ("" = the first)
   uint8_t castOffMin = 15;   // …and off again this long after it stops (if it turned on for it)
   String castFrom;           // what's playing to it now ("Google Cast"), "" = the radio's own sources
   bool castWoke = false;     // turned on for a cast (and nobody has used it since)

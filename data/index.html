@@ -190,6 +190,7 @@
     <div class="row">
       <select id="profile" style="flex:1"></select>
       <button id="saveProfile" style="flex:0 0 auto">Save</button>
+      <button id="defProfile" style="flex:0 0 auto" title="The profile used when the selected one is tapped on the display">Make default</button>
     </div>
     <div class="kv" style="margin-top:10px">
       <span>Treble</span><input id="treble" type="range" min="-10" max="10"><span id="trebv"></span>
@@ -677,7 +678,7 @@
     <div class="row" style="margin-top:6px"><input id="scName" placeholder="Save the current look as…" maxlength="30" style="flex:1"><button id="scSave" style="flex:0 0 auto">Save</button></div>
     <label id="scShareL" style="display:flex;gap:8px;align-items:center;margin-top:4px"><input type="checkbox" id="scShare" style="width:auto"> Share new scenes with everyone on this radio</label>
     <div class="row" style="margin-top:6px"><button id="scEdit">Change a scene…</button><button id="scReset">Built-in scenes</button></div>
-    <div id="scTools" hidden class="item" style="margin-top:6px"><div id="scToolsName"></div><button id="scRen">Rename</button><button id="scShr">Share</button><button id="scDel">Delete</button><button id="scDone">Done</button></div>
+    <div id="scTools" hidden class="item" style="margin-top:6px"><div id="scToolsName"></div><button id="scRen">Rename</button><button id="scShr">Share</button><button id="scDef">Make default</button><button id="scDel">Delete</button><button id="scDone">Done</button></div>
     <label>Dial light brightness</label>
     <input id="bright" type="range" min="10" max="255">
     <div class="list" style="margin-top:8px"><div class="item"><div>Phono drawer light<small>Lights the drawer when it's open, like the original's door-switched lamp</small></div><button id="drwLight">On</button></div></div>
@@ -925,7 +926,7 @@ function startDemo() {
         streamError: false, netOk: true, pairing: false, dialHomed: true, sleepMin: 0, sleepSet: 0, dialPos: 6000, wiimHost: '', ampHost: '192.168.1.50', ampName: 'WiiM Amp Pro', ampHow: 'found automatically (mDNS)', ampBusy: false, wiimSubnets: '', amps: [], internetIdx: 0, favorites: [], stRev: 0,
         sked: { auto: true, season: 'b26', checked: Math.round(Date.now() / 1000) - 3 * 3600, status: 'Schedule b26: 1 broadcaster updated, 1 no longer listed', running: false },
         streams: { auto: true, running: false, progress: 0, total: 0, checked: Math.round(Date.now() / 1000) - 2 * 86400, bad: 1, rev: 1 },
-        scenes: { list: [...DEMO_SCENES(), { id: 's00000002', name: 'Glow party', owner: 'p-kids', ownerName: 'Kids', shared: true }, { id: 's00000003', name: 'Movie night', owner: 'p-sam-kids', ownerName: 'Kids', ownerAccount: 'sam', shared: true }], current: 'classic' },
+        scenes: { list: [...DEMO_SCENES(), { id: 's00000002', name: 'Glow party', owner: 'p-kids', ownerName: 'Kids', shared: true }, { id: 's00000003', name: 'Movie night', owner: 'p-sam-kids', ownerName: 'Kids', ownerAccount: 'sam', shared: true }], def: 'classic', current: 'classic' },
         moods: { current: '', list: DEMO_MOODS() },
         my: { account: 'demo', active: ['p-me'], profiles: [{ id: 'p-me', name: 'You' }, { id: 'p-kids', name: 'Kids' }],
           scenes: [{ id: 's00000001', name: 'Reading', owner: 'p-me', shared: false }], moods: [] },
@@ -971,6 +972,8 @@ function startDemo() {
   ws = { readyState: 1, send(txt) { const m = JSON.parse(txt), c = m.cmd;
     if (c === 'power') { if (S.power !== m.on && S.moods && S.moods.current) { S.moods.current = ''; S.scenes.current = demoPreScene || 'classic'; }
       S.power = m.on; if (!m.on) { sleepAt = 0; S.pairing = false; } }
+    else if (c === 'lightSceneDefault') S.scenes.def = m.id;
+    else if (c === 'profileDefault') S.profileDefault = m.index;
     else if (c === 'endMood') { if (S.moods.current) { S.moods.current = ''; S.scenes.current = demoPreScene || 'classic'; } }
     else if (c === 'volume') S.volume = Math.max(0, Math.min(100, m.value));
     else if (c === 'mute') S.muted = m.on;
@@ -1225,7 +1228,9 @@ function render() {
   renderWiimApp();
   renderLocalAlts(radio);
   const sel = $('#profile');
-  if (sel.options.length !== (S.profiles || []).length) sel.innerHTML = S.profiles.map((p, i) => `<option value="${i}">${esc(p)}</option>`).join('');
+  const pdKey = (S.profiles || []).join('\u0001') + '|' + (S.profileDefault || 0);  // the default is marked in the list
+  if (sel.dataset.key !== pdKey) { sel.dataset.key = pdKey; sel.innerHTML = S.profiles.map((p, i) => `<option value="${i}">${esc(p)}${i === (S.profileDefault || 0) ? ' (default)' : ''}</option>`).join(''); }
+  $('#defProfile').hidden = S.profile === (S.profileDefault || 0) || (authMe && authMe.guest && !authMe.legacy);
   sel.value = S.profile;
   $('#mod').textContent = S.profileModified ? '(modified)' : '';
   renderExtras();
@@ -1472,6 +1477,7 @@ $$('[data-next]').forEach(b => b.onclick = () => send({ cmd: 'next', dir: +b.dat
 $$('[data-track]').forEach(b => b.onclick = () => send({ cmd: 'track', dir: +b.dataset.track }));
 $('#fav').onclick = () => send({ cmd: 'favorite' });
 $('#profile').onchange = e => send({ cmd: 'profile', index: +e.target.value });
+$('#defProfile').onclick = () => send({ cmd: 'profileDefault', index: S.profile });
 $('#saveProfile').onclick = () => send({ cmd: 'saveProfile' });
 $('#sub').onclick = () => send({ cmd: 'sub', on: !S.sub });
 $('#pair').onclick = () => send({ cmd: S.pairing ? 'cancelPair' : 'pair' });
@@ -2753,11 +2759,14 @@ let scEditing = false, scPick = null;
 function renderScenes() {
   const sc = S.scenes; if (!sc) return;
   const { shown: list, toggle } = withHolidays(byGroup(scAll()), sc.current, 'data-scholi');
-  $('#scList').innerHTML = list.map(x => chip(x, x.id === sc.current, 'data-sc', scEditing, scEditing ? '✎ ' : '')).join('') + toggle;
+  // Tapping the selected look goes back to the default look (Make default, below, picks it).
+  const def = sc.def || 'classic', note = (h, t) => h.replace(/<b>.*<\/b>/, `<b>${t}</b>`);
+  $('#scList').innerHTML = list.map(x => { const h = chip(x, x.id === sc.current, 'data-sc', scEditing, scEditing ? '✎ ' : '');
+    return scEditing ? h : x.id === sc.current && x.id !== def ? note(h, 'Tap for default') : x.id === def ? note(h, 'Default') : h; }).join('') + toggle;
   $$('[data-scholi]').forEach(b => b.onclick = () => { showHolidays = !showHolidays; renderMoods(); renderScenes(); });
   $$('[data-sc]').forEach(b => b.onclick = () => {
     const x = list.find(y => y.id === b.dataset.sc); if (!x) return;
-    if (scEditing) scOpen(x); else send({ cmd: 'lightScene', id: x.id });
+    if (scEditing) scOpen(x); else send({ cmd: 'lightScene', id: x.id === sc.current ? def : x.id });
   });
   $('#scEdit').textContent = scEditing ? 'Done' : 'Change a scene…';
   $('#scShareL').hidden = !myIds().length;
@@ -2770,6 +2779,8 @@ function scOpen(x) {
   $('#scToolsName').innerHTML = `${esc(x.name)}<small>${esc(whose(x))}</small>`;
   $('#scShr').hidden = !x.owner;
   $('#scShr').textContent = x.shared ? 'Make private' : 'Share';
+  // The default is everyone's: the radio's looks or shared ones.
+  $('#scDef').hidden = x.id === (S.scenes.def || 'classic') || (!!x.owner && !x.shared) || (authMe && authMe.guest && !authMe.legacy);
 }
 function scClose() { scPick = null; $('#scTools').hidden = true; }
 $('#scSave').onclick = () => {
@@ -2794,6 +2805,7 @@ $('#scRen').onclick = async () => {
   if (clash) { uiTell(`There's already a scene called ${clash.name}. Pick another name.`); return; }
   savePending = 'scene'; send({ cmd: 'lightSceneRename', id: scPick.id, name: n });
 };
+$('#scDef').onclick = () => { if (scPick) { send({ cmd: 'lightSceneDefault', id: scPick.id }); scClose(); } };
 $('#scShr').onclick = () => {
   if (!scPick) return;
   if (!scPick.shared) { const clash = nameClash(scAll(), scPick.name, '', true, scPick.id); if (clash) { uiTell(`Someone else has a scene called ${clash.name}. Rename yours before sharing it.`); return; } }

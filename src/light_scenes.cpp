@@ -73,6 +73,7 @@ static bool nameFree(const String& name, const String& owner, bool shared, const
   return true;
 }
 static int cur = -1;
+static String defId = "classic";  // the look chosen when the selected one is tapped
 static const char* FILE_PATH = "/lightscenes.json";
 
 static Scene capture(const char* name) {
@@ -203,6 +204,7 @@ void begin() {
   Preferences p;
   p.begin("scenes", false);
   cur = p.getChar("cur", -1);
+  defId = p.getString("def", "classic");
   // Built-ins added in a later version (the holidays v2, Cinema v3) appear once on radios that already
   // had a list; one an admin removed later stays removed.
   if (p.getUChar("bv", 1) < 3) {
@@ -422,8 +424,29 @@ static void item(const Scene& s, JsonArray a) {
     x["shared"] = s.shared;
   }
 }
+bool setDefault(const char* id, String& err) {
+  Guard g;
+  int i = findId(id);
+  if (i < 0) return err = "That scene is gone.", false;
+  if (!list[i].owner.isEmpty() && !list[i].shared) return err = "Share that scene first: the default is for everyone.", false;
+  defId = list[i].id;
+  Preferences p;
+  p.begin("scenes", false);
+  p.putString("def", defId);
+  p.end();
+  touchState();
+  return true;
+}
+String defaultId() {
+  Guard g;
+  int i = findId(defId.c_str());
+  if (i >= 0 && (list[i].owner.isEmpty() || list[i].shared)) return defId;
+  if (findId("classic") >= 0) return "classic";
+  return list.empty() ? String() : list[0].id;
+}
 void addStatus(JsonObject o) {  // what everyone sees: the radio's scenes and shared ones
   Guard g;
+  o["def"] = defaultId();
   JsonArray a = o["list"].to<JsonArray>();
   for (auto& s : list)
     if (s.owner.isEmpty() || s.shared) item(s, a);
