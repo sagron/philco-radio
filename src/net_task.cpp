@@ -12,6 +12,7 @@
 #include "config.h"
 #include <ArduinoJson.h>
 
+#include "app_state.h"
 #include "art.h"
 #include "radio_browser.h"
 #include "netconfig.h"

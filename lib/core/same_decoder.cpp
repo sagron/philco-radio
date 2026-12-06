@@ -184,7 +184,7 @@ void SameDemod::sample(float x) {
   last_ = diff;
   if (clock_ >= spb_) {
     clock_ -= spb_;
-    bit(diff > 0);
+    takeBit(diff > 0);
   }
 }
 
@@ -195,7 +195,7 @@ void SameDemod::hunt() {
   dashesAfterPlus_ = -1;
 }
 
-void SameDemod::bit(int b) {
+void SameDemod::takeBit(int b) {
   shift_ = (uint8_t)((shift_ >> 1) | (b ? 0x80 : 0));  // least significant bit first
   if (bitsInByte_ < 0) {
     if (shift_ == 0xAB) bitsInByte_ = 0, preambleSeen_ = 1, text_.clear(), dashesAfterPlus_ = -1;

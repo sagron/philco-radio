@@ -45,7 +45,7 @@ class SameDemod {
 
  private:
   void sample(float x);
-  void bit(int b);
+  void takeBit(int b);
   void hunt();
   float fs_, spb_;                  // samples per bit
   size_t n_;                        // the correlation window: one bit

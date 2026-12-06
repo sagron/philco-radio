@@ -5,6 +5,7 @@
 // Pushbuttons, encoder pushes and limit switches go through an MCP23017 I/O expander
 // on I2C, so the ESP32 pins stay free for encoders, stepper, LEDs, relays and Stage 2.
 
+#include <stddef.h>
 #include <stdint.h>
 #include <sdkconfig.h>
 
