@@ -1,8 +1,17 @@
-.pio/
-.vscode/
+# Keep these. PlatformIO in VS Code may replace this file with its own short default: if so, put
+# these lines back (the secrets ones matter most).
+
+# Secrets and keys
 include/secrets.h
-test/host/build/
-*.o
 shantyman-signing-key.pem
 cloud/out/
+
+# Build output
+.pio/
+test/host/build/
+*.o
 __pycache__/
+
+# Editor and PlatformIO files (.vscode/ covers its c_cpp_properties.json, launch.json, ipch, etc.)
+.vscode/
+*.optional
