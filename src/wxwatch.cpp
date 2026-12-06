@@ -29,8 +29,8 @@ static std::atomic<uint32_t> nowMs{0};
 static bool cmd(const uint8_t* c, size_t n, uint8_t* r = nullptr, size_t rn = 0) { return si47xx::command(WX_RX_ADDR, c, n, r, rn); }
 
 // The audio: 12-bit samples around mid-supply into the decoder. VERIFY the result format (TYPE2 on
-// the P4) and the gain: the chip's line out at full volume is about 80 mV rms, a few hundred
-// counts; the decoder only needs the tones above the noise, not a full-scale signal.
+// the P4) and the level: the chip's line out is around 80 mV rms, a few hundred counts; the
+// decoder only needs the tones above the noise, not a full-scale signal.
 static void task(void*) {
   static uint8_t raw[1024];
   static int16_t pcm[256];
@@ -94,6 +94,10 @@ bool begin() {
     log_w("wx watch: the main receiver answered at 0x%02X: its SEN pin should be high", WX_RX_ADDR);
     return false;
   }
+  if (PIN_WX_ROUTE >= 0) {
+    pinMode(PIN_WX_ROUTE, OUTPUT);
+    digitalWrite(PIN_WX_ROUTE, LOW);  // the main receiver
+  }
   pinMode(PIN_WX_RESET, OUTPUT);
   digitalWrite(PIN_WX_RESET, LOW);
   delay(10);
@@ -112,7 +116,8 @@ bool begin() {
     digitalWrite(PIN_WX_RESET, LOW);
     return false;
   }
-  si47xx::setProperty(WX_RX_ADDR, 0x4000, 63);  // RX_VOLUME: full, for the ADC
+  // RX_VOLUME: the main receiver's line level, as it also feeds the WiiM (plenty for the ADC)
+  si47xx::setProperty(WX_RX_ADDR, 0x4000, TUNER_VOLUME);
   si47xx::setProperty(WX_RX_ADDR, 0x4001, 0);   // RX_HARD_MUTE: off
   if (!startAudio()) {
     digitalWrite(PIN_WX_RESET, LOW);
@@ -144,6 +149,10 @@ bool tune(uint32_t khz) {
 }
 
 uint32_t khz() { return ok ? at : 0; }
+
+void route(bool on) {
+  if (PIN_WX_ROUTE >= 0) digitalWrite(PIN_WX_ROUTE, on && ok ? HIGH : LOW);
+}
 
 uint32_t strongest() {
   if (!ok) return 0;

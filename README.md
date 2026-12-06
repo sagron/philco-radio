@@ -1000,21 +1000,24 @@ The radio checks the **National Weather Service** every two minutes for alerts a
   the station's 1050 Hz alert tone; *Alert tone on air* sets what that does (default: wake, play the
   live broadcast at the alert volume, flash, break through quiet hours). The commands follow
   AN332 rev 0.8 and need checking on the bench.
-- **Second receiver (weather watch)**: another Si4743 (I2C 0x11, SEN low; the main one 0x63, SEN
-  high; reset on `PIN_WX_RESET`, held low by a pull-down until the main one is found) stays on the
-  weather channel all the time. Its audio goes to an ADC pin (`PIN_WX_AUDIO`, through a coupling
-  capacitor and a mid-supply bias) and the radio decodes the station's SAME data itself
+- **Weather receiver (the custom board)**: the main receiver stays the Si4732 (an active part:
+  AM, FM, shortwave, longwave, RDS) and a second chip, an Si4743, stays on the weather channel all
+  the time (I2C 0x11, SEN low; the Si4732 at 0x63, SEN high; reset on `PIN_WX_RESET`, held low by
+  a pull-down until the main one is found). Its audio goes to an ADC pin (`PIN_WX_AUDIO`, through a
+  coupling capacitor and a mid-supply bias) and the radio decodes the station's SAME data itself
   (`lib/core/same_decoder`: 520.83 baud AFSK, three copies voted on) — the Si4707, the only chip
-  that did this, is obsolete. So an on-air alert says what it is (*Tornado Warning*) and which
-  counties: *On-air alerts for* this county (its SAME code comes from api.weather.gov for the radio's
-  location), listed counties, or anywhere the station covers. A matching alert does what its alert
-  type is set to (the *On-air alerts* row is the most it may do): the spoken alert, then the radio
-  switches to the live broadcast, and back to what was playing when the station sends its end of
+  that did this, is obsolete. An analog switch (`PIN_WX_ROUTE`) puts the weather receiver's audio on
+  the WiiM's line input instead of the Si4732's, so *Weather radio* and alerts play live while the
+  Si4732 stays on its station. An on-air alert says what it is (*Tornado Warning*) and which
+  counties: *On-air alerts for* this county (its SAME code comes from api.weather.gov for the
+  radio's location), listed counties, or anywhere the station covers. A matching alert does what its
+  alert type is set to (the *On-air alerts* row is the most it may do): the spoken alert, then the
+  live broadcast, then straight back to the station (no retuning) when the station sends its end of
   message (or after 10 minutes). Weekly and monthly tests are only logged. An alert that sounded on
   air doesn't sound again when the NWS sends it over the internet (and the other way round, the
   broadcast still plays, without the spoken alert). With no SAME decoded (a weak signal), the 1050 Hz
-  tone acts as it does with one receiver. Why two Si4743s: they're end of life but in stock, and
-  the decoder works with any receiver's audio, so it outlives the part.
+  tone acts as it does with one receiver. The Si4743 is end of life (buy a spare); the decoder works
+  with any weather receiver's audio, so it outlives the part.
 
 ## Guests (no app, no password)
 

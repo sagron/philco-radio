@@ -53,6 +53,9 @@ static String fetchStatus = "";  // "", "ok", "outside the US", "no location", "
 // decodes the SAME data: which alert, which counties, and when the message ends.
 static bool weatherBand() { return tuner::hasWeatherBand(); }
 static bool watching() { return wxwatch::fitted(); }
+// The live broadcast can play: from the watching receiver (through the audio switch), else from a
+// main receiver that has the weather band.
+static bool liveBand() { return watching() || weatherBand(); }
 static String ownSame;      // the radio's own county as a SAME code ("040109"), from api.weather.gov
 static bool pointsDone = false;
 static double pointsLat = 0, pointsLon = 0;
@@ -185,9 +188,9 @@ bool setConfig(JsonVariantConst in, String& err) {
 void addConfig(JsonObject o) {
   rulesToJson(o);
   o["status"] = fetchStatus;
-  o["band"] = weatherBand() || watching();
+  o["band"] = liveBand();
   o["watcher"] = watching();
-  if (weatherBand() || watching()) o["wbPicked"] = wbPicked;
+  if (liveBand()) o["wbPicked"] = wbPicked;
 }
 void exportJson(JsonObject o) { rulesToJson(o); }
 void importJson(JsonObjectConst o) {
@@ -296,8 +299,8 @@ static void sound(const String& event, bool wake, uint32_t now) {
   bool wasOff = !state.power;
   if (wasOff) cmd::setPower(true);
   announce::alert(shantyman::wxClip(event.c_str()), rules.volume);
-  if (wake && (streamUrl.length() || weatherBand())) {
-    if (weatherBand()) {
+  if (wake && (streamUrl.length() || liveBand())) {
+    if (liveBand()) {
       playStream();  // the receiver switches over now; the clips play first through the WiiM
     } else {
       net::post(net::JobType::PlayUrl, streamUrl.c_str());  // after the alert: the weather radio
@@ -435,7 +438,7 @@ static void onAirSame(const shantyman::SameMessage& m, uint32_t now) {
     silenced = false;
     bool wasOff = !state.power;
     bool already = soundedLately(event, now);
-    if (weatherBand()) {  // the live broadcast, from the main receiver
+    if (liveBand()) {  // the live broadcast
       if (!already) announce::alert(shantyman::wxClip(event.c_str()), rules.volume);
       playStream();
       if (wasOff || d.wake) cmd::setVolume(rules.volume);
@@ -472,10 +475,15 @@ void test() {
 }
 
 bool playStream() {
-  if (!streamUrl.length() && !weatherBand()) return false;
+  if (!streamUrl.length() && !liveBand()) return false;
   if (!state.power) cmd::setPower(true);
   streaming = true;
-  if (weatherBand()) {  // live from the receiver, through the WiiM's line input
+  if (watching()) {  // live from the watching receiver: the audio switch to it; the main one stays tuned
+    if (wxwatch::khz() != wbChannel()) wxwatch::tune(wbChannel());
+    tuner::route(true);
+    wxwatch::route(true);
+    net::post(net::JobType::SwitchMode, "line-in");
+  } else if (weatherBand()) {  // live from the main receiver, through the WiiM's line input
     tuner::route(true);
     tuner::wbTune(wbChannel());
     tuner::mute(false);
@@ -490,9 +498,12 @@ bool playStream() {
 void streamStopped() {
   if (!streaming) return;
   streaming = false;
-  if (weatherBand()) {
+  if (watching()) {
+    wxwatch::route(false);  // the main receiver to the line input again
+    tuner::route(false);    // what's picked next sets it as it needs
+  } else if (weatherBand()) {
     tuner::mute(true);
-    tuner::route(false);  // what's picked next sets it as it needs
+    tuner::route(false);
   }
   touchState(false);
 }
@@ -639,9 +650,9 @@ void addState(JsonObject d) {
     if (x.test) o["test"] = true;
   }
   d["wxSounding"] = !silenced && (flashUntil || powerOffAt);
-  d["wxStream"] = streamUrl.length() > 0 || weatherBand();
+  d["wxStream"] = streamUrl.length() > 0 || liveBand();
   d["wxPlaying"] = streaming;
-  if (streaming && weatherBand()) d["wxKhz"] = wbChannel();
+  if (streaming && liveBand()) d["wxKhz"] = wbChannel();
 }
 
 }  // namespace wxalerts
