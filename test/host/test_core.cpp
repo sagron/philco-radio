@@ -1,6 +1,7 @@
 // Host-side unit tests for lib/core. Build and run: make -C test/host
 #include "tuner_logic.h"
 #include "ir_decode.h"
+#include <algorithm>
 #include <vector>
 #include <cmath>
 #include <cstdio>
@@ -26,6 +27,7 @@
 #include "location.h"
 #include "music_vis.h"
 #include "pack_logic.h"
+#include "spoken_numbers.h"
 #include "subnets.h"
 #include "tap_hold.h"
 #include "url_util.h"
@@ -1750,7 +1752,73 @@ static void testPacks() {
   CHECK(commandNeedsConfirm("sdFormat") && !commandNeedsConfirm("dlInstall"));
 }
 
+// Frequencies read out from recorded units (announce.cpp, tools/gen_elevenlabs.py).
+static std::string joined(const std::vector<std::string>& v) {
+  std::string s;
+  for (auto& x : v) s += (s.empty() ? "" : " ") + x;
+  return s;
+}
+static void testSpokenNumbers() {
+  using B = Band;
+  CHECK(joined(spokenFrequency(B::FM, 98700)) == "first-98 mid-point last-7 tag-fm");
+  CHECK(joined(spokenFrequency(B::FM, 101100)) == "first-1 mid-oh mid-1 mid-point last-1 tag-fm");
+  CHECK(joined(spokenFrequency(B::FM, 100300)) == "first-1 mid-hundred mid-point last-3 tag-fm");
+  CHECK(joined(spokenFrequency(B::FM, 107900)) == "first-1 mid-oh mid-7 mid-point last-9 tag-fm");
+  CHECK(joined(spokenFrequency(B::FM, 98000)) == "last-98 tag-fm");  // .0 isn't said
+  CHECK(joined(spokenFrequency(B::FM, 100000)) == "first-1 last-hundred tag-fm");
+  CHECK(joined(spokenFrequency(B::FM, 108000)) == "first-1 mid-oh last-8 tag-fm");
+  CHECK(joined(spokenFrequency(B::AM, 1440)) == "first-14 last-40 tag-am");
+  CHECK(joined(spokenFrequency(B::AM, 700)) == "first-7 last-hundred tag-am");
+  CHECK(joined(spokenFrequency(B::AM, 1000)) == "first-1 last-thousand tag-am");
+  CHECK(joined(spokenFrequency(B::AM, 880)) == "first-8 last-80 tag-am");
+  CHECK(joined(spokenFrequency(B::AM, 1010)) == "first-10 last-10 tag-am");
+  CHECK(joined(spokenFrequency(B::AM, 1500)) == "first-15 last-hundred tag-am");
+  CHECK(joined(spokenFrequency(B::SW, 9585)) == "first-9 mid-point mid-5 mid-8 last-5 tag-mhz");
+  CHECK(joined(spokenFrequency(B::SW, 9580)) == "first-9 mid-point mid-5 last-8 tag-mhz");
+  CHECK(joined(spokenFrequency(B::SW, 10005)) == "first-10 mid-point mid-oh mid-oh last-5 tag-mhz");
+  CHECK(joined(spokenFrequency(B::SW, 15000)) == "last-15 tag-mhz");
+  CHECK(joined(spokenFrequency(B::FM, 50000)) == "last-88 tag-fm");  // off the band: its end
+  auto units = frequencyUnits();
+  CHECK(units.size() == 77);  // tools/spoken_numbers.py checks the same count
+  CHECK(std::is_sorted(units.begin(), units.end()));
+  for (auto& u : {"first-98", "mid-oh", "mid-point", "last-7", "last-hundred", "last-thousand", "tag-am", "tag-fm", "tag-mhz"})
+    CHECK(std::find(units.begin(), units.end(), u) != units.end());
+  CHECK(std::find(units.begin(), units.end(), "first-21") == units.end());  // no band says it
+  auto si = unitStandIns("last-7");
+  CHECK(si.size() == 2 && si[0] == std::vector<std::string>{"mid-7"} && si[1] == std::vector<std::string>{"first-7"});
+  si = unitStandIns("first-98");
+  CHECK(si.size() == 3 && si[2] == (std::vector<std::string>{"first-90", "mid-8"}));
+  si = unitStandIns("last-98");
+  CHECK(si.size() == 3 && si[2] == (std::vector<std::string>{"first-90", "last-8"}));
+  CHECK(unitStandIns("first-90").size() == 2 && unitStandIns("tag-fm").empty());
+  Band b;
+  uint32_t k = 0;
+  CHECK(frequencyClipId(B::FM, 98700) == "f-fm-98700" && frequencyClipId(B::SW, 9585) == "f-sw-9585");
+  CHECK(parseFrequencyClipId("f-fm-98700", b, k) && b == B::FM && k == 98700);
+  CHECK(parseFrequencyClipId("f-am-550", b, k) && b == B::AM && k == 550);
+  CHECK(!parseFrequencyClipId("f-fm-200000", b, k) && !parseFrequencyClipId("f-am-0550", b, k) &&
+        !parseFrequencyClipId("f-AM-550", b, k) && !parseFrequencyClipId("f-xx-1000", b, k) &&
+        !parseFrequencyClipId("f-am-55x", b, k) && !parseFrequencyClipId("am", b, k) && !parseFrequencyClipId("f-am-", b, k));
+  // A WAV made with wavHeader reads back; another chunk ahead of "data" is skipped.
+  uint8_t w[64];
+  wavHeader(w, 16000, 4);
+  w[44] = 1, w[45] = 2, w[46] = 3, w[47] = 4;
+  size_t start = 0, len = 0;
+  WavFormat f;
+  CHECK(wavSamples(w, 48, start, len, f) && start == 44 && len == 4 && f.rate == 16000 && f.bits == 16 && f.channels == 1);
+  uint8_t x[64];
+  memcpy(x, w, 36);
+  const uint8_t list[10] = {'L', 'I', 'S', 'T', 2, 0, 0, 0, 'a', 'b'};  // a 2-byte chunk
+  memcpy(x + 36, list, 10);
+  memcpy(x + 46, w + 36, 12);
+  CHECK(wavSamples(x, 58, start, len, f) && start == 54 && len == 4);
+  CHECK(!wavSamples(w, 11, start, len, f));
+  w[20] = 3;  // float, not PCM
+  CHECK(!wavSamples(w, 48, start, len, f));
+}
+
 int main() {
+  testSpokenNumbers();
   testPacks();
   testNbfm();
   testSame();

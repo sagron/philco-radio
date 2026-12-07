@@ -12,6 +12,10 @@
 #include "net_task.h"
 #include "netlink.h"
 #include "power.h"
+#include "spoken_numbers.h"
+
+#include <esp_heap_caps.h>
+#include <vector>
 
 namespace announce {
 
@@ -59,7 +63,9 @@ bool validId(const char* id) {
     if (!strcmp(x, id)) return true;
   for (const char* x : shantyman::wxClipIds())  // weather alerts
     if (!strcmp(x, id)) return true;
-  return !strcmp(id, "wx-tone");
+  shantyman::Band b;
+  uint32_t khz;
+  return !strcmp(id, "wx-tone") || shantyman::parseFrequencyClipId(id, b, khz);  // a frequency reading
 }
 
 const char* idForBand(int band) {
@@ -98,9 +104,89 @@ fs::FS& clipFile(const char* id, String& path) {
   return LittleFS;
 }
 
+// Frequency readings ("f-fm-98700"): joined from a voice's units (lib/core/spoken_numbers.h), the
+// chosen voice's if it has them all (a missing one may have a stand-in), else the default voice's,
+// so a reading is never two voices.
+using UnitFiles = std::vector<std::pair<fs::FS*, String>>;
+
+static fs::FS* unitFile(const char* voice, const std::string& unit, String& path) {
+  if (!builtIn(voice)) return downloads::voiceClip(voice, unit.c_str(), path, ".wav");
+  path = String("/announce/") + voice + "/" + unit.c_str() + ".wav";
+  return LittleFS.exists(path) ? &LittleFS : nullptr;
+}
+
+static bool unitsIn(const char* voice, const std::vector<std::string>& units, UnitFiles& out) {
+  out.clear();
+  String path;
+  for (auto& u : units) {
+    if (fs::FS* f = unitFile(voice, u, path)) {
+      out.push_back({f, path});
+      continue;
+    }
+    bool found = false;
+    for (auto& alt : shantyman::unitStandIns(u)) {
+      UnitFiles part;
+      for (auto& a : alt) {
+        fs::FS* f = unitFile(voice, a, path);
+        if (!f) break;
+        part.push_back({f, path});
+      }
+      if (part.size() == alt.size()) {
+        out.insert(out.end(), part.begin(), part.end());
+        found = true;
+        break;
+      }
+    }
+    if (!found) return false;
+  }
+  return true;
+}
+
+static bool readingFiles(const char* id, UnitFiles& files) {
+  shantyman::Band b;
+  uint32_t khz;
+  if (!shantyman::parseFrequencyClipId(id, b, khz)) return false;
+  auto units = shantyman::spokenFrequency(b, khz);
+  return unitsIn(state.announceVoice.c_str(), units, files) || unitsIn(DEFAULT_VOICE, units, files);
+}
+
+std::shared_ptr<uint8_t> reading(const char* id, size_t& len) {
+  len = 0;
+  UnitFiles files;
+  if (!readingFiles(id, files)) return nullptr;
+  size_t total = 44;
+  for (auto& [f, path] : files) total += f->open(path).size();
+  std::shared_ptr<uint8_t> out((uint8_t*)heap_caps_malloc(total, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT), heap_caps_free);
+  if (!out) return nullptr;
+  std::vector<uint8_t> unit;
+  size_t at = 44;
+  uint32_t rate = 0;
+  for (auto& [f, path] : files) {
+    File file = f->open(path);
+    unit.resize(file.size());
+    if (unit.empty() || file.read(unit.data(), unit.size()) != unit.size()) return nullptr;
+    size_t start, n;
+    shantyman::WavFormat fmt;
+    if (!shantyman::wavSamples(unit.data(), unit.size(), start, n, fmt) || fmt.bits != 16 || fmt.channels != 1) return nullptr;
+    if (rate && fmt.rate != rate) return nullptr;  // units are made together, at one rate
+    rate = fmt.rate;
+    memcpy(out.get() + at, unit.data() + start, n & ~(size_t)1);
+    at += n & ~(size_t)1;
+  }
+  shantyman::wavHeader(out.get(), rate, (uint32_t)(at - 44));
+  len = at;
+  return out;
+}
+
 static String urlFor(const char* id) {
   // The WiiM fetches it from us; ?v= changes when a clip is replaced or the voice changes so it
   // isn't cached.
+  UnitFiles units;
+  if (readingFiles(id, units)) {  // ?v=: its units' sizes and the voice
+    uint32_t size = 0;
+    for (auto& [f, path] : units) size += f->open(path).size();
+    return web::selfUrl(String("/announce/") + id + ".wav?v=") + String(size) + "-" + state.announceVoice;
+  }
   String path;
   fs::FS& f = clipFile(id, path);
   return web::selfUrl(String("/announce/") + id + ".mp3?v=") + String((uint32_t)f.open(path).size()) +
@@ -108,6 +194,8 @@ static String urlFor(const char* id) {
 }
 
 static bool hasClip(const char* id) {
+  UnitFiles units;
+  if (readingFiles(id, units)) return true;
   String path;
   fs::FS& f = clipFile(id, path);
   return f.exists(path);
@@ -232,7 +320,15 @@ void loop() {
 }
 
 void preview(const char* id) {
-  if (validId(id)) speak(&id, 1, true);
+  if (validId(id) && hasClip(id)) speak(&id, 1, true);
+}
+
+bool frequency(int band, uint32_t khz, bool resume) {
+  std::string id = shantyman::frequencyClipId(static_cast<shantyman::Band>(band), khz);
+  if (!state.power || !hasClip(id.c_str())) return false;
+  const char* p = id.c_str();
+  speak(&p, 1, resume);
+  return true;
 }
 
 void alert(const char* clipId, int volume) {

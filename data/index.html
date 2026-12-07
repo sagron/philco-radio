@@ -862,6 +862,7 @@
       <div class="item"><div>Announce other changes<small>Power, volume, mute, the sleep timer, Bluetooth pairing and the lights; what's playing carries on after</small></div><button id="anncEv">Off</button></div>
       <div class="item" id="anncVolRow"><div>Announcement volume<small>The same whatever's playing, and heard even when muted</small></div><input id="anncVol" type="range" min="0" max="100" aria-label="Announcement volume" style="flex:1;max-width:180px"></div>
       <div class="item" id="anncVoiceRow"><div>Voice<small>Plays a sample when you pick one</small></div><select id="anncVoice"></select></div>
+      <div class="item" id="anncFreqRow"><div>Station number<small>How the voice reads the dial now: <span id="anncFreqText"></span></small></div><button id="anncFreq" aria-label="Play the station number">▶</button></div>
     </div>
     <div id="anncClips" class="list" style="margin-top:6px"></div>
     <input id="anncFile" type="file" accept="audio/mpeg,.mp3" hidden>
@@ -2439,7 +2440,8 @@ let demoAudio;
 function demoPlayClip(id) {
   if (demoAudio) demoAudio.pause();
   demoAudio = new Audio(demoClips[id] || 'announce/' + ((S.announce && S.announce.voice) || 'el_hostess40s') + '/' + id + '.mp3'); demoAudio.volume = 1;
-  demoAudio.play().catch(() => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance((CLIPS.find(x => x[0] === id) || ['', id])[1]); u.volume = 1; speechSynthesis.speak(u); } catch (e) {} });
+  const text = id.startsWith('f-') ? anncFreqText() : (CLIPS.find(x => x[0] === id) || ['', id])[1];
+  demoAudio.play().catch(() => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.volume = 1; speechSynthesis.speak(u); } catch (e) {} });
 }
 function renderAnnounce() {
   const a = S.announce; if (!a) return;
@@ -2449,6 +2451,7 @@ function renderAnnounce() {
   $('#anncEv').textContent = a.events ? 'On' : 'Off'; $('#anncEv').classList.toggle('on', !!a.events);
   $('#anncVolRow').hidden = !any; if (document.activeElement !== $('#anncVol')) $('#anncVol').value = a.volume ?? 35;
   $('#anncPwrRow').hidden = !a.on; $('#anncClips').hidden = !any; $('#anncVoiceRow').hidden = !any || !a.voices;
+  $('#anncFreqRow').hidden = !any || S.source !== 'RADIO'; $('#anncFreqText').textContent = anncFreqText(); $('#anncFreq').disabled = !S.power;
   if (a.voices) {
     const opts = a.voices.map(v => `<option value="${esc(v.id)}">${esc(v.name)}${v.downloaded ? ' · downloaded' : ''}</option>`).join('');
     if ($('#anncVoice').dataset.opts !== opts) { $('#anncVoice').innerHTML = opts; $('#anncVoice').dataset.opts = opts; }
@@ -2472,6 +2475,9 @@ $('#anncVoice').onchange = e => {  // switch, then let them hear it
   send({ cmd: 'announceVoice', voice: e.target.value });
   if (S.power) setTimeout(() => send({ cmd: 'announceTest', id: anncSampleId() }), 150);
 };
+// The dial as text, and as the id the radio reads it by (lib/core/spoken_numbers.h).
+function anncFreqText() { return S && S.band ? fmtF(S.band, S.khz).replace(/<[^>]+>/g, '') : ''; }
+$('#anncFreq').onclick = () => send({ cmd: 'announceTest', id: 'f-' + S.band.toLowerCase() + '-' + S.khz });
 $('#anncVol').onchange = e => {  // set, then let them hear it
   send({ cmd: 'announceVol', vol: +e.target.value });
   if (S.power) setTimeout(() => send({ cmd: 'announceTest', id: anncSampleId() }), 150);

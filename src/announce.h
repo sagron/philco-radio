@@ -10,6 +10,8 @@
 #include <ArduinoJson.h>
 #include <FS.h>
 
+#include <memory>
+
 namespace announce {
 
 // Clip ids: am sw fm phono bluetooth usb network internet tv, the EVENTS, and the weather alerts
@@ -27,6 +29,12 @@ void sleepSet(int minutes);      // the sleep timer was set (0 = off)
 void volumeChanged(int before);  // said as up or down once the volume stops changing
 void afterClips(void (*fn)());   // run fn once the clips queued now have played (now if none)
 void cancelAfter();
+// A frequency read out ("ninety-eight point seven F.M."), joined from the voice's units: at the
+// announcement volume like the rest. Not tied to tuning yet. False if the voice can't say it.
+bool frequency(int band, uint32_t khz, bool resume = true);
+// The WAV the radio serves for a reading's id ("f-fm-98700", at /announce/f-fm-98700.wav), in
+// PSRAM; nullptr if it can't be put together.
+std::shared_ptr<uint8_t> reading(const char* id, size_t& len);
 // Changes the radio makes by itself (an alert switching it on, the alarm, the sleep timer running
 // out, a cast ending) say nothing while one of these is in scope.
 struct Quiet {

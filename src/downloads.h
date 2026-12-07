@@ -30,7 +30,7 @@ bool setLibrary(const char* url);  // "" = the default; false if the address isn
 // Downloaded voices, for the announcer.
 bool hasVoice(const char* id);
 // The file for a clip in a downloaded voice: its file system, or nullptr if it isn't there.
-fs::FS* voiceClip(const char* voice, const char* clip, String& path);
+fs::FS* voiceClip(const char* voice, const char* clip, String& path, const char* ext = ".mp3");
 void addVoices(JsonArray a);  // { id, name, downloaded: true } for each
 
 }  // namespace downloads

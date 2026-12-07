@@ -536,7 +536,7 @@ bool hasVoice(const char* id) {
   return x && x->kind == "voice";
 }
 
-fs::FS* voiceClip(const char* voice, const char* clip, String& path) {
+fs::FS* voiceClip(const char* voice, const char* clip, String& path, const char* ext) {
   storage::Where w;
   {
     Guard g;
@@ -546,7 +546,7 @@ fs::FS* voiceClip(const char* voice, const char* clip, String& path) {
     w = x->where;
   }
   fs::FS* f = storage::fsFor(w);
-  path = String("/voices/") + voice + "/" + clip + ".mp3";
+  path = String("/voices/") + voice + "/" + clip + ext;
   return f && f->exists(path) ? f : nullptr;
 }
 

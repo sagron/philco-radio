@@ -322,6 +322,26 @@ default. The radio serves the chosen clip at `/announce/<id>.mp3`. Upload your o
 updates. More voices can be downloaded (next section); anything a downloaded voice leaves out, such as
 weather alerts, comes from the default voice.
 
+**Frequency readings** (for station and tuning announcements, which aren't wired up yet). The radio
+reads a frequency the way a broadcaster does: "ninety-eight point seven F.M.", "one oh one point one
+F.M.", "fourteen forty A.M.", "seven hundred A.M.", "nine point five eight five megahertz"
+(`lib/core/spoken_numbers.cpp`, host-tested; `tools/spoken_numbers.py` is the same rules for the
+tools). It joins each reading from short units: 77 cover every frequency on the three bands. A unit is
+never recorded on its own. Units are cut out of whole readings, so each keeps the inflection of its
+place: a word first, in the middle, or last before the band tag is a different unit
+(`first-98`, `mid-point`, `last-7`, then `tag-fm`). `gen_elevenlabs.py script --clips numbers` gives one
+take's script, 48 readings that between them hold every unit. `gen_elevenlabs.py units --take … --words
+… --out data/announce/<voice>` cuts takes into units by the generation's word timings, at the quietest
+point near each boundary and with a 4 ms fade. It keeps the most typical cut of each unit across takes,
+and `--preview` writes sample readings to listen to. Units are 16-bit mono WAV at 16 kHz (the polish
+cuts everything above 8 kHz) so joins are sample-exact; MP3 would leave a gap at each one. The radio
+joins a reading for each request, at `/announce/f-fm-98700.wav`. It uses the chosen voice if that voice
+has every unit, where a missing unit may be covered by the same word from another place or by tens
+plus digit; otherwise it uses the default voice, so a reading never mixes two voices. Setup ›
+Accessibility › **Station number** plays the dial as the voice reads it. The built-in voices don't
+have units yet. They'll be about 0.7 MB a voice, which fits the 32 MB board easily; the 16 MB board
+may only have room for one voice's set.
+
 ## SD card and downloads
 
 The board's microSD slot holds **downloads**: extra announcer voices now, other sound packs later.

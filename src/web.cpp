@@ -1591,6 +1591,19 @@ void begin(const char* password) {
   // the app. Every clip id, the weather ones included, from wherever it is now (announce::clipFile).
   server.on("/announce/*", HTTP_GET, [](AsyncWebServerRequest* r) {
     String id = r->url().substring(strlen("/announce/"));
+    if (id.endsWith(".wav")) {  // a frequency reading, joined from units for this request
+      id.remove(id.length() - 4);
+      size_t len = 0;
+      std::shared_ptr<uint8_t> keep = announce::reading(id.c_str(), len);
+      if (!keep) return r->send(404);
+      AsyncWebServerResponse* res = r->beginResponse("audio/wav", len, [keep, len](uint8_t* out, size_t max, size_t index) -> size_t {
+        if (index >= len) return 0;
+        size_t n = std::min(max, len - index);
+        memcpy(out, keep.get() + index, n);
+        return n;
+      });
+      return r->send(res);
+    }
     if (!id.endsWith(".mp3")) return r->send(404);
     id.remove(id.length() - 4);
     if (!announce::validId(id.c_str())) return r->send(404);
