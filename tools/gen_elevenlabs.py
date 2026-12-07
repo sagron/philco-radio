@@ -30,7 +30,7 @@ Check ElevenLabs' current terms before publishing.
 import argparse, base64, json, os, re, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gen_announcements import CLIPS, FILTER, MODES  # the phrases and the polish: one place for both
+from gen_announcements import CLIPS, MODES, TONE, encode, level, measured_loudness  # the phrases and the polish: one place for both
 import spoken_numbers as sn  # frequency readings: the radio's rules (lib/core/spoken_numbers.cpp)
 
 API = 'https://api.elevenlabs.io'
@@ -97,8 +97,7 @@ def find_voice(key, want):
 
 
 def polish(raw, mp3):
-    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', raw, '-af', FILTER,
-                    '-ac', '1', '-ar', '22050', '-b:a', '48k', mp3], check=True)
+    encode(raw, mp3)
 
 
 def write_meta(out, name, about, credit):
@@ -239,28 +238,18 @@ def cmd_polish(a):
 # Frequency readings. The units (lib/core/spoken_numbers.h) are cut out of whole readings, never
 # recorded alone, so each keeps the inflection of its place; the cuts are at the quietest point near
 # where the take's word timings put each boundary, with a short fade so a join never clicks. The take
-# gets the clips' polish as one piece (one loudness for every unit), and the units are 16-bit mono WAV
-# so the radio can join them sample for sample.
+# gets the clips' polish as one piece (one gain for every unit, to the clips' loudness), and the units
+# are 16-bit mono WAV so the radio can join them sample for sample.
 UNIT_RATE = 16000  # the polish cuts everything above 8 kHz
 SAMPLES = [('FM', 98700), ('FM', 101100), ('FM', 100300), ('FM', 88500), ('FM', 107900), ('FM', 96000),
            ('AM', 1440), ('AM', 700), ('AM', 1000), ('AM', 880), ('AM', 1010), ('SW', 9585), ('SW', 11735), ('SW', 15000)]
 
 
-def unit_filter():
-    """The clips' polish without its lead-in, tail or loudness step (done over the whole take)."""
-    return ','.join(f for f in FILTER.split(',') if not f.startswith(('adelay', 'apad', 'loudnorm')))
-
-
 def load_take(path):
+    """The take through the clips' polish as one piece (no lead-in or tail: the units are cut out of it)."""
     import numpy as np
-    base = unit_filter()
-    r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', path, '-af',
-                        base + ',loudnorm=I=-15:TP=-1.5:LRA=7:print_format=json', '-f', 'null', '-'],
-                       capture_output=True, text=True, check=True)
-    m = json.loads(r.stderr[r.stderr.rindex('{'):r.stderr.rindex('}') + 1])
-    ln = (f"loudnorm=I=-15:TP=-1.5:LRA=7:linear=true:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
-          f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}")
-    raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', path, '-af', base + ',' + ln, '-ac', '1',
+    chain = TONE + ',' + level(measured_loudness(path))
+    raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', path, '-af', chain, '-ac', '1',
                           '-ar', str(UNIT_RATE), '-f', 's16le', '-'], capture_output=True, check=True).stdout
     return np.frombuffer(raw, dtype='<i2').astype(np.float32) / 32768
 

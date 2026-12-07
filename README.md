@@ -312,9 +312,9 @@ listening volume, and is heard even when the radio is muted: what's playing is m
 takes over the amp and is unmuted, then the listening volume and mute come back before the music does
 (`src/announce.cpp`; the order needs checking on the bench). A clip that doesn't exist yet is skipped.
 **Voice** picks the announcer and plays a sample. Two voices ship on the radio, both
-made with ElevenLabs (`tools/gen_elevenlabs.py`) and each with its own weather alerts: *Radio
-hostess (1940s)*, the default, and *British announcer (1940s)*, about 0.9 MB together
-(`data/announce/<voice>/`). They were made on ElevenLabs' free plan, which is for non-commercial use
+made with ElevenLabs (`tools/gen_elevenlabs.py`) and each saying every mode, change and weather alert
+itself: *Radio hostess (1940s)*, the default, and *British announcer (1940s)*, about 1.3 MB together
+(`data/announce/<voice>/`). Every clip is equally loud, so one announcement volume suits them all. They were made on ElevenLabs' free plan, which is for non-commercial use
 and asks for the credit, so their names carry "elevenlabs.io"; radios that are sold need them remade
 on a paid plan. A radio set to one of the voices built in before (Kokoro, or the robot) moves to the
 default. The radio serves the chosen clip at `/announce/<id>.mp3`. Upload your own MP3 for any phrase
@@ -365,7 +365,8 @@ or new ones designed from a description), then `tools/audio_packs.py build` and
 `tools/audio_packs.py upload --to s3://<bucket>/audio` (S3 or R2, with your own AWS CLI profile; its header
 says how), or put the built folder on any https site. Each version of a pack gets its own folder, so
 clips can be cached for good and a radio never gets a new catalog with an old clip; the catalog goes up
-last. Both generators give the clips the same polish and loudness.
+last. Both generators give the clips the same polish: rumble and hiss cut, gentle compression, then
+each clip brought to the same loudness (−17 LUFS) by one measured gain, with a limiter for the peaks.
 ElevenLabs voices made on its free plan are for non-commercial use and must credit it, so their names
 carry "elevenlabs.io"; a paid plan lifts both.
 

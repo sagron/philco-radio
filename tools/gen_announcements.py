@@ -8,10 +8,10 @@ from Hugging Face; locally: pip install kokoro soundfile, apt install espeak-ng 
   gen_announcements.py --voices am_michael,af_heart,... --out voices-src   (one folder per voice)
   gen_announcements.py --voice am_michael --out somewhere                (clips straight into it)
 
-Each clip gets a light broadcast polish: rumble and hiss cut, gentle compression, and a common
-loudness so every mode sounds equally loud. Any clip can still be replaced from the app.
+Each clip gets a light broadcast polish: rumble and hiss cut, gentle compression, and the same
+loudness for every clip. Any clip can still be replaced from the app.
 """
-import argparse, os, subprocess, tempfile
+import argparse, os, re, subprocess, tempfile
 
 CLIPS = [  # id, words as the announcer says them (the app lists them too: CLIPS in data/index.html)
     ("am", "A.M. Radio"), ("sw", "Shortwave"), ("fm", "F.M. Radio"), ("phono", "Phonograph"),
@@ -79,9 +79,34 @@ def spelled(lang, cid, text, end, oh=None, am=None):
     return " ".join(f"[{w}](/{p}/)" for w, p in words) + end
 
 
-FILTER = ("adelay=120,highpass=f=110,lowpass=f=8000,"
-          "acompressor=threshold=-20dB:ratio=3:attack=8:release=150,"
-          "loudnorm=I=-15:TP=-1.5:LRA=7,apad=pad_dur=0.25")
+# The broadcast polish: rumble and hiss cut and gentle compression (TONE), then the clip brought to
+# LOUDNESS by one fixed gain, measured first, with a limiter that only catches the peaks the gain
+# raises. Every clip comes out equally loud, so the announcement volume means the same for each.
+# (A loudness filter that adapts as it goes, loudnorm, hits its peak ceiling before its target on a
+# clip of a second or two: short clips came out up to 6 dB apart.)
+TONE = "highpass=f=110,lowpass=f=8000,acompressor=threshold=-20dB:ratio=3:attack=8:release=150"
+LOUDNESS = -17.0  # LUFS
+CEILING = 0.84    # the limiter's ceiling (linear): -1.5 dBFS
+LEAD, TAIL = "adelay=120", "apad=pad_dur=0.25"  # a breath before each clip, a moment after
+
+
+def measured_loudness(path, chain=TONE):
+    """The integrated loudness (LUFS) of path through chain."""
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-af", chain + ",ebur128=framelog=quiet",
+                        "-f", "null", "-"], capture_output=True, text=True, check=True)
+    i = float(re.findall(r"^\s+I:\s+(-?[\d.]+) LUFS", r.stderr, re.M)[-1])
+    if i < -50:
+        raise SystemExit(f"{path}: too quiet to measure ({i} LUFS): is it silent?")
+    return i
+
+
+def level(loudness):
+    """The fixed gain from a measured loudness to LOUDNESS, and the limiter for the peaks it raises."""
+    return f"volume={LOUDNESS - loudness:.2f}dB,alimiter=limit={CEILING}:attack=5:release=50:level=false:latency=true"
+
+
+def polish_filter(path):
+    return f"{LEAD},{TONE},{level(measured_loudness(path))},{TAIL}"
 
 
 def render(pipe, voice, text, wav, speed):
@@ -93,8 +118,9 @@ def render(pipe, voice, text, wav, speed):
     return " ".join(ph)
 
 
-def encode(wav, mp3):
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", wav, "-af", FILTER,
+def encode(src, mp3):
+    """Polish src (any audio ffmpeg reads) into the radio's clip format."""
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", src, "-af", polish_filter(src),
                     "-ac", "1", "-ar", "22050", "-b:a", "48k", mp3], check=True)
 
 
