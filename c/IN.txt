@@ -1,0 +1,346 @@
+AM|999|AIR Coimbatore AM 999 Khz|AIR Coimbatore AM 999 Khz||IN|10.91311|76.94958|0|Unlimited|088aa625-41a3-40d2-915a-25147df6ff1c
+FM|104000|Fever FM, Bengaluru|Fever FM, Bengaluru|Bengaluru|IN|12.97912|77.59130|0|Unlimited
+FM|104000|Fever FM, Delhi|Fever FM, Delhi|Delhi|IN|28.66667|77.21667|0|Unlimited
+FM|104000|Fever FM, Kolkata|Fever FM, Kolkata|Kolkata|IN|22.56750|88.37000|0|Unlimited
+FM|104000|Fever FM, Lucknow|Fever FM, Lucknow|Lucknow|IN|26.84700|80.94700|0|Unlimited
+FM|104000|Fever FM, Mumbai|Fever FM, Mumbai|Mumbai|IN|19.07583|72.87750|0|Unlimited
+FM|104000|Mirchi Love, Ahmedabad|Mirchi Love, Ahmedabad|Ahmedabad|IN|23.02194|72.57972|0|Unlimited
+FM|104000|Mirchi Love, Hyderabad|Mirchi Love, Hyderabad|Hyderabad|IN|17.36167|78.47472|0|Unlimited
+FM|104000|Mirchi Love, Jaipur|Mirchi Love, Jaipur|Jaipur|IN|26.91500|75.82000|0|Unlimited
+FM|104000|My FM, Ahmednagar|My FM, Ahmednagar|Ahilyanagar|IN|19.08333|74.73333|0|Unlimited
+FM|104000|My FM, Sangli|My FM, Sangli|Sangli|IN|16.86667|74.56667|0|Unlimited
+FM|104000|Radio Choklate, Bhubaneswar|Radio Choklate, Bhubaneswar|Bhubaneswar|IN|20.29500|85.82500|0|Unlimited
+FM|104000|Radio Choklate, Rourkela|Radio Choklate, Rourkela|Rourkela|IN|22.24917|84.88278|0|Unlimited
+FM|104000|Radio Mirchi, Kochi|Radio Mirchi, Kochi|Kochi|IN|9.96667|76.28333|0|Unlimited
+FM|104200|Mirchi Love, Pune|Mirchi Love, Pune|Pune|IN|18.52111|73.85528|0|Unlimited
+FM|104200|My FM, Nashik|My FM, Nashik|Nashik|IN|20.00000|73.78333|0|Unlimited
+FM|104600|Radio Tadka , Aligarh|Radio Tadka , Aligarh|Aligarh|IN|27.88000|78.08000|0|Unlimited
+FM|104800|Chennai Live , Chennai|Chennai Live , Chennai|Chennai|IN|13.08250|80.27500|0|Unlimited|d6878d7f-56f9-4cdb-93a6-8b069ef0a51c|talk
+FM|104800|Club FM, Kozhikode|Club FM, Kozhikode|Kozhikode|IN|11.24778|75.78028|0|Unlimited
+FM|104800|Club FM, Thrissur|Club FM, Thrissur|Thrissur|IN|10.52000|76.21000|0|Unlimited
+FM|104800|Dhoom FM , Jamshedpur|Dhoom FM , Jamshedpur|Jamshedpur|IN|22.80000|86.18333|0|Unlimited
+FM|104800|Dhoom FM , Ranchi|Dhoom FM , Ranchi|Ranchi|IN|23.35556|85.33472|0|Unlimited
+FM|104800|Ishq 104.8 FM, Delhi|Ishq 104.8 FM, Delhi|Delhi|IN|28.66667|77.21667|0|Unlimited
+FM|104800|Ishq 104.8 FM, Kolkata|Ishq 104.8 FM, Kolkata|Kolkata|IN|22.56750|88.37000|0|Unlimited
+FM|104800|Ishq 104.8 FM, Mumbai|Ishq 104.8 FM, Mumbai|Mumbai|IN|19.07583|72.87750|0|Unlimited
+FM|104800|Radio City, Ajmer|Radio City, Ajmer|Ajmer|IN|26.46800|74.63900|0|Unlimited
+FM|104800|Radio City, Kanpur|Radio City, Kanpur|Kanpur|IN|26.47250|80.33111|0|Unlimited
+FM|104800|Radio Tadka , Sholapur|Radio Tadka , Sholapur|Solapur|IN|17.67028|75.90111|0|Unlimited
+FM|106400|Hello FM , Chennai|Hello FM , Chennai|Chennai|IN|13.08250|80.27500|0|Unlimited
+FM|106400|Hello FM , Coimbatore|Hello FM , Coimbatore|Coimbatore|IN|11.00083|76.96333|0|Unlimited
+FM|106400|Hello FM , Madurai|Hello FM , Madurai|Madurai|IN|9.91966|78.11939|0|Unlimited
+FM|106400|Hello FM , Puducherry|Hello FM , Puducherry|Pondicherry|IN|11.93000|79.83000|0|Unlimited
+FM|106400|Hello FM , Thoothukudi|Hello FM , Thoothukudi|Thoothukudi|IN|8.78333|78.13333|0|Unlimited
+FM|106400|Hello FM , Tiruchirappalli|Hello FM , Tiruchirappalli|Tiruchirappalli|IN|10.82694|78.69278|0|Unlimited
+FM|106400|Hello FM , Tirunelveli|Hello FM , Tirunelveli|Tirunelveli|IN|8.72889|77.70806|0|Unlimited
+FM|106400|Magic FM, Hyderabad|Magic FM, Hyderabad|Hyderabad|IN|17.36167|78.47472|0|Unlimited
+FM|106400|Radio Dhamaal , Dhule|Radio Dhamaal , Dhule|Dhule|IN|20.90000|74.78333|0|Unlimited
+FM|106400|Radio Dhamaal , Hissar|Radio Dhamaal , Hissar|Hisar|IN|29.14889|75.73667|0|Unlimited
+FM|106400|Radio Dhamaal , Jabalpur|Radio Dhamaal , Jabalpur|Jabalpur|IN|23.16667|79.93333|0|Unlimited
+FM|106400|Radio Dhamaal , Jalgaon|Radio Dhamaal , Jalgaon|Jalgaon|IN|21.01667|75.56667|0|Unlimited
+FM|106400|Radio Dhamaal , Karnal|Radio Dhamaal , Karnal|Karnal|IN|29.69000|76.98833|0|Unlimited
+FM|106400|Radio Dhamaal , Muzaffarpur|Radio Dhamaal , Muzaffarpur|Muzaffarpur|IN|26.12000|85.38333|0|Unlimited
+FM|106400|Radio Dhamaal , Patiala|Radio Dhamaal , Patiala|Patiala|IN|30.56667|76.63333|0|Unlimited
+FM|106400|Radio Dhamaal , Ranchi|Radio Dhamaal , Ranchi|Ranchi|IN|23.35556|85.33472|0|Unlimited
+FM|106400|Radio Dhamaal , Shimla|Radio Dhamaal , Shimla|Shimla|IN|31.10333|77.17222|0|Unlimited
+FM|106400|Radio Dhamaal, Ahilyanagar|Radio Dhamaal, Ahilyanagar|Ahilyanagar|IN|19.08333|74.73333|0|Unlimited
+FM|106400|Radio Tadka , Ajmer|Radio Tadka , Ajmer|Ajmer|IN|26.46800|74.63900|0|Unlimited
+FM|106400|Radio Tadka, Prayagraj|Radio Tadka, Prayagraj|Prayagraj (Allahabad)|IN|25.48920|81.85930|0|Unlimited
+FM|106400|Red FM 93.5, Jhansi|Red FM 93.5, Jhansi|Jhansi|IN|25.44862|78.56962|0|Unlimited
+FM|106400|Redtro FM, Mumbai|Redtro FM, Mumbai|Mumbai|IN|19.07583|72.87750|0|Unlimited
+FM|107200|Mirchi Love, Lucknow|Mirchi Love, Lucknow|Lucknow|IN|26.84700|80.94700|0|Unlimited
+FM|107200|Radio City, Patiala|Radio City, Patiala|Patiala|IN|30.56667|76.63333|0|Unlimited
+FM|107200|Radio Nasha, Delhi|Radio Nasha, Delhi|Delhi|IN|28.66667|77.21667|0|Unlimited
+FM|107800|Power FM, Kolkata|Power FM, Kolkata|Kolkata|IN|22.56750|88.37000|0|Unlimited
+FM|89600|Radio Gyansthali 89.6 FM|Radio Gyansthali 89.6 FM||IN|27.13414|81.96170|0|Unlimited|47bd7147-2726-4183-837c-07e4fc7f43eb|community
+FM|90400|Adirai FM 90.4|Adirai FM 90.4||IN|20.59370|78.96290|0|Unlimited|253f2849-2ab9-4fab-8e25-95cc11c991d1
+FM|90400|Radio Jagriti 90.4 FM|Radio Jagriti 90.4 FM||IN|24.30353|85.94024|0|Unlimited|9f2c7d71-a2e5-4455-b1e5-09dc763c9eff
+FM|90800|Radio Ala 90.8 F.M|Radio Ala 90.8 F.M||IN|20.59370|78.96290|0|Unlimited|73a62f2c-f46a-48b6-a5d6-dcf04a279437
+FM|90800|Suno Sharda - 90.8FM|Suno Sharda - 90.8FM||IN|28.47367|77.54542|0|Unlimited|cd269772-d488-4285-a646-3f739039ae5e|talk
+FM|91100|Radio City, Ahilyanagar|Radio City, Ahilyanagar|Ahilyanagar|IN|19.08333|74.73333|0|Unlimited
+FM|91100|Radio City, Ahmedabad|Radio City, Ahmedabad|Ahmedabad|IN|23.02194|72.57972|0|Unlimited
+FM|91100|Radio City, Akola|Radio City, Akola|Akola|IN|20.73333|77.00000|0|Unlimited
+FM|91100|Radio City, Bengaluru|Radio City, Bengaluru|Bengaluru|IN|12.97912|77.59130|0|Unlimited
+FM|91100|Radio City, Bikaner|Radio City, Bikaner|Bikaner|IN|28.01806|73.31694|0|Unlimited
+FM|91100|Radio City, Chennai|Radio City, Chennai|Chennai|IN|13.08250|80.27500|0|Unlimited|2a2c76f6-f926-4d81-bc3b-d93bf0a22b63
+FM|91100|Radio City, Coimbatore|Radio City, Coimbatore|Coimbatore|IN|11.00083|76.96333|0|Unlimited
+FM|91100|Radio City, Delhi|Radio City, Delhi|Delhi|IN|28.66667|77.21667|0|Unlimited
+FM|91100|Radio City, Hyderabad|Radio City, Hyderabad|Hyderabad|IN|17.36167|78.47472|0|Unlimited
+FM|91100|Radio City, Jaipur|Radio City, Jaipur|Jaipur|IN|26.91500|75.82000|0|Unlimited
+FM|91100|Radio City, Jalgaon|Radio City, Jalgaon|Jalgaon|IN|21.01667|75.56667|0|Unlimited
+FM|91100|Radio City, Jamshedpur|Radio City, Jamshedpur|Jamshedpur|IN|22.80000|86.18333|0|Unlimited
+FM|91100|Radio City, Kota|Radio City, Kota|Kota|IN|25.18000|75.83000|0|Unlimited
+FM|91100|Radio City, Lucknow|Radio City, Lucknow|Lucknow|IN|26.84700|80.94700|0|Unlimited
+FM|91100|Radio City, Mumbai|Radio City, Mumbai|Mumbai|IN|19.07583|72.87750|0|Unlimited
+FM|91100|Radio City, Nagpur|Radio City, Nagpur|Nagpur|IN|21.14972|79.08056|0|Unlimited
+FM|91100|Radio City, Patna|Radio City, Patna|Patna|IN|25.61000|85.14139|0|Unlimited
+FM|91100|Radio City, Pune|Radio City, Pune|Pune|IN|18.52111|73.85528|0|Unlimited
+FM|91100|Radio City, Sangli|Radio City, Sangli|Sangli|IN|16.86667|74.56667|0|Unlimited
+FM|91100|Radio City, Sholapur|Radio City, Sholapur|Solapur|IN|17.67028|75.90111|0|Unlimited
+FM|91100|Radio City, Surat|Radio City, Surat|Surat|IN|21.20500|72.84000|0|Unlimited
+FM|91100|Radio City, Vadodara|Radio City, Vadodara|Vadodara|IN|22.30000|73.20000|0|Unlimited
+FM|91100|Radio City, Vishakhapatnam|Radio City, Vishakhapatnam|Visakhapatnam|IN|17.69389|83.29222|0|Unlimited
+FM|91100|Radio Mirchi, Shillong|Radio Mirchi, Shillong|Shillong|IN|25.57444|91.87889|0|Unlimited
+FM|91100|Radio Tadka , Bareilly|Radio Tadka , Bareilly|Bareilly|IN|28.36400|79.41500|0|Unlimited
+FM|91100|Radio Tadka , Bilaspur|Radio Tadka , Bilaspur|Bilaspur|IN|22.15000|82.01667|0|Unlimited
+FM|91100|Radio Tadka , Gorakhpur|Radio Tadka , Gorakhpur|Gorakhpur|IN|26.76111|83.36667|0|Unlimited
+FM|91100|Radio Tadka , Jhansi|Radio Tadka , Jhansi|Jhansi|IN|25.44862|78.56962|0|Unlimited
+FM|91100|Red FM 93.5, Thrissur|Red FM 93.5, Thrissur|Thrissur|IN|10.52000|76.21000|0|Unlimited
+FM|91500|Hello FM , Salem|Hello FM , Salem|Salem|IN|11.65000|78.16667|0|Unlimited||religious
+FM|91500|Hello FM , Vellore|Hello FM , Vellore|Vellore|IN|12.93333|79.13333|0|Unlimited
+FM|91900|91.9 Sarthak FM, Bhubaneswar|91.9 Sarthak FM, Bhubaneswar|Bhubaneswar|IN|20.29500|85.82500|0|Unlimited
+FM|91900|91.9 Sarthak FM, Rourkela|91.9 Sarthak FM, Rourkela|Rourkela|IN|22.24917|84.88278|0|Unlimited
+FM|91900|Fever FM, Chennai|Fever FM, Chennai|Chennai|IN|13.08250|80.27500|0|Unlimited
+FM|91900|Friends FM, Kolkata|Friends FM, Kolkata|Kolkata|IN|22.56750|88.37000|0|Unlimited
+FM|91900|Indigo 91.9 FM, Bengaluru|Indigo 91.9 FM, Bengaluru|Bengaluru|IN|12.97912|77.59130|0|Unlimited|64c906b5-83db-453e-bfcf-b7b35b6c98c2|hiphop
+FM|91900|Indigo 91.9 FM, Panaji|Indigo 91.9 FM, Panaji|Panaji|IN|15.48000|73.83000|0|Unlimited|64c906b5-83db-453e-bfcf-b7b35b6c98c2|hiphop
+FM|91900|Mango FM, Kannur|Mango FM, Kannur|Kannur|IN|11.86889|75.35556|0|Unlimited
+FM|91900|Mango FM, Kochi|Mango FM, Kochi|Kochi|IN|9.96667|76.28333|0|Unlimited
+FM|91900|Mango FM, Kozhikode|Mango FM, Kozhikode|Kozhikode|IN|11.24778|75.78028|0|Unlimited
+FM|91900|Mango FM, Thrissur|Mango FM, Thrissur|Thrissur|IN|10.52000|76.21000|0|Unlimited
+FM|91900|Mirchi Love, Kanpur|Mirchi Love, Kanpur|Kanpur|IN|26.47250|80.33111|0|Unlimited
+FM|91900|Mirchi Love, Nagpur|Mirchi Love, Nagpur|Nagpur|IN|21.14972|79.08056|0|Unlimited
+FM|91900|Mirchi Love, Surat|Mirchi Love, Surat|Surat|IN|21.20500|72.84000|0|Unlimited
+FM|91900|Radio City, Agra|Radio City, Agra|Agra|IN|27.18000|78.02000|0|Unlimited
+FM|91900|Radio City, Bareilly|Radio City, Bareilly|Bareilly|IN|28.36400|79.41500|0|Unlimited
+FM|91900|Radio City, Gorakhpur|Radio City, Gorakhpur|Gorakhpur|IN|26.76111|83.36667|0|Unlimited
+FM|91900|Radio City, Hissar|Radio City, Hissar|Hisar|IN|29.14889|75.73667|0|Unlimited
+FM|91900|Radio City, Jalandhar|Radio City, Jalandhar|Jalandhar|IN|31.32556|75.57917|0|Unlimited
+FM|91900|Radio City, Karnal|Radio City, Karnal|Karnal|IN|29.69000|76.98833|0|Unlimited
+FM|91900|Radio City, Madurai|Radio City, Madurai|Madurai|IN|9.91966|78.11939|0|Unlimited
+FM|91900|Radio City, Ranchi|Radio City, Ranchi|Ranchi|IN|23.35556|85.33472|0|Unlimited
+FM|91900|Radio City, Udaipur|Radio City, Udaipur|Udaipur|IN|24.58333|73.68333|0|Unlimited
+FM|91900|Radio City, Varanasi|Radio City, Varanasi|Varanasi|IN|25.31889|83.01278|0|Unlimited
+FM|91900|Radio Indigo 91.9 FM in Panaji/Bangalore|Radio Indigo 91.9 FM in Panaji/Bangalore||IN|12.60317|77.16797|0|Unlimited|64c906b5-83db-453e-bfcf-b7b35b6c98c2|hiphop
+FM|91900|Radio Nasha, Mumbai|Radio Nasha, Mumbai|Mumbai|IN|19.07583|72.87750|0|Unlimited
+FM|91900|Radio Orange, Akola|Radio Orange, Akola|Akola|IN|20.73333|77.00000|0|Unlimited
+FM|91900|Radio Orange, Bilaspur|Radio Orange, Bilaspur|Bilaspur|IN|22.15000|82.01667|0|Unlimited
+FM|91900|Radio Tadka , Muzaffarpur|Radio Tadka , Muzaffarpur|Muzaffarpur|IN|26.12000|85.38333|0|Unlimited
+FM|91900|Red FM 93.5, Erode|Red FM 93.5, Erode|Erode|IN|11.34083|77.71722|0|Unlimited
+FM|91900|Red FM 93.5, Jammu|Red FM 93.5, Jammu|Jammu|IN|32.73333|74.85000|0|Unlimited
+FM|91900|Suno Lemon, Gwalior|Suno Lemon, Gwalior|Gwalior|IN|26.21250|78.17750|0|Unlimited
+FM|92700|Big FM, Agartala|Big FM, Agartala|Agartala|IN|23.83333|91.26667|0|Unlimited
+FM|92700|Big FM, Agra|Big FM, Agra|Agra|IN|27.18000|78.02000|0|Unlimited
+FM|92700|Big FM, Ahmednagar|Big FM, Ahmednagar|Ahilyanagar|IN|19.08333|74.73333|0|Unlimited
+FM|92700|Big FM, Aizwal|Big FM, Aizwal|Aizawl|IN|23.73333|92.71667|0|Unlimited
+FM|92700|Big FM, Ajmer|Big FM, Ajmer|Ajmer|IN|26.46800|74.63900|0|Unlimited
+FM|92700|Big FM, Aligarh|Big FM, Aligarh|Aligarh|IN|27.88000|78.08000|0|Unlimited
+FM|92700|Big FM, Amritsar|Big FM, Amritsar|Amritsar|IN|31.62692|74.87704|0|Unlimited
+FM|92700|Big FM, Asansol|Big FM, Asansol|Asansol|IN|23.68333|86.96667|0|Unlimited
+FM|92700|Big FM, Aurangabad|Big FM, Aurangabad|Aurangabad|IN|19.88000|75.32000|0|Unlimited
+FM|92700|Big FM, Bareilly|Big FM, Bareilly|Bareilly|IN|28.36400|79.41500|0|Unlimited
+FM|92700|Big FM, Bengaluru|Big FM, Bengaluru|Bengaluru|IN|12.97912|77.59130|0|Unlimited
+FM|92700|Big FM, Bhopal|Big FM, Bhopal|Bhopal|IN|23.25889|77.41250|0|Unlimited
+FM|92700|Big FM, Bhubaneswar|Big FM, Bhubaneswar|Bhubaneswar|IN|20.29500|85.82500|0|Unlimited
+FM|92700|Big FM, Bikaner|Big FM, Bikaner|Bikaner|IN|28.01806|73.31694|0|Unlimited
+FM|92700|Big FM, Chandigarh|Big FM, Chandigarh|Chandigarh|IN|30.73333|76.77972|0|Unlimited
+FM|92700|Big FM, Chennai|Big FM, Chennai|Chennai|IN|13.08250|80.27500|0|Unlimited
+FM|92700|Big FM, Delhi|Big FM, Delhi|Delhi|IN|28.66667|77.21667|0|Unlimited
+FM|92700|Big FM, Gorakhpur|Big FM, Gorakhpur|Gorakhpur|IN|26.76111|83.36667|0|Unlimited
+FM|92700|Big FM, Guwahati|Big FM, Guwahati|Guwahati|IN|26.18059|91.75024|0|Unlimited
+FM|92700|Big FM, Gwalior|Big FM, Gwalior|Gwalior|IN|26.21250|78.17750|0|Unlimited
+FM|92700|Big FM, Hissar|Big FM, Hissar|Hisar|IN|29.14889|75.73667|0|Unlimited
+FM|92700|Big FM, Hyderabad|Big FM, Hyderabad|Hyderabad|IN|17.36167|78.47472|0|Unlimited
+FM|92700|Big FM, Indore|Big FM, Indore|Indore|IN|22.71861|75.85500|0|Unlimited
+FM|92700|Big FM, Itanagar|Big FM, Itanagar|Itanagar|IN|27.10000|93.62000|0|Unlimited
+FM|92700|Big FM, Jalandhar|Big FM, Jalandhar|Jalandhar|IN|31.32556|75.57917|0|Unlimited
+FM|92700|Big FM, Jammu|Big FM, Jammu|Jammu|IN|32.73333|74.85000|0|Unlimited
+FM|92700|Big FM, Jamshedpur|Big FM, Jamshedpur|Jamshedpur|IN|22.80000|86.18333|0|Unlimited
+FM|92700|Big FM, Jhansi|Big FM, Jhansi|Jhansi|IN|25.44862|78.56962|0|Unlimited
+FM|92700|Big FM, Jodhpur|Big FM, Jodhpur|Jodhpur|IN|26.29444|73.02778|0|Unlimited
+FM|92700|Big FM, Kanpur|Big FM, Kanpur|Kanpur|IN|26.47250|80.33111|0|Unlimited
+FM|92700|Big FM, Kolhapur|Big FM, Kolhapur|Kolhapur|IN|16.70000|74.23333|0|Unlimited
+FM|92700|Big FM, Kolkata|Big FM, Kolkata|Kolkata|IN|22.56750|88.37000|0|Unlimited
+FM|92700|Big FM, Kota|Big FM, Kota|Kota|IN|25.18000|75.83000|0|Unlimited
+FM|92700|Big FM, Mangaluru|Big FM, Mangaluru|Mangaluru|IN|12.87167|74.84250|0|Unlimited
+FM|92700|Big FM, Mumbai|Big FM, Mumbai|Mumbai|IN|19.07583|72.87750|0|Unlimited
+FM|92700|Big FM, Muzaffarpur|Big FM, Muzaffarpur|Muzaffarpur|IN|26.12000|85.38333|0|Unlimited
+FM|92700|Big FM, Mysuru|Big FM, Mysuru|Mysore|IN|12.30861|76.65306|0|Unlimited
+FM|92700|Big FM, Nagpur|Big FM, Nagpur|Nagpur|IN|21.14972|79.08056|0|Unlimited
+FM|92700|Big FM, Panaji|Big FM, Panaji|Panaji|IN|15.48000|73.83000|0|Unlimited
+FM|92700|Big FM, Patiala|Big FM, Patiala|Patiala|IN|30.56667|76.63333|0|Unlimited
+FM|92700|Big FM, Prayagraj|Big FM, Prayagraj|Prayagraj|IN|25.45000|81.85000|0|Unlimited
+FM|92700|Big FM, Puducherry|Big FM, Puducherry|Pondicherry|IN|11.93000|79.83000|0|Unlimited
+FM|92700|Big FM, Rajkot|Big FM, Rajkot|Rajkot|IN|22.29167|70.79333|0|Unlimited
+FM|92700|Big FM, Ranchi|Big FM, Ranchi|Ranchi|IN|23.35556|85.33472|0|Unlimited
+FM|92700|Big FM, Rourkela|Big FM, Rourkela|Rourkela|IN|22.24917|84.88278|0|Unlimited
+FM|92700|Big FM, Sholapur|Big FM, Sholapur|Solapur|IN|17.67028|75.90111|0|Unlimited
+FM|92700|Big FM, Srinagar|Big FM, Srinagar|Srinagar|IN|34.09111|74.80611|0|Unlimited
+FM|92700|Big FM, Surat|Big FM, Surat|Surat|IN|21.20500|72.84000|0|Unlimited
+FM|92700|Big FM, Thiruvananthapuram|Big FM, Thiruvananthapuram|Thiruvananthapuram|IN|8.48750|76.95250|0|Unlimited
+FM|92700|Big FM, Tirupati|Big FM, Tirupati|Tirupati|IN|13.65000|79.42000|0|Unlimited
+FM|92700|Big FM, Udaipur|Big FM, Udaipur|Udaipur|IN|24.58333|73.68333|0|Unlimited
+FM|92700|Big FM, Vadodara|Big FM, Vadodara|Vadodara|IN|22.30000|73.20000|0|Unlimited
+FM|92700|Hello FM , Erode|Hello FM , Erode|Erode|IN|11.34083|77.71722|0|Unlimited
+FM|92700|Radio Mirchi, Kozhikode|Radio Mirchi, Kozhikode|Kozhikode|IN|11.24778|75.78028|0|Unlimited
+FM|92700|Rangeela, Bilaspur|Rangeela, Bilaspur|Bilaspur|IN|22.15000|82.01667|0|Unlimited
+FM|93500|Radio Orange, Sangli|Radio Orange, Sangli|Sangli|IN|16.86667|74.56667|0|Unlimited
+FM|93500|Red FM 93.5, Ahmedabad|Red FM 93.5, Ahmedabad|Ahmedabad|IN|23.02194|72.57972|0|Unlimited
+FM|93500|Red FM 93.5, Aizwal|Red FM 93.5, Aizwal|Aizawl|IN|23.73333|92.71667|0|Unlimited
+FM|93500|Red FM 93.5, Amritsar|Red FM 93.5, Amritsar|Amritsar|IN|31.62692|74.87704|0|Unlimited
+FM|93500|Red FM 93.5, Asansol|Red FM 93.5, Asansol|Asansol|IN|23.68333|86.96667|0|Unlimited
+FM|93500|Red FM 93.5, Aurangabad|Red FM 93.5, Aurangabad|Aurangabad|IN|19.88000|75.32000|0|Unlimited
+FM|93500|Red FM 93.5, Bengaluru|Red FM 93.5, Bengaluru|Bengaluru|IN|12.97912|77.59130|0|Unlimited
+FM|93500|Red FM 93.5, Bhopal|Red FM 93.5, Bhopal|Bhopal|IN|23.25889|77.41250|0|Unlimited
+FM|93500|Red FM 93.5, Bhubaneswar|Red FM 93.5, Bhubaneswar|Bhubaneswar|IN|20.29500|85.82500|0|Unlimited
+FM|93500|Red FM 93.5, Chandigarh|Red FM 93.5, Chandigarh|Chandigarh|IN|30.73333|76.77972|0|Unlimited
+FM|93500|Red FM 93.5, Dehradun|Red FM 93.5, Dehradun|Dehradun|IN|30.31800|78.02900|0|Unlimited
+FM|93500|Red FM 93.5, Delhi|Red FM 93.5, Delhi|Delhi|IN|28.66667|77.21667|0|Unlimited
+FM|93500|Red FM 93.5, Dhule|Red FM 93.5, Dhule|Dhule|IN|20.90000|74.78333|0|Unlimited
+FM|93500|Red FM 93.5, Gangtok|Red FM 93.5, Gangtok|Gangtok|IN|27.33000|88.62000|0|Unlimited
+FM|93500|Red FM 93.5, Gulbarga|Red FM 93.5, Gulbarga|Kalaburagi|IN|17.33333|76.83333|0|Unlimited
+FM|93500|Red FM 93.5, Guwahati|Red FM 93.5, Guwahati|Guwahati|IN|26.18059|91.75024|0|Unlimited
+FM|93500|Red FM 93.5, Hubli- Dharwad|Red FM 93.5, Hubli- Dharwad|Hubli–Dharwad|IN|15.34776|75.13378|0|Unlimited
+FM|93500|Red FM 93.5, Hyderabad|Red FM 93.5, Hyderabad|Hyderabad|IN|17.36167|78.47472|0|Unlimited
+FM|93500|Red FM 93.5, Indore|Red FM 93.5, Indore|Indore|IN|22.71861|75.85500|0|Unlimited
+FM|93500|Red FM 93.5, Jabalpur|Red FM 93.5, Jabalpur|Jabalpur|IN|23.16667|79.93333|0|Unlimited
+FM|93500|Red FM 93.5, Jaipur|Red FM 93.5, Jaipur|Jaipur|IN|26.91500|75.82000|0|Unlimited
+FM|93500|Red FM 93.5, Jamshedpur|Red FM 93.5, Jamshedpur|Jamshedpur|IN|22.80000|86.18333|0|Unlimited|7f246352-9727-4f83-bac1-f67c8b827fce|rock
+FM|93500|Red FM 93.5, Jodhpur|Red FM 93.5, Jodhpur|Jodhpur|IN|26.29444|73.02778|0|Unlimited
+FM|93500|Red FM 93.5, Kannur|Red FM 93.5, Kannur|Kannur|IN|11.86889|75.35556|0|Unlimited
+FM|93500|Red FM 93.5, Kanpur|Red FM 93.5, Kanpur|Kanpur|IN|26.47250|80.33111|0|Unlimited
+FM|93500|Red FM 93.5, Kochi|Red FM 93.5, Kochi|Kochi|IN|9.96667|76.28333|0|Unlimited
+FM|93500|Red FM 93.5, Kolkata|Red FM 93.5, Kolkata|Kolkata|IN|22.56750|88.37000|0|Unlimited
+FM|93500|Red FM 93.5, Kozhikode|Red FM 93.5, Kozhikode|Kozhikode|IN|11.24778|75.78028|0|Unlimited
+FM|93500|Red FM 93.5, Lucknow|Red FM 93.5, Lucknow|Lucknow|IN|26.84700|80.94700|0|Unlimited
+FM|93500|Red FM 93.5, Mangaluru|Red FM 93.5, Mangaluru|Mangaluru|IN|12.87167|74.84250|0|Unlimited
+FM|93500|Red FM 93.5, Mumbai|Red FM 93.5, Mumbai|Mumbai|IN|19.07583|72.87750|0|Unlimited
+FM|93500|Red FM 93.5, Mysuru|Red FM 93.5, Mysuru|Mysore|IN|12.30861|76.65306|0|Unlimited
+FM|93500|Red FM 93.5, Nagpur|Red FM 93.5, Nagpur|Nagpur|IN|21.14972|79.08056|0|Unlimited
+FM|93500|Red FM 93.5, Nashik|Red FM 93.5, Nashik|Nashik|IN|20.00000|73.78333|0|Unlimited
+FM|93500|Red FM 93.5, Patna|Red FM 93.5, Patna|Patna|IN|25.61000|85.14139|0|Unlimited
+FM|93500|Red FM 93.5, Prayagraj|Red FM 93.5, Prayagraj|Prayagraj (Allahabad)|IN|25.48920|81.85930|0|Unlimited
+FM|93500|Red FM 93.5, Pune|Red FM 93.5, Pune|Pune|IN|18.52111|73.85528|0|Unlimited
+FM|93500|Red FM 93.5, Rajahmundry|Red FM 93.5, Rajahmundry|Rajahmundry|IN|16.98333|81.78333|0|Unlimited
+FM|93500|Red FM 93.5, Rajkot|Red FM 93.5, Rajkot|Rajkot|IN|22.29167|70.79333|0|Unlimited
+FM|93500|Red FM 93.5, Shillong|Red FM 93.5, Shillong|Shillong|IN|25.57444|91.87889|0|Unlimited
+FM|93500|Red FM 93.5, Siliguri|Red FM 93.5, Siliguri|Siliguri|IN|26.72000|88.42000|0|Unlimited
+FM|93500|Red FM 93.5, Srinagar|Red FM 93.5, Srinagar|Srinagar|IN|34.09111|74.80611|0|Unlimited
+FM|93500|Red FM 93.5, Thiruvananthapuram|Red FM 93.5, Thiruvananthapuram|Thiruvananthapuram|IN|8.48750|76.95250|0|Unlimited
+FM|93500|Red FM 93.5, Tirupati|Red FM 93.5, Tirupati|Tirupati|IN|13.65000|79.42000|0|Unlimited
+FM|93500|Red FM 93.5, Vadodara|Red FM 93.5, Vadodara|Vadodara|IN|22.30000|73.20000|0|Unlimited
+FM|93500|Red FM 93.5, Varanasi|Red FM 93.5, Varanasi|Varanasi|IN|25.31889|83.01278|0|Unlimited
+FM|93500|Red FM 93.5, Vijayawada|Red FM 93.5, Vijayawada|Vijayawada|IN|16.51667|80.61667|0|Unlimited
+FM|93500|Red FM 93.5, Vishakhapatnam|Red FM 93.5, Vishakhapatnam|Visakhapatnam|IN|17.69389|83.29222|0|Unlimited
+FM|93500|Red FM 93.5, Warangal|Red FM 93.5, Warangal|Warangal|IN|17.97556|79.60111|0|Unlimited
+FM|93500|Suryan FM 93.5, Chennai|Suryan FM 93.5, Chennai|Chennai|IN|13.08250|80.27500|0|Unlimited
+FM|93500|Suryan FM 93.5, Coimbatore|Suryan FM 93.5, Coimbatore|Coimbatore|IN|11.00083|76.96333|0|Unlimited
+FM|93500|Suryan FM 93.5, Madurai|Suryan FM 93.5, Madurai|Madurai|IN|9.91966|78.11939|0|Unlimited
+FM|93500|Suryan FM 93.5, Puducherry|Suryan FM 93.5, Puducherry|Pondicherry|IN|11.93000|79.83000|0|Unlimited
+FM|93500|Suryan FM 93.5, Thoothukudi|Suryan FM 93.5, Thoothukudi|Thoothukudi|IN|8.78333|78.13333|0|Unlimited
+FM|93500|Suryan FM 93.5, Tiruchirappalli|Suryan FM 93.5, Tiruchirappalli|Tiruchirappalli|IN|10.82694|78.69278|0|Unlimited
+FM|93500|Suryan FM 93.5, Tirunelveli|Suryan FM 93.5, Tirunelveli|Tirunelveli|IN|8.72889|77.70806|0|Unlimited
+FM|93700|Fever FM, Agra|Fever FM, Agra|Agra|IN|27.18000|78.02000|0|Unlimited
+FM|93900|Red FM 93.5, Salem|Red FM 93.5, Salem|Salem|IN|11.65000|78.16667|0|Unlimited||religious
+FM|93900|Red FM 93.5, Vellore|Red FM 93.5, Vellore|Vellore|IN|12.93333|79.13333|0|Unlimited
+FM|94100|Radio Current, Aligarh|Radio Current, Aligarh|Aligarh|IN|27.88000|78.08000|0|Unlimited
+FM|94300|94.3 Radio One, Ahmedabad|94.3 Radio One, Ahmedabad|Ahmedabad|IN|23.02194|72.57972|0|Unlimited
+FM|94300|94.3 Radio One, Bengaluru|94.3 Radio One, Bengaluru|Bengaluru|IN|12.97912|77.59130|0|Unlimited
+FM|94300|94.3 Radio One, Chennai|94.3 Radio One, Chennai|Chennai|IN|13.08250|80.27500|0|Unlimited
+FM|94300|94.3 Radio One, Delhi|94.3 Radio One, Delhi|Delhi|IN|28.66667|77.21667|0|Unlimited
+FM|94300|94.3 Radio One, Kolkata|94.3 Radio One, Kolkata|Kolkata|IN|22.56750|88.37000|0|Unlimited
+FM|94300|94.3 Radio One, Mumbai|94.3 Radio One, Mumbai|Mumbai|IN|19.07583|72.87750|0|Unlimited
+FM|94300|94.3 Radio One, Pune|94.3 Radio One, Pune|Pune|IN|18.52111|73.85528|0|Unlimited
+FM|94300|Big FM, Lucknow|Big FM, Lucknow|Lucknow|IN|26.84700|80.94700|0|Unlimited
+FM|94300|Club FM, Kannur|Club FM, Kannur|Kannur|IN|11.86889|75.35556|0|Unlimited
+FM|94300|Club FM, Kochi|Club FM, Kochi|Kochi|IN|9.96667|76.28333|0|Unlimited
+FM|94300|Club FM, Thiruvananthapuram|Club FM, Thiruvananthapuram|Thiruvananthapuram|IN|8.48750|76.95250|0|Unlimited
+FM|94300|Fever FM, Bareilly|Fever FM, Bareilly|Bareilly|IN|28.36400|79.41500|0|Unlimited
+FM|94300|Fever FM, Gorakhpur|Fever FM, Gorakhpur|Gorakhpur|IN|26.76111|83.36667|0|Unlimited
+FM|94300|Fever FM, Hyderabad|Fever FM, Hyderabad|Hyderabad|IN|17.36167|78.47472|0|Unlimited
+FM|94300|Fever FM, Prayagraj|Fever FM, Prayagraj|Prayagraj|IN|25.45000|81.85000|0|Unlimited
+FM|94300|Gup-shup , Guwahati|Gup-shup , Guwahati|Guwahati|IN|26.18059|91.75024|0|Unlimited
+FM|94300|Gup-shup , Haflong|Gup-shup , Haflong|Haflong|IN|25.18000|93.03000|0|Unlimited
+FM|94300|Misty, Siliguri|Misty, Siliguri|Siliguri|IN|26.72000|88.42000|0|Unlimited
+FM|94300|My FM, Ahmedabad|My FM, Ahmedabad|Ahmedabad|IN|23.02194|72.57972|0|Unlimited
+FM|94300|My FM, Ajmer|My FM, Ajmer|Ajmer|IN|26.46800|74.63900|0|Unlimited
+FM|94300|My FM, Akola|My FM, Akola|Akola|IN|20.73333|77.00000|0|Unlimited
+FM|94300|My FM, Amritsar|My FM, Amritsar|Amritsar|IN|31.62692|74.87704|0|Unlimited
+FM|94300|My FM, Aurangabad|My FM, Aurangabad|Aurangabad|IN|19.88000|75.32000|0|Unlimited
+FM|94300|My FM, Bhopal|My FM, Bhopal|Bhopal|IN|23.25889|77.41250|0|Unlimited
+FM|94300|My FM, Bikaner|My FM, Bikaner|Bikaner|IN|28.01806|73.31694|0|Unlimited
+FM|94300|My FM, Bilaspur|My FM, Bilaspur|Bilaspur|IN|22.15000|82.01667|0|Unlimited
+FM|94300|My FM, Chandigarh|My FM, Chandigarh|Chandigarh|IN|30.73333|76.77972|0|Unlimited
+FM|94300|My FM, Gwalior|My FM, Gwalior|Gwalior|IN|26.21250|78.17750|0|Unlimited
+FM|94300|My FM, Indore|My FM, Indore|Indore|IN|22.71861|75.85500|0|Unlimited
+FM|94300|My FM, Jabalpur|My FM, Jabalpur|Jabalpur|IN|23.16667|79.93333|0|Unlimited
+FM|94300|My FM, Jaipur|My FM, Jaipur|Jaipur|IN|26.91500|75.82000|0|Unlimited
+FM|94300|My FM, Jalandhar|My FM, Jalandhar|Jalandhar|IN|31.32556|75.57917|0|Unlimited
+FM|94300|My FM, Jalgaon|My FM, Jalgaon|Jalgaon|IN|21.01667|75.56667|0|Unlimited
+FM|94300|My FM, Jodhpur|My FM, Jodhpur|Jodhpur|IN|26.29444|73.02778|0|Unlimited
+FM|94300|My FM, Kota|My FM, Kota|Kota|IN|25.18000|75.83000|0|Unlimited
+FM|94300|My FM, Nagpur|My FM, Nagpur|Nagpur|IN|21.14972|79.08056|0|Unlimited
+FM|94300|My FM, Raipur|My FM, Raipur|Raipur|IN|21.23795|81.63368|0|Unlimited
+FM|94300|My FM, Rajkot|My FM, Rajkot|Rajkot|IN|22.29167|70.79333|0|Unlimited
+FM|94300|My FM, Surat|My FM, Surat|Surat|IN|21.20500|72.84000|0|Unlimited
+FM|94300|My FM, Udaipur|My FM, Udaipur|Udaipur|IN|24.58333|73.68333|0|Unlimited
+FM|94300|Red FM 93.5, Muzaffarpur|Red FM 93.5, Muzaffarpur|Muzaffarpur|IN|26.12000|85.38333|0|Unlimited
+FM|94300|Tomoto , Kolhapur|Tomoto , Kolhapur|Kolhapur|IN|16.70000|74.23333|0|Unlimited
+FM|94300|Tomoto , Sangli|Tomoto , Sangli|Sangli|IN|16.86667|74.56667|0|Unlimited
+FM|94500|My FM, Hissar|My FM, Hissar|Hisar|IN|29.14889|75.73667|0|Unlimited
+FM|94500|My FM, Karnal|My FM, Karnal|Karnal|IN|29.69000|76.98833|0|Unlimited
+FM|94500|Radio Tadka , Agra|Radio Tadka , Agra|Agra|IN|27.18000|78.02000|0|Unlimited
+FM|94900|Fever FM, Aligarh|Fever FM, Aligarh|Aligarh|IN|27.88000|78.08000|0|Unlimited
+FM|95000|Big FM, Patna|Big FM, Patna|Patna|IN|25.61000|85.14139|0|Unlimited
+FM|95000|Big FM, Pune|Big FM, Pune|Pune|IN|18.52111|73.85528|0|Unlimited
+FM|95000|Big FM, Shimla|Big FM, Shimla|Shimla|IN|31.10333|77.17222|0|Unlimited
+FM|95000|Big FM, Varanasi|Big FM, Varanasi|Varanasi|IN|25.31889|83.01278|0|Unlimited
+FM|95000|Fever FM, Kanpur|Fever FM, Kanpur|Kanpur|IN|26.47250|80.33111|0|Unlimited
+FM|95000|Hit-FM, Delhi|Hit-FM, Delhi|Delhi|IN|28.66667|77.21667|0|Unlimited
+FM|95000|Misty, Gangtok|Misty, Gangtok|Gangtok|IN|27.33000|88.62000|0|Unlimited
+FM|95000|My FM, Dhule|My FM, Dhule|Dhule|IN|20.90000|74.78333|0|Unlimited
+FM|95000|My FM, Sholapur|My FM, Sholapur|Solapur|IN|17.67028|75.90111|0|Unlimited
+FM|95000|Radio City, Kolhapur|Radio City, Kolhapur|Kolhapur|IN|16.70000|74.23333|0|Unlimited
+FM|95000|Radio City, Nashik|Radio City, Nashik|Nashik|IN|20.00000|73.78333|0|Unlimited
+FM|95000|Radio Mirchi, Bengaluru|Radio Mirchi, Bengaluru|Bengaluru|IN|12.97912|77.59130|0|Unlimited
+FM|95000|Radio Mirchi, Guwahati|Radio Mirchi, Guwahati|Guwahati|IN|26.18059|91.75024|0|Unlimited
+FM|95000|Radio Mirchi, Hyderabad|Radio Mirchi, Hyderabad|Hyderabad|IN|17.36167|78.47472|0|Unlimited
+FM|95000|Radio Tadka , Bikaner|Radio Tadka , Bikaner|Bikaner|IN|28.01806|73.31694|0|Unlimited
+FM|95000|Radio Tadka , Jaipur|Radio Tadka , Jaipur|Jaipur|IN|26.91500|75.82000|0|Unlimited
+FM|95000|Radio Tadka , Jammu|Radio Tadka , Jammu|Jammu|IN|32.73333|74.85000|0|Unlimited
+FM|95000|Radio Tadka , Kota|Radio Tadka , Kota|Kota|IN|25.18000|75.83000|0|Unlimited
+FM|95000|Radio Tadka , Raipur|Radio Tadka , Raipur|Raipur|IN|21.23795|81.63368|0|Unlimited
+FM|95000|Radio Tadka , Srinagar|Radio Tadka , Srinagar|Srinagar|IN|34.09111|74.80611|0|Unlimited
+FM|95000|Radio Tadka , Udaipur|Radio Tadka , Udaipur|Udaipur|IN|24.58333|73.68333|0|Unlimited
+FM|95000|Red FM 93.5, Surat|Red FM 93.5, Surat|Surat|IN|21.20500|72.84000|0|Unlimited
+FM|98300|Big FM, Shillong|Big FM, Shillong|Shillong|IN|25.57444|91.87889|0|Unlimited
+FM|98300|Radio Mirchi, Ahmedabad|Radio Mirchi, Ahmedabad|Ahmedabad|IN|23.02194|72.57972|0|Unlimited
+FM|98300|Radio Mirchi, Amritsar|Radio Mirchi, Amritsar|Amritsar|IN|31.62692|74.87704|0|Unlimited
+FM|98300|Radio Mirchi, Aurangabad|Radio Mirchi, Aurangabad|Aurangabad|IN|19.88000|75.32000|0|Unlimited
+FM|98300|Radio Mirchi, Bengaluru|Radio Mirchi, Bengaluru|Bengaluru|IN|12.97912|77.59130|0|Unlimited
+FM|98300|Radio Mirchi, Bhopal|Radio Mirchi, Bhopal|Bhopal|IN|23.25889|77.41250|0|Unlimited
+FM|98300|Radio Mirchi, Chandigarh|Radio Mirchi, Chandigarh|Chandigarh|IN|30.73333|76.77972|0|Unlimited
+FM|98300|Radio Mirchi, Chennai|Radio Mirchi, Chennai|Chennai|IN|13.08250|80.27500|0|Unlimited
+FM|98300|Radio Mirchi, Coimbatore|Radio Mirchi, Coimbatore|Coimbatore|IN|11.00083|76.96333|0|Unlimited
+FM|98300|Radio Mirchi, Delhi|Radio Mirchi, Delhi|Delhi|IN|28.66667|77.21667|0|Unlimited
+FM|98300|Radio Mirchi, Hyderabad|Radio Mirchi, Hyderabad|Hyderabad|IN|17.36167|78.47472|0|Unlimited
+FM|98300|Radio Mirchi, Indore|Radio Mirchi, Indore|Indore|IN|22.71861|75.85500|0|Unlimited
+FM|98300|Radio Mirchi, Jabalpur|Radio Mirchi, Jabalpur|Jabalpur|IN|23.16667|79.93333|0|Unlimited
+FM|98300|Radio Mirchi, Jaipur|Radio Mirchi, Jaipur|Jaipur|IN|26.91500|75.82000|0|Unlimited
+FM|98300|Radio Mirchi, Jalandhar|Radio Mirchi, Jalandhar|Jalandhar|IN|31.32556|75.57917|0|Unlimited
+FM|98300|Radio Mirchi, Jammu|Radio Mirchi, Jammu|Jammu|IN|32.73333|74.85000|0|Unlimited
+FM|98300|Radio Mirchi, Jodhpur|Radio Mirchi, Jodhpur|Jodhpur|IN|26.29444|73.02778|0|Unlimited
+FM|98300|Radio Mirchi, Kanpur|Radio Mirchi, Kanpur|Kanpur|IN|26.47250|80.33111|0|Unlimited
+FM|98300|Radio Mirchi, Kolhapur|Radio Mirchi, Kolhapur|Kolhapur|IN|16.70000|74.23333|0|Unlimited
+FM|98300|Radio Mirchi, Kolkata|Radio Mirchi, Kolkata|Kolkata|IN|22.56750|88.37000|0|Unlimited
+FM|98300|Radio Mirchi, Lucknow|Radio Mirchi, Lucknow|Lucknow|IN|26.84700|80.94700|0|Unlimited|6dea9436-96bd-480a-adf6-ec44038f7235
+FM|98300|Radio Mirchi, Madurai|Radio Mirchi, Madurai|Madurai|IN|9.91966|78.11939|0|Unlimited
+FM|98300|Radio Mirchi, Mangaluru|Radio Mirchi, Mangaluru|Mangaluru|IN|12.87167|74.84250|0|Unlimited
+FM|98300|Radio Mirchi, Mumbai|Radio Mirchi, Mumbai|Mumbai|IN|19.07583|72.87750|0|Unlimited
+FM|98300|Radio Mirchi, Nagpur|Radio Mirchi, Nagpur|Nagpur|IN|21.14972|79.08056|0|Unlimited
+FM|98300|Radio Mirchi, Nashik|Radio Mirchi, Nashik|Nashik|IN|20.00000|73.78333|0|Unlimited
+FM|98300|Radio Mirchi, Patiala|Radio Mirchi, Patiala|Patiala|IN|30.56667|76.63333|0|Unlimited
+FM|98300|Radio Mirchi, Patna|Radio Mirchi, Patna|Patna|IN|25.61000|85.14139|0|Unlimited
+FM|98300|Radio Mirchi, Pune|Radio Mirchi, Pune|Pune|IN|18.52111|73.85528|0|Unlimited
+FM|98300|Radio Mirchi, Raipur|Radio Mirchi, Raipur|Raipur|IN|21.23795|81.63368|0|Unlimited
+FM|98300|Radio Mirchi, Rajkot|Radio Mirchi, Rajkot|Rajkot|IN|22.29167|70.79333|0|Unlimited
+FM|98300|Radio Mirchi, Shimla|Radio Mirchi, Shimla|Shimla|IN|31.10333|77.17222|0|Unlimited
+FM|98300|Radio Mirchi, Srinagar|Radio Mirchi, Srinagar|Srinagar|IN|34.09111|74.80611|0|Unlimited
+FM|98300|Radio Mirchi, Surat|Radio Mirchi, Surat|Surat|IN|21.20500|72.84000|0|Unlimited
+FM|98300|Radio Mirchi, Thiruvananthapuram|Radio Mirchi, Thiruvananthapuram|Thiruvananthapuram|IN|8.48750|76.95250|0|Unlimited
+FM|98300|Radio Mirchi, Vadodara|Radio Mirchi, Vadodara|Vadodara|IN|22.30000|73.20000|0|Unlimited
+FM|98300|Radio Mirchi, Varanasi|Radio Mirchi, Varanasi|Varanasi|IN|25.31889|83.01278|0|Unlimited
+FM|98300|Radio Mirchi, Vijayawada|Radio Mirchi, Vijayawada|Vijayawada|IN|16.51667|80.61667|0|Unlimited
+FM|98300|Radio Mirchi, Vishakhapatnam|Radio Mirchi, Vishakhapatnam|Visakhapatnam|IN|17.69389|83.29222|0|Unlimited
+FM|98300|Radio Odisha, Rourkela|Radio Odisha, Rourkela|Rourkela|IN|22.24917|84.88278|0|Unlimited
+FM|98300|Radio Tadka , Jalgaon|Radio Tadka , Jalgaon|Jalgaon|IN|21.01667|75.56667|0|Unlimited

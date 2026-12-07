@@ -1,0 +1,3 @@
+FM|90600|JOUR-DTV|Nagasaki Broadcasting||JP|32.75404|129.86730|0|Unlimited
+FM|91800|JOUR-DTV|Nagasaki Broadcasting||JP|32.75404|129.86730|0|Unlimited
+FM|92600|JOUR-DTV|Nagasaki Broadcasting||JP|32.75404|129.86730|0|Unlimited

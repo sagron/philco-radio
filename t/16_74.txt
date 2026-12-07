@@ -1,0 +1,12 @@
+FM|104000|My FM, Sangli|My FM, Sangli|Sangli|IN|16.86667|74.56667|0|Unlimited
+FM|104800|Radio Tadka , Sholapur|Radio Tadka , Sholapur|Solapur|IN|17.67028|75.90111|0|Unlimited
+FM|91100|Radio City, Sangli|Radio City, Sangli|Sangli|IN|16.86667|74.56667|0|Unlimited
+FM|91100|Radio City, Sholapur|Radio City, Sholapur|Solapur|IN|17.67028|75.90111|0|Unlimited
+FM|92700|Big FM, Kolhapur|Big FM, Kolhapur|Kolhapur|IN|16.70000|74.23333|0|Unlimited
+FM|92700|Big FM, Sholapur|Big FM, Sholapur|Solapur|IN|17.67028|75.90111|0|Unlimited
+FM|93500|Radio Orange, Sangli|Radio Orange, Sangli|Sangli|IN|16.86667|74.56667|0|Unlimited
+FM|94300|Tomoto , Kolhapur|Tomoto , Kolhapur|Kolhapur|IN|16.70000|74.23333|0|Unlimited
+FM|94300|Tomoto , Sangli|Tomoto , Sangli|Sangli|IN|16.86667|74.56667|0|Unlimited
+FM|95000|My FM, Sholapur|My FM, Sholapur|Solapur|IN|17.67028|75.90111|0|Unlimited
+FM|95000|Radio City, Kolhapur|Radio City, Kolhapur|Kolhapur|IN|16.70000|74.23333|0|Unlimited
+FM|98300|Radio Mirchi, Kolhapur|Radio Mirchi, Kolhapur|Kolhapur|IN|16.70000|74.23333|0|Unlimited

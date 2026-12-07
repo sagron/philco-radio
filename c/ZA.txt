@@ -1,0 +1,6 @@
+FM|102700|Hot 102.7 FM Club|Hot 102.7 FM Club||ZA|-26.13383|28.04730|0|Unlimited|9a9dfce3-57e3-4442-9d05-59b699eda303
+FM|107500|CCFM 107.5|CCFM 107.5||ZA|-34.10867|18.46769|0|Unlimited|db841ae9-452c-4479-a4cc-cc789fe9b69b|religious
+FM|107600|uMgungundlovu FM 107.6|uMgungundlovu FM 107.6||ZA|-29.60905|30.38286|0|Unlimited|d33574a2-b4ac-4553-a309-539c3e15e414|community,religious
+FM|90600|90.6 FM|90.6 FM||ZA|-30.55950|22.93750|0|Unlimited|a5c18f12-ad71-47d4-acb6-90859b01cec8
+FM|97200|Kofifi FM|Kofifi FM|Johannesburg|ZA|-26.20436|28.04164|0|Unlimited
+FM|98700|Power 98.7|Power 98.7||ZA|-26.15498|28.05805|0|Unlimited|21b074e0-dd20-41cc-9d3d-ad4b9b5b4afe|news,talk

@@ -1,0 +1,5 @@
+AM|710|CKVO||Clarenville|NL|48.14333|-53.96111|10|Unlimited
+AM|750|CBGY||Bonavista Bay|NL|48.67417|-53.77194|10|Unlimited
+FM|107500|CKSJ-FM-1||Clarenville|NL|48.12778|-53.94194|25.5|Unlimited
+FM|93700|CBNL-FM||Clarenville|NL|48.12778|-53.94139|26.73|Unlimited
+FM|97100|CKLN-FM||Clarenville|NL|48.16917|-53.97083|2.5|Unlimited|96216dd0-0601-11e8-ae97-52543be04c81|country

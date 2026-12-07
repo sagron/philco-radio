@@ -1,0 +1,8 @@
+FM|104000|Radio Choklate, Rourkela|Radio Choklate, Rourkela|Rourkela|IN|22.24917|84.88278|0|Unlimited
+FM|104800|Dhoom FM , Ranchi|Dhoom FM , Ranchi|Ranchi|IN|23.35556|85.33472|0|Unlimited
+FM|106400|Radio Dhamaal , Ranchi|Radio Dhamaal , Ranchi|Ranchi|IN|23.35556|85.33472|0|Unlimited
+FM|91900|91.9 Sarthak FM, Rourkela|91.9 Sarthak FM, Rourkela|Rourkela|IN|22.24917|84.88278|0|Unlimited
+FM|91900|Radio City, Ranchi|Radio City, Ranchi|Ranchi|IN|23.35556|85.33472|0|Unlimited
+FM|92700|Big FM, Ranchi|Big FM, Ranchi|Ranchi|IN|23.35556|85.33472|0|Unlimited
+FM|92700|Big FM, Rourkela|Big FM, Rourkela|Rourkela|IN|22.24917|84.88278|0|Unlimited
+FM|98300|Radio Odisha, Rourkela|Radio Odisha, Rourkela|Rourkela|IN|22.24917|84.88278|0|Unlimited

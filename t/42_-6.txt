@@ -1,0 +1,2 @@
+FM|107200|Radio QK 107.2FM|Radio QK 107.2FM||ES|43.36051|-5.84216|0|Unlimited|b5a2ba7f-b372-4bed-80de-108a6abd55b2
+FM|107300|FM Bierzo 107.3|FM Bierzo 107.3||ES|42.59870|-5.56710|0|Unlimited|41f7e13f-9a02-4e7e-850e-6de159e9df03

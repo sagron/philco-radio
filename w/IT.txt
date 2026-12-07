@@ -1,0 +1,4 @@
+FM|100800|RMC101|RMC101|Province of Trapani|IT|38.01722|12.54528|0|Unlimited
+FM|101000|RMC101|RMC101|Province of Trapani|IT|38.01722|12.54528|0|Unlimited
+FM|103700|RMC101|RMC101|Province of Trapani|IT|38.01722|12.54528|0|Unlimited
+FM|88000|Radio TRM|Radio TRM|Malvaglio|IT|45.52139|8.77722|0|Unlimited

@@ -1,0 +1,4 @@
+FM|78800|JOGR-DTV|Aomori Broadcasting Corporation|Aomori|JP|40.81844|140.77119|0|Unlimited
+FM|91700|JOGR-DTV|Aomori Broadcasting Corporation|Aomori|JP|40.81844|140.77119|0|Unlimited
+FM|92700|JOGR-DTV|Aomori Broadcasting Corporation|Aomori|JP|40.81844|140.77119|0|Unlimited
+FM|93200|JOGR-DTV|Aomori Broadcasting Corporation|Aomori|JP|40.81844|140.77119|0|Unlimited

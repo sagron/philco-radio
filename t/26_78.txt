@@ -1,0 +1,11 @@
+FM|104600|Radio Tadka , Aligarh|Radio Tadka , Aligarh|Aligarh|IN|27.88000|78.08000|0|Unlimited
+FM|91900|Radio City, Agra|Radio City, Agra|Agra|IN|27.18000|78.02000|0|Unlimited
+FM|91900|Suno Lemon, Gwalior|Suno Lemon, Gwalior|Gwalior|IN|26.21250|78.17750|0|Unlimited
+FM|92700|Big FM, Agra|Big FM, Agra|Agra|IN|27.18000|78.02000|0|Unlimited
+FM|92700|Big FM, Aligarh|Big FM, Aligarh|Aligarh|IN|27.88000|78.08000|0|Unlimited
+FM|92700|Big FM, Gwalior|Big FM, Gwalior|Gwalior|IN|26.21250|78.17750|0|Unlimited
+FM|93700|Fever FM, Agra|Fever FM, Agra|Agra|IN|27.18000|78.02000|0|Unlimited
+FM|94100|Radio Current, Aligarh|Radio Current, Aligarh|Aligarh|IN|27.88000|78.08000|0|Unlimited
+FM|94300|My FM, Gwalior|My FM, Gwalior|Gwalior|IN|26.21250|78.17750|0|Unlimited
+FM|94500|Radio Tadka , Agra|Radio Tadka , Agra|Agra|IN|27.18000|78.02000|0|Unlimited
+FM|94900|Fever FM, Aligarh|Fever FM, Aligarh|Aligarh|IN|27.88000|78.08000|0|Unlimited

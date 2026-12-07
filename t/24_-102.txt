@@ -1,0 +1,53 @@
+AM|1050|LA RANCHERA DE MONTERREY 1050 (MTY) - 1050 AM - XEG-AM - Núc|LA RANCHERA DE MONTERREY 1050 (MTY) - 1050 AM - XEG-AM - Núc||MX|25.68141|-100.31728|0|Unlimited|f5afd8ea-e51e-43fe-bcfc-060135562357|latin
+AM|1090|MILENIO RADIO 1090 (MTY) - 1090 AM - XEAU-AM - Multimedios R|MILENIO RADIO 1090 (MTY) - 1090 AM - XEAU-AM - Multimedios R||MX|25.68002|-100.31436|0|Unlimited|4e92b126-7d13-43a2-8334-57535fc6f80a|news,talk
+AM|1140|Radio Esperanza (Monterrey) - 1140 AM - XEMR-AM - Grupo Radi|Radio Esperanza (Monterrey) - 1140 AM - XEMR-AM - Grupo Radi||MX|25.78567|-100.18690|0|Unlimited|104baa65-e3bd-4fb6-b377-b279c991e876|religious
+AM|1310|1310 ABC Noticias (MTY) - 1310 AM - XEVB-AM - Grupo Radio Al|1310 ABC Noticias (MTY) - 1310 AM - XEVB-AM - Grupo Radio Al||MX|25.68187|-100.31453|0|Unlimited|f4e3f2fe-8188-4de1-a28b-dedf3655ae2e|news,oldies,pop
+AM|570|570 BJB (MTY) - 570 AM - XEBJB-AM - Grupo Radio Alegría - Mo|570 BJB (MTY) - 570 AM - XEBJB-AM - Grupo Radio Alegría - Mo||MX|25.68323|-100.31805|0|Unlimited|bd568030-e5a9-46b4-803f-3f55efa6427b|latin
+AM|660|660 ABC Deportes (MTY) - 660 AM - XEFZ-AM - Grupo Radio Aleg|660 ABC Deportes (MTY) - 660 AM - XEFZ-AM - Grupo Radio Aleg||MX|25.68048|-100.31590|0|Unlimited|609ef551-8794-4cb2-88b9-76fce8fc7b41|sports
+AM|990|LA T GRANDE 990 (MTY) - 990 AM - XET-AM - Multimedios Radio|LA T GRANDE 990 (MTY) - 990 AM - XET-AM - Multimedios Radio||MX|25.68110|-100.31590|0|Unlimited|ac3b4ba0-2b4b-4367-9204-59840101696c|latin
+FM|100100|RADIOTEC 100.1 (Saltillo) - 100.1 FM - XHINS-FM - Instituto|RADIOTEC 100.1 (Saltillo) - 100.1 FM - XHINS-FM - Instituto||MX|25.42402|-100.99259|0|Unlimited|5dbac0dd-697e-4fe3-9a9e-5b026587cce2|college
+FM|100900|XHSAFM||Saltillo|CI|25.44394|-100.98975|9.72|Unlimited
+FM|101300|XHAWFM||Monterrey|NL|25.65339|-100.32503|39.5|Unlimited
+FM|101900|Zona Urbana 101.9 FM|Zona Urbana 101.9 FM||MX|25.66554|-100.31642|0|Unlimited|12142cbb-b2cc-4380-a98b-266be263ce63|hiphop
+FM|102100|XHQIFM||Monterrey|NL|25.62644|-100.32003|99.6|Unlimited
+FM|102500|102.5 Coahuila Hoy Radio (Saltillo) - 102.5 FM - XHSHT-FM -|102.5 Coahuila Hoy Radio (Saltillo) - 102.5 FM - XHSHT-FM -||MX|25.42417|-100.99294|0|Unlimited|aea504f7-f957-409a-aa6a-a432bcc99b31|latin
+FM|102900|DIGITAL 102.9 (MTY) - 102.9 FM - XHMG-FM - Grupo Radio Alegr|DIGITAL 102.9 (MTY) - 102.9 FM - XHMG-FM - Grupo Radio Alegr||MX|25.68656|-100.31376|0|Unlimited|284b1c8b-7545-43bc-a6bc-9f4408a43909|pop
+FM|103700|XHITSFM||Monterrey|NL|25.65339|-100.32503|38.9|Unlimited
+FM|104500|KY 104.5 (MTY) - 104.5 FM - XHMF-FM - Grupo Audiorama Comuni|KY 104.5 (MTY) - 104.5 FM - XHMF-FM - Grupo Audiorama Comuni||MX|25.68223|-100.31651|0|Unlimited|80008f16-1184-4b8a-bd16-662366a928e5
+FM|104500|XHMFFM||Monterrey|NL|25.66894|-100.31419|19.8|Unlimited
+FM|104900|XHKS-FM|XHKS-FM|Saltillo|MX|25.42306|-100.99194|0|Unlimited
+FM|105300|LA LUPE 105.3 (MTY) - 105.3 FM - XHLUPE-FM - Multimedios Rad|LA LUPE 105.3 (MTY) - 105.3 FM - XHLUPE-FM - Multimedios Rad||MX|25.68141|-100.31573|0|Unlimited|9b2e5f65-ba74-4b1f-9aed-78b7dc4eaaba|latin
+FM|105300|XHPAGFM||Monterrey|NL|25.67006|-100.30753|100|Unlimited
+FM|106100|XHMNRFM||Monterrey|NL|25.67006|-100.30753|100|Unlimited
+FM|106500|106.5 Digital (Saltillo) - 106.5 FM - XHZCN-FM - RCG Media -|106.5 Digital (Saltillo) - 106.5 FM - XHZCN-FM - RCG Media -||MX|25.42832|-100.99440|0|Unlimited|b78783f1-6393-43ce-823d-d7de474a1259|pop
+FM|106900|106.9 Classic (MTY) - 106.9 FM - XHPJ-FM - Multimedios Radio|106.9 Classic (MTY) - 106.9 FM - XHPJ-FM - Multimedios Radio||MX|25.68110|-100.31539|0|Unlimited|74f00b61-d40d-4d72-99dc-2c0bc0e99de3|oldies,rock
+FM|106900|XHPJFM||Monterrey|NL|25.65394|-100.31086|50|Unlimited
+FM|88100|88.1 Globo (MTY) - 88.1 FM - XHJM-FM - MVS Radio - Monterrey|88.1 Globo (MTY) - 88.1 FM - XHJM-FM - MVS Radio - Monterrey||MX|25.68127|-100.31578|0|Unlimited|79a575f1-ff54-47a1-a13b-7bc069284518|oldies,pop
+FM|88500|LOS40 88.5 (Monterrey) - 88.5 FM - XHWAG-FM - Radiópolis - M|LOS40 88.5 (Monterrey) - 88.5 FM - XHWAG-FM - Radiópolis - M||MX|25.68126|-100.31436|0|Unlimited|e165da90-15b9-4f8c-872b-09dcda0027ef|pop
+FM|88900|LA PRIMERA 88.9 (Saltillo) - 88.9 FM - XHAJ-FM - Grupo Multi|LA PRIMERA 88.9 (Saltillo) - 88.9 FM - XHAJ-FM - Grupo Multi||MX|25.42495|-100.99328|0|Unlimited|f5c4645e-32e1-4061-b68a-3654d15d3d6e|country,news
+FM|89300|Radio Fórmula (Monterrey) - 89.3 FM - XHMON-FM - Grupo Fórmu|Radio Fórmula (Monterrey) - 89.3 FM - XHMON-FM - Grupo Fórmu||MX|25.68141|-100.31470|0|Unlimited|fc64fab5-4fd8-4de9-8972-da245fed344b|news,talk
+FM|89300|XHUNLFM||Monterrey|NL|25.67006|-100.30753|0.02|Unlimited
+FM|90100|90.1 La Ranchera de Monterrey (MTY) - 90.1 FM - XHCHL-FM - N|90.1 La Ranchera de Monterrey (MTY) - 90.1 FM - XHCHL-FM - N||MX|25.68292|-100.31530|0|Unlimited|2147e947-db78-4d96-a0ae-27fea755574c|latin
+FM|90500|Radio UDEM (Monterrey) - 90.5 FM - XHUDEM-FM - Universidad d|Radio UDEM (Monterrey) - 90.5 FM - XHUDEM-FM - Universidad d||MX|25.66458|-100.31505|0|Unlimited|35259251-5efa-4cb2-8dad-dcde7223e9b7|college
+FM|91700|PREMIER 91.7 (MTY) - 91.7 FM - XHXL-FM - Grupo Radio Alegría|PREMIER 91.7 (MTY) - 91.7 FM - XHXL-FM - Grupo Radio Alegría||MX|25.67952|-100.31565|0|Unlimited|6fe6cebf-6f1c-443c-8532-dc44c50fe940|pop
+FM|91700|XHXLFM||Monterrey|NL|25.66172|-100.32558|100|Unlimited
+FM|92100|92.1 ADN (Saltillo) - 92.1 FM - XHPEFQ-FM - Alas Para Las Pa|92.1 ADN (Saltillo) - 92.1 FM - XHPEFQ-FM - Alas Para Las Pa||MX|25.42708|-100.99405|0|Unlimited|cc0d5ff7-586f-4a8d-882e-db0411b96077|hiphop,pop
+FM|92500|La Mejor Monterrey - 92.5 FM - XHSRO-FM - MVS Radio - Monter|La Mejor Monterrey - 92.5 FM - XHSRO-FM - MVS Radio - Monter||MX|25.68547|-100.31848|0|Unlimited|b7360bff-4ce0-4d37-b173-72369a707d45|latin
+FM|93300|BANDA 93.3 (MTY) - 93.3 FM - XHQQ-FM - Grupo Radio Centro -|BANDA 93.3 (MTY) - 93.3 FM - XHQQ-FM - Grupo Radio Centro -||MX|25.68354|-100.31599|0|Unlimited|f38e0b56-b989-4dc8-a724-d3ad890a5762|latin
+FM|93300|XHQQFM||Monterrey|NL|25.65783|-100.33475|50.1|Unlimited
+FM|93500|STEREO SALTILLO 93.5 (Saltillo) - 93.5 FM - XHQC-FM - Multim|STEREO SALTILLO 93.5 (Saltillo) - 93.5 FM - XHQC-FM - Multim||MX|25.42433|-100.99156|0|Unlimited|270c9e8f-b111-4b06-bdf8-aa43c0d7ab95|pop
+FM|93500|XHQCFM||Saltillo|CI|25.41228|-101.00558|2.9|Unlimited
+FM|93700|XHGALFM||Galeana|NL|24.82506|-100.07889|25|Unlimited
+FM|94100|XETFM||Monterrey|NL|25.65394|-100.31086|50|Unlimited
+FM|94700|XHRPFM||Saltillo|CI|25.40617|-101.00531|9.29|Unlimited
+FM|95700|LA SABROSITA 95.7 (MTY) - 95.7 FM - XHRK-FM - Grupo Radio Al|LA SABROSITA 95.7 (MTY) - 95.7 FM - XHRK-FM - Grupo Radio Al||MX|25.68110|-100.31556|0|Unlimited|4ce40f2a-fdcf-4e0d-9726-29e6659a2bae|latin
+FM|95700|XHRKFM||Monterrey|NL|25.66172|-100.32558|100|Unlimited
+FM|97300|EXA FM 97.3 (MTY) - 97.3 FM - XHSR-FM - MVS Radio - Monterre|EXA FM 97.3 (MTY) - 97.3 FM - XHSR-FM - MVS Radio - Monterre||MX|25.68106|-100.31599|0|Unlimited|daad56f0-14b8-4d00-88f3-d7ac7d7d1cbc|pop
+FM|97300|XHSRFM||Monterrey|NL|25.66783|-100.35808|96.4|Unlimited
+FM|97700|XHALAFM||Saltillo|CI|25.44394|-100.98975|3|Unlimited
+FM|98100|Génesis 98.1 (Monterrey) - 98.1 FM - XHRL-FM - Núcleo Radio|Génesis 98.1 (Monterrey) - 98.1 FM - XHRL-FM - Núcleo Radio||MX|25.68194|-100.31533|0|Unlimited|d5e9d6d0-40ba-4656-9ffa-2a632c2b0652|pop
+FM|98100|XHRLFM||Monterrey|NL|25.65117|-100.31086|19.7|Unlimited
+FM|98900|D99 98.9 (MTY) - 98.9 FM - XHJD-FM - Multimedios Radio - Mon|D99 98.9 (MTY) - 98.9 FM - XHJD-FM - Multimedios Radio - Mon||MX|25.68048|-100.31556|0|Unlimited|dc7a3621-27f4-4e0f-a5fc-39b0a2221697|pop
+FM|98900|XHJDFM||Monterrey|NL|25.65394|-100.31086|50|Unlimited
+FM|99700|99.7 Heraldo Radio (MTY) - 99.7 FM - XHSP-FM - Heraldo Media|99.7 Heraldo Radio (MTY) - 99.7 FM - XHSP-FM - Heraldo Media||MX|25.68126|-100.31590|0|Unlimited|4fa25158-0d20-4ae4-8cf9-edf37cb3348f|news,talk
+FM|99700|XHSPFM||Monterrey|NL|25.66728|-100.31558|50.5|Unlimited

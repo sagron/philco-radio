@@ -1,0 +1,4 @@
+FM|105700|La Radio A 105.7|La Radio A 105.7||AR|-32.88977|-68.84432|0|Unlimited|41084b4e-ec96-4a68-bc4f-4e1214deabed
+FM|94500|Radio UTN Mendoza - FM 94.5|Radio UTN Mendoza - FM 94.5||AR|-32.90177|-68.84514|0|Unlimited|eccafccb-21f5-4a04-8417-ef3a61d42c34|rock
+FM|95300|Radio Metropolitana 95.3|Radio Metropolitana 95.3||AR|-32.91234|-68.82248|0|Unlimited|0df8c8e2-3534-450e-b49f-57b0df4da67f|pop
+FM|96500|Radio U 96.5|Radio U 96.5||AR|-32.88170|-68.87704|0|Unlimited|bd4ca994-5d84-41e6-a671-50f3ff9e28c8

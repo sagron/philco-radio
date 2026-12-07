@@ -1,0 +1,2 @@
+FM|100500|İmaj Pop 100.5|İmaj Pop 100.5||TR|38.96370|35.24330|0|Unlimited|06e9034c-5998-40b3-8e83-c0bd7f5b4ee3
+FM|95500|Radyo Cem 95.5 Mhz.|Radyo Cem 95.5 Mhz.||TR|38.96370|35.24330|0|Unlimited|2f12f8ad-976a-4bf6-8c92-10d54d99d867

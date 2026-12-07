@@ -1,0 +1,4 @@
+FM|92700|Big FM, Guwahati|Big FM, Guwahati|Guwahati|IN|26.18059|91.75024|0|Unlimited
+FM|93500|Red FM 93.5, Guwahati|Red FM 93.5, Guwahati|Guwahati|IN|26.18059|91.75024|0|Unlimited
+FM|94300|Gup-shup , Guwahati|Gup-shup , Guwahati|Guwahati|IN|26.18059|91.75024|0|Unlimited
+FM|95000|Radio Mirchi, Guwahati|Radio Mirchi, Guwahati|Guwahati|IN|26.18059|91.75024|0|Unlimited

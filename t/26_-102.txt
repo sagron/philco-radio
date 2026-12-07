@@ -1,0 +1,16 @@
+FM|100300|100.3 Estéreo Tiempo (Monclova) - 100.3 FM - XHTF-FM - Moncl|100.3 Estéreo Tiempo (Monclova) - 100.3 FM - XHTF-FM - Moncl||MX|26.90137|-101.41643|0|Unlimited|880642c7-0755-4f68-9665-4a082d97b6f2|pop
+FM|100900|XHSBHFM||Sabinas Hidalgo|NL|26.50003|-100.16950|3|Unlimited
+FM|101100|101.1 Exa FM (Monclova) - 101.1 FM - XHWGR-FM - NRT México -|101.1 Exa FM (Monclova) - 101.1 FM - XHWGR-FM - NRT México -||MX|26.90137|-101.41797|0|Unlimited|ff3dba54-1158-4389-b41f-9d262ea305ec|pop
+FM|103300|XHAHUFM||Ciudad Anahuac|NL|27.30919|-100.26589|100|Unlimited
+FM|104100|XHMCLFM||Monclova|CI|26.90417|-101.41925|4.06|Unlimited
+FM|106700|LA SABROSITA 106.7 (Ciudad Melchor Múzquiz) - 106.7 FM - XHE|LA SABROSITA 106.7 (Ciudad Melchor Múzquiz) - 106.7 FM - XHE||MX|27.88002|-101.51565|0|Unlimited|c4064bc3-f129-4ac5-9555-003d1c3cf19b|latin
+FM|107100|La Caliente 107.1 Monclova|La Caliente 107.1 Monclova||MX|26.90670|-101.42060|0|Unlimited|a6bf6061-64a5-4d9c-8650-4e2130b913aa|latin
+FM|107100|XHCLOFM||Monclova|CI|26.96278|-101.44981|50|Unlimited
+FM|89500|XHSABFM||Sabinas Hidalgo|NL|26.49892|-100.17950|3|Unlimited
+FM|91100|Region 91.1 FM (Capital Maxima) - XHMZI-FM - Monclova, Coahu|Region 91.1 FM (Capital Maxima) - XHMZI-FM - Monclova, Coahu||MX|26.90700|-101.42170|0|Unlimited|3775403b-50b7-45a0-b7b9-ca2f30dee157
+FM|91100|XHMZIFM||Muzquiz|CI|27.79083|-101.55675|100|Unlimited
+FM|91900|XHECFM||Sabinas|CI|27.84639|-101.12536|4|Unlimited
+FM|93100|93.1 Coahuila Hoy Radio (Monclova) - 93.1 FM - XHCSBA-FM - G|93.1 Coahuila Hoy Radio (Monclova) - 93.1 FM - XHCSBA-FM - G||MX|26.90122|-101.41728|0|Unlimited|761dba48-ff95-4c95-a8d7-da8779259bd9|latin
+FM|95300|XHLPZFM||Lampasos|NL|27.02169|-100.51033|100|Unlimited
+FM|99500|Super FM 99.5 - XHMS-FM - Monclova, Coahuila|Super FM 99.5 - XHMS-FM - Monclova, Coahuila||MX|26.90700|-101.42170|0|Unlimited|6e2992c7-7edc-44e8-9b7c-a5e698993083|news,pop
+FM|99500|XHMSFM||Monclova|CI|26.91528|-101.42619|1.91|Unlimited

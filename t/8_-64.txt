@@ -1,0 +1,4 @@
+FM|100700|Chevere 100.7 FM|Chevere 100.7 FM||VE|8.29242|-62.72799|0|Unlimited|1bcabfb0-80f0-4579-92a0-32685ba72337
+FM|103100|Radio Fe y Alegría - Cd. Guayana 103.1FM|Radio Fe y Alegría - Cd. Guayana 103.1FM||VE|8.33022|-62.68661|0|Unlimited|d900b623-144f-4783-80a6-2663ce7f80be
+FM|107300|Pentagrama 107.3FM|Pentagrama 107.3FM||VE|8.29655|-62.72880|0|Unlimited|72feca42-1fb2-4179-a984-4ca0a83eb48a|news
+FM|90500|Éxitos 90.5 FM - Puerto Ordaz|Éxitos 90.5 FM - Puerto Ordaz||VE|8.32166|-62.67848|0|Unlimited|14a33659-bb9b-4105-b15f-fed9712b83f4|news,pop,talk

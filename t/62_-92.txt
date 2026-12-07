@@ -1,0 +1,2 @@
+FM|107100|VF4043||Hamlet Of Chesterfie|NU|63.34056|-90.70222|0.05|Unlimited
+FM|93300|CICH-FM||Chesterfield|NU|63.34083|-90.70222|0.05|Unlimited

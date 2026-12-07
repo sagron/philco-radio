@@ -1,0 +1,4 @@
+FM|79200|JOKU-FM|Shizuoka FM Broadcasting||JP|34.71061|137.73136|0|Unlimited
+FM|80700|JOCU-FM|FM Aichi Broadcasting|Naka-ku|JP|35.16861|136.91028|0|Unlimited
+FM|81300|JOCU-FM|FM Aichi Broadcasting|Naka-ku|JP|35.16861|136.91028|0|Unlimited
+FM|90400|JOZF-DTV|Gifu Broadcasting System|Gifu|JP|35.42625|136.75944|0|Unlimited

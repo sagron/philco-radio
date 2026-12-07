@@ -1,0 +1,13 @@
+FM|100500|Canal FM 100.5|Canal FM 100.5||PT|39.39990|-8.22450|0|Unlimited|56c616a8-29f5-411a-bc5b-d74ac58548f9
+FM|101800|Rádio Clube Paços de Ferreira 101.8 FM|Rádio Clube Paços de Ferreira 101.8 FM||PT|41.27550|-8.38556|0|Unlimited|05868cd8-bf1b-4a63-a63e-67a691f7b89a|dance,oldies,pop,rock
+FM|102600|OXIGÉNIO 102.6 FM|OXIGÉNIO 102.6 FM||PT|38.70248|-9.21216|0|Unlimited|42c17a78-76d2-4c25-9350-ad8b6df014c3
+FM|104600|Hiper FM|Hiper FM|Rio Maior|PT|39.33333|-8.93333|0|Unlimited|9618e6cb-0601-11e8-ae97-52543be04c81|pop
+FM|105400|105.4 Cascais - O Rock da Linha|105.4 Cascais - O Rock da Linha||PT|38.73401|-9.39569|0|Unlimited|7b6c8b15-4fa1-4a11-a737-d34a8b428151|rock
+FM|106900|Rádio Fronteira|Rádio Fronteira||PT|40.60160|-6.83081|0|Unlimited|bba00123-d638-4c4c-891a-1f6520320fcb
+FM|91200|RCS 91.2 FM Lisboa|RCS 91.2 FM Lisboa||PT|39.39990|-8.22450|0|Unlimited|4cc77d2e-681b-4fc1-90b0-1469ea6f6fa7
+FM|91900|Radio Barcelos FM 91.9|Radio Barcelos FM 91.9||PT|39.39990|-8.22450|0|Unlimited|917a3943-cca5-446f-be5c-b407cabf0cbf
+FM|94600|VFM 94.6|VFM 94.6||PT|40.71113|-8.06586|0|Unlimited|6aa4ea78-cef7-437f-9715-dee1e737c75f
+FM|96200|Rádio Regional do Centro|Rádio Regional do Centro||PT|40.20453|-8.42239|0|Unlimited|1a8eb26c-a44c-47fc-815d-8ce2a225eb0d|news,pop
+FM|96800|Estação Diária Rádio, Viseu – 96.8 FM|Estação Diária Rádio, Viseu – 96.8 FM||PT|40.64319|-7.91136|0|Unlimited|d132682d-bc0a-4608-82d4-9e293b5b1e9a
+FM|98900|Radio Nova Porto 98.9FM|Radio Nova Porto 98.9FM||PT|41.15127|-8.62561|0|Unlimited|4e6095bf-bee9-4a54-a910-3e620f22c921|pop,rock
+FM|99600|Rádio Barca 99.6|Rádio Barca 99.6||PT|39.39990|-8.22450|0|Unlimited|8d1310f1-1474-4a3f-90db-0d73bc645b19

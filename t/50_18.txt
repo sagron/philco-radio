@@ -1,0 +1,4 @@
+FM|100600|Radia Jasna Góra|Radia Jasna Góra|Częstochowa|PL|50.80964|19.12217|0|Unlimited
+FM|101000|RDC 101.0 FM|RDC 101.0 FM||PL|51.91940|19.14510|0|Unlimited|1ff540f8-dfeb-41cf-ae70-f28d3a8f882d
+FM|106100|Radio Plus 106.1 Kraków|Radio Plus 106.1 Kraków||PL|51.83578|19.86328|0|Unlimited|2a3873b3-6e5c-4d5d-8846-3650ed8868ce
+FM|95600|Radio Gorzów 95.6 FM|Radio Gorzów 95.6 FM||PL|51.91940|19.14510|0|Unlimited|2036d6bd-414e-4d68-9ece-9b8dbd74c0aa

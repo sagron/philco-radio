@@ -1,0 +1,10 @@
+FM|100100|100.1 La Mejor (Acapulco) - 100.1 FM - XHSE-FM - MVS Radio -|100.1 La Mejor (Acapulco) - 100.1 FM - XHSE-FM - MVS Radio -||MX|16.86940|-99.89465|0|Unlimited|806ea047-1ee8-4316-8bc5-e3487a51ae54|latin
+FM|103900|BUENISIIMA 103.9 (Acapulco) - 103.9 FM - XHPO-FM - Grupo Aud|BUENISIIMA 103.9 (Acapulco) - 103.9 FM - XHPO-FM - Grupo Aud||MX|16.86825|-99.89362|0|Unlimited|ee25b86c-f603-40ae-8130-465f311759b5|latin
+FM|105100|W RADIO 105.1 (Chilpancingo) - 105.1 FM - XHEZUM-FM - Grupo|W RADIO 105.1 (Chilpancingo) - 105.1 FM - XHEZUM-FM - Grupo||MX|17.55497|-99.50480|0|Unlimited|97e07e2c-a22e-439b-a0a3-4e6f06d4f631|news,pop,sports,talk
+FM|89700|VIDA 89.7 (Acapulco) - 89.7 FM - XHKJ-FM - Grupo Audiorama C|VIDA 89.7 (Acapulco) - 89.7 FM - XHKJ-FM - Grupo Audiorama C||MX|16.86907|-99.89139|0|Unlimited|486a2414-2064-44c7-bf43-6af922539c8c|pop
+FM|92100|Voces (Acapulco) - 92.1 FM - XHACD-FM - Grupo Audiorama Comu|Voces (Acapulco) - 92.1 FM - XHACD-FM - Grupo Audiorama Comu||MX|16.86858|-99.89336|0|Unlimited|c24987e1-ce7e-4b73-b029-b5fe74ff1b48|news
+FM|94100|EL HERALDO RADIO 94.1 (Acapulco) - 94.1 FM - XHCSAB-FM - Her|EL HERALDO RADIO 94.1 (Acapulco) - 94.1 FM - XHCSAB-FM - Her||MX|16.86924|-99.89551|0|Unlimited|91a6af56-fbb9-4e1b-8567-a706961a40da|news,talk
+FM|94500|SUPER (Acapulco) - 94.5 FM - XHNU-FM - Grupo Audiorama Comun|SUPER (Acapulco) - 94.5 FM - XHNU-FM - Grupo Audiorama Comun||MX|16.86951|-99.89295|0|Unlimited|d91c499d-9939-47bb-b4ea-63bf8db549cb|latin,pop
+FM|95300|95.3 La Bestia Grupera (Acapulco) - 95.3 FM - XHEVP-FM - Gru|95.3 La Bestia Grupera (Acapulco) - 95.3 FM - XHEVP-FM - Gru||MX|16.87219|-99.88212|0|Unlimited|632c6131-52af-4f78-adc1-b96aba9de866|latin
+FM|99300|EXA FM 99.3 (Acapulco) - 99.3 FM - XHNQ-FM - MVS Radio - Aca|EXA FM 99.3 (Acapulco) - 99.3 FM - XHNQ-FM - MVS Radio - Aca||MX|16.86875|-99.89379|0|Unlimited|fac18d6d-4d30-4472-ae47-87beb500d256|pop
+FM|99700|LA BESTIA GRUPERA 99.7 (Chilpancingo) - 99.7 FM - XHEPI-FM -|LA BESTIA GRUPERA 99.7 (Chilpancingo) - 99.7 FM - XHEPI-FM -||MX|17.55546|-99.50549|0|Unlimited|97ca2ab5-dc1b-4657-8aea-f7847adddbf9|latin

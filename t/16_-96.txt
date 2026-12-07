@@ -1,0 +1,2 @@
+FM|89100|RADIO ACTIVA 89.1 (Salina Cruz) - 89.1 FM - XHIKE-FM - Ike S|RADIO ACTIVA 89.1 (Salina Cruz) - 89.1 FM - XHIKE-FM - Ike S||MX|16.18381|-95.19731|0|Unlimited|5a189b64-3024-4af4-9443-fc54d37b3a98|community
+FM|93900|LA KEBUENA 93.9 (Acayucan) - 93.9 FM - XHEVZ-FM - Acayucan,|LA KEBUENA 93.9 (Acayucan) - 93.9 FM - XHEVZ-FM - Acayucan,||MX|17.94996|-94.91441|0|Unlimited|df58a437-0649-40b9-abcf-805ca677ef7a|latin

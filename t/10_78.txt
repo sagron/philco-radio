@@ -1,0 +1,7 @@
+FM|106400|Hello FM , Puducherry|Hello FM , Puducherry|Pondicherry|IN|11.93000|79.83000|0|Unlimited
+FM|106400|Hello FM , Tiruchirappalli|Hello FM , Tiruchirappalli|Tiruchirappalli|IN|10.82694|78.69278|0|Unlimited
+FM|91500|Hello FM , Salem|Hello FM , Salem|Salem|IN|11.65000|78.16667|0|Unlimited||religious
+FM|92700|Big FM, Puducherry|Big FM, Puducherry|Pondicherry|IN|11.93000|79.83000|0|Unlimited
+FM|93500|Suryan FM 93.5, Puducherry|Suryan FM 93.5, Puducherry|Pondicherry|IN|11.93000|79.83000|0|Unlimited
+FM|93500|Suryan FM 93.5, Tiruchirappalli|Suryan FM 93.5, Tiruchirappalli|Tiruchirappalli|IN|10.82694|78.69278|0|Unlimited
+FM|93900|Red FM 93.5, Salem|Red FM 93.5, Salem|Salem|IN|11.65000|78.16667|0|Unlimited||religious

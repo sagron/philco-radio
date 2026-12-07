@@ -1,0 +1,8 @@
+FM|90400|Adirai FM 90.4|Adirai FM 90.4||IN|20.59370|78.96290|0|Unlimited|253f2849-2ab9-4fab-8e25-95cc11c991d1
+FM|90800|Radio Ala 90.8 F.M|Radio Ala 90.8 F.M||IN|20.59370|78.96290|0|Unlimited|73a62f2c-f46a-48b6-a5d6-dcf04a279437
+FM|91100|Radio City, Nagpur|Radio City, Nagpur|Nagpur|IN|21.14972|79.08056|0|Unlimited
+FM|91900|Mirchi Love, Nagpur|Mirchi Love, Nagpur|Nagpur|IN|21.14972|79.08056|0|Unlimited
+FM|92700|Big FM, Nagpur|Big FM, Nagpur|Nagpur|IN|21.14972|79.08056|0|Unlimited
+FM|93500|Red FM 93.5, Nagpur|Red FM 93.5, Nagpur|Nagpur|IN|21.14972|79.08056|0|Unlimited
+FM|94300|My FM, Nagpur|My FM, Nagpur|Nagpur|IN|21.14972|79.08056|0|Unlimited
+FM|98300|Radio Mirchi, Nagpur|Radio Mirchi, Nagpur|Nagpur|IN|21.14972|79.08056|0|Unlimited

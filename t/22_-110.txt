@@ -1,0 +1,3 @@
+FM|103900|Exa FM Los Cabos - 103.9 FM - XHCCAC-FM - MVS Radio - Los Ca|Exa FM Los Cabos - 103.9 FM - XHCCAC-FM - MVS Radio - Los Ca||MX|23.06185|-109.70269|0|Unlimited|178efa8a-43bf-4a52-968e-2c8062fe97b8|pop
+FM|96300|96.3 Cabo Mil Radio (Los Cabos) - 96.3 FM - XHSJS-FM - San J|96.3 Cabo Mil Radio (Los Cabos) - 96.3 FM - XHSJS-FM - San J||MX|22.90747|-109.86144|0|Unlimited|b725d445-35ca-40ca-bab5-87b9643ffd25|pop
+FM|99100|LA RADIO DE SUDCALIFORNIA 99.1 (Los Cabos) - 99.1 FM - XHLUC|LA RADIO DE SUDCALIFORNIA 99.1 (Los Cabos) - 99.1 FM - XHLUC||MX|22.89634|-109.91907|0|Unlimited|587f024f-c622-49e6-a597-555cd7fc5c19|public

@@ -1,0 +1,5 @@
+AM|1200|CW33 La Nueva 1200 AM Radio Florida|CW33 La Nueva 1200 AM Radio Florida||UY|-32.52280|-55.76580|0|Unlimited|3ef80205-1af5-4225-8154-c116fa05109b
+FM|106300|Onda Marina 106.3 FM|Onda Marina 106.3 FM||UY|-32.52280|-55.76580|0|Unlimited|a13f0e6d-e07e-40da-a7b8-bc14ce82dc48
+FM|90100|90.1 FM Ideal|90.1 FM Ideal||UY|-32.52280|-55.76580|0|Unlimited|0bbcd2cf-a369-4f70-a4f3-9879414904f9
+FM|93500|FM Magica 93.5|FM Magica 93.5||UY|-32.52280|-55.76580|0|Unlimited|d5a6a508-1f01-45d1-bd01-9ad17862d353
+FM|94900|Acuario FM 94.9|Acuario FM 94.9||UY|-32.52280|-55.76580|0|Unlimited|b3ff3e18-878a-483c-86b8-c048abd0d095

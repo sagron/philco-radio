@@ -1,0 +1,2 @@
+FM|91700|CJBL-FM||Black Lake Reserve|SK|59.13333|-105.60222|0.025|Unlimited
+FM|93300|CBKH-FM||Stony Rapids|SK|59.18889|-105.91778|1.58|Unlimited

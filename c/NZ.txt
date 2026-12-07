@@ -1,0 +1,12 @@
+FM|100300|100.3 FM South Canterbury|100.3 FM South Canterbury||NZ|-40.90060|174.88600|0|Unlimited|d15001ac-a87c-49d0-9537-52a73e8c29e6
+FM|105200|Brian FM 105.2 Taranaki|Brian FM 105.2 Taranaki||NZ|-39.05894|174.07914|0|Unlimited|b3b1d2d4-0245-43c9-9fa5-e3c2cab9e4cb|rock
+FM|105600|Brian FM 105.6 Nelson NZ|Brian FM 105.6 Nelson NZ||NZ|-41.32815|173.21320|0|Unlimited|94849e09-82db-4d33-b8ec-a041e8be516f
+FM|106300|BeachFM 106.3|BeachFM 106.3||NZ|-40.90770|174.99956|0|Unlimited|00956d94-5d2b-461a-b007-52b0e73b5c01|oldies
+FM|87800|Power Hit FM 87.8 - Christchurch, NZ|Power Hit FM 87.8 - Christchurch, NZ||NZ|-43.53108|172.63692|0|Unlimited|209eeeef-33b4-4080-b1b0-1a38f7d07fa7|pop
+FM|87800|Power Hit FM 87.8|Power Hit FM 87.8||NZ|-40.90060|174.88600|0|Unlimited|1bd84a4d-f99c-4a10-b7b2-98b627af996a
+FM|88100|Contact FM|Contact FM||NZ|-37.78746|175.31521|0|Unlimited
+FM|88600|Radio Active|Radio Active|Wellington|NZ|-41.29207|174.77885|0|Unlimited|a4289fab-f9dd-4fa5-80d6-f196d708b0a9|rock
+FM|91000|Radio One|Radio One|Dunedin City|NZ|-45.87700|170.50600|0|Unlimited|2eeef74a-0fc6-412d-a8c1-4e0386d94070|religious
+FM|91200|Brian FM 91.2 Wanganui NZ|Brian FM 91.2 Wanganui NZ||NZ|-39.93305|175.05233|0|Unlimited|1adf99ff-0e13-4277-995c-4911e73eb50f
+FM|93200|More FM Taranaki|More FM Taranaki|New Plymouth|NZ|-39.05778|174.07417|0|Unlimited
+FM|96900|Plains FM 96.9|Plains FM 96.9||NZ|28.72363|33.04688|0|Unlimited|9513a5a0-481a-4250-b136-ef97b0fa01d4|community

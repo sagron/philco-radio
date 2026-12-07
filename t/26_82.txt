@@ -1,0 +1,4 @@
+FM|91100|Radio Tadka , Gorakhpur|Radio Tadka , Gorakhpur|Gorakhpur|IN|26.76111|83.36667|0|Unlimited
+FM|91900|Radio City, Gorakhpur|Radio City, Gorakhpur|Gorakhpur|IN|26.76111|83.36667|0|Unlimited
+FM|92700|Big FM, Gorakhpur|Big FM, Gorakhpur|Gorakhpur|IN|26.76111|83.36667|0|Unlimited
+FM|94300|Fever FM, Gorakhpur|Fever FM, Gorakhpur|Gorakhpur|IN|26.76111|83.36667|0|Unlimited

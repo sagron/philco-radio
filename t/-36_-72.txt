@@ -1,0 +1,7 @@
+FM|101700|ABC Radio 101.7|ABC Radio 101.7||CL|-35.67510|-71.54300|0|Unlimited|df97b67b-ed73-42ad-9955-c14d06900bc0
+FM|106700|Radio viva 106.7 fm maipu (ex radio uniem)|Radio viva 106.7 fm maipu (ex radio uniem)||CL|-35.67510|-71.54300|0|Unlimited|b7bb8e73-4a5d-4450-84d7-d94e8789532d
+FM|88300|FM Luz 88.3|FM Luz 88.3||CL|-35.67510|-71.54300|0|Unlimited|b943297c-de4f-490f-98fb-7c6d1c8bf10b
+FM|90300|Radio Calbuco Fm 90.3 Mhz|Radio Calbuco Fm 90.3 Mhz||CL|-35.67510|-71.54300|0|Unlimited|a1387e3b-1f33-433a-8770-be0af2b0b328
+FM|94300|Radio FM Siempre 94.3|Radio FM Siempre 94.3||CL|-35.67510|-71.54300|0|Unlimited|884c1bca-301c-4da2-a220-de8c2dd6b519
+FM|96300|Radio Critalina 96.3 FM|Radio Critalina 96.3 FM||CL|-35.67510|-71.54300|0|Unlimited|5af8688f-55ac-42d8-af39-e887b096ec5f
+FM|97300|Radio Apocalipsis 97.3|Radio Apocalipsis 97.3||CL|-35.67510|-71.54300|0|Unlimited|e47d183f-bb57-4d65-9ef8-a0b4449fd198

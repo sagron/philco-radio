@@ -1,0 +1,3 @@
+FM|89100|CBSI-FM-3||Churchill Falls|NL|53.52944|-64.01528|0.237|Unlimited
+FM|91100|CBQA-FM||Churchill Falls|NL|53.52944|-64.01528|0.237|Unlimited
+FM|97900|CFLC-FM||Churchill Falls|NL|53.52806|-64.01083|0.008|Unlimited|96215613-0601-11e8-ae97-52543be04c81|country,news,talk

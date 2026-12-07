@@ -1,0 +1,4 @@
+FM|91100|Radio City, Kota|Radio City, Kota|Kota|IN|25.18000|75.83000|0|Unlimited
+FM|92700|Big FM, Kota|Big FM, Kota|Kota|IN|25.18000|75.83000|0|Unlimited
+FM|94300|My FM, Kota|My FM, Kota|Kota|IN|25.18000|75.83000|0|Unlimited
+FM|95000|Radio Tadka , Kota|Radio Tadka , Kota|Kota|IN|25.18000|75.83000|0|Unlimited

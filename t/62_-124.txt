@@ -1,0 +1,2 @@
+AM|1280|CBQG||Wrigley|NT|63.21722|-123.44000|0.04|Unlimited
+FM|101900|VF2025||Wrigley|NT|63.22083|-123.45667|0.008|Unlimited|961f7d9b-0601-11e8-ae97-52543be04c81|community,country

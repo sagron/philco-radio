@@ -1,0 +1,2 @@
+FM|90500|VF2498||Tsiigehtchic|NT|67.44667|-133.73306|0.01|Unlimited
+FM|99900|CHTC-FM||Tsiigehtchic|NT|67.44667|-133.73306|0.045|Unlimited

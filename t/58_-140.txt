@@ -1,0 +1,2 @@
+FM|90100|K211BY||Yakutat|AK|59.54664|-139.72247|0.25|Unlimited
+FM|91900|KYKT||Yakutat|AK|59.55358|-139.72694|0.025|Unlimited|7baf8159-1fb4-11ea-a955-52543be04c81|news,public

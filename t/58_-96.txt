@@ -1,0 +1,2 @@
+AM|1230|CHFC||Churchill|MB|58.75500|-94.09444|0.25|Unlimited
+FM|96900|VF2312||Churchill|MB|58.77861|-94.17917|0.044|Unlimited

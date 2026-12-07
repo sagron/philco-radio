@@ -1,0 +1,6 @@
+FM|100500|Red FM|Red FM|Sarawak|MY|2.50000|113.00000|0|Unlimited
+FM|104500|Red FM|Red FM|Sarawak|MY|2.50000|113.00000|0|Unlimited
+FM|106300|Red FM|Red FM|Sarawak|MY|2.50000|113.00000|0|Unlimited
+FM|89200|Red FM|Red FM|Sarawak|MY|2.50000|113.00000|0|Unlimited
+FM|90700|Red FM|Red FM|Sarawak|MY|2.50000|113.00000|0|Unlimited
+FM|91200|Red FM|Red FM|Sarawak|MY|2.50000|113.00000|0|Unlimited

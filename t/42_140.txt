@@ -1,0 +1,4 @@
+FM|80400|JOFU-FM|FM Hokkaido Broadcasting|Sapporo|JP|43.06320|141.35348|0|Unlimited
+FM|90400|JOYS|STV Radio Broadcasting|Chūō-ku|JP|43.06161|141.34478|0|Unlimited
+FM|91500|JOHR-DTV|Hokkaido Broadcasting|Chūō-ku|JP|43.05536|141.34097|0|Unlimited
+FM|91500|JOQM|HBC Radio|Chūō-ku|JP|43.05536|141.34097|0|Unlimited

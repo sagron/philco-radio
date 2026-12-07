@@ -1,0 +1,9 @@
+FM|104000|Mirchi Love, Hyderabad|Mirchi Love, Hyderabad|Hyderabad|IN|17.36167|78.47472|0|Unlimited
+FM|106400|Magic FM, Hyderabad|Magic FM, Hyderabad|Hyderabad|IN|17.36167|78.47472|0|Unlimited
+FM|91100|Radio City, Hyderabad|Radio City, Hyderabad|Hyderabad|IN|17.36167|78.47472|0|Unlimited
+FM|92700|Big FM, Hyderabad|Big FM, Hyderabad|Hyderabad|IN|17.36167|78.47472|0|Unlimited
+FM|93500|Red FM 93.5, Hyderabad|Red FM 93.5, Hyderabad|Hyderabad|IN|17.36167|78.47472|0|Unlimited
+FM|93500|Red FM 93.5, Warangal|Red FM 93.5, Warangal|Warangal|IN|17.97556|79.60111|0|Unlimited
+FM|94300|Fever FM, Hyderabad|Fever FM, Hyderabad|Hyderabad|IN|17.36167|78.47472|0|Unlimited
+FM|95000|Radio Mirchi, Hyderabad|Radio Mirchi, Hyderabad|Hyderabad|IN|17.36167|78.47472|0|Unlimited
+FM|98300|Radio Mirchi, Hyderabad|Radio Mirchi, Hyderabad|Hyderabad|IN|17.36167|78.47472|0|Unlimited

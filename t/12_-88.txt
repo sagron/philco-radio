@@ -1,0 +1,2 @@
+FM|105500|Rock FM 105.5|Rock FM 105.5||NI|12.14203|-86.26549|0|Unlimited|70751ca9-f2b9-4c32-8c0d-98c3356eb6f9|rock
+FM|94500|Stereo Beso 94.5 FM|Stereo Beso 94.5 FM||NI|13.10436|-86.36228|0|Unlimited|31ba63ff-0c6e-4065-88b9-123a083ee542|latin,pop

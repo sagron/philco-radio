@@ -1,0 +1,7 @@
+FM|104800|Club FM, Kozhikode|Club FM, Kozhikode|Kozhikode|IN|11.24778|75.78028|0|Unlimited
+FM|91900|Mango FM, Kannur|Mango FM, Kannur|Kannur|IN|11.86889|75.35556|0|Unlimited
+FM|91900|Mango FM, Kozhikode|Mango FM, Kozhikode|Kozhikode|IN|11.24778|75.78028|0|Unlimited
+FM|92700|Radio Mirchi, Kozhikode|Radio Mirchi, Kozhikode|Kozhikode|IN|11.24778|75.78028|0|Unlimited
+FM|93500|Red FM 93.5, Kannur|Red FM 93.5, Kannur|Kannur|IN|11.86889|75.35556|0|Unlimited
+FM|93500|Red FM 93.5, Kozhikode|Red FM 93.5, Kozhikode|Kozhikode|IN|11.24778|75.78028|0|Unlimited
+FM|94300|Club FM, Kannur|Club FM, Kannur|Kannur|IN|11.86889|75.35556|0|Unlimited

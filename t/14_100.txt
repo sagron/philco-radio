@@ -1,0 +1,3 @@
+AM|1197|สถานีวิทยุจังหวัดทหารบกลพบุรี AM 1197 KHz. Stereo|สถานีวิทยุจังหวัดทหารบกลพบุรี AM 1197 KHz. Stereo||TH|14.80065|100.64289|0|Unlimited|a996e9f4-b01e-4881-8fc7-7e034c8ae996|country,news
+FM|100500|FM 100.5 MCOT News Network|FM 100.5 MCOT News Network||TH|15.87000|100.99250|0|Unlimited|faf912fa-67b6-42dd-bbe6-6fb17a8b0493|news
+FM|94000|EFM 94.0|EFM 94.0||TH|15.87000|100.99250|0|Unlimited|8c00a73b-34cf-4aa7-94f6-91fdff832bf6

@@ -1,0 +1,19 @@
+FM|100300|Mix 100.3 FM HD Tacambaro|Mix 100.3 FM HD Tacambaro||MX|19.23564|-101.46307|0|Unlimited|bf20812b-2851-42a3-bc75-e45dce1a1e9b
+FM|102500|Radio Ranchito (Morelia) - 102.5 FM - XHRPA-FM - Grupo ULTRA|Radio Ranchito (Morelia) - 102.5 FM - XHRPA-FM - Grupo ULTRA||MX|19.70458|-101.19043|0|Unlimited|afc9d0db-d909-43f7-a5fc-9f803c0ecf08|latin
+FM|103900|103.9 Sol FM (Ciudad Hidalgo) - 103.9 FM - XHESOL-FM - Medio|103.9 Sol FM (Ciudad Hidalgo) - 103.9 FM - XHESOL-FM - Medio||MX|19.69411|-100.55726|0|Unlimited|cf455dcb-5f93-40ae-a554-a6744d0210ae|latin
+FM|104500|Mexiquense Radio (Valle de Bravo) - 104.5 FM - XHVAL-FM - Si|Mexiquense Radio (Valle de Bravo) - 104.5 FM - XHVAL-FM - Si||MX|19.19468|-100.13141|0|Unlimited|9180e0f0-4e7c-4f3c-b268-05ddd44bf2aa
+FM|106100|VIVE 106.1 (Morelia) - 106.1 FM - XHSCCN-FM - RM Morelia - M|VIVE 106.1 (Morelia) - 106.1 FM - XHSCCN-FM - RM Morelia - M||MX|19.70559|-101.19275|0|Unlimited|189c65d9-bdd1-4e61-aaee-0efea318f416
+FM|88300|88.3 Sensitiva (Maravatío) - 88.3 FM - XHPVAT-FM - Grupo LCL|88.3 Sensitiva (Maravatío) - 88.3 FM - XHPVAT-FM - Grupo LCL||MX|19.89343|-100.44311|0|Unlimited|a93f29fa-d0a7-43f8-ab06-97f69e102798|latin
+FM|88300|EXPRESIÓN RADIO 88.3 (Ario de Rosales) - 88.3 FM - XHDCP-FM|EXPRESIÓN RADIO 88.3 (Ario de Rosales) - 88.3 FM - XHDCP-FM||MX|19.20917|-101.70739|0|Unlimited|71b20bb1-3c5d-4132-9762-4d8227f2367f|community
+FM|89100|FANTASÍA W RADIO 89.1 - 89.1 FM - XHZTM-FM - Zitácuaro, Mich|FANTASÍA W RADIO 89.1 - 89.1 FM - XHZTM-FM - Zitácuaro, Mich||MX|19.43531|-100.35607|0|Unlimited|fe1bdb41-8541-4be0-9e6a-f2b6ba240fbf|news,pop
+FM|89300|EXA FM 89.3 (Morelia) - 89.3 FM - XHKW-FM - Grupo CB - Morel|EXA FM 89.3 (Morelia) - 89.3 FM - XHKW-FM - Grupo CB - Morel||MX|19.70317|-101.19309|0|Unlimited|3102f984-dc1c-4ee2-ade8-4701823afa36|pop
+FM|91300|LA INIGUALABLE 91.3 (Amatepec) - 91.3 FM - XHPAMM-FM - Amate|LA INIGUALABLE 91.3 (Amatepec) - 91.3 FM - XHPAMM-FM - Amate||MX|18.68664|-100.18840|0|Unlimited|fa534b84-b3ba-4f66-bc88-f4172b2e7060|latin
+FM|91500|91.5 FM (Morelia) - XHMRL-FM - Grupo Marmor - Morelia, Micho|91.5 FM (Morelia) - XHMRL-FM - Grupo Marmor - Morelia, Micho||MX|19.70446|-101.19309|0|Unlimited|8bf00a2e-2216-4218-bcf7-e874a42f77e8|oldies,pop
+FM|91900|91.9 Altamix (Ciudad Altamirano) - 91.9 FM - XHSCBP-FM - Alt|91.9 Altamix (Ciudad Altamirano) - 91.9 FM - XHSCBP-FM - Alt||MX|18.35931|-100.66837|0|Unlimited|816f0353-85d0-4cad-8e5a-194787d44a9b
+FM|92300|2023 FM (Morelia) - 92.3 FM - XHLY-FM - Cadena RASA - Moreli|2023 FM (Morelia) - 92.3 FM - XHLY-FM - Cadena RASA - Moreli||MX|19.70462|-101.19344|0|Unlimited|09d67d5f-03ac-4792-8213-260a8d51256d|oldies,rock
+FM|93100|GRUPERA: La más tremenda 🤠|GRUPERA: La más tremenda 🤠||MX|19.70413|-101.19224|0|Unlimited|9a3369ac-3a01-4b32-80fd-53c5b41c4f3b|latin
+FM|93900|93.9 Match (Morelia) - 93.9 FM - XHMO-FM - Grupo ACIR - More|93.9 Match (Morelia) - 93.9 FM - XHMO-FM - Grupo ACIR - More||MX|19.70397|-101.19241|0|Unlimited|dde5c90f-0ff9-44ba-9821-3abd7a10b7cf|pop
+FM|95100|La Grande de Michoacán (Zitácuaro) - 95.1 FM - XHLX-FM - Zit|La Grande de Michoacán (Zitácuaro) - 95.1 FM - XHLX-FM - Zit||MX|19.43564|-100.35607|0|Unlimited|1b00c957-bac5-489e-ae2c-481eef3e959f|latin
+FM|96900|RADIO AGUERRIDO 96.9 (Álvaro Obregón) - 96.9 FM - XHSCCU-FM|RADIO AGUERRIDO 96.9 (Álvaro Obregón) - 96.9 FM - XHSCCU-FM||MX|19.82402|-101.04044|0|Unlimited|14bda3fe-b77a-470c-a2f8-3503ff6437b7|latin
+FM|99100|Clasics (Morelia) - 99.1 FM - XHMOM-FM - Medios Radiofónicos|Clasics (Morelia) - 99.1 FM - XHMOM-FM - Medios Radiofónicos||MX|19.70478|-101.19275|0|Unlimited|b4f8a098-1d72-4afc-88a8-aad7f29a7d2b|oldies
+FM|99900|STEREO 100 99.9 (Morelia) - 99.9 FM - XHSCHP-FM - FH Comunic|STEREO 100 99.9 (Morelia) - 99.9 FM - XHSCHP-FM - FH Comunic||MX|19.70580|-101.19335|0|Unlimited|c2c7d432-28ce-4373-b681-d05163078c86

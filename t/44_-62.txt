@@ -1,0 +1,8 @@
+FM|101500|CIGO-FM||Port Hawkesbury|NS|45.64917|-61.46611|38.1|Unlimited|8c4cddec-ee0c-4f9f-b82e-b43cc3a5e039|pop
+FM|103100|CBH-FM-2||Mulgrave|NS|45.59861|-61.41056|81.7|Unlimited
+FM|104100|CITU-FM||Petit-De-Grat|NS|45.55167|-61.07917|5.8|Unlimited
+FM|106700|CBHB-FM||Mulgrave|NS|45.59861|-61.41056|100|Unlimited
+FM|107500|CBAF-FM-11||Mulgrave|NS|45.59861|-61.41056|100|Unlimited
+FM|92500|CKJM-FM-1||Pomquet|NS|45.63583|-61.86000|0.475|Unlimited
+FM|93300|CFXU-FM||Antigonish|NS|45.61944|-61.99444|0.05|Unlimited
+FM|93700|CIYR-FM||Chapel Island (Potlo|NS|45.69861|-60.77306|0.045|Unlimited

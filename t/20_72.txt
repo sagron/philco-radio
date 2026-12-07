@@ -1,0 +1,10 @@
+FM|104200|My FM, Nashik|My FM, Nashik|Nashik|IN|20.00000|73.78333|0|Unlimited
+FM|91100|Radio City, Surat|Radio City, Surat|Surat|IN|21.20500|72.84000|0|Unlimited
+FM|91900|Mirchi Love, Surat|Mirchi Love, Surat|Surat|IN|21.20500|72.84000|0|Unlimited
+FM|92700|Big FM, Surat|Big FM, Surat|Surat|IN|21.20500|72.84000|0|Unlimited
+FM|93500|Red FM 93.5, Nashik|Red FM 93.5, Nashik|Nashik|IN|20.00000|73.78333|0|Unlimited
+FM|94300|My FM, Surat|My FM, Surat|Surat|IN|21.20500|72.84000|0|Unlimited
+FM|95000|Radio City, Nashik|Radio City, Nashik|Nashik|IN|20.00000|73.78333|0|Unlimited
+FM|95000|Red FM 93.5, Surat|Red FM 93.5, Surat|Surat|IN|21.20500|72.84000|0|Unlimited
+FM|98300|Radio Mirchi, Nashik|Radio Mirchi, Nashik|Nashik|IN|20.00000|73.78333|0|Unlimited
+FM|98300|Radio Mirchi, Surat|Radio Mirchi, Surat|Surat|IN|21.20500|72.84000|0|Unlimited

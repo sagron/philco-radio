@@ -1,0 +1,3 @@
+FM|93400|Radio Tv Soberanía|Radio Tv Soberanía|Cochabamba Department|BO|-16.91450|-65.39818|0|Unlimited
+FM|96100|Radio Tv Soberanía|Radio Tv Soberanía|Cochabamba Department|BO|-16.91450|-65.39818|0|Unlimited
+FM|99100|Radio Tv Soberanía|Radio Tv Soberanía|Cochabamba Department|BO|-16.91450|-65.39818|0|Unlimited

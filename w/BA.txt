@@ -1,0 +1,5 @@
+FM|101500|Radio Station "Mir" Međugorje|Radio Station "Mir" Međugorje|Čitluk Municipality|BA|43.18901|17.67376|0|Unlimited
+FM|106800|Radio 8|Radio 8||BA|43.86667|18.41667|0|Unlimited
+FM|107800|Radio Station "Mir" Međugorje|Radio Station "Mir" Međugorje|Čitluk Municipality|BA|43.18901|17.67376|0|Unlimited
+FM|88800|Radio Rama|Radio Rama|Prozor-Rama|BA|43.82000|17.61000|0|Unlimited
+FM|96800|Radio Skala|Radio Skala|Ugljevik Municipality|BA|44.69333|18.99444|0|Unlimited

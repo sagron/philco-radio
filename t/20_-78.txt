@@ -1,0 +1,2 @@
+FM|105300|Radio Cadena Agramonte 105.3 MHz|Radio Cadena Agramonte 105.3 MHz||CU|21.39071|-77.93950|0|Unlimited|869f7609-c8bf-4785-9b7f-64ab09908999|news
+FM|93500|Radio Estereocentro 93.5 FM|Radio Estereocentro 93.5 FM||CU|21.52180|-77.78120|0|Unlimited|383c1f46-ca66-4e91-9abd-1d44c2739682

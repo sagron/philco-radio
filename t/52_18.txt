@@ -1,0 +1,2 @@
+FM|100700|Radio Q 100,7FM - Lokalne radio z Kutna|Radio Q 100,7FM - Lokalne radio z Kutna||PL|52.23179|19.36074|0|Unlimited|73d9d9c6-ce66-40b1-a8fa-a850f9c17037
+FM|106700|Hitradio 106.7|Hitradio 106.7||PL|52.64342|19.08068|0|Unlimited|973635c1-a4d8-4381-82b1-4b2ef7706c29

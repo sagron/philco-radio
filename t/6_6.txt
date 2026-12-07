@@ -1,0 +1,10 @@
+FM|88500|Anambra Broadcasting Service 90.7FM|Anambra Broadcasting Service 90.7FM|Onitsha|NG|6.13296|6.79238|0|Unlimited
+FM|89700|City Radio 89.7FM|City Radio 89.7FM|Onitsha|NG|6.13296|6.79238|0|Unlimited
+FM|90700|Anambra Broadcasting Service 90.7FM|Anambra Broadcasting Service 90.7FM|Onitsha|NG|6.13296|6.79238|0|Unlimited
+FM|91500|Blaze FM|Blaze FM|Anambra State|NG|6.33333|7.00000|0|Unlimited
+FM|91900|Authority 91.9FM|Authority 91.9FM|Nnewi|NG|6.01052|6.91035|0|Unlimited
+FM|93300|Madonna Radio 93.3FM|Madonna Radio 93.3FM|Anambra State|NG|6.33333|7.00000|0|Unlimited
+FM|94100|Unizik FM 94.1|Unizik FM 94.1|Awka|NG|6.22201|7.08211|0|Unlimited
+FM|95700|Rhythm 95.7FM|Rhythm 95.7FM|Awka|NG|6.22201|7.08211|0|Unlimited
+FM|98300|Ogene 98.3FM|Ogene 98.3FM|Awka|NG|6.22201|7.08211|0|Unlimited
+FM|98700|Moment 98.7FM|Moment 98.7FM|Orumba North|NG|6.06667|7.08333|0|Unlimited

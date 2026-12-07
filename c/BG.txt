@@ -1,0 +1,16 @@
+FM|100500|Радио Energy Болгария Русе 100.5 FM|Радио Energy Болгария Русе 100.5 FM||BG|43.84596|25.96018|0|Unlimited|bc0664f7-1df0-4d7c-81ab-5f91b4716ca3|pop
+FM|101600|Радио N-JOY Русе 101.6 FM|Радио N-JOY Русе 101.6 FM||BG|43.84596|25.96014|0|Unlimited|cc8fb7fa-e821-46c8-a4b3-8a846493b03e|pop
+FM|103900|Радио Bulgaria ON AIR Русе 103.9 FM|Радио Bulgaria ON AIR Русе 103.9 FM||BG|43.84595|25.96014|0|Unlimited|649b43ec-52b0-47dc-b974-c7077f07cf31|pop
+FM|88000|Radio Alma Mater|Radio Alma Mater||BG|42.69764|23.33436|0|Unlimited|4316e3c1-2512-4b7b-ad2b-51947ab7056a
+FM|88900|Radio 1 (Радио 1 -Едно Русе0 -Ruse 88.9 FM|Radio 1 (Радио 1 -Едно Русе0 -Ruse 88.9 FM||BG|43.84594|25.96018|0|Unlimited|4f52c805-c794-4bca-9b1b-722fa0208e57|news
+FM|89900|bTV Radio Русе 89.9 FM|bTV Radio Русе 89.9 FM||BG|43.84594|25.96018|0|Unlimited|20b56eb1-e7c7-4de3-aa09-ecf652c31e2a|news
+FM|91600|Radio Folk 91.6|Radio Folk 91.6||BG|42.73390|25.48580|0|Unlimited|2f55abc9-cc6e-440e-a04c-f0c8c2e22618
+FM|91600|Радио Дарик Русе 91.6 FM|Радио Дарик Русе 91.6 FM||BG|43.84594|25.96013|0|Unlimited|d534c717-e63d-4e8b-bfae-eb7a5c057d12|news
+FM|93100|Радио Веселина Русе 93.1 FM|Радио Веселина Русе 93.1 FM||BG|43.84598|25.96021|0|Unlimited|7ecdb771-42cf-4c84-9bad-6854367149ad|news
+FM|93600|Radio Fresh -Ruse 93,6 FM|Radio Fresh -Ruse 93,6 FM||BG|43.84596|25.96018|0|Unlimited|72ff9fb6-7458-4fe6-878e-0cd608718ab3|news,pop,rock,sports
+FM|94400|Радио FM+ Русе 94.4 FM|Радио FM+ Русе 94.4 FM||BG|43.84597|25.96016|0|Unlimited|4a72719d-2fcd-4791-87e0-3883c56290b9|pop
+FM|95700|Радио БНР програма Христо Ботев Русе 95.7 FM|Радио БНР програма Христо Ботев Русе 95.7 FM||BG|43.84593|25.96017|0|Unlimited|08ba3abd-6c26-4273-86ee-f65d05f432a7|pop
+FM|97400|Радио БГ Русе 97.4 FM|Радио БГ Русе 97.4 FM||BG|43.84596|25.96016|0|Unlimited|4260ea98-dfe5-4ad4-a88e-a62aeccb6691|pop
+FM|98600|БНР Радио Русе 98.6 FM|БНР Радио Русе 98.6 FM||BG|43.84597|25.96018|0|Unlimited|96edd915-6c99-4ae4-a979-013905c84946|talk
+FM|99000|Радио Вероника Русе 99.0 FM|Радио Вероника Русе 99.0 FM||BG|43.84595|25.96016|0|Unlimited|ca6ac624-77cd-4f39-9871-883cb7857337|pop
+FM|99700|Радио Фокус Русе 99.7 FM|Радио Фокус Русе 99.7 FM||BG|43.84596|25.96015|0|Unlimited|36968279-b491-4b4f-a0bd-8fd5e5ea18ce|pop

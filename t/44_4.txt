@@ -1,0 +1,4 @@
+FM|100900|Radio Calade|Radio Calade|Gleizé|FR|45.98917|4.69694|0|Unlimited|1e8ea739-eda5-4978-b4b1-3f87df028e5e
+FM|102200|Radio Canut|Radio Canut|1st arrondissement of Lyon|FR|45.76872|4.83363|0|Unlimited|6fb2046d-768c-455e-8f0c-48638b2b5685
+FM|90800|Radio Campus Grenoble|Radio Campus Grenoble|Saint-Martin-d'Hères|FR|45.18361|5.75528|0|Unlimited|ee5ad673-761b-4ef7-b8fc-226b5e16afec
+FM|97800|Radio A 97.8|Radio A 97.8||FR|44.93340|4.89098|0|Unlimited|047e7524-1f31-4dcb-9388-2ce0e665c109

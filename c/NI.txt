@@ -1,0 +1,6 @@
+FM|103300|Radio Belen 103.3 FM|Radio Belen 103.3 FM||NI|12.86540|-85.20720|0|Unlimited|aea06291-e558-48e4-be76-328708f472ce
+FM|105500|Rock FM 105.5|Rock FM 105.5||NI|12.14203|-86.26549|0|Unlimited|70751ca9-f2b9-4c32-8c0d-98c3356eb6f9|rock
+FM|93900|Radio Tigre 93.9 FM|Radio Tigre 93.9 FM||NI|12.86540|-85.20720|0|Unlimited|a4ea34b7-17ea-4678-baff-347537f084e5
+FM|94500|Stereo Beso 94.5 FM|Stereo Beso 94.5 FM||NI|13.10436|-86.36228|0|Unlimited|31ba63ff-0c6e-4065-88b9-123a083ee542|latin,pop
+FM|96900|Radio San Jose 96.9 Fm|Radio San Jose 96.9 Fm||NI|12.86540|-85.20720|0|Unlimited|debfb625-2c84-419e-85c4-ed2b3b93be16
+FM|99300|Radio Fabulosa 99.3 FM|Radio Fabulosa 99.3 FM||NI|12.86540|-85.20720|0|Unlimited|665345e6-55b0-40aa-b70d-0959fe47c099

@@ -1,0 +1,2 @@
+FM|106200|Radio Warszawa 106.2 FM|Radio Warszawa 106.2 FM||PL|52.24771|21.03195|0|Unlimited|d36486e5-9377-41a3-bc2a-96d787ce0e2c
+FM|97100|Radio Kampus 97,1 FM|Radio Kampus 97,1 FM||PL|52.24218|21.02432|0|Unlimited|c66ef2ba-06ca-4ab4-a620-ef7c341d5ec0|dance,rock

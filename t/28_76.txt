@@ -1,0 +1,13 @@
+FM|104000|Fever FM, Delhi|Fever FM, Delhi|Delhi|IN|28.66667|77.21667|0|Unlimited
+FM|104800|Ishq 104.8 FM, Delhi|Ishq 104.8 FM, Delhi|Delhi|IN|28.66667|77.21667|0|Unlimited
+FM|106400|Radio Dhamaal , Karnal|Radio Dhamaal , Karnal|Karnal|IN|29.69000|76.98833|0|Unlimited
+FM|107200|Radio Nasha, Delhi|Radio Nasha, Delhi|Delhi|IN|28.66667|77.21667|0|Unlimited
+FM|90800|Suno Sharda - 90.8FM|Suno Sharda - 90.8FM||IN|28.47367|77.54542|0|Unlimited|cd269772-d488-4285-a646-3f739039ae5e|talk
+FM|91100|Radio City, Delhi|Radio City, Delhi|Delhi|IN|28.66667|77.21667|0|Unlimited
+FM|91900|Radio City, Karnal|Radio City, Karnal|Karnal|IN|29.69000|76.98833|0|Unlimited
+FM|92700|Big FM, Delhi|Big FM, Delhi|Delhi|IN|28.66667|77.21667|0|Unlimited
+FM|93500|Red FM 93.5, Delhi|Red FM 93.5, Delhi|Delhi|IN|28.66667|77.21667|0|Unlimited
+FM|94300|94.3 Radio One, Delhi|94.3 Radio One, Delhi|Delhi|IN|28.66667|77.21667|0|Unlimited
+FM|94500|My FM, Karnal|My FM, Karnal|Karnal|IN|29.69000|76.98833|0|Unlimited
+FM|95000|Hit-FM, Delhi|Hit-FM, Delhi|Delhi|IN|28.66667|77.21667|0|Unlimited
+FM|98300|Radio Mirchi, Delhi|Radio Mirchi, Delhi|Delhi|IN|28.66667|77.21667|0|Unlimited

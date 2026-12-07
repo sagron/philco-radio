@@ -1,0 +1,8 @@
+FM|100600|Radio Courtoisie|Radio Courtoisie|Paris|FR|48.85667|2.35222|0|Unlimited|06c5506c-c532-4913-a928-b7935c3d6a68|classical
+FM|101100|Radio Courtoisie|Radio Courtoisie|Paris|FR|48.85667|2.35222|0|Unlimited|06c5506c-c532-4913-a928-b7935c3d6a68|classical
+FM|104500|Radio Courtoisie|Radio Courtoisie|Paris|FR|48.85667|2.35222|0|Unlimited|06c5506c-c532-4913-a928-b7935c3d6a68|classical
+FM|87800|Radio Courtoisie|Radio Courtoisie|Paris|FR|48.85667|2.35222|0|Unlimited|06c5506c-c532-4913-a928-b7935c3d6a68|classical
+FM|94800|Radio-J Judaïques Paris 94.8 FM|Radio-J Judaïques Paris 94.8 FM||FR|48.85347|2.34813|0|Unlimited|044a2f56-6e97-4969-9df7-994ad160d058
+FM|95600|Radio Courtoisie|Radio Courtoisie|Paris|FR|48.85667|2.35222|0|Unlimited|06c5506c-c532-4913-a928-b7935c3d6a68|classical
+FM|98600|Radio Alfa 98.6 FM|Radio Alfa 98.6 FM||FR|48.77192|2.44494|0|Unlimited|4d41d5ce-d330-49f2-9efc-7148904ebcf0|news
+FM|98800|Radio Courtoisie|Radio Courtoisie|Paris|FR|48.85667|2.35222|0|Unlimited|06c5506c-c532-4913-a928-b7935c3d6a68|classical

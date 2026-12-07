@@ -1,0 +1,2 @@
+FM|107500|CBDY-FM||Fort Simpson|NT|61.87250|-121.38111|0.05|Unlimited
+FM|90700|CFLK-FM||Fort Simpson|NT|61.84750|-121.34222|0.05|Unlimited

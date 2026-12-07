@@ -1,0 +1,7 @@
+FM|100500|Canal FM 100.5|Canal FM 100.5||PT|39.39990|-8.22450|0|Unlimited|56c616a8-29f5-411a-bc5b-d74ac58548f9
+FM|102600|OXIGÉNIO 102.6 FM|OXIGÉNIO 102.6 FM||PT|38.70248|-9.21216|0|Unlimited|42c17a78-76d2-4c25-9350-ad8b6df014c3
+FM|104600|Hiper FM|Hiper FM|Rio Maior|PT|39.33333|-8.93333|0|Unlimited|9618e6cb-0601-11e8-ae97-52543be04c81|pop
+FM|105400|105.4 Cascais - O Rock da Linha|105.4 Cascais - O Rock da Linha||PT|38.73401|-9.39569|0|Unlimited|7b6c8b15-4fa1-4a11-a737-d34a8b428151|rock
+FM|91200|RCS 91.2 FM Lisboa|RCS 91.2 FM Lisboa||PT|39.39990|-8.22450|0|Unlimited|4cc77d2e-681b-4fc1-90b0-1469ea6f6fa7
+FM|91900|Radio Barcelos FM 91.9|Radio Barcelos FM 91.9||PT|39.39990|-8.22450|0|Unlimited|917a3943-cca5-446f-be5c-b407cabf0cbf
+FM|99600|Rádio Barca 99.6|Rádio Barca 99.6||PT|39.39990|-8.22450|0|Unlimited|8d1310f1-1474-4a3f-90db-0d73bc645b19

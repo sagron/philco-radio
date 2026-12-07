@@ -1,0 +1,3 @@
+FM|105200|Brian FM 105.2 Taranaki|Brian FM 105.2 Taranaki||NZ|-39.05894|174.07914|0|Unlimited|b3b1d2d4-0245-43c9-9fa5-e3c2cab9e4cb|rock
+FM|91200|Brian FM 91.2 Wanganui NZ|Brian FM 91.2 Wanganui NZ||NZ|-39.93305|175.05233|0|Unlimited|1adf99ff-0e13-4277-995c-4911e73eb50f
+FM|93200|More FM Taranaki|More FM Taranaki|New Plymouth|NZ|-39.05778|174.07417|0|Unlimited

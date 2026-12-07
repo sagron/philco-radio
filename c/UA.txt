@@ -1,0 +1,6 @@
+FM|103600|Radio ROCKS Kyiv 103.6FM HD|Radio ROCKS Kyiv 103.6FM HD||UA|50.48297|30.48288|0|Unlimited|4748a2a9-2f27-4e4d-a15f-a91448a75830|rock
+FM|105200|Megapolis FM 105.2 Kryvyi Rih|Megapolis FM 105.2 Kryvyi Rih||UA|47.91017|33.39191|0|Unlimited|c063268d-f6bf-49d3-8f4c-82dc95cd7292|pop
+FM|106500|106.5 Kiss FM|106.5 Kiss FM||UA|50.48303|30.48282|0|Unlimited|0a010e69-30ae-4b26-a3a8-b57b105d16ca|dance
+FM|107900|Наше Радіо 107,9|Наше Радіо 107,9||UA|50.48300|30.48298|0|Unlimited|43d6ed69-bb53-44ab-bc5d-919c238e7708|pop
+FM|97500|Tryzub FM|Tryzub FM|Donetsk Oblast|UA|48.14000|37.74000|0|Unlimited
+FM|98000|Tryzub FM|Tryzub FM|Donetsk Oblast|UA|48.14000|37.74000|0|Unlimited

@@ -1,0 +1,2 @@
+FM|101900|VF2069||Fort Franklin|NT|65.18667|-123.42694|0.01|Unlimited|961f7d9b-0601-11e8-ae97-52543be04c81|community,country
+FM|105100|CBQO-FM||Deline|NT|65.19528|-123.43694|0.166|Unlimited

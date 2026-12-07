@@ -1,0 +1,12 @@
+FM|100800|Radio Freequenns|Radio Freequenns|Liezen|AT|47.56668|14.24157|0|Unlimited
+FM|102300|Radio B138|Radio B138|Kirchdorf an der Krems|AT|47.90514|14.11966|0|Unlimited
+FM|102400|Radio FRO|Radio FRO|Linz|AT|48.31022|14.28454|0|Unlimited
+FM|103000|Radio Freequenns|Radio Freequenns|Liezen|AT|47.56668|14.24157|0|Unlimited
+FM|104000|Radio Freequenns|Radio Freequenns|Liezen|AT|47.56668|14.24157|0|Unlimited
+FM|105000|Radio FRO|Radio FRO|Linz|AT|48.31022|14.28454|0|Unlimited
+FM|105500|Radio AGORA|Radio AGORA|Klagenfurt am Wörthersee|AT|46.63940|14.29807|0|Unlimited
+FM|107000|Radio B138|Radio B138|Kirchdorf an der Krems|AT|47.90514|14.11966|0|Unlimited
+FM|107500|Radiofabrik|Radiofabrik|Salzburg|AT|47.79417|13.05596|0|Unlimited
+FM|92600|Radio Helsinki|Radio Helsinki|Graz|AT|47.06582|15.44137|0|Unlimited
+FM|94000|Orange 94.0|Orange 94.0|Vienna|AT|48.22697|16.36930|0|Unlimited
+FM|98800|Radio MORA|Radio MORA|Oberpullendorf|AT|47.50345|16.50458|0|Unlimited

@@ -1,0 +1,5 @@
+FM|101600|101.6 VERTHI Global - Seoul English News & Indie|101.6 VERTHI Global - Seoul English News & Indie||KR|37.56650|126.97800|0|Unlimited|3965cbe4-e231-4ae3-b8ed-6e68fbfb33a2|news,rock
+FM|104200|104.2 베르디 라디오 - VERTHI Indie & City-Pop Seoul|104.2 베르디 라디오 - VERTHI Indie & City-Pop Seoul||KR|37.56650|126.97800|0|Unlimited|2a81bde3-9c8f-44a7-8674-dd57510040f1|rock
+FM|106900|FEBC Seoul 106.9 FM (서울극동방송)|FEBC Seoul 106.9 FM (서울극동방송)||KR|37.56350|126.97689|0|Unlimited|a5e6a0b8-b68e-4931-80c6-1861299fad86|religious,talk
+FM|98100|CBS 표준FM 98.1|CBS 표준FM 98.1||KR|37.55848|126.98479|0|Unlimited|3058649c-068d-43e8-8c47-4a5a89dbdc4c
+FM|98400|98.4 베르디 뉴스 - VERTHI News Seoul|98.4 베르디 뉴스 - VERTHI News Seoul||KR|37.56650|126.97800|0|Unlimited|35d23dae-1d28-411e-8416-8710a7b671d0|news,talk

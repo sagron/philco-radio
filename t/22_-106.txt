@@ -1,0 +1,4 @@
+AM|570|LA PATRONA 570 (Escuinapa) - 570 AM - XETD-AM - Alica Medios|LA PATRONA 570 (Escuinapa) - 570 AM - XETD-AM - Alica Medios||MX|22.83564|-105.77765|0|Unlimited|e2871e09-d3be-4a28-a12d-984434f59107|latin
+FM|91700|EL VIEJÓN 91.7 (El Salto) - 91.7 FM - XHCCAX-FM - Grupo Fran|EL VIEJÓN 91.7 (El Salto) - 91.7 FM - XHCCAX-FM - Grupo Fran||MX|23.78085|-105.36159|0|Unlimited|3828c23b-9355-4676-bafd-c76cd444790f|latin
+FM|94300|LA KAÑONA 94.3 (Escuinapa) - 94.3 FM - XHQE-FM - Megamedios|LA KAÑONA 94.3 (Escuinapa) - 94.3 FM - XHQE-FM - Megamedios||MX|22.83592|-105.77826|0|Unlimited|b5c7fe26-b880-4ccb-aa79-5b4a9371433f|latin
+FM|98100|La Patrona (Acaponeta) - 98.1 FM - XHLH-FM - Alica Medios -|La Patrona (Acaponeta) - 98.1 FM - XHLH-FM - Alica Medios -||MX|22.49430|-105.36198|0|Unlimited|dc7f99f3-fcba-4a43-bef2-befb045f9399|latin

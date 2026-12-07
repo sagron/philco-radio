@@ -1,0 +1,24 @@
+AM|1070|La Voz del Tomebamba 1070 AM|La Voz del Tomebamba 1070 AM||EC|-2.88980|-79.00359|0|Unlimited|b14269a7-789f-404a-956b-a4de9105ca57|news
+AM|1160|La Voz del Pueblo 1160 AM|La Voz del Pueblo 1160 AM||EC|-1.83120|-78.18340|0|Unlimited|c9ea32a7-06ff-4921-baef-3881fdea62a3
+FM|100500|Planeta FM 100.5|Planeta FM 100.5||EC|-1.83120|-78.18340|0|Unlimited|399a476f-780a-49e1-a595-645d24b0f171
+FM|101700|Radio Ciudad 101.7|Radio Ciudad 101.7||EC|-1.83120|-78.18340|0|Unlimited|0ffc502d-fb9b-4651-854f-02d18295649d
+FM|101700|Radio Sucesos 101.7 FM|Radio Sucesos 101.7 FM||EC|20.83828|-1.58203|0|Unlimited|f4806857-965f-45d4-b247-7c9833d37e76
+FM|105900|Radio Audiorama 105.9 La Inolvidable|Radio Audiorama 105.9 La Inolvidable||EC|-1.83120|-78.18340|0|Unlimited|c80fc492-0d7e-4250-b3e2-29b4ebbe8a2e
+FM|106500|Radio Canela Pichincha 106.5 FM|Radio Canela Pichincha 106.5 FM||EC|-0.20173|-78.48477|0|Unlimited|fb779aec-9d23-45b6-98d6-58bc557acf0e
+FM|106500|Radio Estelar 106.5|Radio Estelar 106.5||EC|-1.83120|-78.18340|0|Unlimited|101903cd-bec8-4239-8fa6-5be97ce87edf
+FM|106900|La Zeta Radio 106.9fm|La Zeta Radio 106.9fm||EC|-1.83120|-78.18340|0|Unlimited|2204dff2-049b-460a-9b86-d74f47225882
+FM|107500|La N Radio 107.5 FM|La N Radio 107.5 FM||EC|-1.55799|-79.75706|0|Unlimited|c3ab2ce5-d12f-4215-9e9c-d9a6f64b3c10
+FM|87700|Radio Mágica 87.7 (Ecuador)|Radio Mágica 87.7 (Ecuador)||EC|-2.15891|-79.84196|0|Unlimited|5fb9439d-36b1-40a4-934b-539e831fd04d
+FM|89300|Radio Biblian Stereo 89.3 Fm|Radio Biblian Stereo 89.3 Fm||EC|-1.83120|-78.18340|0|Unlimited|03dc5214-033f-4ad8-afa6-db22315e1e6c
+FM|91300|Austral Radio 91.3 FM|Austral Radio 91.3 FM||EC|-1.83120|-78.18340|0|Unlimited|4deaabfb-d184-4e15-b48d-89532a4f7891
+FM|91700|Constelacion 91.7 FM|Constelacion 91.7 FM||EC|-1.83120|-78.18340|0|Unlimited|a481fa84-5b24-4f7d-b027-3059797551bd
+FM|92500|Forever Radio 92.5|Forever Radio 92.5||EC|-2.16121|-79.88331|0|Unlimited|2ea6e78d-5e89-4521-bf9a-54213de26484|news
+FM|93100|Radio Suprema 93.1 Fm|Radio Suprema 93.1 Fm||EC|-1.83120|-78.18340|0|Unlimited|fa897a8a-8faf-4e8f-b56a-e01197e52e82
+FM|93700|Radio Disney Ecuador 93.7 FM Guayaquil - Salinas|Radio Disney Ecuador 93.7 FM Guayaquil - Salinas||EC|-2.19090|-79.88396|0|Unlimited|60a41d84-f352-4a83-9b97-9810f2415e99|pop
+FM|94500|La Karibeña 94.5 Fm|La Karibeña 94.5 Fm||EC|-1.83120|-78.18340|0|Unlimited|38b271fa-0b04-40ca-aef2-483ea922bea5
+FM|95500|Radio Más 95.5|Radio Más 95.5||EC|0.23771|-78.25304|0|Unlimited|5b380b6c-44a2-4c35-a993-034fe92ae087|news
+FM|95900|Radio Satelital 95.9 FM|Radio Satelital 95.9 FM||EC|-1.83120|-78.18340|0|Unlimited|4fff92d6-06ed-4986-8b6d-33853211d6cc
+FM|96100|Radio Urbana 96.1fm|Radio Urbana 96.1fm||EC|-1.83120|-78.18340|0|Unlimited|99f64765-b084-47e1-8bff-cf1fdb33d691
+FM|96700|Radio Costa Mar 96.7 FM|Radio Costa Mar 96.7 FM||EC|-1.83120|-78.18340|0|Unlimited|5c1f3120-a550-41be-affa-79c2d5135262
+FM|97700|Modelo 97.7 FM|Modelo 97.7 FM||EC|-0.94979|-80.72776|0|Unlimited|d51d5562-620a-431d-b514-dd7a8451b1e4|news,pop,talk
+FM|99700|Radio La Rumbera 99.7 FM|Radio La Rumbera 99.7 FM||EC|-1.83120|-78.18340|0|Unlimited|e696b41b-a1af-4088-92bd-bd39d098321e

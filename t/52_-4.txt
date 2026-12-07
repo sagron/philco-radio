@@ -1,0 +1,10 @@
+FM|101800|101.8 WCR FM|101.8 WCR FM||GB|52.58335|-2.12963|0|Unlimited|7acde6d6-84b1-46dd-81bc-4fc8f1e4b6b0
+FM|105900|Radio City Talk|Radio City Talk||GB|53.40620|-2.98190|0|Unlimited||talk
+FM|106700|Liverpool Community Radio (LCR 106.7)|Liverpool Community Radio (LCR 106.7)||GB|53.40931|-2.94798|0|Unlimited|fdec59cd-4a0f-4c13-8fb7-459ef5ba9a59|community
+FM|106900|Silk 106.9|Silk 106.9||GB|53.26414|-2.11889|0|Unlimited|89f52eb7-11a3-443a-8e00-9eb52bc7a753|oldies,pop
+FM|107900|The Cat 107.9|The Cat 107.9||GB|53.08703|-2.45646|0|Unlimited|1a5bf21a-e67a-44ee-82ea-b9ac2376ef2b|community,pop
+FM|88400|Gaydio|Gaydio|Manchester|GB|53.47810|-2.23819|0|Unlimited|3503ebb1-de0e-11e8-a9cc-52543be04c81
+FM|96300|Heart North Wales Coast|Heart North Wales Coast||GB|53.07650|-3.02240|0|Unlimited
+FM|96900|ALL FM 96.9|ALL FM 96.9||GB|53.44517|-2.18612|0|Unlimited|de5ea11d-189d-4717-95a4-d0efa15cfe6c|community
+FM|97100|Heart Wirral|Heart Wirral||GB|53.07589|-3.02103|0|Unlimited
+FM|97800|Gaydio|Gaydio|Manchester|GB|53.47810|-2.23819|0|Unlimited|3503ebb1-de0e-11e8-a9cc-52543be04c81

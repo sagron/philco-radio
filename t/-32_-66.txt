@@ -1,0 +1,5 @@
+FM|105700|Punto 11 105.7 FM|Punto 11 105.7 FM||AR|-31.65663|-64.43387|0|Unlimited|dde1ded2-892b-4a05-bec5-03216835a5b2
+FM|107900|Fm Sierras 107.9|Fm Sierras 107.9||AR|-31.93296|-65.22054|0|Unlimited|a54dab13-d342-45be-936d-a0a9b6ade95b
+FM|89700|Quality X - 89.7 FM|Quality X - 89.7 FM||AR|-31.44489|-64.19560|0|Unlimited|62ea1c7c-9462-4e69-bccb-b8a5abbd5184
+FM|95500|Cosquín Rock 95.5|Cosquín Rock 95.5||AR|-31.26353|-64.22607|0|Unlimited|f7077337-59d4-4b30-b95e-77d2b1295ba3|rock
+FM|99100|La Catedral FM 99.1|La Catedral FM 99.1||AR|-31.41515|-64.18350|0|Unlimited|1d78b17c-9b03-4eb8-9604-dc650253027a|religious

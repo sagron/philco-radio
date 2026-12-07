@@ -1,0 +1,2 @@
+FM|101500|K268AB||Anaktuvuk Pass|AK|68.14122|-151.66944|0.018|Unlimited
+FM|94300|K232DU||Anaktuvuk Pass|AK|68.13206|-151.73389|0.25|Unlimited

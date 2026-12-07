@@ -1,0 +1,6 @@
+FM|101500|Radio Station "Mir" Međugorje|Radio Station "Mir" Međugorje|Čitluk Municipality|BA|43.18901|17.67376|0|Unlimited|60607676-de23-44cd-8e05-aecbce5332c9|religious
+FM|101900|Radio Busovača 101.9 fm|Radio Busovača 101.9 fm||BA|43.91590|17.67910|0|Unlimited|e9499b2e-ea50-4f22-8209-6b73f4460408
+FM|106800|Radio 8|Radio 8||BA|43.86667|18.41667|0|Unlimited
+FM|107800|Radio Station "Mir" Međugorje|Radio Station "Mir" Međugorje|Čitluk Municipality|BA|43.18901|17.67376|0|Unlimited|60607676-de23-44cd-8e05-aecbce5332c9|religious
+FM|88800|Radio Rama|Radio Rama|Prozor-Rama|BA|43.82000|17.61000|0|Unlimited|c5962e0c-d1c9-41e6-ae01-1627f3f1f85e
+FM|96800|Radio Skala|Radio Skala|Ugljevik Municipality|BA|44.69333|18.99444|0|Unlimited|4aa287d0-a765-431a-87ee-e5247a0702f3

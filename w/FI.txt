@@ -1,0 +1,4 @@
+FM|104000|Radio Helsinki|Radio Helsinki|Helsinki|FI|60.17083|24.93750|0|Unlimited
+FM|107700|Radio Helsinki|Radio Helsinki|Helsinki|FI|60.17083|24.93750|0|Unlimited
+FM|94400|Radio Helsinki|Radio Helsinki|Helsinki|FI|60.17083|24.93750|0|Unlimited
+FM|98500|Radio Helsinki|Radio Helsinki|Helsinki|FI|60.17083|24.93750|0|Unlimited

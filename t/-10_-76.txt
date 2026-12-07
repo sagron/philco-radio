@@ -1,0 +1,15 @@
+FM|100500|Radio Sucre 100.5 Fm|Radio Sucre 100.5 Fm||PE|-9.19000|-75.01520|0|Unlimited|d3413f63-f2e4-455a-a3c9-9e63179c3e49
+FM|101300|Radio Sotelo Llamellin 101.3FM|Radio Sotelo Llamellin 101.3FM||PE|-9.19000|-75.01520|0|Unlimited|0a393c0c-3c86-4924-a92f-7a591dfaca09
+FM|102500|Radio Silencio 102.5 Fm|Radio Silencio 102.5 Fm||PE|-9.19000|-75.01520|0|Unlimited|5e6219fa-f15f-4a38-9065-75a5e1cb4fd8
+FM|103300|Radio Sónica 103.3|Radio Sónica 103.3||PE|-9.19000|-75.01520|0|Unlimited|6daf80b9-51b5-48b6-b4c3-e500cbaee399
+FM|103700|Radio Estrellas 103.7 FM|Radio Estrellas 103.7 FM||PE|-9.19000|-75.01520|0|Unlimited|406242ec-6912-4f21-b19a-ccc4a9715e7d
+FM|103900|Radio Stereo A 103.9 Fm|Radio Stereo A 103.9 Fm||PE|-9.19000|-75.01520|0|Unlimited|36801071-a697-48c3-adc5-8a24ab30fa23
+FM|105900|Radio Armonía 105.9 FM|Radio Armonía 105.9 FM||PE|-9.19000|-75.01520|0|Unlimited|08ddd513-6c0d-4d64-ac67-77be80738c3b
+FM|106700|Radio Sabor 106.7 FM|Radio Sabor 106.7 FM||PE|-9.19000|-75.01520|0|Unlimited|9cef9a8e-f07d-4ff6-8672-905938d8b92f
+FM|106900|Radio Escarabajo 106.9 Fm|Radio Escarabajo 106.9 Fm||PE|-9.19000|-75.01520|0|Unlimited|9f380c34-255c-48f7-a46f-2bce4fdcf4c5
+FM|89300|Radio Doble R 89.3 Fm Amazonas|Radio Doble R 89.3 Fm Amazonas||PE|-9.19000|-75.01520|0|Unlimited|b6826a3a-bc7b-4732-9be0-55edb7db8b49
+FM|96300|Radio Estacion Superior 96.3 FM|Radio Estacion Superior 96.3 FM||PE|-9.19000|-75.01520|0|Unlimited|77d0a387-9471-4fc3-a0a6-62f5e631d1d8
+FM|97900|Radio Exito 97.9 FM|Radio Exito 97.9 FM||PE|-9.19000|-75.01520|0|Unlimited|e2f9b6ae-01e7-4a6d-9db3-40184825aa33
+FM|98500|Radio Corbán Perú 98.5 FM|Radio Corbán Perú 98.5 FM||PE|-9.19000|-75.01520|0|Unlimited|eb3180cd-2d60-426e-b036-3f5100523e77
+FM|98900|Radio Canteña 98.9 FM – Te Encanta|Radio Canteña 98.9 FM – Te Encanta||PE|-9.19000|-75.01520|0|Unlimited|11245d72-8405-4fa4-9929-817d84230b5b
+FM|99500|La Vid 99.5 Fm|La Vid 99.5 Fm||PE|-9.19000|-75.01520|0|Unlimited|6d0f3575-b7af-40db-896d-c0351aa884e3

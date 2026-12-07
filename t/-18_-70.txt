@@ -1,0 +1,3 @@
+AM|1280|Radio Pueblo 1280 AM|Radio Pueblo 1280 AM||BO|-16.48396|-68.23735|0|Unlimited|8b413e6a-64b9-46df-9361-49d32188d27b
+FM|96700|Fm La Paz 96.7|Fm La Paz 96.7||BO|-16.53926|-68.07598|0|Unlimited|351d3f42-337c-4f00-a088-7a49d939ef1b|news
+FM|98500|Radio Qhana FM98.5|Radio Qhana FM98.5||BO|-16.50668|-68.13283|0|Unlimited|cd524c3b-20b8-47c7-b786-3493b96cdf4c

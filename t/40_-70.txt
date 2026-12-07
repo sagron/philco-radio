@@ -1,0 +1,2 @@
+FM|101500|WKFY||East Harwich|MA|41.79158|-69.99333|6|Unlimited
+FM|91300|WFMR||Orleans|MA|41.79150|-69.99336|1.6|Unlimited

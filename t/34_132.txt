@@ -1,0 +1,2 @@
+FM|78200|JOGU-FM|Hiroshima FM|Hiroshima|JP|34.38525|132.45531|0|Unlimited
+FM|94600|JOER-DTV|RCC Broadcasting|Hiroshima|JP|34.38525|132.45531|0|Unlimited

@@ -1,0 +1,2 @@
+FM|101900|VF5062||Norman Wells|NT|65.28111|-126.82972|0.049|Unlimited|961f7d9b-0601-11e8-ae97-52543be04c81|community,country
+FM|99900|CBDW-FM||Norman Wells|NT|65.27472|-126.78639|0.05|Unlimited

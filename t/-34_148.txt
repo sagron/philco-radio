@@ -1,0 +1,2 @@
+FM|105100|2OAG|Triple M Central West|New South Wales|AU|-33.28360|149.10000|0|Unlimited
+FM|87600|Magic 87.6|Magic 87.6||AU|-32.60842|149.59053|0|Unlimited|e62a225a-c076-4d7c-97fc-c0011a08c568

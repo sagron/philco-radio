@@ -1,0 +1,2 @@
+FM|95500|CBWQ-FM||South Indian Lake|MB|56.80056|-98.93750|0.066|Unlimited
+FM|96900|CISI-FM||South Indian Lake|MB|56.77917|-98.93250|0.023|Unlimited

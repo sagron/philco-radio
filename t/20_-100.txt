@@ -1,0 +1,16 @@
+FM|102700|K 102.7 (Tequisquiapan) - 102.7 FM - XHPQUI-FM - Tequisquiap|K 102.7 (Tequisquiapan) - 102.7 FM - XHPQUI-FM - Tequisquiap||MX|20.52314|-99.89053|0|Unlimited|a73b7e35-2e11-4c7b-bf37-9ac01e2e7f83|pop
+FM|102900|102.9 Buenavista Radio (Ciudad Valles) - 102.9 FM - XHCSBY-F|102.9 Buenavista Radio (Ciudad Valles) - 102.9 FM - XHCSBY-F||MX|21.99328|-99.01033|0|Unlimited|88b7b1d0-87a9-426d-a1f1-3f37ab6006b8|rock
+FM|102900|Ultra (Tulancingo) - 102.9 FM - XHTNO-FM - Grupo ULTRA - Tul|Ultra (Tulancingo) - 102.9 FM - XHTNO-FM - Grupo ULTRA - Tul||MX|20.08508|-98.36394|0|Unlimited|e86cac42-0328-44ab-acea-453d16c40467|pop
+FM|103700|STEREOBIT 103.7 (Ciudad Valles) - 103.7 FM - XHIR-FM - Organ|STEREOBIT 103.7 (Ciudad Valles) - 103.7 FM - XHIR-FM - Organ||MX|21.99316|-99.00990|0|Unlimited|052fcf40-feb8-494d-8218-3b87ea998a72|latin,pop
+FM|106100|106.1 Crystal (Pachuca) - 106.1 FM - XHPCA-FM - Grupo Siete|106.1 Crystal (Pachuca) - 106.1 FM - XHPCA-FM - Grupo Siete||MX|20.11716|-98.74194|0|Unlimited|50cb0632-fe95-47f8-853f-f71f3e7f4db1|latin
+FM|106700|La Ke Buena Hidalgo - 106.7 FM - XHQH-FM - Ixmiquilpan, Hida|La Ke Buena Hidalgo - 106.7 FM - XHQH-FM - Ixmiquilpan, Hida||MX|20.48311|-99.21796|0|Unlimited|e4d8a18f-c13b-4072-a692-083b4bd090d9|latin
+FM|88100|EL VIEJÓN 88.1 (Tantoyuca) - 88.1 FM - XHCCCR-FM - Grupo Fra|EL VIEJÓN 88.1 (Tantoyuca) - 88.1 FM - XHCCCR-FM - Grupo Fra||MX|21.35250|-98.22627|0|Unlimited|78e11de3-07f6-4b68-9549-df77913ee72e|latin
+FM|90500|La Huasteca - 90.5 FM - XHTI-FM - Grupo AS Comunicación - Ta|La Huasteca - 90.5 FM - XHTI-FM - Grupo AS Comunicación - Ta||MX|21.35218|-98.22524|0|Unlimited|82f345c3-ce0c-47e6-b5de-fe00d46f5e8c
+FM|91700|LA REINA 91.7 (Huauchinango) - 91.7 FM - XHPHBP-FM - Grupo U|LA REINA 91.7 (Huauchinango) - 91.7 FM - XHPHBP-FM - Grupo U||MX|20.17511|-98.04976|0|Unlimited|55fd3c90-86d3-40b9-974c-76054f2ea88b|latin
+FM|92300|LA KEBUENA 92.3 (Cadereyta) - 92.3 FM - XHPCMQ-FM - Grupo Ed|LA KEBUENA 92.3 (Cadereyta) - 92.3 FM - XHPCMQ-FM - Grupo Ed||MX|20.69653|-99.81547|0|Unlimited|fdb00a73-ce72-4e1b-b6ee-68f74e41ae65|latin
+FM|92500|MIX 92.5 (Pachuca) - 92.5 FM - XHPK-FM - Grupo ACIR - Pachuc|MIX 92.5 (Pachuca) - 92.5 FM - XHPK-FM - Grupo ACIR - Pachuc||MX|20.11829|-98.74057|0|Unlimited|7960cd8f-7242-4741-b69f-73a65395c45f|oldies,pop
+FM|93100|XHPBJR-FM|XHPBJR-FM||MX|20.38583|-99.99972|0|Unlimited
+FM|94700|CIELOS ABIERTOS FM 94.7 (Ciudad Valles) - 94.7 FM - XHPEAA-F|CIELOS ABIERTOS FM 94.7 (Ciudad Valles) - 94.7 FM - XHPEAA-F||MX|21.99252|-99.00922|0|Unlimited|26329f41-b546-4a5e-ab07-48faf5199176|religious
+FM|95700|RADIO DISNEY 95.7 (Pachuca) - 95.7 FM - XHMY-FM - Grupo Siet|RADIO DISNEY 95.7 (Pachuca) - 95.7 FM - XHMY-FM - Grupo Siet||MX|20.11845|-98.74091|0|Unlimited|8e3cdee9-2213-4931-85d2-8d50af2bf1de|pop
+FM|97300|RADIO REYNA 97.3 (Tamazunchale) - 97.3 FM - XHGI-FM - Tamazu|RADIO REYNA 97.3 (Tamazunchale) - 97.3 FM - XHGI-FM - Tamazu||MX|21.26237|-98.79119|0|Unlimited|ea8c28e7-16b7-4cf3-979d-102f20350cde|latin
+FM|99700|VOZ 99.7 (Ciudad Valles) - 99.7 FM - XHETR-FM - Ciudad Valle|VOZ 99.7 (Ciudad Valles) - 99.7 FM - XHETR-FM - Ciudad Valle||MX|21.99206|-99.01046|0|Unlimited|a70589a7-4d06-4f99-b149-29558eba2c0d

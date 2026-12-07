@@ -1,0 +1,2 @@
+FM|102300|ZYN630|Prisma Engenharia em Telecomunicacoes|Caracol|MS|-22.01389|-57.02444|3.417|Unlimited
+FM|98500|ZYC238|RADIO BELA VISTA LTDA|Bela Vista|MS|-22.10722|-56.52639|0.57|Unlimited

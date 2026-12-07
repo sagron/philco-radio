@@ -1,0 +1,4 @@
+FM|102300|Radio Bahrain 102.3 FM|Radio Bahrain 102.3 FM||BH|26.12730|50.55381|0|Unlimited|96498d97-63cc-472d-b1b2-16af81082d8b
+FM|106100|Bahrain 106.1 FM|Bahrain 106.1 FM||BH|26.16377|50.55411|0|Unlimited|3e1a2014-d426-4f74-b237-8c109054911e|religious
+FM|93300|Bahrain FM 93.3|Bahrain FM 93.3||BH|26.22259|50.57861|0|Unlimited|0b300680-fb8d-4a73-a05b-76f669cd8881
+FM|95000|Traditional Radio 95.0|Traditional Radio 95.0||BH|26.21950|50.58163|0|Unlimited|b35b9f40-86b2-4686-852c-12190c252e87

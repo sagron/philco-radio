@@ -1,0 +1,10 @@
+FM|100300|EXA FM 100.3 (Campeche) - 100.3 FM - XHMI-FM - NCS (Núcleo C|EXA FM 100.3 (Campeche) - 100.3 FM - XHMI-FM - NCS (Núcleo C||MX|19.83951|-90.51885|0|Unlimited|48ffb184-5b08-43d0-a308-60deb48277d1|pop
+FM|100500|LA REVERENDA 100.5 (Ciudad del Carmen) - 100.5 FM - XHBCC-FM|LA REVERENDA 100.5 (Ciudad del Carmen) - 100.5 FM - XHBCC-FM||MX|18.65483|-91.81575|0|Unlimited|c9ab5889-c72e-4969-8b6c-097469846947|latin
+FM|101900|Kiss FM (Campeche) - 101.9 FM - XHCAM-FM - Grupo SIPSE Radio|Kiss FM (Campeche) - 101.9 FM - XHCAM-FM - Grupo SIPSE Radio||MX|19.83935|-90.52022|0|Unlimited|3fea012d-437d-41f3-8b38-efe00f92c2b9|oldies,pop
+FM|102700|La Ke Buena Campeche - 102.7 FM - XHAC-FM - NCS (Núcleo Comu|La Ke Buena Campeche - 102.7 FM - XHAC-FM - NCS (Núcleo Comu||MX|19.83890|-90.51958|0|Unlimited|8ce62995-11e8-4f2a-a219-f621568f89eb|latin
+FM|92300|92.3 Bandolera (Ciudad del Carmen) - 92.3 FM - XHPCDC-FM - G|92.3 Bandolera (Ciudad del Carmen) - 92.3 FM - XHPCDC-FM - G||MX|18.65355|-91.81459|0|Unlimited|e8e98f3d-654a-45df-a78b-21533b68af81|latin
+FM|93100|93.1 Estéreo Vida (Ciudad del Carmen) - 93.1 FM - XHPEBS-FM|93.1 Estéreo Vida (Ciudad del Carmen) - 93.1 FM - XHPEBS-FM||MX|18.65548|-91.81489|0|Unlimited|f14354dc-4393-4077-b75f-a96be59ed592|religious
+FM|93900|Retro FM (Ciudad del Carmen) - 93.9 FM - XHPMEN-FM - Grupo R|Retro FM (Ciudad del Carmen) - 93.9 FM - XHPMEN-FM - Grupo R||MX|18.65629|-91.81403|0|Unlimited|4b186eb1-b403-4289-bf72-4ef1dff9c432|oldies
+FM|95500|LA COMADRE 95.5 (Ciudad del Carmen) - 95.5 FM - XHPCAR-FM -|LA COMADRE 95.5 (Ciudad del Carmen) - 95.5 FM - XHPCAR-FM -||MX|18.65466|-91.81249|0|Unlimited|d76a41de-d59b-4734-b9ac-e802062035ec|latin
+FM|97300|Radio Fórmula (Campeche) - 97.3 FM - XHRAC-FM - NCS (Núcleo|Radio Fórmula (Campeche) - 97.3 FM - XHRAC-FM - NCS (Núcleo||MX|19.83935|-90.51833|0|Unlimited|f371fabb-4752-495c-92b8-4dd31df249cd|news,talk
+FM|98900|MAXIMA 98.9 (Ciudad del Carmen) - 98.9 FM - XHCMN-FM - Grupo|MAXIMA 98.9 (Ciudad del Carmen) - 98.9 FM - XHCMN-FM - Grupo||MX|18.65371|-91.81459|0|Unlimited|2c1b8495-eb07-4b98-ad1b-4ddf207daacb|pop

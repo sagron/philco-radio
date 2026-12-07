@@ -1,0 +1,14 @@
+FM|100200|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited
+FM|100600|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited
+FM|101800|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited
+FM|102400|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited
+FM|102600|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited
+FM|103200|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited
+FM|103500|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited
+FM|103600|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited
+FM|105000|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited
+FM|92000|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited
+FM|92200|Radio Solsta 92,2|Radio Solsta 92,2|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited
+FM|95800|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited
+FM|96200|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited
+FM|99400|P4 Värmland|P4 Värmland|Karlstad Municipality|SE|59.38333|13.53333|0|Unlimited

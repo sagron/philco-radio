@@ -1,0 +1,4 @@
+FM|89700|Contact FM- Rwanda|Contact FM- Rwanda|Kigali|RW|-1.95250|30.11500|0|Unlimited
+FM|91100|Radio one Rwanda|Radio one Rwanda|Gasabo District|RW|-1.93431|30.08387|0|Unlimited
+FM|91500|Isango star Radio|Isango star Radio|Kigali|RW|-1.94681|30.05409|0|Unlimited
+FM|98700|K-FM -Rwanda|K-FM -Rwanda|Nyarugenge District|RW|-1.94348|30.05702|0|Unlimited

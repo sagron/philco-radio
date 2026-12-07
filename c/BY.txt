@@ -1,0 +1,3 @@
+FM|101200|Radio Grodno 101.2 FM|Radio Grodno 101.2 FM||BY|53.67393|23.83141|0|Unlimited|d651e0ed-3fa6-4af7-96df-6cbddd170aee
+FM|102500|Компас FM 102,5|Компас FM 102,5||BY|53.89679|27.54029|0|Unlimited|0b25eaf4-8cca-4b09-9f35-5b883cb8fac7
+FM|107900|Alfa Radio 107.9 FM|Alfa Radio 107.9 FM||BY|53.90087|27.55839|0|Unlimited|26ea712c-961b-4208-8f94-53257ddc34c7

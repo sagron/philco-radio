@@ -1,0 +1,9 @@
+FM|102500|Radio UAT (Ciudad Victoria) - 102.5 FM - XHUNI-FM - Universi|Radio UAT (Ciudad Victoria) - 102.5 FM - XHUNI-FM - Universi||MX|23.74038|-99.14758|0|Unlimited|6d3773fb-78b6-4c61-ad1b-2f18cdbb4e9c|college
+FM|102500|XHUNIFM||Ciudad Victoria|TA|23.73314|-99.14631|10.1|Unlimited
+FM|104100|LA V DE VICTORIA 104.1 (Ciudad Victoria) - 104.1 FM - XHRPV-|LA V DE VICTORIA 104.1 (Ciudad Victoria) - 104.1 FM - XHRPV-||MX|23.74022|-99.14414|0|Unlimited|b39c6794-cda8-4343-abc9-d55553b7b17a|pop
+FM|107900|XHVICFM||Ciudad Victoria|TA|23.73481|-99.13214|100|Unlimited
+FM|91100|BONITA 91.1 (Ciudad Mante) - 91.1 FM - XHECM-FM - ORT Radio|BONITA 91.1 (Ciudad Mante) - 91.1 FM - XHECM-FM - ORT Radio||MX|22.74413|-98.97188|0|Unlimited|5bc28cea-2ccb-4069-abfd-d0ee12dfb6e0|pop
+FM|91300|XHSOTFM||Soto La Marina|TA|23.76761|-98.20408|50|Unlimited
+FM|91900|EXA FM 91.9 (Ciudad Mante) - 91.9 FM - XHRLM-FM - ORT Radio|EXA FM 91.9 (Ciudad Mante) - 91.9 FM - XHRLM-FM - ORT Radio||MX|22.74290|-98.97265|0|Unlimited|25c5e15a-11a9-4a07-a041-eb01faa6db6b|pop
+FM|92500|LA SABROSITA 92.5 (Ciudad Victoria) - 92.5 FM - XHCCCN-FM -|LA SABROSITA 92.5 (Ciudad Victoria) - 92.5 FM - XHCCCN-FM -||MX|23.74006|-99.14500|0|Unlimited|4df41f23-dd73-4c4f-bbbe-35f4acfd979a|latin
+FM|94500|EXA FM 94.5 (Ciudad Victoria) - 94.5 FM - XHBJ-FM - ORT Radi|EXA FM 94.5 (Ciudad Victoria) - 94.5 FM - XHBJ-FM - ORT Radi||MX|23.74053|-99.14414|0|Unlimited|98a438c6-6b56-4e8f-a3e0-ee201d540476|pop

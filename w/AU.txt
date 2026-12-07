@@ -1,0 +1,38 @@
+AM|1098|4LG|4LG|Queensland|AU|-23.39500|144.21900|0|Unlimited
+AM|1296|4RPH|Reading Radio 4RPH|Queensland|AU|-27.46310|153.12300|0|Unlimited
+AM|1584|4VL|4VL|Queensland|AU|-26.40440|146.24400|0|Unlimited
+FM|100300|4LG|4LG|Queensland|AU|-23.39500|144.21900|0|Unlimited
+FM|100700|4LG|4LG|Queensland|AU|-23.39500|144.21900|0|Unlimited
+FM|100900|2ZZZ|100.9 ZZZ FM|New South Wales|AU|-28.81220|153.34600|0|Unlimited
+FM|101300|2CFM|101.3 Sea FM|New South Wales|AU|-33.42290|151.39900|0|Unlimited
+FM|101500|4RGK|Triple M Central Queensland 101.5 & 95.1|Queensland|AU|-23.33880|150.57800|0|Unlimited
+FM|101900|3FOX|Fox FM|Victoria|AU|-37.86120|144.98500|0|Unlimited
+FM|102100|4ZZZ|4ZZZ|Queensland|AU|-27.46310|152.94700|0|Unlimited
+FM|102500|4MIC|hit102.5 Mt Isa|Queensland|AU|-20.72330|139.49800|0|Unlimited
+FM|102500|4SEE|91.9 SeaFM|Queensland|AU|-26.79000|152.91800|0|Unlimited
+FM|102700|4DDB|4DDB|Queensland|AU|-27.55860|151.95300|0|Unlimited
+FM|103700|4MBS|4MBS|Queensland|AU|-27.46310|152.94700|0|Unlimited
+FM|104500|4MIC|hit102.5 Mt Isa|Queensland|AU|-20.72330|139.49800|0|Unlimited
+FM|104500|4MMM|Triple M Brisbane 104.5|Queensland|AU|-27.46310|152.94800|0|Unlimited
+FM|104500|4VL|4VL|Queensland|AU|-26.40440|146.24400|0|Unlimited
+FM|105100|2OAG|Triple M Central West|New South Wales|AU|-33.28360|149.10000|0|Unlimited
+FM|105100|7XS|7XS|Tasmania|AU|-42.08110|145.55600|0|Unlimited
+FM|105900|4VL|4VL|Queensland|AU|-26.40440|146.24400|0|Unlimited
+FM|106100|4VL|4VL|Queensland|AU|-26.40440|146.24400|0|Unlimited
+FM|106500|2WFM|KIIS 1065|New South Wales|AU|-33.80560|151.18100|0|Unlimited
+FM|107100|4KIG|4K1G|Queensland|AU|-19.26170|146.81300|0|Unlimited
+FM|107100|4VL|4VL|Queensland|AU|-26.40440|146.24400|0|Unlimited
+FM|107100|7XS|7XS|Tasmania|AU|-42.08110|145.55600|0|Unlimited
+FM|107900|1CMS|1CMS|Australian Capital Territory|AU|-35.27560|149.09800|0|Unlimited
+FM|91100|1CMS|1CMS|Australian Capital Territory|AU|-35.27560|149.09800|0|Unlimited
+FM|91900|4SEE|91.9 SeaFM|Queensland|AU|-26.79000|152.91800|0|Unlimited
+FM|92100|7XS|7XS|Tasmania|AU|-42.08110|145.55600|0|Unlimited
+FM|92300|4RGM|Triple M Mackay & The Whitsundays|Queensland|AU|-21.14340|149.18700|0|Unlimited
+FM|93900|4VL|4VL|Queensland|AU|-26.40440|146.24400|0|Unlimited
+FM|94900|3JOY|Joy 94.9|Melbourne|AU|-37.81023|144.96214|0|Unlimited
+FM|95100|4RGK|Triple M Central Queensland 101.5 & 95.1|Queensland|AU|-23.33880|150.57800|0|Unlimited
+FM|96900|4RFM|4RFM|Queensland|AU|-21.92750|148.31800|0|Unlimited
+FM|98100|4EB|4EB|Queensland|AU|-27.46310|152.94700|0|Unlimited
+FM|98700|4RGM|Triple M Mackay & The Whitsundays|Queensland|AU|-21.14340|149.18700|0|Unlimited
+FM|98700|4VL|4VL|Queensland|AU|-26.40440|146.24400|0|Unlimited
+FM|99900|Bay FM|Bay FM|Byron Shire|AU|-28.64440|153.61300|0|Unlimited

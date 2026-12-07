@@ -1,0 +1,4 @@
+FM|107600|Radio Morata 107.6 FM|Radio Morata 107.6 FM||ES|40.41680|-3.70380|0|Unlimited|26bad8d0-00c4-4348-aeec-329332c7d5c0
+FM|87500|Dynamis Radio (87.5 FM) Madrid|Dynamis Radio (87.5 FM) Madrid||ES|40.45195|-3.69064|0|Unlimited|37ab5ac3-b4a8-4848-99f6-730a75e489cc
+FM|87700|Ushuaia Radio (87.7 FM) Madrid|Ushuaia Radio (87.7 FM) Madrid||ES|40.45207|-3.69059|0|Unlimited|f9e4262c-1dad-442f-8761-247468829967|pop
+FM|93900|LOS40 Madrid (93.9FM)|LOS40 Madrid (93.9FM)||ES|40.42055|-3.70346|0|Unlimited|8183ec3a-d8c3-4d62-b2b1-e115079eb36f

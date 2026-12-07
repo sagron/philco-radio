@@ -1,0 +1,5 @@
+AM|1400|ZYH200|FUNDACAO ALDEIA DE COMUNICACAO DO ACRE-FUNDAC|Rio Branco|AC|-10.01389|-67.83333|0|Unlimited
+FM|106500|ZYS200|Ecoacre Fm|Senador Guiomard|AC|-10.15139|-67.73806|51.851|Unlimited
+FM|94100|ZYS203|Radio Boas Novas|Acrelândia|AC|-10.07333|-67.06472|0.025|Unlimited
+FM|94100|ZYS203|Radio Boas Novas|Acrelândia|AC|-10.07333|-67.06472|418.997|Unlimited
+FM|95500|ZYS205|Ecoacre Fm|Plácido de Castro|AC|-10.33250|-67.18722|2.175|Unlimited

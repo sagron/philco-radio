@@ -1,0 +1,85 @@
+AM|1098|4LG|4LG|Queensland|AU|-23.39500|144.21900|0|Unlimited
+AM|1296|4RPH|Reading Radio 4RPH|Queensland|AU|-27.46310|153.12300|0|Unlimited|cf370c23-26c6-48cf-9b51-6561ba3e5408
+AM|1584|4VL|4VL|Queensland|AU|-26.40440|146.24400|0|Unlimited
+AM|540|ABC 540kHz AM Longreach QLD Western Queensland Local Radio 2|ABC 540kHz AM Longreach QLD Western Queensland Local Radio 2||AU|-23.44132|144.24977|0|Unlimited|e237dbb0-8814-4ed9-9139-105ead401e1b|community,news,sports
+AM|612|ABC 612kHz AM Brisbane QLD Queensland Local Radio 20220701|ABC 612kHz AM Brisbane QLD Queensland Local Radio 20220701||AU|-27.46153|153.01344|0|Unlimited|6cccdf66-4ad0-4861-8e09-3f87eda759b6|news
+AM|702|ABC 702kHz AM Sydney NSW Local Radio 20220701|ABC 702kHz AM Sydney NSW Local Radio 20220701||AU|-33.82001|151.18506|0|Unlimited|b10801ac-9691-4f9f-84de-fdc6829a6daf|news
+AM|801|ABC 801kHz AM Cairns QLD Far North Queensland Local Radio 20|ABC 801kHz AM Cairns QLD Far North Queensland Local Radio 20||AU|-16.91570|145.76647|0|Unlimited|9eb607d7-d1ea-4ed1-a50c-f18e4366db25|community,news
+AM|837|ABC 837kHz AM Rockhampton QLD Central Queensland Local Radio|ABC 837kHz AM Rockhampton QLD Central Queensland Local Radio||AU|-23.37671|150.51371|0|Unlimited|cbd211e4-d49c-41d3-9539-3a262e298e24|community,news,sports
+FM|100300|2MCR 100.3 - Sounds of Macarthur - Macarthur Community Radio|2MCR 100.3 - Sounds of Macarthur - Macarthur Community Radio||AU|-34.06728|150.81553|0|Unlimited|50fc26c7-b7fc-44af-bc4d-d107b7bdddfe|community,oldies
+FM|100300|4LG|4LG|Queensland|AU|-23.39500|144.21900|0|Unlimited
+FM|100600|The Breeze 100.6|The Breeze 100.6||AU|-25.27440|133.77510|0|Unlimited|9d9f5fcd-cd52-4030-abc3-43f6698e98cb
+FM|100700|100.7 Life FM Riverland|100.7 Life FM Riverland||AU|-25.27440|133.77510|0|Unlimited|e8dd70ad-9782-407b-a6c2-c459e311e446
+FM|100700|4LG|4LG|Queensland|AU|-23.39500|144.21900|0|Unlimited
+FM|100700|Power100 100.7MHz FM Townsville QLD First in Local News and|Power100 100.7MHz FM Townsville QLD First in Local News and||AU|-19.26028|146.81460|0|Unlimited|d1262f5e-7f24-4190-8865-fd1fafb2bed4|news,rock,sports
+FM|100900|2ZZZ|100.9 ZZZ FM|New South Wales|AU|-28.81220|153.34600|0|Unlimited|a86c866e-1b57-4564-8fc1-8cb5c873b6be
+FM|100900|Connect FM 100.9|Connect FM 100.9||AU|-25.27440|133.77510|0|Unlimited|029446d0-bea9-4bfd-861d-edd61cb60b1b
+FM|101300|2CFM|101.3 Sea FM|New South Wales|AU|-33.42290|151.39900|0|Unlimited|36968a04-7fe5-4387-92f4-20bb01e74f0e|community
+FM|101500|4RGK|Triple M Central Queensland 101.5 & 95.1|Queensland|AU|-23.33880|150.57800|0|Unlimited
+FM|101900|3FOX|Fox FM|Victoria|AU|-37.86120|144.98500|0|Unlimited|3f048f57-51db-4954-88b2-740c8cbcb3c5
+FM|102100|4ZZZ|4ZZZ|Queensland|AU|-27.46310|152.94700|0|Unlimited|ffa0c0ef-c45d-42a4-9c66-01cc41c4ecb8|community
+FM|102100|Edge FM 102.1|Edge FM 102.1||AU|-36.35300|146.31386|0|Unlimited|2595cf68-7174-4859-9497-6320c87416b6
+FM|102500|102.5 ABC Perth|102.5 ABC Perth||AU|-31.95154|115.87334|0|Unlimited|82c590d5-f2ad-4b74-85fa-8194f74da278|news,public,talk
+FM|102500|4MIC|hit102.5 Mt Isa|Queensland|AU|-20.72330|139.49800|0|Unlimited
+FM|102500|4SEE|91.9 SeaFM|Queensland|AU|-26.79000|152.91800|0|Unlimited
+FM|102700|102.7 FM|102.7 FM||AU|-25.27440|133.77510|0|Unlimited|d3a5e397-85c1-42a3-978d-46a488923d34
+FM|102700|4DDB|4DDB|Queensland|AU|-27.55860|151.95300|0|Unlimited
+FM|102700|Triple R 102.7FM|Triple R 102.7FM||AU|-37.76750|144.97992|0|Unlimited|6a34086c-64e1-4f8b-981a-ae792692aabf|community
+FM|103100|5EBI 103.1 FM|5EBI 103.1 FM||AU|-34.91319|138.59322|0|Unlimited|fb796ac8-417b-4ca3-9824-da2945ba28b1
+FM|103500|3MBS - Melbourne, 103.5 MHz FM|3MBS - Melbourne, 103.5 MHz FM||AU|-37.80254|145.00257|0|Unlimited|5a64b928-5149-47fe-bebd-8ed5f09c43ac|classical
+FM|103700|4MBS|4MBS|Queensland|AU|-27.46310|152.94700|0|Unlimited|f7c55f81-cc54-4c43-b363-cd550e6a5ee1|classical
+FM|104500|4MIC|hit102.5 Mt Isa|Queensland|AU|-20.72330|139.49800|0|Unlimited
+FM|104500|4MMM|Triple M Brisbane 104.5|Queensland|AU|-27.46310|152.94800|0|Unlimited
+FM|104500|4VL|4VL|Queensland|AU|-26.40440|146.24400|0|Unlimited
+FM|104900|hit 104.9 The Border|hit 104.9 The Border||AU|-36.07842|146.91658|0|Unlimited|90442706-3e71-4623-b59c-a983bd2b0b95
+FM|105100|2OAG|Triple M Central West|New South Wales|AU|-33.28360|149.10000|0|Unlimited
+FM|105100|7XS|7XS|Tasmania|AU|-42.08110|145.55600|0|Unlimited|b053c7be-2ead-4139-be64-f3733ed80631
+FM|105300|7WAY 105.3 Way FM - Launceston, TAS|7WAY 105.3 Way FM - Launceston, TAS||AU|-41.43799|147.15775|0|Unlimited|b1d16efa-da8c-4248-8949-74f5053dacd6|religious
+FM|105700|105.7 ABC Darwin|105.7 ABC Darwin||AU|-12.46423|130.84444|0|Unlimited|5b0d30db-aded-4315-b62f-1010e8e84a37|public,talk
+FM|105900|4VL|4VL|Queensland|AU|-26.40440|146.24400|0|Unlimited
+FM|105900|My105.9FM|My105.9FM||AU|-25.27440|133.77510|0|Unlimited|daad89ce-9bb7-4b53-859f-2e0cac709aa9
+FM|106100|4VL|4VL|Queensland|AU|-26.40440|146.24400|0|Unlimited
+FM|106300|Star 106.3MHz FM Townsville QLD Todays Best Music 20220701|Star 106.3MHz FM Townsville QLD Todays Best Music 20220701||AU|-19.34396|146.78196|0|Unlimited|9e2c565c-2f1d-4fa0-b727-c490cb01d377|news,rock
+FM|106500|2WFM|KIIS 1065|New South Wales|AU|-33.80560|151.18100|0|Unlimited|21ad1151-7dc5-446e-9fea-1d04e8a4f0e3|pop
+FM|106500|ABC 106.5MHz FM Mount Isa QLD Northwest Queensland Local Rad|ABC 106.5MHz FM Mount Isa QLD Northwest Queensland Local Rad||AU|-20.72443|139.49476|0|Unlimited|fe756a53-5e93-4d0f-a78c-ee593d6baa6b|news,sports
+FM|106500|Salt 106.5|Salt 106.5||AU|-25.27440|133.77510|0|Unlimited|30383db2-6c4f-4716-8655-50dbad759958
+FM|106700|PBS 106.7FM|PBS 106.7FM||AU|-37.79934|144.98961|0|Unlimited|abf0d086-aeaa-4c06-9196-bc9a0721b8b8|community,dance,hiphop,jazz
+FM|107100|4KIG|4K1G|Queensland|AU|-19.26170|146.81300|0|Unlimited|65fca3a8-9996-4b35-a05b-3521edb502f3|news,rock
+FM|107100|4VL|4VL|Queensland|AU|-26.40440|146.24400|0|Unlimited
+FM|107100|7XS|7XS|Tasmania|AU|-42.08110|145.55600|0|Unlimited|b053c7be-2ead-4139-be64-f3733ed80631
+FM|107100|Highland 107.1 FM|Highland 107.1 FM||AU|-25.27440|133.77510|0|Unlimited|f53df032-8c18-4922-a83b-165d634f2575
+FM|107500|FM107.5|FM107.5||AU|-25.27440|133.77510|0|Unlimited|1a987e0e-7070-473b-9844-624d8e044337
+FM|107900|1CMS|1CMS|Australian Capital Territory|AU|-35.27560|149.09800|0|Unlimited
+FM|87600|87.6 Fresh FM (Woolgoolga's Own)|87.6 Fresh FM (Woolgoolga's Own)||AU|-25.27440|133.77510|0|Unlimited|d3de5fb3-d609-4c6a-b68c-5d0c89f996d8
+FM|87600|Magic 87.6|Magic 87.6||AU|-32.60842|149.59053|0|Unlimited|e62a225a-c076-4d7c-97fc-c0011a08c568
+FM|87600|Riot FM 87.6 Port Stephens|Riot FM 87.6 Port Stephens||AU|-32.73095|152.15424|0|Unlimited|4b1cfad9-1c94-4c8e-a0c5-321a1ada0199
+FM|87600|classic 87.6 carnarvon|classic 87.6 carnarvon||AU|-24.88532|113.66225|0|Unlimited|04ee8a02-e4c5-4a4b-b1b9-2cdbb9ef69d0
+FM|87800|87.8 UCFM - Canberra's Alternative|87.8 UCFM - Canberra's Alternative||AU|-25.27440|133.77510|0|Unlimited|a5a2ebe5-0b8d-4f24-a9ad-b96d977f9fcf
+FM|88000|Bay FM 88.0 Nelson Bay|Bay FM 88.0 Nelson Bay||AU|-32.74096|152.11761|0|Unlimited|3e30704a-8e85-4d4d-914d-b92b4b553e39
+FM|88000|Island FM Whitsundays 88.0MHz Airlie Beach Central Queenslan|Island FM Whitsundays 88.0MHz Airlie Beach Central Queenslan||AU|-20.26970|148.72013|0|Unlimited|a5ddc968-6a3e-4a63-9be7-37584f99ef99|news,oldies
+FM|89700|Biloela 4BRZ 89.7MHz FM The Breeze Central Queensland|Biloela 4BRZ 89.7MHz FM The Breeze Central Queensland||AU|-24.39523|150.51978|0|Unlimited|a00fbcc2-d8e8-40df-a840-e7716a36882d|country,news
+FM|90500|Alive 90.5 FM|Alive 90.5 FM||AU|-25.27440|133.77510|0|Unlimited|7f4802a1-a354-4f8f-ba22-cc983e755200
+FM|91100|1CMS|1CMS|Australian Capital Territory|AU|-35.27560|149.09800|0|Unlimited
+FM|91300|C91.3 FM - Macarthur's Radio Station|C91.3 FM - Macarthur's Radio Station||AU|-34.06104|150.81568|0|Unlimited|20521f5e-27fe-4fac-b82d-b14fadd188e6|pop
+FM|91500|Gem FM 91.5MHz Bowen - Gem of the Coral Coast|Gem FM 91.5MHz Bowen - Gem of the Coral Coast||AU|-20.00514|148.23610|0|Unlimited|1f4d70d3-3e1e-4c84-b573-29372547cb59|community,news,rock
+FM|91900|4SEE|91.9 SeaFM|Queensland|AU|-26.79000|152.91800|0|Unlimited|4f5d2b6c-6664-49e4-8e83-793d69adb3bc|pop
+FM|92100|7XS|7XS|Tasmania|AU|-42.08110|145.55600|0|Unlimited|b053c7be-2ead-4139-be64-f3733ed80631
+FM|92100|RTR FM 92.1|RTR FM 92.1||AU|-31.93849|115.86182|0|Unlimited|6c01afd7-bd3f-4825-97ab-f82710b6c7e8|community
+FM|92300|4RGM|Triple M Mackay & The Whitsundays|Queensland|AU|-21.14340|149.18700|0|Unlimited
+FM|92700|92.7 Mix FM|92.7 Mix FM||AU|-25.27440|133.77510|0|Unlimited|a17d31c0-5add-418a-8717-0d9d99373e6e
+FM|92700|Fresh 92.7|Fresh 92.7||AU|-34.92813|138.59804|0|Unlimited|b550ce43-6300-4982-94dd-25fded53c747|dance
+FM|93100|Magic 93.1 Riverland|Magic 93.1 Riverland||AU|-34.28929|140.60183|0|Unlimited|ab59b26e-b17a-494c-a8b9-dedf03b15cfc
+FM|93900|4VL|4VL|Queensland|AU|-26.40440|146.24400|0|Unlimited
+FM|94100|94.1FM Gold Coast|94.1FM Gold Coast||AU|-25.27440|133.77510|0|Unlimited|29ea5cbc-6b70-4483-b925-5c86fea32dfc
+FM|94900|3JOY|Joy 94.9|Melbourne|AU|-37.81023|144.96214|0|Unlimited|9609bbbb-0601-11e8-ae97-52543be04c81|community
+FM|95100|4RGK|Triple M Central Queensland 101.5 & 95.1|Queensland|AU|-23.33880|150.57800|0|Unlimited
+FM|95500|K Rock Geelong 95.5|K Rock Geelong 95.5||AU|-38.14648|144.36144|0|Unlimited|5b7173fd-0c2d-45bd-bad5-b4e6d70ce513
+FM|96100|96FM - Perth - 96.1 FM (MP3)|96FM - Perth - 96.1 FM (MP3)||AU|-31.95513|115.85825|0|Unlimited|442509d9-d48e-475e-a06b-1efde29b3f39|rock
+FM|96900|4RFM|4RFM|Queensland|AU|-21.92750|148.31800|0|Unlimited|e6feeda0-e5d2-415b-8836-84d01d60a389|community
+FM|97100|Sweet FM 97.1MHz Community Radio Burdekin Queensland|Sweet FM 97.1MHz Community Radio Burdekin Queensland||AU|-19.65848|147.41004|0|Unlimited|51b081ca-c2d6-402e-bc23-a54b8f616e20|community,country,news,pop
+FM|98100|4EB|4EB|Queensland|AU|-27.46310|152.94700|0|Unlimited|3c94fcb6-d955-4285-ac82-472fcdab209e
+FM|98500|98.5 Sonshine FM|98.5 Sonshine FM||AU|-25.27440|133.77510|0|Unlimited|c5274a95-6ce5-4b3c-bf56-abfa9ef45e53
+FM|98700|4RGM|Triple M Mackay & The Whitsundays|Queensland|AU|-21.14340|149.18700|0|Unlimited
+FM|98700|4VL|4VL|Queensland|AU|-26.40440|146.24400|0|Unlimited
+FM|99700|Radio Mansfield 99.7FM|Radio Mansfield 99.7FM||AU|-37.05316|146.08906|0|Unlimited|f6905d74-1288-4f2e-9b3d-d0268ab5e5bc|community
+FM|99900|Bay FM|Bay FM|Byron Shire|AU|-28.64440|153.61300|0|Unlimited|b4fb61ae-6939-4c70-8186-dd8820e51209|community,news,talk

@@ -1,0 +1,2 @@
+FM|94300|K232DM||Allakaket|AK|66.56144|-152.65042|0.25|Unlimited
+FM|95900|KKET||Allakaket|AK|66.56422|-152.64653|0.099|Unlimited|599085de-eb71-48ab-9798-a7bcf2272b95|rock

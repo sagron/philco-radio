@@ -1,0 +1,110 @@
+AM|1030|1030 AM (Ciudad de México) - 1030 AM - XEQR-AM - Grupo Radio|1030 AM (Ciudad de México) - 1030 AM - XEQR-AM - Grupo Radio||MX|19.43632|-99.13779|0|Unlimited|011ca8bd-c422-4d41-afb8-2e78d4d478ab|latin,pop,sports
+AM|1060|1060 Cultura, La Centenaria (CDMX) - 1060 AM - XECPAE-AM - R|1060 Cultura, La Centenaria (CDMX) - 1060 AM - XECPAE-AM - R||MX|19.43402|-99.13281|0|Unlimited|89fb0d97-f213-4452-9f84-48b9dea049d2|public
+AM|1090|LA HR 1090 (Puebla) - 1090 AM - XEHR-AM - Cinco Radio - Pueb|LA HR 1090 (Puebla) - 1090 AM - XEHR-AM - Cinco Radio - Pueb||MX|19.04647|-98.19735|0|Unlimited|9de9b378-42a7-40d6-a012-c443b2d7b504|news,talk
+AM|1120|RED CIUDADANA 1120 (Puebla) - 1120 AM - XEPOP-AM - Cinco Rad|RED CIUDADANA 1120 (Puebla) - 1120 AM - XEPOP-AM - Cinco Rad||MX|19.04472|-98.19898|0|Unlimited|5e334172-ba96-42c9-9122-3142e98e6390|news
+AM|1150|ACUSTIK RADIO 1150 (CDMX) - 1150 AM - XEJP-AM - Grupo Acusti|ACUSTIK RADIO 1150 (CDMX) - 1150 AM - XEJP-AM - Grupo Acusti||MX|19.43402|-99.13024|0|Unlimited|eb06f093-8a31-4d15-93ce-64835a3623da
+AM|1180|1180 Radio Felicidad (CDMX) - 1180 AM - XEFR-AM - Grupo ACIR|1180 Radio Felicidad (CDMX) - 1180 AM - XEFR-AM - Grupo ACIR||MX|19.43350|-99.13462|0|Unlimited|e5371f7f-0261-4e2d-8864-020c50fc67be|oldies
+AM|1220|1220 XEB, La B Grande de México (CDMX) - 1220 AM - XEB-AM -|1220 XEB, La B Grande de México (CDMX) - 1220 AM - XEB-AM -||MX|19.43499|-99.13247|0|Unlimited|b64f9090-1f7f-4019-a5e1-a21517807a44|news,public
+AM|1260|1260 La Comadre (CDMX) - 1260 AM - XEL-AM - Grupo ACIR - Ciu|1260 La Comadre (CDMX) - 1260 AM - XEL-AM - Grupo ACIR - Ciu||MX|19.43386|-99.13196|0|Unlimited|68574ce1-fdd4-4b5a-8321-db3e19dcacbb|latin,oldies
+AM|1320|1320 Zer Radio (CDMX) - 1320 AM - XEARZ-AM - Grupo Radiofóni|1320 Zer Radio (CDMX) - 1320 AM - XEARZ-AM - Grupo Radiofóni||MX|19.43414|-99.13256|0|Unlimited|cd4bbe8d-e75f-4125-bb72-2749a44d248a
+AM|1350|1350 Luciérnagas (CDMX) - 1350 AM - XEQK-AM - IMER - Ciudad|1350 Luciérnagas (CDMX) - 1350 AM - XEQK-AM - IMER - Ciudad||MX|19.43467|-99.13350|0|Unlimited|d16ba36f-8f48-4ee7-a286-6844475a1cbc|public
+AM|1380|1380 Romántica (CDMX) - 1380 AM - XECO-AM - Grupo Audiorama|1380 Romántica (CDMX) - 1380 AM - XECO-AM - Grupo Audiorama||MX|19.43479|-99.13256|0|Unlimited|1ba8e7a5-8e59-4191-a3a6-718b368567ca|pop
+AM|1410|1410 Sabrosita (CDMX) - 1410 AM - XEBS-AM - NRM Comunicacion|1410 Sabrosita (CDMX) - 1410 AM - XEBS-AM - NRM Comunicacion||MX|19.43609|-99.13324|0|Unlimited|8b897f1c-8e25-46dc-90a9-bfe96a28650d|latin
+AM|1430|Radio Tlaxcala - 1430 AM - XETT-AM - CORACYT - Tlaxcala, Tla|Radio Tlaxcala - 1430 AM - XETT-AM - CORACYT - Tlaxcala, Tla||MX|19.31679|-98.23919|0|Unlimited|e0fc2532-7edd-45e3-9eaf-0c1c2bc4d64c|public
+AM|1440|ONDAS DE VIDA 1440 (CDMX) - 1440 AM - XEEST-AM - Grupo Siete|ONDAS DE VIDA 1440 (CDMX) - 1440 AM - XEEST-AM - Grupo Siete||MX|19.43003|-99.13033|0|Unlimited|6f4bfc91-5fdc-459a-a379-b78fac19ca75
+AM|1470|1470 Grupo Fórmula (CDMX) - 1470 AM - XEAI-AM - Grupo Fórmul|1470 Grupo Fórmula (CDMX) - 1470 AM - XEAI-AM - Grupo Fórmul||MX|19.43355|-99.13320|0|Unlimited|401eb835-e367-4f9c-88d3-b68c887c1c7f|news,talk
+AM|1500|1500 Grupo Fórmula (CDMX) - 1500 AM - XEDF-AM - Grupo Fórmul|1500 Grupo Fórmula (CDMX) - 1500 AM - XEDF-AM - Grupo Fórmul||MX|19.43418|-99.13316|0|Unlimited|ae501dc1-f714-4391-b716-e5c951bc6aaf|news
+AM|1530|1530 Buenisiima (CDMX) - 1530 AM - XEUR-AM - Grupo Audiorama|1530 Buenisiima (CDMX) - 1530 AM - XEUR-AM - Grupo Audiorama||MX|19.43434|-99.13281|0|Unlimited|64141918-e9fd-4ea1-a58c-68a3914a1f53|latin
+AM|1590|BUENISIIMA 1530 y 1590 (CDMX) - 1590 AM - XEVOZ-AM - Grupo A|BUENISIIMA 1530 y 1590 (CDMX) - 1590 AM - XEVOZ-AM - Grupo A||MX|19.43609|-99.13530|0|Unlimited|27781925-cc6b-4550-86ac-140090189333|latin
+AM|1600|Mexiquense Radio (Metepec) - 1600 AM - XEGEM-AM - Sistema Me|Mexiquense Radio (Metepec) - 1600 AM - XEGEM-AM - Sistema Me||MX|19.25240|-99.60559|0|Unlimited|6333ea9b-55c4-4f59-a74f-b16f1ffba7f8
+AM|1650|1650 Radio Congreso (CDMX) - 1650 AM - XECPCM-AM - Congreso|1650 Radio Congreso (CDMX) - 1650 AM - XECPCM-AM - Congreso||MX|19.43339|-99.13457|0|Unlimited|8f3350ba-8dca-4cd7-b5dd-ed545bd5e344|news,public
+AM|540|LA BESTIA GRUPERA: Dejando Huella|LA BESTIA GRUPERA: Dejando Huella||MX|19.43386|-99.13299|0|Unlimited|b0a883ed-5f7e-4bfe-9597-71b274dab6a4|latin
+AM|560|RADIO CHAPULTEPEC 560 (CDMX) - 560 AM - XEOC-AM - Valanci Me|RADIO CHAPULTEPEC 560 (CDMX) - 560 AM - XEOC-AM - Valanci Me||MX|19.43422|-99.13796|0|Unlimited|38eeed27-9fde-484b-8e5f-c11e76ca7d9f|latin
+AM|620|RADIO LA GUADALUPANA ESNE 620 (CDMX) - 620 AM - XENK-AM - ES|RADIO LA GUADALUPANA ESNE 620 (CDMX) - 620 AM - XENK-AM - ES||MX|19.43515|-99.13264|0|Unlimited|92d54fff-be50-46ef-8358-550e9646fa31|religious
+AM|660|660 Tropicalísima (CDMX) - 660 AM - XEDTL-AM - IMER - Ciudad|660 Tropicalísima (CDMX) - 660 AM - XEDTL-AM - IMER - Ciudad||MX|19.43612|-99.13350|0|Unlimited|723f06ac-5793-48dd-95f6-b6a8f1982141|latin
+AM|690|EL FONÓGRAFO: Música Ligada A Tu Recuerdo|EL FONÓGRAFO: Música Ligada A Tu Recuerdo||MX|19.43353|-99.13333|0|Unlimited|f20a30f1-0c36-481d-bb13-a965c6392a2e|oldies
+AM|710|RADIO 710 (CDMX) - 710 AM - XEMP-AM - IMER - Ciudad de Méxic|RADIO 710 (CDMX) - 710 AM - XEMP-AM - IMER - Ciudad de Méxic||MX|19.43412|-99.13251|0|Unlimited|26e1b434-cb11-4e2e-92f5-cd5090183cc6|latin
+AM|730|W DEPORTES 730 (CDMX) - 730 AM - XEX-AM - Radiópolis - Ciuda|W DEPORTES 730 (CDMX) - 730 AM - XEX-AM - Radiópolis - Ciuda||MX|19.43641|-99.13221|0|Unlimited|72fa0d1b-8add-4bc4-b616-497346816b4c|sports
+AM|760|VOX: Radio Hits|VOX: Radio Hits||MX|19.43386|-99.13402|0|Unlimited|3aaa0b26-5620-4553-aaf8-f051113a847a|pop
+AM|860|RADIO UNAM (AM): Experiencia Sonora|RADIO UNAM (AM): Experiencia Sonora||MX|19.43402|-99.13333|0|Unlimited|94840993-87f2-4051-b187-d2a07e04882c|college,news,public
+AM|900|W RADIO: Si es Radio, es W|W RADIO: Si es Radio, es W||MX|19.43434|-99.13333|0|Unlimited|c01ba77e-a8f9-4574-a0d8-c99b8b1a32e9|news
+AM|940|LA Q 940 (CDMX) - 940 AM - XEQ-AM - Radiópolis - Ciudad de M|LA Q 940 (CDMX) - 940 AM - XEQ-AM - Radiópolis - Ciudad de M||MX|19.43706|-99.13393|0|Unlimited|ba409c5b-effd-4899-bd31-5fd25043ae27|latin
+AM|970|Radio Fórmula - 970 AM - XERFR-AM - Grupo Fórmula - Ciudad d|Radio Fórmula - 970 AM - XERFR-AM - Grupo Fórmula - Ciudad d||MX|19.43544|-99.13118|0|Unlimited|9d5e57c8-6263-4531-b265-9ad3428e6623|talk
+FM|100100|VOX FM Radio Hits 100.1 (Cuernavaca) - 100.1 FM - XHTIX-FM -|VOX FM Radio Hits 100.1 (Cuernavaca) - 100.1 FM - XHTIX-FM -||MX|18.92265|-99.23324|0|Unlimited|a5c618ca-c0e2-4ab6-8adf-56ad19f1cc18|oldies,pop
+FM|100900|100.9 Beat (CDMX) - 100.9 FM - XHSON-FM - NRM Comunicaciones|100.9 Beat (CDMX) - 100.9 FM - XHSON-FM - NRM Comunicaciones||MX|19.43511|-99.12912|0|Unlimited|e123c976-183c-4f5b-89ef-3cad3977e695|dance
+FM|101300|ULTRA 101.3 (Toluca) - 101.3 FM - XHZA-FM - Grupo ULTRA - To|ULTRA 101.3 (Toluca) - 101.3 FM - XHZA-FM - Grupo ULTRA - To||MX|19.29377|-99.65621|0|Unlimited|2b3a54e2-5ca0-43c3-9cb9-668d3ea5aec2|pop
+FM|101700|101.7 LOS40 (CDMX) - 101.7 FM - XEX-FM - Radiópolis - Ciudad|101.7 LOS40 (CDMX) - 101.7 FM - XEX-FM - Radiópolis - Ciudad||MX|19.43370|-99.13299|0|Unlimited|dfc845fa-fd51-4b58-a7d3-3e40ee76ac68|pop
+FM|101700|LA COMADRE 101.7 (Cuautla) - 101.7 FM - XHCUT-FM - Grupo Dia|LA COMADRE 101.7 (Cuautla) - 101.7 FM - XHCUT-FM - Grupo Dia||MX|18.83055|-98.94279|0|Unlimited|d65b3e6c-34c1-4b48-9c65-658731abb265|latin
+FM|102100|La Tropical Caliente 102.1|La Tropical Caliente 102.1||MX|19.04272|-98.20042|0|Unlimited|4f696f28-00d3-44a5-8797-1c6f68787c1d|latin
+FM|102100|Radio Disney Toluca - 102.1 FM - XHTOM-FM - Grupo Siete - To|Radio Disney Toluca - 102.1 FM - XHTOM-FM - Grupo Siete - To||MX|19.29393|-99.65621|0|Unlimited|e2930df1-c590-4db8-97b9-0962214fafd1|pop
+FM|102500|MVS 102.5 (CDMX) - 102.5 FM - XHMVS-FM - MVS Radio - Ciudad|MVS 102.5 (CDMX) - 102.5 FM - XHMVS-FM - MVS Radio - Ciudad||MX|19.43467|-99.13213|0|Unlimited|a122cec7-a205-4d77-b762-813701fd6c3a|news,oldies,sports
+FM|102900|W RADIO 102.9 (Toluca) - 102.9 FM - XHTOL-FM - Grupo Radio C|W RADIO 102.9 (Toluca) - 102.9 FM - XHTOL-FM - Grupo Radio C||MX|19.29507|-99.65604|0|Unlimited|da6d948a-1e7a-4f3e-aeb8-5de28900be33|news,pop,sports,talk
+FM|103300|AMOR 103.3 (Puebla) - 103.3 FM - XHRH-FM - Grupo ACIR - Pueb|AMOR 103.3 (Puebla) - 103.3 FM - XHRH-FM - Grupo ACIR - Pueb||MX|19.04521|-98.19898|0|Unlimited|3ad1a558-653c-4f57-b763-2f28dc9611fc
+FM|103300|Radio Fórmula 103.3 (CDMX) - 103.3 FM - XERFR-FM - Grupo Fór|Radio Fórmula 103.3 (CDMX) - 103.3 FM - XERFR-FM - Grupo Fór||MX|19.43353|-99.13367|0|Unlimited|e941a76e-e2bb-439a-aabf-55c923cad691|news,sports,talk
+FM|103700|CRYSTAL 103.7 (Valle de México) - 103.7 FM - XHCME-FM - Grup|CRYSTAL 103.7 (Valle de México) - 103.7 FM - XHCME-FM - Grup||MX|19.63659|-99.09423|0|Unlimited|0ee7e74d-32f4-457e-991d-e0b79bd0a54c|latin
+FM|103700|LA NUEVA BESTIA 103.7 (Toluca) - 103.7 FM - XHQY-FM - Toluca|LA NUEVA BESTIA 103.7 (Toluca) - 103.7 FM - XHQY-FM - Toluca||MX|19.29409|-99.65655|0|Unlimited|8080a225-0aa6-455d-99bb-422be528d2ba|latin
+FM|104100|104.1 Grupo Fórmula (CDMX) - 104.1 FM - XEDF-FM - Grupo Fórm|104.1 Grupo Fórmula (CDMX) - 104.1 FM - XEDF-FM - Grupo Fórm||MX|19.43337|-99.13281|0|Unlimited|84df2ec1-ac19-4299-9f2a-6d2de76b8a18|news,talk
+FM|104300|Pasión FM (Puebla) - 104.3 FM - XHPUE-FM - Cinco Radio - Pue|Pasión FM (Puebla) - 104.3 FM - XHPUE-FM - Cinco Radio - Pue||MX|19.04589|-98.19700|0|Unlimited|f0685be6-9eb1-4bd7-afdd-c198e67521e8|latin
+FM|104500|La Bestia Grupera (Cuautla) - 104.5 FM - XHCU-FM - Grupo Aud|La Bestia Grupera (Cuautla) - 104.5 FM - XHCU-FM - Grupo Aud||MX|18.82994|-98.94257|0|Unlimited|e1cdefd4-39e2-4d35-8417-e174ead1f570|latin
+FM|104700|SUPER STEREO MILED 104.7 (Atlacomulco) - 104.7 FM - XHRLK-FM|SUPER STEREO MILED 104.7 (Atlacomulco) - 104.7 FM - XHRLK-FM||MX|19.80109|-99.87375|0|Unlimited|728179ac-86d4-4a10-b41e-3b17d9f1930b|latin
+FM|104900|104.9 Crystal (Tenancingo) - 104.9 FM - XHMLO-FM - Grupo Sie|104.9 Crystal (Tenancingo) - 104.9 FM - XHMLO-FM - Grupo Sie||MX|18.96302|-99.59282|0|Unlimited|cd4a313c-5ce0-42ea-803c-598ec4db1b2c|latin
+FM|104900|104.9 Exa FM (CDMX) - 104.9 FM - XHEXA-FM - MVS Radio - Ciud|104.9 Exa FM (CDMX) - 104.9 FM - XHEXA-FM - MVS Radio - Ciud||MX|19.43511|-99.12947|0|Unlimited|9eaa4d2a-a369-4bae-b3bc-5063e2c8d243|pop
+FM|105300|105.3 Chilango Radio (CDMX) - 105.3 FM - XHINFO-FM - Capital|105.3 Chilango Radio (CDMX) - 105.3 FM - XHINFO-FM - Capital||MX|19.43402|-99.13281|0|Unlimited|be5180e4-2e83-49a4-bd4c-88e3f0536aa0|rock
+FM|105500|105.5 La Comadre (Puebla) - 105.5 FM - XHHIT-FM - Grupo ACIR|105.5 La Comadre (Puebla) - 105.5 FM - XHHIT-FM - Grupo ACIR||MX|19.04634|-98.19760|0|Unlimited|f2b29183-8d2d-45a8-a1d5-9767c560312b|latin
+FM|105700|105.7 Reactor (CDMX) - 105.7 FM - XHOF-FM - IMER - Ciudad de|105.7 Reactor (CDMX) - 105.7 FM - XHOF-FM - IMER - Ciudad de||MX|19.43418|-99.13281|0|Unlimited|f7b86f3f-3dc5-45a8-bc49-3ea840b27872|public,rock
+FM|106100|VIOLETA RADIO 106.1 (CDMX) - 106.1 FM - XHCDMX-FM - Alianza|VIOLETA RADIO 106.1 (CDMX) - 106.1 FM - XHCDMX-FM - Alianza||MX|19.43447|-99.13256|0|Unlimited|c9ba5979-7726-4ab2-b814-5f80f4097426|community
+FM|106500|106.5 Mix (CDMX) - 106.5 FM - XHDFM-FM - Grupo ACIR - Ciudad|106.5 Mix (CDMX) - 106.5 FM - XHDFM-FM - Grupo ACIR - Ciudad||MX|19.43386|-99.13470|0|Unlimited|fc67de5e-6647-4ba1-b8b2-d13b2d772e9e|oldies,pop
+FM|106900|FRECUENCIA 106.9 (CDMX) - 106.9 FM - XHSCCA-FM - Comunicador|FRECUENCIA 106.9 (CDMX) - 106.9 FM - XHSCCA-FM - Comunicador||MX|19.24567|-99.07889|0|Unlimited|33692e6c-2165-4b54-a258-fe1c52404062|community
+FM|107300|LA Z 107.3 (CDMX) - 107.3 FM - XEQR-FM - Grupo Radio Centro|LA Z 107.3 (CDMX) - 107.3 FM - XEQR-FM - Grupo Radio Centro||MX|19.43350|-99.13462|0|Unlimited|f701a661-a152-4c6b-8dc3-53834b0cae5c|latin
+FM|107900|HORIZONTE 107.9 (CDMX) - 107.9 FM - XHIMR-FM - IMER - Ciudad|HORIZONTE 107.9 (CDMX) - 107.9 FM - XHIMR-FM - IMER - Ciudad||MX|19.43451|-99.13316|0|Unlimited|09951ddb-6bcf-41b7-90ec-bef14ce2988c|hiphop,jazz,public
+FM|88100|UNIVERSAL: La estación de los clásicos|UNIVERSAL: La estación de los clásicos||MX|19.43467|-99.13264|0|Unlimited|e94d2675-8292-4093-9a2e-443864cdd224|news,oldies,pop
+FM|88500|BUENISIIMA 88.5 (Cuernavaca) - 88.5 FM - XHCM-FM - Grupo Aud|BUENISIIMA 88.5 (Cuernavaca) - 88.5 FM - XHCM-FM - Grupo Aud||MX|18.92249|-99.23375|0|Unlimited|7aaf6962-139d-4fe9-ab42-57432a666f49|latin
+FM|88500|Mexiquense Radio (Zumpango) - 88.5 FM - XHZUM-FM - Sistema M|Mexiquense Radio (Zumpango) - 88.5 FM - XHZUM-FM - Sistema M||MX|19.79827|-99.10090|0|Unlimited|b6669165-5c36-4207-b6bf-88eb74726e32
+FM|88900|88.9 NOTICIAS: Información Que Sirve|88.9 NOTICIAS: Información Que Sirve||MX|19.43418|-99.13384|0|Unlimited|b228e384-481f-4d73-9bf2-4d5d7a618cf4|news,rock
+FM|88900|LA REVOLUCIONARIA 88.9 (Izúcar) - 88.9 FM - XHIZM-FM - Funda|LA REVOLUCIONARIA 88.9 (Izúcar) - 88.9 FM - XHIZM-FM - Funda||MX|18.60489|-98.46660|0|Unlimited|6b450f6d-6c84-4708-9450-3009dd559ea6|latin
+FM|89300|LA UNI-K 89.3 (Texcoco) - 89.3 FM - XHOEX-FM - Omega Experim|LA UNI-K 89.3 (Texcoco) - 89.3 FM - XHOEX-FM - Omega Experim||MX|19.51633|-98.88206|0|Unlimited|9429c2ad-df96-4228-acad-6cbe602e9a54|community,latin
+FM|89300|La Grupera (Puebla) - 89.3 FM - XHNP-FM - Cinco Radio - Pueb|La Grupera (Puebla) - 89.3 FM - XHNP-FM - Cinco Radio - Pueb||MX|19.04553|-98.19915|0|Unlimited|04a9165c-3685-4df6-a63f-2055b2ae8e2a|latin
+FM|89700|La Ke Buena Puebla - 89.7 FM - XHEPA-FM - Puebla, Puebla|La Ke Buena Puebla - 89.7 FM - XHEPA-FM - Puebla, Puebla||MX|19.04419|-98.20009|0|Unlimited|6d7de8c9-145b-49db-9887-c1ba51959d75|latin
+FM|89700|OYE 89.7: Oye se oye|OYE 89.7: Oye se oye||MX|19.43418|-99.13350|0|Unlimited|12837c3a-e984-4995-bb2b-2d5a6eaa0995|pop
+FM|90100|90.1 Match (Puebla) - 90.1 FM - XHRS-FM - Grupo ACIR - Puebl|90.1 Match (Puebla) - 90.1 FM - XHRS-FM - Grupo ACIR - Puebl||MX|19.04521|-98.19795|0|Unlimited|76dffbd8-a8a6-448e-95c0-55c6bdf8a293|pop
+FM|90100|MIX 90.1 (Toluca) - 90.1 FM - XHENO-FM - Grupo ACIR - Toluca|MIX 90.1 (Toluca) - 90.1 FM - XHENO-FM - Grupo ACIR - Toluca||MX|19.29377|-99.65724|0|Unlimited|26d1e389-c417-4864-ac2a-94bda432a3e4|oldies,pop
+FM|90300|Stereo Vida (Cuernavaca) - 90.3 FM - XHJPA-FM - Radiorama Mo|Stereo Vida (Cuernavaca) - 90.3 FM - XHJPA-FM - Radiorama Mo||MX|18.92267|-99.23457|0|Unlimited|b8b5110e-c1ff-491e-8607-e11a4c28e721|pop
+FM|90500|IMAGEN RADIO 90.5 FM: Poniendo a México en la misma sintonía|IMAGEN RADIO 90.5 FM: Poniendo a México en la misma sintonía||MX|19.43434|-99.13281|0|Unlimited|6c85b049-f955-4482-b595-c04eaded0456|news,sports,talk
+FM|90700|La Poderosa (San Martín) - 90.7 FM - XHRTP-FM - Radiorama -|La Poderosa (San Martín) - 90.7 FM - XHRTP-FM - Radiorama -||MX|19.28504|-98.43428|0|Unlimited|32bcd757-03fd-4481-b548-087ff0444e5a|latin
+FM|90900|IBERO 90.9 FM: El Milagro de la Radio|IBERO 90.9 FM: El Milagro de la Radio||MX|19.43407|-99.13342|0|Unlimited|34ecfa4e-5157-4d57-a399-b0b6d83504c8
+FM|91300|91.3 Alfa (CDMX) - 91.3 FM - XHFAJ-FM - Grupo Radio Centro -|91.3 Alfa (CDMX) - 91.3 FM - XHFAJ-FM - Grupo Radio Centro -||MX|19.43479|-99.13393|0|Unlimited|d1d1a52a-d5f7-479f-b20b-8eaba59de93b|pop
+FM|91700|MIX (Puebla) - 91.7 FM - XHRC-FM - Grupo ACIR - Puebla, Pueb|MIX (Puebla) - 91.7 FM - XHRC-FM - Grupo ACIR - Puebla, Pueb||MX|19.04711|-98.19838|0|Unlimited|a4621e67-a9ec-405b-b242-efaf47a80fec|oldies,pop
+FM|91700|Mexiquense Radio (Metepec) - 91.7 FM - XHGEM-FM - Sistema Me|Mexiquense Radio (Metepec) - 91.7 FM - XHGEM-FM - Sistema Me||MX|19.25244|-99.60538|0|Unlimited|8125f0e8-6f94-457f-8068-7560646d67fd
+FM|91900|El Adolfo Radio 91.9 FM|El Adolfo Radio 91.9 FM||MX|18.92639|-99.23301|0|Unlimited|3ff9da1b-9567-4a77-8fa1-fd2db559427f|latin
+FM|92100|RADIO DISNEY: Te Llega|RADIO DISNEY: Te Llega||MX|19.43511|-99.13393|0|Unlimited|01c5e4df-d133-4bb0-a415-8650dde935e9|pop
+FM|92100|W RADIO 92.1 (Puebla) - 92.1 FM - XHEG-FM - Grupo Radio Cañó|W RADIO 92.1 (Puebla) - 92.1 FM - XHEG-FM - Grupo Radio Cañó||MX|19.04569|-98.19880|0|Unlimited|ef1367f3-e46b-4345-bec2-6675cf728fbf|news,pop,talk
+FM|92500|92.5 Amor (Toluca) - 92.5 FM - XHRJ-FM - Grupo ACIR - Toluca|92.5 Amor (Toluca) - 92.5 FM - XHRJ-FM - Grupo ACIR - Toluca||MX|19.04521|-98.19812|0|Unlimited|d90225b7-6938-4967-bfe5-804711950a3f
+FM|92900|92.9 La KeBuena (CDMX) - 92.9 FM - XEQ-FM - Radiópolis - Ciu|92.9 La KeBuena (CDMX) - 92.9 FM - XEQ-FM - Radiópolis - Ciu||MX|19.43483|-99.13333|0|Unlimited|be5f956b-42b0-4383-8aee-222f12543c6b|latin
+FM|92900|RADIO DISNEY 92.9 (Puebla) - 92.9 FM - XHECD-FM - Grupo Oro|RADIO DISNEY 92.9 (Puebla) - 92.9 FM - XHECD-FM - Grupo Oro||MX|19.04504|-98.19829|0|Unlimited|d798f2f0-f109-4390-aef3-d7bc497d77b1|pop
+FM|93300|93.3 Arroba FM (Cuernavaca) - 93.3 FM - XHTB-FM - Radiorama|93.3 Arroba FM (Cuernavaca) - 93.3 FM - XHTB-FM - Radiorama||MX|18.92265|-99.23358|0|Unlimited|94756809-32c7-484b-beb8-b36a2362c3cd|pop
+FM|93300|CRYSTAL 93.3 (Toluca) - 93.3 FM - XHEDT-FM - Grupo Siete - T|CRYSTAL 93.3 (Toluca) - 93.3 FM - XHEDT-FM - Grupo Siete - T||MX|19.29442|-99.65638|0|Unlimited|e6ab6842-f395-4a7e-8805-8263e107a38a|latin
+FM|93700|93.7 Joya (CDMX) - 93.7 FM - XEJP-FM - Grupo Radio Centro -|93.7 Joya (CDMX) - 93.7 FM - XEJP-FM - Grupo Radio Centro -||MX|19.43564|-99.13384|0|Unlimited|bb43589c-b081-4458-b07c-a6e500a244c6
+FM|94100|UAM RADIO 94.1 (CDMX) - 94.1 FM - XHUAM-FM - UAM (Universida|UAM RADIO 94.1 (CDMX) - 94.1 FM - XHUAM-FM - UAM (Universida||MX|19.43544|-99.13359|0|Unlimited|916b9791-420d-45df-8574-31382b544656|college
+FM|94300|RADIO CALPULALPAN 94.3 (Calpulalpan) - 94.3 FM - XHCAL-FM -|RADIO CALPULALPAN 94.3 (Calpulalpan) - 94.3 FM - XHCAL-FM -||MX|19.58856|-98.56929|0|Unlimited|163f0401-5914-4e8f-b1de-72a353ecfc55|public
+FM|94500|94.5 Opus 94 (CDMX) - 94.5 FM - XHIMER-FM - IMER - Ciudad de|94.5 Opus 94 (CDMX) - 94.5 FM - XHIMER-FM - IMER - Ciudad de||MX|19.43339|-99.13440|0|Unlimited|b6db04b9-34ab-402d-977f-3fc027cabcf0|classical
+FM|94900|La Más Picuda (Cuernavaca) - 94.9 FM - XHSW-FM - Radiorama -|La Más Picuda (Cuernavaca) - 94.9 FM - XHSW-FM - Radiorama -||MX|18.92334|-99.23358|0|Unlimited|d974df0e-c3d9-4256-b2ec-ebb6f942d947|latin
+FM|95300|95.3 Amor (CDMX) - 95.3 FM - XHSH-FM - Grupo ACIR - Ciudad d|95.3 Amor (CDMX) - 95.3 FM - XHSH-FM - Grupo ACIR - Ciudad d||MX|19.43380|-99.13397|0|Unlimited|91bcdc3d-c42d-45c0-b27b-88f872da1bc7
+FM|95500|LA MAGNÍFICA 95.5 (Puebla) - 95.5 FM - XHZT-FM - Tribuna Com|LA MAGNÍFICA 95.5 (Puebla) - 95.5 FM - XHZT-FM - Tribuna Com||MX|19.04553|-98.19898|0|Unlimited|327bec0f-54ec-4b2f-a996-1f291a69102b|latin
+FM|95700|Cadena Azul (Atlacomulco) - 95.7 FM - XHATF-FM - Grupo Rotat|Cadena Azul (Atlacomulco) - 95.7 FM - XHATF-FM - Grupo Rotat||MX|19.80125|-99.87375|0|Unlimited|358ebd8f-b934-48e5-8d34-071711112a19
+FM|95700|EXA FM 95.7 (Cuernavaca) - 95.7 FM - XHCT-FM - MVS Radio - C|EXA FM 95.7 (Cuernavaca) - 95.7 FM - XHCT-FM - MVS Radio - C||MX|18.92281|-99.23135|0|Unlimited|037bd008-3ef4-4947-81a8-2b2780e62385|pop
+FM|96100|ARROBA FM 96.1 (Puebla) - 96.1 FM - XHEZAR-FM - Radiorama Pu|ARROBA FM 96.1 (Puebla) - 96.1 FM - XHEZAR-FM - Radiorama Pu||MX|19.04517|-98.19906|0|Unlimited|2be11300-6e2e-4120-a30e-ee29a4b126c7|pop
+FM|96100|LA KEBUENA 96.1 (Taxco) - 96.1 FM - XHXC-FM - Grupo Radio Ca|LA KEBUENA 96.1 (Taxco) - 96.1 FM - XHXC-FM - Grupo Radio Ca||MX|18.55692|-99.60538|0|Unlimited|aa1dd973-020c-4783-a191-d12004994287|latin
+FM|96100|RADIO UNAM (FM): Experiencia Sonora|RADIO UNAM (FM): Experiencia Sonora||MX|19.43386|-99.13281|0|Unlimited|77de9942-838a-41cc-af8b-af981fb84cb4|college,public
+FM|96500|96.5 Cultura (CDMX) - 96.5 FM - XHEP-FM - Radio Educación -|96.5 Cultura (CDMX) - 96.5 FM - XHEP-FM - Radio Educación -||MX|19.43402|-99.13299|0|Unlimited|687b83ed-0d9e-497d-84b2-b4b12f353ba6|public
+FM|96500|LOS40 Cuernavaca - 96.5 FM - XHJMG-FM - Grupo Mundo Comunica|LOS40 Cuernavaca - 96.5 FM - XHJMG-FM - Grupo Mundo Comunica||MX|18.92346|-99.23650|0|Unlimited|1aad611c-44c9-4bfe-95f8-225a8ebf002f|pop
+FM|96500|RADIO ALTIPLANO 96.5 (Tlaxcala) - 96.5 FM - XHTLAX-FM - CORA|RADIO ALTIPLANO 96.5 (Tlaxcala) - 96.5 FM - XHTLAX-FM - CORA||MX|19.31840|-98.23949|0|Unlimited|a40a8340-27e9-4ec8-a404-67d715091d97
+FM|96900|XHBUAP-FM|XHBUAP-FM|Puebla|MX|19.05139|-98.21778|0|Unlimited|4ca02a2c-a101-4875-b648-467658204320|college,public
+FM|97300|La Mejor Cuernavaca - 97.3 FM - XHVZ-FM - MVS Radio - Cuerna|La Mejor Cuernavaca - 97.3 FM - XHVZ-FM - MVS Radio - Cuerna||MX|18.92228|-99.23388|0|Unlimited|d7e4cbb9-2f57-4f0b-a359-148d25b80108|latin
+FM|97700|97.7 La Mejor (CDMX) - 97.7 FM - XERC-FM - MVS Radio - Ciuda|97.7 La Mejor (CDMX) - 97.7 FM - XERC-FM - MVS Radio - Ciuda||MX|19.43601|-99.13273|0|Unlimited|fdd92e68-e8af-41ac-80e9-600ff5b8a970|latin
+FM|98100|STEREO MAX 98.1 (San Martín Texmelucan) - 98.1 FM - XHMAXX-F|STEREO MAX 98.1 (San Martín Texmelucan) - 98.1 FM - XHMAXX-F||MX|19.28553|-98.43411|0|Unlimited|2dbb1b58-5669-4665-8cc4-c1e930a36ee3|latin
+FM|98500|EL HERALDO RADIO 98.5 (CDMX) - 98.5 FM - XHDL-FM - Heraldo M|EL HERALDO RADIO 98.5 (CDMX) - 98.5 FM - XHDL-FM - Heraldo M||MX|19.43499|-99.13247|0|Unlimited|6cfebf31-313d-423a-a277-e8065632b2ad|news,talk
+FM|98700|LOS40 Puebla - 98.7 FM - XHPBA-FM - Tribuna Comunicación - P|LOS40 Puebla - 98.7 FM - XHPBA-FM - Tribuna Comunicación - P||MX|19.04456|-98.19880|0|Unlimited|d097776b-467a-4fbd-b8bd-018d9523d1db|pop
+FM|98900|CONTACTO 98.9 (Chalco) - 98.9 FM - XHCHAL-FM - Comunicacione|CONTACTO 98.9 (Chalco) - 98.9 FM - XHCHAL-FM - Comunicacione||MX|19.26460|-98.89558|0|Unlimited|b02cf307-4e5c-4a7e-9849-c4d7d42c5c0c|community
+FM|99300|99.3 Match (CDMX) - 99.3 FM - XHPOP-FM - Grupo ACIR - Ciudad|99.3 Match (CDMX) - 99.3 FM - XHPOP-FM - Grupo ACIR - Ciudad||MX|19.43371|-99.13397|0|Unlimited|1bb83eb6-c558-4b49-98a7-2d2ae56052f6|pop
+FM|99700|UniRadio 99.7|UniRadio 99.7||MX|19.25011|-99.60536|0|Unlimited|e138f75c-b49f-463b-b6eb-349536f7f186
+FM|99900|La Magnífica (Atlixco) - 99.9 FM - XHEV-FM - Tribuna Comunic|La Magnífica (Atlixco) - 99.9 FM - XHEV-FM - Tribuna Comunic||MX|18.90992|-98.43729|0|Unlimited|4788e8d5-3328-4127-a025-e95627abf7ef|latin

@@ -1,0 +1,4 @@
+FM|91500|Hello FM , Vellore|Hello FM , Vellore|Vellore|IN|12.93333|79.13333|0|Unlimited
+FM|92700|Big FM, Tirupati|Big FM, Tirupati|Tirupati|IN|13.65000|79.42000|0|Unlimited
+FM|93500|Red FM 93.5, Tirupati|Red FM 93.5, Tirupati|Tirupati|IN|13.65000|79.42000|0|Unlimited
+FM|93900|Red FM 93.5, Vellore|Red FM 93.5, Vellore|Vellore|IN|12.93333|79.13333|0|Unlimited

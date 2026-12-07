@@ -1,0 +1,14 @@
+FM|100600|Radia Jasna Góra|Radia Jasna Góra|Częstochowa|PL|50.80964|19.12217|0|Unlimited
+FM|100700|Radio Q 100,7FM - Lokalne radio z Kutna|Radio Q 100,7FM - Lokalne radio z Kutna||PL|52.23179|19.36074|0|Unlimited|73d9d9c6-ce66-40b1-a8fa-a850f9c17037
+FM|101000|RDC 101.0 FM|RDC 101.0 FM||PL|51.91940|19.14510|0|Unlimited|1ff540f8-dfeb-41cf-ae70-f28d3a8f882d
+FM|101200|Katolickie Radio Zamość 101,2 FM|Katolickie Radio Zamość 101,2 FM||PL|50.72354|23.25191|0|Unlimited|c4c234b8-4c02-4b93-bed5-063a029d6f18
+FM|106100|Radio Plus 106.1 Kraków|Radio Plus 106.1 Kraków||PL|51.83578|19.86328|0|Unlimited|2a3873b3-6e5c-4d5d-8846-3650ed8868ce
+FM|106200|Radio Warszawa 106.2 FM|Radio Warszawa 106.2 FM||PL|52.24771|21.03195|0|Unlimited|d36486e5-9377-41a3-bc2a-96d787ce0e2c
+FM|106700|Hitradio 106.7|Hitradio 106.7||PL|52.64342|19.08068|0|Unlimited|973635c1-a4d8-4381-82b1-4b2ef7706c29
+FM|89900|Radio Freee 89.9 FM|Radio Freee 89.9 FM||PL|51.24466|22.54558|0|Unlimited|59c9533d-bff8-4936-925d-8ea934d0cad7|pop,public
+FM|92900|Radio 92,9|Radio 92,9||PL|51.24650|22.56840|0|Unlimited|3b94b06b-588d-4d69-9f20-2fdb637d24e1
+FM|93500|Kiss FM|Kiss FM|Poznań|PL|52.40833|16.93361|0|Unlimited|73d9ec7e-f816-4ccf-9873-a0aed063fa9a|dance,pop
+FM|95600|Radio Gorzów 95.6 FM|Radio Gorzów 95.6 FM||PL|51.91940|19.14510|0|Unlimited|2036d6bd-414e-4d68-9ece-9b8dbd74c0aa
+FM|97100|Radio Kampus 97,1 FM|Radio Kampus 97,1 FM||PL|52.24218|21.02432|0|Unlimited|c66ef2ba-06ca-4ab4-a620-ef7c341d5ec0|dance,rock
+FM|97500|Radio Super FM 97,5 FM - Szczecin|Radio Super FM 97,5 FM - Szczecin||PL|53.43219|14.55573|0|Unlimited|38c051b4-9cf7-465a-ac33-7a64e17aebd0|pop
+FM|98100|ESKA Tarnów 98.1 FM|ESKA Tarnów 98.1 FM||PL|50.01150|20.98279|0|Unlimited|43b1b57d-304d-4b8e-bdd7-ed73b66a7602

@@ -1,0 +1,11 @@
+FM|100100|CBSI-FM-17||Gros-Mécatina|QC|50.78722|-59.00833|0.178|Unlimited
+FM|100500|CBSI-FM-15||Harrington Harbour|QC|50.50056|-59.48722|0.169|Unlimited
+FM|101500|CBMT-FM||Gros-Mécatina|QC|50.78722|-59.00833|0.178|Unlimited
+FM|102300|CBMX-FM||Saint-Augustin (Côte|QC|51.23667|-58.64056|0.056|Unlimited
+FM|103500|CBSI-FM-16||Tete-A-La-Baleine|QC|50.70500|-59.31000|0.066|Unlimited
+FM|107300|CBSI-FM-18||Saint-Augustin (Côte|QC|51.23667|-58.64056|0.056|Unlimited
+FM|90100|CIBE-FM||St-Augustin|QC|51.22583|-58.66972|0.001|Unlimited
+FM|93100|CJTB-FM||Tête-À-La-Baleine|QC|50.70333|-59.32389|0.04|Unlimited
+FM|93500|CJAS-FM||St-Augustin|QC|51.23889|-58.64222|0.1|Unlimited
+FM|95500|CBMU-FM||Harrington Harbour|QC|50.50056|-59.48722|0.169|Unlimited
+FM|98500|BAIEMOUTON40||Baie Des Moutons|QC|50.78694|-59.00778|6|Unlimited

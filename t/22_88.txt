@@ -1,0 +1,8 @@
+FM|104000|Fever FM, Kolkata|Fever FM, Kolkata|Kolkata|IN|22.56750|88.37000|0|Unlimited
+FM|104800|Ishq 104.8 FM, Kolkata|Ishq 104.8 FM, Kolkata|Kolkata|IN|22.56750|88.37000|0|Unlimited
+FM|107800|Power FM, Kolkata|Power FM, Kolkata|Kolkata|IN|22.56750|88.37000|0|Unlimited
+FM|91900|Friends FM, Kolkata|Friends FM, Kolkata|Kolkata|IN|22.56750|88.37000|0|Unlimited
+FM|92700|Big FM, Kolkata|Big FM, Kolkata|Kolkata|IN|22.56750|88.37000|0|Unlimited
+FM|93500|Red FM 93.5, Kolkata|Red FM 93.5, Kolkata|Kolkata|IN|22.56750|88.37000|0|Unlimited
+FM|94300|94.3 Radio One, Kolkata|94.3 Radio One, Kolkata|Kolkata|IN|22.56750|88.37000|0|Unlimited
+FM|98300|Radio Mirchi, Kolkata|Radio Mirchi, Kolkata|Kolkata|IN|22.56750|88.37000|0|Unlimited

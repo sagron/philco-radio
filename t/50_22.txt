@@ -1,0 +1,3 @@
+FM|101200|Katolickie Radio Zamość 101,2 FM|Katolickie Radio Zamość 101,2 FM||PL|50.72354|23.25191|0|Unlimited|c4c234b8-4c02-4b93-bed5-063a029d6f18
+FM|89900|Radio Freee 89.9 FM|Radio Freee 89.9 FM||PL|51.24466|22.54558|0|Unlimited|59c9533d-bff8-4936-925d-8ea934d0cad7|pop,public
+FM|92900|Radio 92,9|Radio 92,9||PL|51.24650|22.56840|0|Unlimited|3b94b06b-588d-4d69-9f20-2fdb637d24e1

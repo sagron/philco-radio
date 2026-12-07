@@ -1,0 +1,131 @@
+AM|1010|Radio Río Cuarto 1010 AM|Radio Río Cuarto 1010 AM||AR|-38.41610|-63.61670|0|Unlimited|24f2225d-03cd-4bb2-a82d-1197fc359c64
+AM|1420|AM Con Vos 1420. AM 1420|AM Con Vos 1420. AM 1420||AR|-34.88593|-59.58984|0|Unlimited|795ae034-68ef-42e7-b204-c12f1feaf5d1
+AM|1520|Radio chascomús La voz Regional AM 1520 khz|Radio chascomús La voz Regional AM 1520 khz||AR|-35.57178|-58.01176|0|Unlimited|ba4d41c6-1dc4-4100-8079-c1c91363fbcb
+AM|550|La Primera 550 AM|La Primera 550 AM||AR|-38.41610|-63.61670|0|Unlimited|013e5447-3020-4ef3-9bfe-c2fe26d82523
+AM|670|LT 4 Multimedios 670 AM|LT 4 Multimedios 670 AM||AR|-38.41610|-63.61670|0|Unlimited|14618e18-9891-4a40-82f2-175f37088c20
+AM|830|Radio Provincia de Santa Cruz AM 830 khz Rio Gallegos|Radio Provincia de Santa Cruz AM 830 khz Rio Gallegos||AR|-51.62163|-69.21509|0|Unlimited|21084ef3-0958-4591-9196-5868de99d406
+AM|840|Radio Bahía Blanca 840 AM|Radio Bahía Blanca 840 AM||AR|-38.41610|-63.61670|0|Unlimited|9acde397-ae7b-4bc8-8462-0745088bfd83
+AM|940|Chajarí al Día 940 AM|Chajarí al Día 940 AM||AR|-30.75357|-57.98124|0|Unlimited|1b90cb71-201d-4fff-81a3-ae76d9c65362
+FM|100100|Acqua FM 100.1|Acqua FM 100.1||AR|-34.65354|-58.39645|0|Unlimited|bb1a32e0-fa3f-4247-8c35-8c8d6b21981b|dance,pop
+FM|100300|Radio La Colifata FM 100.3|Radio La Colifata FM 100.3||AR|-34.63618|-58.38373|0|Unlimited|1517f607-e3c0-4247-81af-ccb947f48dd4
+FM|100700|Blue 100.7 FM|Blue 100.7 FM||AR|-38.41610|-63.61670|0|Unlimited|4929668a-8a4e-44e8-9bca-4fb4eef72a34
+FM|100700|Estación PRODAN fm 100.7|Estación PRODAN fm 100.7||AR|-34.63875|-68.35120|0|Unlimited|f15af84b-34b3-43ba-a039-b80435ae2b6a|rock
+FM|100700|Radiofonica 100.7|Radiofonica 100.7||AR|-32.95710|-60.62930|0|Unlimited|0a871686-6289-4b22-b9b3-5eaeb9ae2969
+FM|100900|Radio Magic FM 100.9 Tigre|Radio Magic FM 100.9 Tigre||AR|-34.42296|-58.58064|0|Unlimited|f1e4634a-fed5-482f-9916-c6c8e3eacac8
+FM|101100|Jaus90|Jaus90||AR|-34.58905|-58.37814|0|Unlimited|418a8af7-4b87-4fcd-b772-a5b98f72dd3f|dance,oldies
+FM|101100|Planet Music Mar del PLata 101.1|Planet Music Mar del PLata 101.1||AR|-38.01261|-57.55325|0|Unlimited|c3484fcd-50fd-47a0-8bf6-406ac4c2f669|talk
+FM|101300|Hollywood 101.3|Hollywood 101.3||AR|-38.41610|-63.61670|0|Unlimited|93f8747e-bc66-4858-bff9-caccb51541a6
+FM|101300|Hollywood FM 101.3 Rosario|Hollywood FM 101.3 Rosario||AR|-32.94541|-60.63743|0|Unlimited|ee676179-5dbf-47be-bdef-37690ddd0822|pop,rock
+FM|101500|FM 101.5 Sol del Norte|FM 101.5 Sol del Norte||AR|-38.41610|-63.61670|0|Unlimited|13b16461-049d-4544-bb9e-c3baba322ccc
+FM|101900|Radio Horizonte FM 101.9|Radio Horizonte FM 101.9||AR|-38.41610|-63.61670|0|Unlimited|3f057219-fdeb-4668-9f6b-0e787a5f3c1a
+FM|102100|Elevate 102.1 FM Rosario|Elevate 102.1 FM Rosario||AR|-32.94883|-60.63234|0|Unlimited|0b92a118-b6fa-49e2-a4cf-8d7c1fe8cee6|dance
+FM|102300|Aspen 102.3 (AAC Stream)|Aspen 102.3 (AAC Stream)||AR|-34.58312|-58.43749|0|Unlimited|525d49a7-24e4-4cbc-8642-832360903ccf|oldies,pop,rock
+FM|102500|102.5 Lacity Córdoba|102.5 Lacity Córdoba||AR|-38.41610|-63.61670|0|Unlimited|a5da573e-f5df-4ce0-ae1f-d956bef30532
+FM|102900|Fresh Radio FM 102.9FM|Fresh Radio FM 102.9FM||AR|-38.04463|-57.55737|0|Unlimited|e0d34831-6f01-471d-99bb-f45bfb210de3
+FM|103100|La UNO 103.1|La UNO 103.1||AR|-38.41610|-63.61670|0|Unlimited|d3344c38-e8ae-4376-b9b9-4fef29ad17cb
+FM|103300|De La Costa Radio 103.3|De La Costa Radio 103.3||AR|-38.86580|-62.07001|0|Unlimited|9cfbf6af-9902-47f1-a799-1fd4b142a1cf|oldies,pop,rock
+FM|103300|FM Rock 103.3 - Zarate|FM Rock 103.3 - Zarate||AR|-34.09741|-59.03457|0|Unlimited|4ed8ffbc-e9cd-4ab3-ba84-909dd1a2b864
+FM|103500|PRN 103.5 - Puro Rock Nacional|PRN 103.5 - Puro Rock Nacional||AR|-41.13347|-71.31028|0|Unlimited|11b3a020-0fb3-47ec-91c3-96d5acc08869
+FM|103500|Sonifo FM 103.5 - El clásico sonido de Buenos Aires|Sonifo FM 103.5 - El clásico sonido de Buenos Aires||AR|-34.66829|-58.52417|0|Unlimited|478d47a9-c4d7-420b-af85-0cf7b739b2a4
+FM|103700|Cordillera FM 103.7|Cordillera FM 103.7||AR|-38.41610|-63.61670|0|Unlimited|4eaef9f3-41a3-47f2-80fa-a29ce1a1ca95
+FM|103700|Radio Cool FM 103.7|Radio Cool FM 103.7||AR|-34.92287|-57.93091|0|Unlimited|4f263020-1bb4-413a-a67f-ab79e4fc904c|pop,rock
+FM|104300|FM Cariló 104.3|FM Cariló 104.3||AR|-37.16365|-56.89991|0|Unlimited|2f0afe96-567b-40f3-b409-d28434d05130|pop,rock
+FM|104300|Lider 104.3|Lider 104.3||AR|-31.53898|-68.52859|0|Unlimited|784e7073-055b-404c-bbc8-45db9ff826b1
+FM|104300|Rio FM 104.3 General Belgrano|Rio FM 104.3 General Belgrano||AR|-35.76649|-58.49634|0|Unlimited|de356460-d3b8-4344-b37b-14480294fbdc
+FM|104300|Urbana Play 104.3 (10-2026)|Urbana Play 104.3 (10-2026)||AR|-34.62247|-58.37229|0|Unlimited|a38f0812-5dd0-48d2-84c9-e09157581549|pop,rock,talk
+FM|104500|Radio Jujuy 104.5 - San Pedro|Radio Jujuy 104.5 - San Pedro||AR|-24.22371|-64.86490|0|Unlimited|bc43c770-782d-4b4e-b61c-e5ba87bf520d
+FM|104700|La Radio 104.7 FM. Resistencia Chaco. Julio Wajcman|La Radio 104.7 FM. Resistencia Chaco. Julio Wajcman||AR|-27.45145|-58.98562|0|Unlimited|caf266c5-948a-4bfd-bc1d-8352703a6019
+FM|104900|FM Esencial 104.9|FM Esencial 104.9||AR|-38.41610|-63.61670|0|Unlimited|e7452cae-cb7a-4d06-a409-ec5dbf44b13f
+FM|105100|Comunidad Fan FM 105.1 Rosario|Comunidad Fan FM 105.1 Rosario||AR|-32.94460|-60.63730|0|Unlimited|be096cf2-43c2-44c4-8619-0e19e31ad147|pop,talk
+FM|105300|Estación Del Siglo Rio Grande FM 105.3|Estación Del Siglo Rio Grande FM 105.3||AR|-53.78467|-67.69672|0|Unlimited|77c743f5-b50e-4a77-8e9f-287b36aaf900
+FM|105500|Radio Patagonia Puerto Madryn FM 105.5|Radio Patagonia Puerto Madryn FM 105.5||AR|-42.77692|-65.03190|0|Unlimited|4a6c057a-7a99-4cca-ab74-c4ab78010a82
+FM|105700|FM 105.7|FM 105.7||AR|-31.44057|-60.94283|0|Unlimited|a24e82bc-d43a-4afd-8cd0-c7ae363a7c1a
+FM|105700|La Radio A 105.7|La Radio A 105.7||AR|-32.88977|-68.84432|0|Unlimited|41084b4e-ec96-4a68-bc4f-4e1214deabed
+FM|105700|Punto 11 105.7 FM|Punto 11 105.7 FM||AR|-31.65663|-64.43387|0|Unlimited|dde1ded2-892b-4a05-bec5-03216835a5b2
+FM|105900|Radio Activa 105.9 FM|Radio Activa 105.9 FM||AR|-38.41610|-63.61670|0|Unlimited|b69e39d1-a5b7-4964-8275-d67fa26cb413
+FM|106100|Radio Garin - FM 106.1|Radio Garin - FM 106.1||AR|-34.42431|-58.75587|0|Unlimited|b7eae3e3-1fd0-4410-bcf5-8c5a67058e1f
+FM|106300|Radio Factory Nqn 106.3|Radio Factory Nqn 106.3||AR|-38.41610|-63.61670|0|Unlimited|bfaee06d-64ed-4ad7-a46f-ee17483de0eb
+FM|106300|Rivadavia Rosario FM 106.3 Rosario|Rivadavia Rosario FM 106.3 Rosario||AR|-32.94405|-60.63717|0|Unlimited|184ce867-2a57-4b31-ae67-10d65327bcaa|news,pop,talk
+FM|106700|Laser 106.7 Merlo|Laser 106.7 Merlo||AR|-32.33928|-64.98508|0|Unlimited|e4855f22-5c61-4e00-b7f4-143deda53587
+FM|106900|Radio Independencia 106.9|Radio Independencia 106.9||AR|-38.41610|-63.61670|0|Unlimited|f44c4762-d4c8-44b5-86e0-4dcb8c3c73ab
+FM|106900|Radio de Clásicos 106.9 FM - Saladillo|Radio de Clásicos 106.9 FM - Saladillo||AR|-35.65997|-59.77936|0|Unlimited|e3f8724e-8ca9-4b2e-bc34-11da681e6f0b|oldies
+FM|107500|Nuestra FM La Adela FM 107.5|Nuestra FM La Adela FM 107.5||AR|-38.98474|-64.08913|0|Unlimited|c3ae433f-265b-493b-93a6-bad73b8d839a
+FM|107500|Sensation Radio 107.5 Neuquén|Sensation Radio 107.5 Neuquén||AR|-38.95343|-68.07404|0|Unlimited|b70cc5b8-1868-40fe-b4b9-28857b8c7450|talk
+FM|107500|Super 107.5|Super 107.5||AR|-38.41610|-63.61670|0|Unlimited|c272d51a-cdf7-45ab-a7ab-f3da4153d06d
+FM|107700|Pop Life 107.7|Pop Life 107.7||AR|-31.53851|-68.52448|0|Unlimited|ffb4076b-2563-48fa-8e3f-12e2fce507a6
+FM|107700|Radio Republica - FM 107.7 - Rio Tala|Radio Republica - FM 107.7 - Rio Tala||AR|-33.76892|-59.63317|0|Unlimited|41baff6a-6178-4bcf-9e85-6abbfca8c8bf
+FM|107700|Radio Studio UTN - FM 107.7 Campana|Radio Studio UTN - FM 107.7 Campana||AR|-34.17889|-58.96199|0|Unlimited|1b42fae0-86e1-4698-9660-5800bdce996c
+FM|107900|Fm Sierras 107.9|Fm Sierras 107.9||AR|-31.93296|-65.22054|0|Unlimited|a54dab13-d342-45be-936d-a0a9b6ade95b
+FM|87500|FM Soldados 87.5|FM Soldados 87.5||AR|-34.60972|-58.36797|0|Unlimited|bf675a9c-f03f-4825-8d8c-51757472b811
+FM|87900|Radio Municipal Monte Cristo 87.9|Radio Municipal Monte Cristo 87.9||AR|-38.41610|-63.61670|0|Unlimited|740614e6-6234-4b69-82a6-622514ecf8ee
+FM|87900|Radio UBA 87.9|Radio UBA 87.9||AR|-34.60748|-58.39027|0|Unlimited|60e8b3c9-2a54-4f23-ac95-beb308c48673
+FM|88100|Radio Ciudad 88.1 - Jujuy|Radio Ciudad 88.1 - Jujuy||AR|-24.18661|-65.30017|0|Unlimited|ee3dd678-3030-4100-9e7c-60ecdbfdca4f|news
+FM|88700|FM Galaxia 88.7|FM Galaxia 88.7||AR|-31.42987|-62.08699|0|Unlimited|6d22948c-78de-4c51-a103-f819cad895a8
+FM|88700|Fahrenheit FM 88.7 Rosario|Fahrenheit FM 88.7 Rosario||AR|-32.92379|-60.66523|0|Unlimited|83b2e6cf-5256-4b77-ba58-56cace827061|dance,pop
+FM|88700|Radio Activa San Juan FM 88.7|Radio Activa San Juan FM 88.7||AR|-38.41610|-63.61670|0|Unlimited|dbeddfcc-8c47-40fd-ac5f-fa6b50d990c5
+FM|89100|Estación Vinilo 89.1|Estación Vinilo 89.1||AR|-38.09307|-57.59033|0|Unlimited|52c5ad77-c162-4890-b8ef-3190e52548b8|news,talk
+FM|89100|Vinilo 89.1|Vinilo 89.1||AR|-38.41610|-63.61670|0|Unlimited|29496db9-a933-41d3-96a5-0d49563df17d
+FM|89300|Radio Maxima 89.3 FM|Radio Maxima 89.3 FM||AR|-38.41610|-63.61670|0|Unlimited|0a712707-597d-4b57-9865-2f95faa75a2a
+FM|89700|89.7 Fm Bandida|89.7 Fm Bandida||AR|-38.41610|-63.61670|0|Unlimited|690b6c20-780a-4f4f-9f52-b966377d7c4e
+FM|89700|Quality X - 89.7 FM|Quality X - 89.7 FM||AR|-31.44489|-64.19560|0|Unlimited|62ea1c7c-9462-4e69-bccb-b8a5abbd5184
+FM|89900|FM Pueblo Viejo 89.9|FM Pueblo Viejo 89.9||AR|-39.10982|-67.58240|0|Unlimited|cd53ca0f-da9d-41eb-8e95-25392d82bb25
+FM|90300|Delta 90.3|Delta 90.3||AR|-34.65223|-58.67782|0|Unlimited|9f3522e8-0d21-4cbc-b24a-f3fab7ae9920|news
+FM|90500|Radio ECO Jujuy 90.5 Mhz.|Radio ECO Jujuy 90.5 Mhz.||AR|-38.41610|-63.61670|0|Unlimited|5c97b0f2-8a21-4c58-9521-8881518afdeb
+FM|90700|FM Fribuay 90.7|FM Fribuay 90.7||AR|-34.64350|-58.58046|0|Unlimited|88ea61f5-6725-4d91-a3ea-2bb488c71590|rock
+FM|90700|Radio Satélite LRK 428 FM 90.7 MHz - San Pedro de Jujuy|Radio Satélite LRK 428 FM 90.7 MHz - San Pedro de Jujuy||AR|-24.23751|-64.86596|0|Unlimited|35225ff3-6bde-4efd-a453-fc18ef09f94f
+FM|91300|Simphony San Isidro FM 91.3 Mhz|Simphony San Isidro FM 91.3 Mhz||AR|-34.46575|-58.50819|0|Unlimited|417c7548-273c-4d6f-bbe6-5c1b2fdc4d61
+FM|91700|Feeling 91.7|Feeling 91.7||AR|-34.62055|-58.43628|0|Unlimited|57dd2160-9658-4607-9e3d-666c4f660d87|oldies,pop
+FM|91700|La Maja FM 91.7|La Maja FM 91.7||AR|-38.41610|-63.61670|0|Unlimited|ed54b2d8-72cf-44bf-9102-34c70b72d95e
+FM|91700|Radio City Campana - FM 91.7|Radio City Campana - FM 91.7||AR|-34.16607|-58.95877|0|Unlimited|a99bdc3d-d400-494d-8ec0-9c85ff9fdc67
+FM|91900|Class FM 91.9|Class FM 91.9||AR|-38.41610|-63.61670|0|Unlimited|e8a989d7-678e-4d03-b1f1-1bc359e6ac86
+FM|91900|Planet Music Villa Gesell 91.9|Planet Music Villa Gesell 91.9||AR|-37.25635|-56.97338|0|Unlimited|97b88384-4647-4ec9-bcb6-012ffae4d00e|talk
+FM|92100|LRA10 Radio Nacional Ushuaia e Islas Malvinas|LRA10 Radio Nacional Ushuaia e Islas Malvinas|Ushuaia|AR|-54.82250|-68.31931|0|Unlimited|cf923895-4404-4051-90e2-e2a0dc5e9582
+FM|92100|Radio Bella Vista Ctes 92.1|Radio Bella Vista Ctes 92.1||AR|-28.50605|-59.04728|0|Unlimited|6d2512ff-641f-403f-b016-abeace09d48a
+FM|92500|FM Laser 92.5|FM Laser 92.5||AR|-38.41610|-63.61670|0|Unlimited|96ff1062-978d-420f-b6a2-4358d313b107
+FM|92700|Radio Amanecer|Radio Amanecer|Reconquista|AR|-29.14938|-59.65440|0|Unlimited|c3f21429-8d89-44e5-b2ea-a167d9208500
+FM|92900|Radio Fernando 92.9|Radio Fernando 92.9||AR|-38.41610|-63.61670|0|Unlimited|46f83910-02b4-49ee-8225-b971934fa6ab
+FM|93300|Espacial 93.3|Espacial 93.3||AR|-38.41610|-63.61670|0|Unlimited|dd66b523-3a2a-48f1-b9cc-7c45c5935625
+FM|93500|Radio Universidad 93.5|Radio Universidad 93.5||AR|-38.41610|-63.61670|0|Unlimited|9dfe9e6e-022d-4e80-807b-967adcff0c9a
+FM|93700|Aspen 93.7 Corrientes (AAC Stream)|Aspen 93.7 Corrientes (AAC Stream)||AR|-27.47521|-58.83900|0|Unlimited|31b9b8e7-9926-4b94-a724-21d0469a0860|oldies,rock
+FM|93700|Lider 93.7 Bella Vista ctes|Lider 93.7 Bella Vista ctes||AR|-28.51548|-59.04518|0|Unlimited|9a3ded21-0fb5-4f89-8304-2129477e046f
+FM|93700|Nacional Rock FM 93.7|Nacional Rock FM 93.7||AR|-34.58935|-58.41705|0|Unlimited|f16e0797-3a46-42d1-8849-87adb2535769
+FM|93900|FM Alas 93.9 (Correa, SF)|FM Alas 93.9 (Correa, SF)||AR|-32.84718|-61.25196|0|Unlimited|45d88e5b-32aa-4ac1-8cef-93858138f13b
+FM|93900|FM Alas 93.9|FM Alas 93.9||AR|-33.17865|-60.52368|0|Unlimited|06833c48-94de-4b5d-8e88-bf994de26f4b|oldies,pop,rock
+FM|94100|M90 Vintage FM 94.1 Rosario|M90 Vintage FM 94.1 Rosario||AR|-32.93571|-60.65287|0|Unlimited|33999e0a-018c-49c5-8fc9-fcdfe7e0f81c|oldies,pop,rock
+FM|94300|Radio Disney (Argentina) - 94.3 FM - LRL301 - Ciudad de Buen|Radio Disney (Argentina) - 94.3 FM - LRL301 - Ciudad de Buen||AR|-34.60587|-58.43782|0|Unlimited|5e56863d-b865-4803-a957-761877f686e2|kids,pop
+FM|94500|DS Radio Horizonte 94.5 FM|DS Radio Horizonte 94.5 FM||AR|-34.94359|-58.29346|0|Unlimited|014fe78a-cb16-4c47-97e7-d69c4e6162c5
+FM|94500|Radio UTN Mendoza - FM 94.5|Radio UTN Mendoza - FM 94.5||AR|-32.90177|-68.84514|0|Unlimited|eccafccb-21f5-4a04-8417-ef3a61d42c34|rock
+FM|95100|FM Sensaciones 95.1|FM Sensaciones 95.1||AR|-26.59639|-65.36181|0|Unlimited|5a992ec3-6493-4184-86b7-9b9c9e748c82
+FM|95100|Kiss FM 95.1 Rosario|Kiss FM 95.1 Rosario||AR|-32.92384|-60.66518|0|Unlimited|566cd594-5d11-495f-b42d-29708f7b5ae5|pop
+FM|95100|Metro 95.1|Metro 95.1||AR|-34.60748|-58.42598|0|Unlimited|4ff249e9-131b-4fae-88f0-d93c744240ee|dance,talk
+FM|95300|Horizonte Radio 95.3|Horizonte Radio 95.3||AR|-34.58864|-58.45092|0|Unlimited|512c692e-316c-4e9b-857b-bf824a9bba0b
+FM|95300|Radio Metropolitana 95.3|Radio Metropolitana 95.3||AR|-32.91234|-68.82248|0|Unlimited|0df8c8e2-3534-450e-b49f-57b0df4da67f|pop
+FM|95500|Concepto FM 95.5 MHz|Concepto FM 95.5 MHz||AR|-34.60669|-58.37663|0|Unlimited|654a44a7-bd61-45a0-a415-3f8aae0b749f|news
+FM|95500|Cosquín Rock 95.5|Cosquín Rock 95.5||AR|-31.26353|-64.22607|0|Unlimited|f7077337-59d4-4b30-b95e-77d2b1295ba3|rock
+FM|95500|FM Amistad 95.5|FM Amistad 95.5||AR|-32.61993|-64.97901|0|Unlimited|57997a8c-62b7-423e-b74d-f6db4cfd2a67
+FM|96100|Radio Una 96.1 FM|Radio Una 96.1 FM||AR|-38.41610|-63.61670|0|Unlimited|d7fd72c3-c740-4192-8493-36fc5761484d
+FM|96500|Radio U 96.5|Radio U 96.5||AR|-32.88170|-68.87704|0|Unlimited|bd4ca994-5d84-41e6-a671-50f3ff9e28c8
+FM|96700|Radio GOL 96.7|Radio GOL 96.7||AR|-38.41610|-63.61670|0|Unlimited|66848c2c-0519-4193-bdd1-f8f2f46d8ae5
+FM|96900|Rio FM 96.9 Rosario|Rio FM 96.9 Rosario||AR|-32.92377|-60.66526|0|Unlimited|22967a95-dff4-4797-8122-401d5d1f8a2f|oldies,pop,rock
+FM|97100|Radio Fiesta 97.1 Jujuy|Radio Fiesta 97.1 Jujuy||AR|-24.20125|-65.32333|0|Unlimited|fe5342d3-f5fa-4444-803a-ddb3e11328c0
+FM|97300|FM Chañar 97.3 - LRK 727|FM Chañar 97.3 - LRK 727||AR|-38.41610|-63.61670|0|Unlimited|c0e2c9d9-bffb-4957-9e7d-914d05a7c252
+FM|97300|La Simple - FM 97.3 Campana|La Simple - FM 97.3 Campana||AR|-34.16257|-58.96150|0|Unlimited|233ea441-7da7-4c0e-b92f-70fdf771b68f
+FM|97300|Radio Boing 97.3 Rosario|Radio Boing 97.3 Rosario||AR|-32.92238|-60.66994|0|Unlimited|af9246d1-84fc-4f27-bf65-d805bd1d6a70
+FM|97500|Radio Municipal FM 97.5 - San Pedro de Jujuy|Radio Municipal FM 97.5 - San Pedro de Jujuy||AR|-24.23751|-64.86887|0|Unlimited|4684fb08-f2ad-4277-ac76-91832dda5e5b
+FM|97700|Life FM 97.7|Life FM 97.7||AR|-38.41610|-63.61670|0|Unlimited|6cf6f966-abc0-491c-ad25-a7ee77d82097
+FM|97900|FM Victoria 97.9|FM Victoria 97.9||AR|-38.41610|-63.61670|0|Unlimited|b1138137-7cfc-43f1-ab68-9a6774f6cc48
+FM|97900|Radio NOW 97.9|Radio NOW 97.9||AR|-34.58863|-58.38427|0|Unlimited|8db31931-6c7b-4493-9fe4-486332bf2caf
+FM|98100|FM Lider 98.1|FM Lider 98.1||AR|-31.45270|-61.70699|0|Unlimited|bd0bce32-df79-419a-87d0-9dc340d7fc30
+FM|98100|Fm Imagine 98.1 Mhz|Fm Imagine 98.1 Mhz||AR|-38.41610|-63.61670|0|Unlimited|74e60d33-264d-42e2-b6c4-fd6ac2ce5cba
+FM|98300|Arena 98.3 FM|Arena 98.3 FM||AR|-38.41610|-63.61670|0|Unlimited|fb4c901f-1e2e-4c94-af2a-c4237b7c025a
+FM|98300|Frecuencia Arena 98.3|Frecuencia Arena 98.3||AR|-36.55642|-56.71967|0|Unlimited|7a732ce1-be36-4527-888b-a281fecd2f32|news,talk
+FM|98700|Radio del Mar 98.7|Radio del Mar 98.7||AR|-45.86098|-67.47949|0|Unlimited|d0f51c0e-6b95-4c68-831d-490d4390a4b4|news
+FM|99100|La Catedral FM 99.1|La Catedral FM 99.1||AR|-31.41515|-64.18350|0|Unlimited|1d78b17c-9b03-4eb8-9604-dc650253027a|religious
+FM|99100|XRADIO 99.1|XRADIO 99.1||AR|-36.68747|-56.67984|0|Unlimited|b6260dd3-337b-45dd-bdc4-e1bcd9dd953c|pop,rock
+FM|99300|Kiss 99.3 FM|Kiss 99.3 FM||AR|-38.41610|-63.61670|0|Unlimited|1957c985-f23b-444a-99ef-0a52a6e1f555
+FM|99300|RADIO DEL PARANA RAMALLO 99.3|RADIO DEL PARANA RAMALLO 99.3||AR|-33.48408|-60.01125|0|Unlimited|ca49cfaa-fa3f-4637-abc4-c8ddeb40168e
+FM|99500|Planet Music Pinamar 99.5|Planet Music Pinamar 99.5||AR|-37.11280|-56.86386|0|Unlimited|a44b36e4-22eb-4261-b800-ec5b69d3b438
+FM|99500|Radiovision Comodoro Rivadavia FM 99.5|Radiovision Comodoro Rivadavia FM 99.5||AR|-45.86902|-67.49176|0|Unlimited|af383965-125b-4b1e-b5d1-078498347b09
+FM|99700|Nuevos Aires 99.7M|Nuevos Aires 99.7M||AR|-38.41610|-63.61670|0|Unlimited|6b2c3337-1060-4b33-964c-86fc2a71b23e
+FM|99900|FM 99.9 Olavarría|FM 99.9 Olavarría||AR|-38.41610|-63.61670|0|Unlimited|e888bfa5-6795-40b7-a04e-cdfd496f81a0
+FM|99900|La 100 - 99.9 FM - Grupo Clarín - Buenos Aires, Argentina|La 100 - 99.9 FM - Grupo Clarín - Buenos Aires, Argentina||AR|-34.60170|-58.43731|0|Unlimited|7b03996e-6ea0-4db5-8168-ddd1463faec2

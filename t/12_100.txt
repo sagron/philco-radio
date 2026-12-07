@@ -1,0 +1,4 @@
+FM|100500|MCOT 100.5|MCOT 100.5||TH|13.82491|100.51392|0|Unlimited|c02dba45-1182-4185-9bc2-58aef0d799b6
+FM|92500|สถานีวิทยุกระจายเสียงแห่งประเทศไทย (FM 92.5 MHz)|สถานีวิทยุกระจายเสียงแห่งประเทศไทย (FM 92.5 MHz)||TH|13.78205|100.55958|0|Unlimited|00635b1c-49b1-4b38-88f6-f924e8f45af8
+FM|93500|93.5 Top Radio FM|93.5 Top Radio FM||TH|13.72641|100.50750|0|Unlimited|ee83c0ba-99cf-430f-80a3-c0f7a1957d81|oldies
+FM|96500|ThaiRadio 96.5 thinking|ThaiRadio 96.5 thinking||TH|13.73013|100.46722|0|Unlimited|b52fe37c-7991-4453-9838-aa9cd9db0700

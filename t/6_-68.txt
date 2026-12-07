@@ -1,0 +1,67 @@
+AM|540|Radio Perijá 540 Am|Radio Perijá 540 Am||VE|6.42380|-66.58970|0|Unlimited|882b6771-3011-4252-9829-de2a0ac09b55
+AM|700|Radio Popular 700 Am|Radio Popular 700 Am||VE|6.42380|-66.58970|0|Unlimited|753e4c3f-d42b-41a8-aa37-39d19496dae1
+FM|100100|100.1 FM Folklore y Talanquera Apure|100.1 FM Folklore y Talanquera Apure||VE|7.88736|-67.48065|0|Unlimited|30640f14-a073-4ca8-9b43-b28e8c5d9856|pop
+FM|100500|El Fuerte 100.5 fm|El Fuerte 100.5 fm||VE|6.42380|-66.58970|0|Unlimited|c3dd4634-0185-4f71-8d91-50fb0992de69
+FM|100900|Grandísimo 100.9 Fm|Grandísimo 100.9 Fm||VE|6.42380|-66.58970|0|Unlimited|d2da4277-2ea3-42d3-b8de-99c1e0b7fbf8
+FM|101100|Yaritagua Stereo 101.1 Fm|Yaritagua Stereo 101.1 Fm||VE|6.42380|-66.58970|0|Unlimited|39813de4-3565-4dff-a55a-b98407d1b0f8
+FM|101300|Idolos 101.3 Fm|Idolos 101.3 Fm||VE|6.42380|-66.58970|0|Unlimited|963ae04f-6d5f-4024-996d-3a33c6d45c5a
+FM|101900|Imaginate 101.9 FM|Imaginate 101.9 FM||VE|6.42380|-66.58970|0|Unlimited|b2230668-ca1f-495b-892c-eb2cd1c9f036
+FM|102100|Deportivisima 102.1|Deportivisima 102.1||VE|6.42380|-66.58970|0|Unlimited|a7e55844-e29f-4ba5-be8f-6c57c349d819
+FM|102500|La fm imbatible 102.5|La fm imbatible 102.5||VE|6.42380|-66.58970|0|Unlimited|24e14ece-7188-434c-9cc4-bb18bd96dfe4
+FM|102900|La Puerta 102.9 Fm|La Puerta 102.9 Fm||VE|6.42380|-66.58970|0|Unlimited|caf4f784-794e-4173-996c-7a328116ef1b
+FM|103300|Caliente 103.3 FM|Caliente 103.3 FM||VE|6.42380|-66.58970|0|Unlimited|dfa7b499-ae6f-4e6b-ad03-8e95cc324c16
+FM|103500|Radio Activa Total 103.5 FM|Radio Activa Total 103.5 FM||VE|6.42380|-66.58970|0|Unlimited|693eb983-fc64-4fdf-b315-ba0e1f998d1a
+FM|103700|Caribeña 103.7 FM|Caribeña 103.7 FM||VE|6.42380|-66.58970|0|Unlimited|62b2a279-a416-41f4-848c-c55c3f589306
+FM|103900|Maxima 103.9 + que una radio|Maxima 103.9 + que una radio||VE|6.42380|-66.58970|0|Unlimited|3224af31-7c5d-4f9f-bc28-0be9e2407e82
+FM|104100|Proyecciones 104.1 F.M.|Proyecciones 104.1 F.M.||VE|6.42380|-66.58970|0|Unlimited|ec3ae58e-9618-4449-ae47-b99ee1821d01
+FM|104300|Oasis 104.3 FM|Oasis 104.3 FM||VE|6.42380|-66.58970|0|Unlimited|9f9aa7e9-e71c-4b97-b1dd-39a75d25430b
+FM|104500|La Veguera 104.5 FM Apure|La Veguera 104.5 FM Apure||VE|7.89341|-67.47417|0|Unlimited|06f9388c-d2bb-45a9-8edc-60909794509c
+FM|104500|Trujillana 104.5 FM|Trujillana 104.5 FM||VE|6.42380|-66.58970|0|Unlimited|cfa5557f-20a8-4085-8ead-072ae98f0eb0
+FM|104700|Impacto 104.7 FM|Impacto 104.7 FM||VE|6.42380|-66.58970|0|Unlimited|9e4ea06d-af91-4f20-9e47-8bee457296fe
+FM|104900|Criollisima Yaracuy 104.9 FM|Criollisima Yaracuy 104.9 FM||VE|6.42380|-66.58970|0|Unlimited|6185db0e-8e57-486c-aabc-76b12b6316c5
+FM|105100|Krystal 105.1 FM|Krystal 105.1 FM||VE|6.42380|-66.58970|0|Unlimited|7f8fc43f-1ad2-49ae-a89d-55c22b526f55
+FM|105300|105.3 fm San Juan radio ureña|105.3 fm San Juan radio ureña||VE|6.42380|-66.58970|0|Unlimited|25fd2442-2b41-48bd-a72e-0c0a7c730962
+FM|105900|Col 105.9|Col 105.9||VE|6.42380|-66.58970|0|Unlimited|bf80b82e-dd2c-4687-907e-ac6282e29c82
+FM|106300|Buenísima 106.3 FM|Buenísima 106.3 FM||VE|6.42380|-66.58970|0|Unlimited|d38e20de-21c3-4ce5-addc-b41208665421
+FM|106500|Radio Corazon 106.5 FM|Radio Corazon 106.5 FM||VE|6.42380|-66.58970|0|Unlimited|19ac645b-5b0f-4d62-a7b5-14aef726b2cb
+FM|106900|Angelus 106.9|Angelus 106.9||VE|6.42380|-66.58970|0|Unlimited|eb6e5fd0-787f-4af3-b7d8-db6863e8849e
+FM|107300|Boconesa 107.3 FM|Boconesa 107.3 FM||VE|6.42380|-66.58970|0|Unlimited|72ff91d5-1ff8-4272-a7f6-c783cb459602
+FM|107500|Retro 107.5Fm|Retro 107.5Fm||VE|6.42380|-66.58970|0|Unlimited|838b8d55-623d-49bd-9c3a-ae31915cc41a
+FM|107700|Orgullosa 107.7 FM|Orgullosa 107.7 FM||VE|6.42380|-66.58970|0|Unlimited|a24b2c07-b9f7-4e66-ad8f-aee9193ff000
+FM|108000|Radio Digital 108.0 Fm|Radio Digital 108.0 Fm||VE|6.42380|-66.58970|0|Unlimited|63ee8a0c-1e2f-435d-8cee-5230d647c089
+FM|88300|Eclipse La Popular 88.3 FM|Eclipse La Popular 88.3 FM||VE|6.42380|-66.58970|0|Unlimited|46f74965-ff8d-463d-812e-cfb7b73b295b
+FM|88500|Sensacional Stereo 88.5 FM|Sensacional Stereo 88.5 FM||VE|6.42380|-66.58970|0|Unlimited|93df1132-70a5-40d0-a268-77f46301c32f
+FM|88900|Mundo Radio 88.9 Fm|Mundo Radio 88.9 Fm||VE|6.42380|-66.58970|0|Unlimited|44df181b-b870-481b-ae7e-a4b9a5a7bfcd
+FM|89300|Rumba 89.3 FM|Rumba 89.3 FM||VE|6.42380|-66.58970|0|Unlimited|ec921977-e890-40fd-be07-1ece035d2e74
+FM|89700|Ciudad Stereo 89.7 fm|Ciudad Stereo 89.7 fm||VE|6.42380|-66.58970|0|Unlimited|808c4039-abb1-4d65-8244-d7432344a133
+FM|90100|JULIANS STEREO 90.1 FM|JULIANS STEREO 90.1 FM||VE|6.42380|-66.58970|0|Unlimited|7772b485-121a-40c8-ab13-661a38020cba
+FM|90300|Top stereo 90.3 fm|Top stereo 90.3 fm||VE|6.42380|-66.58970|0|Unlimited|b5615b47-db48-4757-95dd-b9e52fec455f
+FM|91300|Zulia Mia 91.3 FM|Zulia Mia 91.3 FM||VE|6.42380|-66.58970|0|Unlimited|58a7e1b2-0aa8-4a89-a791-382e9ac75691
+FM|91900|Rumberísima 91.9 FM|Rumberísima 91.9 FM||VE|6.42380|-66.58970|0|Unlimited|6d9dd189-457b-4a38-a5c5-c2402ad52602
+FM|92100|Fama 92.1 FM|Fama 92.1 FM||VE|6.42380|-66.58970|0|Unlimited|7b402559-5027-434b-b146-eb9857864fba
+FM|92300|Chacao 92.3 FM|Chacao 92.3 FM||VE|6.42380|-66.58970|0|Unlimited|b1cc6a8b-4eef-43b3-bff0-2fd0f29d008a
+FM|92500|Romantica 92.5 FM|Romantica 92.5 FM||VE|6.42380|-66.58970|0|Unlimited|29cedca6-ab08-4477-a830-ef0edba544ab
+FM|92700|Buenasnuevas92.7fm|Buenasnuevas92.7fm||VE|6.42380|-66.58970|0|Unlimited|4be439df-50d2-4d7a-9b39-cd5dab088cc8
+FM|92900|Futuro 92.9 FM|Futuro 92.9 FM||VE|7.89444|-67.47983|0|Unlimited|921f2b9e-ce80-4d48-807b-32cf4069d77c|latin
+FM|92900|Orinoco 92.9 Fm|Orinoco 92.9 Fm||VE|6.42380|-66.58970|0|Unlimited|30e059ae-3773-4098-a9d4-2f60e23ea9af
+FM|93100|Sol La Nueva 93.1fm|Sol La Nueva 93.1fm||VE|6.42380|-66.58970|0|Unlimited|95a963eb-ffac-4beb-a3e3-f328765b99d0
+FM|93500|Calor 93.5 fm|Calor 93.5 fm||VE|6.42380|-66.58970|0|Unlimited|4e924c3e-63ed-45a5-b7e8-ecdaae43cdf2
+FM|93700|Contacto 93.7FM|Contacto 93.7FM||VE|6.42380|-66.58970|0|Unlimited|f2c87b46-4727-4755-bddf-d1a69fa1c9e7
+FM|93900|Fama 93.9 FM|Fama 93.9 FM||VE|6.42380|-66.58970|0|Unlimited|359e06e3-c214-4912-b0f8-2e5155867e6e
+FM|94100|La B 94.1 FM|La B 94.1 FM||VE|6.42380|-66.58970|0|Unlimited|39b09a0f-4d49-40db-8f1d-c81bd6a68915
+FM|94500|La Perla 94.5 Fm|La Perla 94.5 Fm||VE|6.42380|-66.58970|0|Unlimited|794f7c3c-135d-4c04-a6f6-561f86993df0
+FM|95100|Soda 95.1 Fm|Soda 95.1 Fm||VE|6.42380|-66.58970|0|Unlimited|aa916d96-9a5f-4b95-a403-51d96e9b9719
+FM|95500|Caribe 95.5 FM|Caribe 95.5 FM||VE|6.42380|-66.58970|0|Unlimited|b7158338-c207-4d77-b941-e8ea637cb057
+FM|95700|Sport Radio 95.7|Sport Radio 95.7||VE|6.42380|-66.58970|0|Unlimited|1ace3d6c-1d3a-4aa5-8c02-716f914a4e32|sports
+FM|95900|Rosario 95.9 FM|Rosario 95.9 FM||VE|6.42380|-66.58970|0|Unlimited|d12b2d8e-c83f-422f-beeb-7ea06c6299a5
+FM|96100|Espacio 96.1 FM|Espacio 96.1 FM||VE|6.42380|-66.58970|0|Unlimited|1af62757-88de-407e-b569-a6c4294e19a9
+FM|96500|Mision Radio 96.5 FM|Mision Radio 96.5 FM||VE|6.42380|-66.58970|0|Unlimited|17c069c5-b77c-4bf2-971b-bf0385a53a23
+FM|97700|Rumba 97.7 FM|Rumba 97.7 FM||VE|6.42380|-66.58970|0|Unlimited|76694b47-384c-4513-9f02-42a2dac8bd90
+FM|98100|Super Stereo 98.1 FM|Super Stereo 98.1 FM||VE|6.42380|-66.58970|0|Unlimited|3b682f36-5024-4f0e-81b5-a321f52c08ad
+FM|98500|Titan 98.5 FM|Titan 98.5 FM||VE|6.42380|-66.58970|0|Unlimited|8c22cc3c-529d-44f6-a03d-fb4a6c90419d
+FM|98700|SabroZa 98.7 FM|SabroZa 98.7 FM||VE|6.42380|-66.58970|0|Unlimited|9daff88e-293e-40fc-a502-70eac224f432
+FM|98900|Despierta Maracaibo 98.9 Fm|Despierta Maracaibo 98.9 Fm||VE|6.42380|-66.58970|0|Unlimited|04149e4d-96c5-4a45-a1f3-77d4cbccc8dc
+FM|99300|Armonia Estereo 99.3 Fm|Armonia Estereo 99.3 Fm||VE|6.42380|-66.58970|0|Unlimited|4d87dbdb-f4e2-4b2d-a165-58cb10ac369d
+FM|99500|La Voz Que Clama 99.5FM|La Voz Que Clama 99.5FM||VE|6.42380|-66.58970|0|Unlimited|b5269e66-aa25-4ecc-9d48-03aa29080494
+FM|99700|Sabor 99.7 Fm|Sabor 99.7 Fm||VE|6.42380|-66.58970|0|Unlimited|49aede37-dde8-4b82-b682-8fcc91dd0be2
+FM|99900|Energía 99.9 FM|Energía 99.9 FM||VE|6.42380|-66.58970|0|Unlimited|5fc2ae8a-667d-4df5-b4e3-32c25dd89822

@@ -1,0 +1,2 @@
+FM|93900|Radio Romantica 93.9|Radio Romantica 93.9||IT|41.87190|12.56740|0|Unlimited|29ed7ffb-3f28-4b97-be55-c5a1405096c6
+FM|96800|RID 96.8|RID 96.8||IT|41.88388|12.48459|0|Unlimited|4a1cb6f7-30e6-44d1-b3e0-0824d151f0aa|news,pop,talk

@@ -1,0 +1,3 @@
+FM|91500|Conectando Estéreo 91.5 FM|Conectando Estéreo 91.5 FM||CO|3.61211|-75.41016|0|Unlimited|1da1d047-7918-4f09-a50c-2eb2f91ab05b
+FM|95800|Fiesta Stereo La Plata 95.8 FM|Fiesta Stereo La Plata 95.8 FM||CO|2.38893|-75.89239|0|Unlimited|80383b89-7351-4356-84ba-accb0ef68088|latin
+FM|96800|Global Estéreo 96.8 FM La Plata, Huila|Global Estéreo 96.8 FM La Plata, Huila||CO|2.38994|-75.89194|0|Unlimited|57cb3b5d-194a-4ea4-bd77-5b281732959f

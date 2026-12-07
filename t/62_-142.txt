@@ -1,0 +1,3 @@
+AM|690|CBDM||Beaver Creek|YT|62.38000|-140.88472|0.04|Unlimited
+FM|90500|VF2125||Beaver Creek|YT|62.38111|-140.87944|0.001|Unlimited
+FM|93300|VF2211||Horse Camp Hill|YT|62.05056|-140.59056|1.045|Unlimited

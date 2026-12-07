@@ -1,0 +1,2 @@
+FM|87600|Riot FM 87.6 Port Stephens|Riot FM 87.6 Port Stephens||AU|-32.73095|152.15424|0|Unlimited|4b1cfad9-1c94-4c8e-a0c5-321a1ada0199
+FM|88000|Bay FM 88.0 Nelson Bay|Bay FM 88.0 Nelson Bay||AU|-32.74096|152.11761|0|Unlimited|3e30704a-8e85-4d4d-914d-b92b4b553e39

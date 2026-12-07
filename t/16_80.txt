@@ -1,0 +1,3 @@
+FM|93500|Red FM 93.5, Rajahmundry|Red FM 93.5, Rajahmundry|Rajahmundry|IN|16.98333|81.78333|0|Unlimited
+FM|93500|Red FM 93.5, Vijayawada|Red FM 93.5, Vijayawada|Vijayawada|IN|16.51667|80.61667|0|Unlimited
+FM|98300|Radio Mirchi, Vijayawada|Radio Mirchi, Vijayawada|Vijayawada|IN|16.51667|80.61667|0|Unlimited

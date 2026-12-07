@@ -1,0 +1,17 @@
+FM|100100|AMOR 100.1 (Mérida) - 100.1 FM - XHYU-FM - Grupo SIPSE Radio|AMOR 100.1 (Mérida) - 100.1 FM - XHYU-FM - Grupo SIPSE Radio||MX|20.96970|-89.62355|0|Unlimited|7347794b-6214-40b8-8fc2-ba450b1a5009|pop
+FM|101500|101.5 Xe'ek (Mérida) - 101.5 FM - XHYK-FM - Península Studio|101.5 Xe'ek (Mérida) - 101.5 FM - XHYK-FM - Península Studio||MX|20.97162|-89.62320|0|Unlimited|1e4aeacb-9f04-45ce-b31f-f9896ce242aa|pop
+FM|103100|103.1 Retro (Mérida) - 103.1 FM - XHPYM-FM - Cadena RASA - M|103.1 Retro (Mérida) - 103.1 FM - XHPYM-FM - Cadena RASA - M||MX|20.97219|-89.62475|0|Unlimited|ebc9bd9f-28fa-42e5-98e8-e7bfe5c4fc40|oldies
+FM|104300|104.3 Super Zona (Temax) - 104.3 FM - XHPTEM-FM - RDMX - Tem|104.3 Super Zona (Temax) - 104.3 FM - XHPTEM-FM - RDMX - Tem||MX|21.15200|-88.93896|0|Unlimited|81ce6111-c7f7-4334-9442-99801bed40a6
+FM|105900|Super Stereo (Mérida) - 105.9 FM - XHFCY-FM - Grupo Radio Di|Super Stereo (Mérida) - 105.9 FM - XHFCY-FM - Grupo Radio Di||MX|20.96913|-89.62329|0|Unlimited|6107eb6c-525e-4960-8046-814bbc49a692|pop
+FM|88500|ARYA 88.5 (Mérida) - 88.5 FM - XHRRF-FM - Península Studios|ARYA 88.5 (Mérida) - 88.5 FM - XHRRF-FM - Península Studios||MX|20.96874|-89.62217|0|Unlimited|e005efce-b64f-4729-87b7-5f73c7e6cf1b|pop
+FM|89300|89.3 Radio Mundo (Mérida) - 89.3 FM - XHMIA-FM - Mérida, Yuc|89.3 Radio Mundo (Mérida) - 89.3 FM - XHMIA-FM - Mérida, Yuc||MX|20.97194|-89.62217|0|Unlimited|12ecb2df-8307-452f-ae40-dbc41ffe1936|news,pop
+FM|90100|La Mejor Mérida - 90.1 FM - XHQW-FM - MVS Radio - Mérida, YU|La Mejor Mérida - 90.1 FM - XHQW-FM - MVS Radio - Mérida, YU||MX|20.96801|-89.62895|0|Unlimited|d4628401-c0e9-4e88-b935-346f69bb419f|latin
+FM|90900|LA KEBUENA 90.9 (Mérida) - 90.9 FM - XHMQM-FM - Cadena RASA|LA KEBUENA 90.9 (Mérida) - 90.9 FM - XHMQM-FM - Cadena RASA||MX|20.96906|-89.62217|0|Unlimited|93d206ad-e50d-4208-842e-c33f84cd2393|latin
+FM|92700|CANDELA 92.7 (Valladolid) - 92.7 FM - XHUM-FM - Cadena RASA|CANDELA 92.7 (Valladolid) - 92.7 FM - XHUM-FM - Cadena RASA||MX|20.69218|-88.20107|0|Unlimited|3d0f74c9-828c-4aed-8954-9311fa8946cf|latin
+FM|95300|CANDELA 95.3 (Mérida) - 95.3 FM - XHMH-FM - Cadena RASA - Mé|CANDELA 95.3 (Mérida) - 95.3 FM - XHMH-FM - Cadena RASA - Mé||MX|20.96846|-89.62415|0|Unlimited|f85116ba-1df6-44f4-89f5-f48f13cc8c4a|latin
+FM|96300|Candela (Tizimín) - 96.3 FM - XHUP-FM - Cadena RASA - Tizimí|Candela (Tizimín) - 96.3 FM - XHUP-FM - Cadena RASA - Tizimí||MX|21.14421|-88.15219|0|Unlimited|bbd100b8-356d-4a56-ba95-2fac2456b20c
+FM|96900|El Heraldo Radio (Mérida) - 96.9 FM - XHUL-FM - Heraldo Medi|El Heraldo Radio (Mérida) - 96.9 FM - XHUL-FM - Heraldo Medi||MX|20.97130|-89.62046|0|Unlimited|e037c7f0-37b2-45c2-b12a-884589ef6699|news,talk
+FM|97700|Kiss FM (Mérida) - 97.7 FM - XHGL-FM - Grupo SIPSE Radio - M|Kiss FM (Mérida) - 97.7 FM - XHGL-FM - Grupo SIPSE Radio - M||MX|20.97162|-89.62320|0|Unlimited|02537c33-7083-40a1-8d5f-ad926b6d1fe8|oldies,pop
+FM|98500|LA COMADRE 98.5 (Mérida) - 98.5 FM - XHMT-FM - Grupo SIPSE R|LA COMADRE 98.5 (Mérida) - 98.5 FM - XHMT-FM - Grupo SIPSE R||MX|20.96938|-89.62114|0|Unlimited|8a855aed-13d8-4a3f-9eb9-e95d5046c7c4|latin
+FM|98900|MEXICANÍSIMA (Mérida) - 98.9 FM - XHYW-FM - Grupo Radio Digi|MEXICANÍSIMA (Mérida) - 98.9 FM - XHYW-FM - Grupo Radio Digi||MX|20.96897|-89.62295|0|Unlimited|a168280b-cb5e-46f2-a2fe-aad20f3a191e|latin
+FM|99300|EXA FM 99.3 (Mérida) - 99.3 FM - XHMRA-FM - MVS Radio - Méri|EXA FM 99.3 (Mérida) - 99.3 FM - XHMRA-FM - MVS Radio - Méri||MX|20.96813|-89.62295|0|Unlimited|e9093f14-6d58-43cf-a2ec-bfd7e982548e|pop

@@ -1,0 +1,2 @@
+FM|92500|92.5 Phoenix FM|92.5 Phoenix FM||IE|53.39208|-6.39183|0|Unlimited|d3c1b8ec-44b8-4450-a026-0e68913bd59d|community
+FM|96400|Liffey Sound 96.4 FM|Liffey Sound 96.4 FM||IE|53.34829|-6.42357|0|Unlimited|df3c1b03-8de1-4e39-9d1c-c823024e538c|community

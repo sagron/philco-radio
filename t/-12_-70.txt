@@ -1,0 +1,3 @@
+FM|89500|ZYC214|Fundacao Aldeia de Comunicacao do Acre-fundac|Xapuri|AC|-10.65417|-68.50278|3.108|Unlimited
+FM|90300|ZYC208|Fundacao Aldeia de Comunicacao do Acre-fundac|Brasiléia|AC|-11.01528|-68.74389|0.395|Unlimited
+FM|99500|ZYS206|Ecoacre Fm|Epitaciolândia|AC|-11.02889|-68.74139|8.679|Unlimited

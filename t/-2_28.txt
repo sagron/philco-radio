@@ -1,0 +1,2 @@
+FM|103500|103.5 Capital Fm Kigali|103.5 Capital Fm Kigali||RW|-1.94030|29.87390|0|Unlimited|39f40699-927d-4ba3-ae2d-8c60820743d4
+FM|92800|92.8 Radio O|92.8 Radio O||RW|-1.94030|29.87390|0|Unlimited|3a4ef0c1-6fe9-49df-8b90-06baefd96d19

@@ -1,0 +1,6 @@
+AM|720|KOTZ||Kotzebue|AK|66.83878|-162.57086|10|Unlimited|9624fffc-0601-11e8-ae97-52543be04c81|public
+FM|89900|KINU||Kotzebue|AK|66.89544|-162.59892|0.1|Unlimited|961b1705-0601-11e8-ae97-52543be04c81
+FM|91900|KDRG||Deering|AK|66.07481|-162.72508|0.01|Unlimited|7baf8159-1fb4-11ea-a955-52543be04c81|news,public
+FM|91900|KUUK||Noatak|AK|67.57156|-162.97147|0.01|Unlimited|7baf8159-1fb4-11ea-a955-52543be04c81|news,public
+FM|91900|KZNC||Red Dog Mine Port|AK|67.59708|-163.99511|0.01|Unlimited|7baf8159-1fb4-11ea-a955-52543be04c81|news,public
+FM|94300|KZGR||Kotzebue|AK|66.89819|-162.59956|0.099|Unlimited

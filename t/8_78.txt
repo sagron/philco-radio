@@ -1,0 +1,6 @@
+FM|106400|Hello FM , Madurai|Hello FM , Madurai|Madurai|IN|9.91966|78.11939|0|Unlimited
+FM|106400|Hello FM , Thoothukudi|Hello FM , Thoothukudi|Thoothukudi|IN|8.78333|78.13333|0|Unlimited
+FM|91900|Radio City, Madurai|Radio City, Madurai|Madurai|IN|9.91966|78.11939|0|Unlimited
+FM|93500|Suryan FM 93.5, Madurai|Suryan FM 93.5, Madurai|Madurai|IN|9.91966|78.11939|0|Unlimited
+FM|93500|Suryan FM 93.5, Thoothukudi|Suryan FM 93.5, Thoothukudi|Thoothukudi|IN|8.78333|78.13333|0|Unlimited
+FM|98300|Radio Mirchi, Madurai|Radio Mirchi, Madurai|Madurai|IN|9.91966|78.11939|0|Unlimited

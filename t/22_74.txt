@@ -1,0 +1,4 @@
+FM|92700|Big FM, Indore|Big FM, Indore|Indore|IN|22.71861|75.85500|0|Unlimited
+FM|93500|Red FM 93.5, Indore|Red FM 93.5, Indore|Indore|IN|22.71861|75.85500|0|Unlimited
+FM|94300|My FM, Indore|My FM, Indore|Indore|IN|22.71861|75.85500|0|Unlimited
+FM|98300|Radio Mirchi, Indore|Radio Mirchi, Indore|Indore|IN|22.71861|75.85500|0|Unlimited

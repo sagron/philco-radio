@@ -1,0 +1,4 @@
+FM|101000|Rdio Sant Pere i Sant Pau 101.0 FM|Rdio Sant Pere i Sant Pau 101.0 FM||ES|41.81320|1.48210|0|Unlimited|0e710132-0908-4f54-86de-51c85497d39e
+FM|106900|RCE 106.9 FM|RCE 106.9 FM||ES|41.81320|1.48210|0|Unlimited|e8a8073c-250c-417a-89ec-ff3f8a0cb209
+FM|107500|Ràdio Rosselló|Ràdio Rosselló|Rosselló|ES|41.69583|0.58444|0|Unlimited
+FM|90000|Ràdio Santpedor 90.0FM|Ràdio Santpedor 90.0FM||ES|41.81320|1.48210|0|Unlimited|c8f37acf-389f-48a0-b16a-d3eab406d92d

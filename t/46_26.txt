@@ -1,0 +1,14 @@
+FM|103900|Viva FM -statia Pașcani 103.9 FM|Viva FM -statia Pașcani 103.9 FM||RO|47.24432|26.72009|0|Unlimited|859a3a67-8a00-4e1e-a75f-54ee26ac704f
+FM|104000|TOP Radio -Suceava 104.0 FM|TOP Radio -Suceava 104.0 FM||RO|47.64453|26.26130|0|Unlimited|f0f42889-6288-444f-bab1-bbb58f85d2d1|pop
+FM|106300|Viva FM -statia Botoșani 106.3 FM|Viva FM -statia Botoșani 106.3 FM||RO|47.75079|26.64589|0|Unlimited|713a63f6-e433-4c3f-a581-7c985bdc4715
+FM|107400|Viva FM -statia Hârlău 107.4 FM|Viva FM -statia Hârlău 107.4 FM||RO|47.42754|26.89993|0|Unlimited|92da2c5c-5c5a-4b31-9b64-9173cc6594d0
+FM|90100|GFM ROMANIA -Bacău 90,1 FM|GFM ROMANIA -Bacău 90,1 FM||RO|46.57000|26.91307|0|Unlimited|242d0bcb-96ff-4f23-89bc-735fc1030963
+FM|91100|Vibe FM (📌 Onești 📡 91,1 FM)|Vibe FM (📌 Onești 📡 91,1 FM)||RO|46.25020|26.76465|0|Unlimited|bb18694b-7b45-48f6-ab73-f4845ca8f08a|pop
+FM|92200|Dream FM -Onești 92,2 FM|Dream FM -Onești 92,2 FM||RO|46.25255|26.77132|0|Unlimited|45c01e0b-1311-4e83-b0ae-fccc228c94b5|pop,rock
+FM|93200|Smile FM Romania -Vaslui-Huși-Negrești-Bârlad 93.2 FM|Smile FM Romania -Vaslui-Huși-Negrești-Bârlad 93.2 FM||RO|46.63181|27.72961|0|Unlimited|bbb6c0bf-2d5c-42bc-954d-ef9d8736270c|news,pop
+FM|93700|VIVA FM -statia Suceava 93.7 FM|VIVA FM -statia Suceava 93.7 FM||RO|47.65298|26.22550|0|Unlimited|f4c4480a-f6a7-4fec-a1ae-fd0ebe2fbbaa
+FM|94400|ERCIS FM -Iasi 94,4 FM|ERCIS FM -Iasi 94,4 FM||RO|47.15141|27.58804|0|Unlimited|953b5c16-a0a4-4074-9580-d6efd26c00fa
+FM|94700|Viva FM -statia Piatra Neamț 94.7 FM|Viva FM -statia Piatra Neamț 94.7 FM||RO|46.92811|26.37089|0|Unlimited|d3634140-f324-4fec-9e06-6f014be672bf
+FM|97500|Radio ConectFm - Onești 97,5 FM|Radio ConectFm - Onești 97,5 FM||RO|46.25256|26.77162|0|Unlimited|32d10e2d-63f1-488b-8d63-63d6ada4a65c|dance,latin,pop
+FM|97800|Viva FM -statia Fălticeni 97.8 FM|Viva FM -statia Fălticeni 97.8 FM||RO|47.46049|26.30251|0|Unlimited|f9710db0-0568-44c4-8e58-bd6b2496eb71
+FM|99800|Radio Fix -Botoșani 99,8 FM|Radio Fix -Botoșani 99,8 FM||RO|47.75090|26.64611|0|Unlimited|296fef02-f533-42db-8405-64e01493bb0c|news

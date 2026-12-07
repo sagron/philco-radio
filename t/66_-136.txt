@@ -1,0 +1,2 @@
+FM|101900|VF2080||Fort Mcpherson|NT|67.43944|-134.88389|0.01|Unlimited|961f7d9b-0601-11e8-ae97-52543be04c81|community,country
+FM|99900|CBAH-FM||Fort Mcpherson|NT|67.42750|-134.86500|0.05|Unlimited

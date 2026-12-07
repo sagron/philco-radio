@@ -1,0 +1,3 @@
+FM|102500|4MIC|hit102.5 Mt Isa|Queensland|AU|-20.72330|139.49800|0|Unlimited
+FM|104500|4MIC|hit102.5 Mt Isa|Queensland|AU|-20.72330|139.49800|0|Unlimited
+FM|106500|ABC 106.5MHz FM Mount Isa QLD Northwest Queensland Local Rad|ABC 106.5MHz FM Mount Isa QLD Northwest Queensland Local Rad||AU|-20.72443|139.49476|0|Unlimited|fe756a53-5e93-4d0f-a78c-ee593d6baa6b|news,sports

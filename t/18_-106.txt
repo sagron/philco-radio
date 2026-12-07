@@ -1,0 +1,3 @@
+FM|102300|RADIO UNIVERSIDAD DE GDL 102.3 (Autlán) - 102.3 FM - XHANU-F|RADIO UNIVERSIDAD DE GDL 102.3 (Autlán) - 102.3 FM - XHANU-F||MX|19.77147|-104.36583|0|Unlimited|324980ca-68e3-4015-b5a4-ac9f5db3bb60|college,public
+FM|90900|90.9 Fiesta Mexicana (Autlán) - 90.9 FM - XHANV-FM - Promosa|90.9 Fiesta Mexicana (Autlán) - 90.9 FM - XHANV-FM - Promosa||MX|19.77248|-104.36728|0|Unlimited|447b5de3-0d87-4b4a-9ce7-9b89b507f874|latin
+FM|96300|La Mejor Manzanillo - 96.3 FM - XHECS-FM - Manzanillo, CL|La Mejor Manzanillo - 96.3 FM - XHECS-FM - Manzanillo, CL||MX|19.05186|-104.31424|0|Unlimited|e17f26cc-419e-443b-83e8-7b93699c8eda|latin

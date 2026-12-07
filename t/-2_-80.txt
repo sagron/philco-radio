@@ -1,0 +1,17 @@
+AM|1160|La Voz del Pueblo 1160 AM|La Voz del Pueblo 1160 AM||EC|-1.83120|-78.18340|0|Unlimited|c9ea32a7-06ff-4921-baef-3881fdea62a3
+FM|100500|Planeta FM 100.5|Planeta FM 100.5||EC|-1.83120|-78.18340|0|Unlimited|399a476f-780a-49e1-a595-645d24b0f171
+FM|101700|Radio Ciudad 101.7|Radio Ciudad 101.7||EC|-1.83120|-78.18340|0|Unlimited|0ffc502d-fb9b-4651-854f-02d18295649d
+FM|105900|Radio Audiorama 105.9 La Inolvidable|Radio Audiorama 105.9 La Inolvidable||EC|-1.83120|-78.18340|0|Unlimited|c80fc492-0d7e-4250-b3e2-29b4ebbe8a2e
+FM|106500|Radio Canela Pichincha 106.5 FM|Radio Canela Pichincha 106.5 FM||EC|-0.20173|-78.48477|0|Unlimited|fb779aec-9d23-45b6-98d6-58bc557acf0e
+FM|106500|Radio Estelar 106.5|Radio Estelar 106.5||EC|-1.83120|-78.18340|0|Unlimited|101903cd-bec8-4239-8fa6-5be97ce87edf
+FM|106900|La Zeta Radio 106.9fm|La Zeta Radio 106.9fm||EC|-1.83120|-78.18340|0|Unlimited|2204dff2-049b-460a-9b86-d74f47225882
+FM|107500|La N Radio 107.5 FM|La N Radio 107.5 FM||EC|-1.55799|-79.75706|0|Unlimited|c3ab2ce5-d12f-4215-9e9c-d9a6f64b3c10
+FM|89300|Radio Biblian Stereo 89.3 Fm|Radio Biblian Stereo 89.3 Fm||EC|-1.83120|-78.18340|0|Unlimited|03dc5214-033f-4ad8-afa6-db22315e1e6c
+FM|91300|Austral Radio 91.3 FM|Austral Radio 91.3 FM||EC|-1.83120|-78.18340|0|Unlimited|4deaabfb-d184-4e15-b48d-89532a4f7891
+FM|91700|Constelacion 91.7 FM|Constelacion 91.7 FM||EC|-1.83120|-78.18340|0|Unlimited|a481fa84-5b24-4f7d-b027-3059797551bd
+FM|93100|Radio Suprema 93.1 Fm|Radio Suprema 93.1 Fm||EC|-1.83120|-78.18340|0|Unlimited|fa897a8a-8faf-4e8f-b56a-e01197e52e82
+FM|94500|La Karibeña 94.5 Fm|La Karibeña 94.5 Fm||EC|-1.83120|-78.18340|0|Unlimited|38b271fa-0b04-40ca-aef2-483ea922bea5
+FM|95900|Radio Satelital 95.9 FM|Radio Satelital 95.9 FM||EC|-1.83120|-78.18340|0|Unlimited|4fff92d6-06ed-4986-8b6d-33853211d6cc
+FM|96100|Radio Urbana 96.1fm|Radio Urbana 96.1fm||EC|-1.83120|-78.18340|0|Unlimited|99f64765-b084-47e1-8bff-cf1fdb33d691
+FM|96700|Radio Costa Mar 96.7 FM|Radio Costa Mar 96.7 FM||EC|-1.83120|-78.18340|0|Unlimited|5c1f3120-a550-41be-affa-79c2d5135262
+FM|99700|Radio La Rumbera 99.7 FM|Radio La Rumbera 99.7 FM||EC|-1.83120|-78.18340|0|Unlimited|e696b41b-a1af-4088-92bd-bd39d098321e

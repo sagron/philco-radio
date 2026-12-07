@@ -1,0 +1,4 @@
+FM|101700|Freies Sender Kombinat|Freies Sender Kombinat||DE|53.56653|9.95724|0|Unlimited|fd3d0da7-1832-45fd-a51f-8f95d6d91ee7
+FM|104800|Osradio 104,8|Osradio 104,8||DE|52.23386|8.02826|0|Unlimited|ea450840-5829-4e24-81c5-710b59c84669
+FM|87900|Hertz 87.9 - Campusradio für Bielefeld / MP3 HQ|Hertz 87.9 - Campusradio für Bielefeld / MP3 HQ||DE|52.03814|8.49431|0|Unlimited|0e30b79d-3977-4bb0-9e83-a1914cd757d0|college,pop,rock
+FM|93000|Freies Sender Kombinat|Freies Sender Kombinat||DE|53.56653|9.95724|0|Unlimited|fd3d0da7-1832-45fd-a51f-8f95d6d91ee7

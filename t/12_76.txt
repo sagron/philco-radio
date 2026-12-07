@@ -1,0 +1,11 @@
+FM|104000|Fever FM, Bengaluru|Fever FM, Bengaluru|Bengaluru|IN|12.97912|77.59130|0|Unlimited
+FM|91100|Radio City, Bengaluru|Radio City, Bengaluru|Bengaluru|IN|12.97912|77.59130|0|Unlimited
+FM|91900|Indigo 91.9 FM, Bengaluru|Indigo 91.9 FM, Bengaluru|Bengaluru|IN|12.97912|77.59130|0|Unlimited|64c906b5-83db-453e-bfcf-b7b35b6c98c2|hiphop
+FM|91900|Radio Indigo 91.9 FM in Panaji/Bangalore|Radio Indigo 91.9 FM in Panaji/Bangalore||IN|12.60317|77.16797|0|Unlimited|64c906b5-83db-453e-bfcf-b7b35b6c98c2|hiphop
+FM|92700|Big FM, Bengaluru|Big FM, Bengaluru|Bengaluru|IN|12.97912|77.59130|0|Unlimited
+FM|92700|Big FM, Mysuru|Big FM, Mysuru|Mysore|IN|12.30861|76.65306|0|Unlimited
+FM|93500|Red FM 93.5, Bengaluru|Red FM 93.5, Bengaluru|Bengaluru|IN|12.97912|77.59130|0|Unlimited
+FM|93500|Red FM 93.5, Mysuru|Red FM 93.5, Mysuru|Mysore|IN|12.30861|76.65306|0|Unlimited
+FM|94300|94.3 Radio One, Bengaluru|94.3 Radio One, Bengaluru|Bengaluru|IN|12.97912|77.59130|0|Unlimited
+FM|95000|Radio Mirchi, Bengaluru|Radio Mirchi, Bengaluru|Bengaluru|IN|12.97912|77.59130|0|Unlimited
+FM|98300|Radio Mirchi, Bengaluru|Radio Mirchi, Bengaluru|Bengaluru|IN|12.97912|77.59130|0|Unlimited

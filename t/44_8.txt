@@ -1,0 +1,13 @@
+AM|927|POWER 927 AM Milano|POWER 927 AM Milano||IT|45.41297|9.20929|0|Unlimited|48a7e959-e22e-42d0-b647-0850607176d7|oldies
+FM|100000|Radio Ticino|Radio Ticino|Carona Mt S Salvatore|CH|45.97690|8.94672|31|Unlimited|dbb57fda-5ca4-47a4-9932-c7cb1dd8a67a
+FM|102500|RTL 102.5 Disco|RTL 102.5 Disco||IT|45.52363|9.26586|0|Unlimited|3f49bd02-5f8b-468b-88b0-c7bcdfd8291a|dance
+FM|104500|Rete Tre|Rete Tre|Castel S Pietro Caviano|CH|45.87818|9.00996|33|Unlimited|321d7b97-ad5d-4456-8190-43aae7a52807|pop,rock
+FM|106000|Rete Tre|Rete Tre|Carona Mt S Salvatore|CH|45.97690|8.94672|31|Unlimited|321d7b97-ad5d-4456-8190-43aae7a52807|pop,rock
+FM|106500|Radio 3i|Radio 3i|Castel S Pietro Caviano|CH|45.87818|9.00996|33|Unlimited|0064bd20-d2bc-4d1f-808b-3e6b1bf63604
+FM|106800|Radio 3i|Radio 3i|Carona Mt S Salvatore|CH|45.97690|8.94672|31|Unlimited|0064bd20-d2bc-4d1f-808b-3e6b1bf63604
+FM|88000|Radio TRM|Radio TRM|Malvaglio|IT|45.52139|8.77722|0|Unlimited|9629e20a-0601-11e8-ae97-52543be04c81
+FM|88100|Rete Uno|Rete Uno|Carona Mt S Salvatore|CH|45.97690|8.94672|31|Unlimited|5b08693f-7072-49d2-9d4e-98e319dc9e19|classical,hiphop,jazz,pop
+FM|88800|Rete Uno|Rete Uno|Castel S Pietro Caviano|CH|45.87818|9.00996|33|Unlimited|5b08693f-7072-49d2-9d4e-98e319dc9e19|classical,hiphop,jazz,pop
+FM|91500|Rete Due|Rete Due|Carona Mt S Salvatore|CH|45.97690|8.94672|31|Unlimited|b6a730dd-96b3-4c1a-9115-c6c55d97e906|classical,jazz
+FM|97200|Radio Ticino|Radio Ticino|Castel S Pietro Caviano|CH|45.87818|9.00996|33|Unlimited|dbb57fda-5ca4-47a4-9932-c7cb1dd8a67a
+FM|98800|Rete Due|Rete Due|Castel S Pietro Caviano|CH|45.87818|9.00996|33|Unlimited|b6a730dd-96b3-4c1a-9115-c6c55d97e906|classical,jazz

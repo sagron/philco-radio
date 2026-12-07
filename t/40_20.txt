@@ -1,0 +1,5 @@
+FM|102500|Sky Radio 102.5 Skopje, Macedonia|Sky Radio 102.5 Skopje, Macedonia||MK|41.99612|21.43178|0|Unlimited|e707cfc1-6d40-45ab-95dd-8b780de207b8|pop,rock
+FM|105200|Radio Bubamara 105.2 Skopje, Macedonia|Radio Bubamara 105.2 Skopje, Macedonia||MK|41.99607|21.43167|0|Unlimited|09e63439-9a84-4017-a456-14ee4f390f61
+FM|89100|Life Radio 89.1 Macedonia|Life Radio 89.1 Macedonia||MK|41.99950|21.43209|0|Unlimited|1e252db7-19c5-4b13-95d0-8571c3d1948e
+FM|96600|ERT Florinas|ERT Florinas|Florina Municipality|GR|40.77940|21.40851|0|Unlimited
+FM|96800|Radio Fortuna 96.8 Skopje, Macedonia|Radio Fortuna 96.8 Skopje, Macedonia||MK|41.99609|21.43171|0|Unlimited|e8de8dc8-aba2-4d19-9f59-0f1ea7f6b75e|pop

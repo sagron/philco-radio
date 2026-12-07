@@ -1,0 +1,5 @@
+FM|101400|Todo el deporte en Radio MARCA Elche 101.4 FM|Todo el deporte en Radio MARCA Elche 101.4 FM||ES|38.26690|-0.69830|0|Unlimited|09defc57-698e-4ea6-b6eb-e54609b5951a
+FM|106000|Onda 15 Castalla 106.0 FM|Onda 15 Castalla 106.0 FM||ES|39.49370|-0.64500|0|Unlimited|bb95bd26-8219-4642-9a2d-2ca0b7c37383
+FM|106800|Ràdio Calp 106.8 FM|Ràdio Calp 106.8 FM||ES|39.49370|-0.64500|0|Unlimited|bd4497ad-f65a-4ccc-a0d2-175b74124453
+FM|89200|Corazón FM 89.2|Corazón FM 89.2||ES|39.44630|-0.37766|0|Unlimited|7c9d25ce-b80f-4567-bcbe-c81229137e13
+FM|96600|Remember the music FM 96.6|Remember the music FM 96.6||ES|39.62997|-0.59618|0|Unlimited|499f6465-ca83-4ad4-a4cd-18d625281651|oldies

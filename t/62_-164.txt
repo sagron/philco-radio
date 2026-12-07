@@ -1,0 +1,4 @@
+FM|107900|KTCQ-LP||St. Michael|AK|63.47806|-162.03278|0.1|Unlimited
+FM|91900|KTMV||Mountain Village|AK|62.08894|-163.72775|0.06|Unlimited|7baf8159-1fb4-11ea-a955-52543be04c81|news,public
+FM|94300|KGSM||Saint Mary'S|AK|62.04761|-163.19219|0.055|Unlimited
+FM|98100|KSYU||Saint Marys|AK|62.05228|-163.18019|0.053|Unlimited

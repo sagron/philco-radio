@@ -1,0 +1,2 @@
+FM|104700|La Radio 104.7 FM. Resistencia Chaco. Julio Wajcman|La Radio 104.7 FM. Resistencia Chaco. Julio Wajcman||AR|-27.45145|-58.98562|0|Unlimited|caf266c5-948a-4bfd-bc1d-8352703a6019
+FM|93700|Aspen 93.7 Corrientes (AAC Stream)|Aspen 93.7 Corrientes (AAC Stream)||AR|-27.47521|-58.83900|0|Unlimited|31b9b8e7-9926-4b94-a724-21d0469a0860|oldies,rock

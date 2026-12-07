@@ -1,0 +1,14 @@
+FM|80000|JOAU-FM|Tokyo FM|Chiyoda|JP|35.69394|139.75361|0|Unlimited|0960c01a-3f9b-448e-837b-3727ba3cc66d
+FM|80400|JOTU-FM|FM Yokohama|Yokohama|JP|35.45033|139.63422|0|Unlimited
+FM|82200|JOZZ3BJ-FM|八ヶ岳コミュニティ放送||JP|35.86069|138.33561|0|Unlimited
+FM|84000|JOZZ3AX-FM|中央FM||JP|35.67603|139.76878|0|Unlimited
+FM|84700|JOTU-FM|FM Yokohama|Yokohama|JP|35.45033|139.63422|0|Unlimited
+FM|86100|JOZZ3CO-FM|横浜マリンエフエム|Yokohama|JP|35.45033|139.63422|0|Unlimited
+FM|87300|JOZZ3BI-FM|FM浦和||JP|35.85719|139.65483|0|Unlimited
+FM|88500|JOZZ3BF-FM|Rainbowtown FM放送||JP|35.66783|139.80419|0|Unlimited
+FM|90100|JOVR-DTV|Shizuoka Broadcasting System|Suruga-ku|JP|34.96056|138.40417|0|Unlimited
+FM|91600|JOQR|Nippon Cultural Broadcasting|Tokyo|JP|35.68944|139.69167|0|Unlimited
+FM|92100|JOVR-DTV|Shizuoka Broadcasting System|Suruga-ku|JP|34.96056|138.40417|0|Unlimited
+FM|92400|JORF|Radio Nippon|Yokohama|JP|35.44231|139.63214|0|Unlimited|baa56155-7308-4085-bcf6-174e5bb22494|classical
+FM|93900|JOVR-DTV|Shizuoka Broadcasting System|Suruga-ku|JP|34.96056|138.40417|0|Unlimited
+FM|94700|JOVR-DTV|Shizuoka Broadcasting System|Suruga-ku|JP|34.96056|138.40417|0|Unlimited

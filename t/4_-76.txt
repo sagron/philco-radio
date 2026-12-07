@@ -1,0 +1,38 @@
+AM|1270|La querendona 1270 Am|La querendona 1270 Am||CO|4.57090|-74.29730|0|Unlimited|74067e4d-5fbb-479a-82f9-cc352ad56254
+AM|1330|Radio Autentica Cartagena 1330 AM|Radio Autentica Cartagena 1330 AM||CO|4.57090|-74.29730|0|Unlimited|cff088cc-0515-4404-88a2-457f62615b92
+AM|1370|Mundial 1370 AM|Mundial 1370 AM||CO|4.57090|-74.29730|0|Unlimited|f4d59604-1cf1-477d-b422-e456fd0fde62
+AM|1430|Uniminuto radio 1430 AM Bogotá|Uniminuto radio 1430 AM Bogotá||CO|4.69843|-74.08916|0|Unlimited|38f11343-8852-4a04-b7ee-dbfdd4c26b34
+FM|100500|Radio Cima 100.5 FM|Radio Cima 100.5 FM||CO|4.57090|-74.29730|0|Unlimited|e9b4f551-336e-42a2-a2b7-a41cbc05d818
+FM|100800|Bajo Cauca Radio 100.8 F.M.|Bajo Cauca Radio 100.8 F.M.||CO|4.57090|-74.29730|0|Unlimited|e13e38c8-d3bb-4517-b74b-2020d09840ad
+FM|101100|La Palmiteña Stereo 101.1 fm|La Palmiteña Stereo 101.1 fm||CO|4.57090|-74.29730|0|Unlimited|909993df-4f0c-4eeb-9808-4a1b3aead8f4
+FM|101500|Real Fm 101.5 Sabaneta|Real Fm 101.5 Sabaneta||CO|4.57090|-74.29730|0|Unlimited|0f7468a9-9403-4150-b4ef-ba98f64c0088
+FM|102700|Olímpica Stereo - Pereira 102.7 FM|Olímpica Stereo - Pereira 102.7 FM||CO|4.57090|-74.29730|0|Unlimited|eceb6f3d-5ffe-4550-a2c4-e760a95e64a5
+FM|103000|Emisora Cielo Cartagena 103.0|Emisora Cielo Cartagena 103.0||CO|4.57090|-74.29730|0|Unlimited|5026a7b6-00c5-421b-89c4-068ab837e8d2
+FM|103300|La Unica 103.3 FM La Union|La Unica 103.3 FM La Union||CO|4.57090|-74.29730|0|Unlimited|ec09aea3-6120-4308-8208-f627ff021e80
+FM|104300|Emisora Comunitaria Puerto Carreño Stereo 104.3 Fm|Emisora Comunitaria Puerto Carreño Stereo 104.3 Fm||CO|4.57090|-74.29730|0|Unlimited|19ffa3d5-8d3d-4f52-811c-1f48b1933073
+FM|104400|Granada Estéreo 104.4 F.M.|Granada Estéreo 104.4 F.M.||CO|4.57090|-74.29730|0|Unlimited|a9e6ce9f-a34e-4cf3-951e-9c82c929569a
+FM|104700|Emisora Cristiana Voz de Fe 104.7 Fm|Emisora Cristiana Voz de Fe 104.7 Fm||CO|4.57090|-74.29730|0|Unlimited|06d37f72-ff7f-440a-983d-33511564fb90
+FM|105200|La Mega (Pereira) 105.2 FM|La Mega (Pereira) 105.2 FM||CO|4.81569|-75.69484|0|Unlimited|0e7b0eb3-e5fa-491c-81c0-6705c9617e2d|latin,pop,rock
+FM|105300|Toca Stereo 105.3 fm|Toca Stereo 105.3 fm||CO|4.34376|-74.36117|0|Unlimited|c155c49b-1031-4eb3-9f10-f54c367a78a4
+FM|105900|Olímpica Stereo - Bogotá 105.9 FM|Olímpica Stereo - Bogotá 105.9 FM||CO|4.57090|-74.29730|0|Unlimited|a0a223c9-5463-4333-baab-8338ab1a2d82
+FM|107300|La Primera Stereo Mocoa 107.3 fm|La Primera Stereo Mocoa 107.3 fm||CO|4.57090|-74.29730|0|Unlimited|19b1536d-7176-472a-a989-c6870a234804
+FM|88400|Fidelidad Stereo 88.4|Fidelidad Stereo 88.4||CO|4.57090|-74.29730|0|Unlimited|28f3f874-4f08-45d9-a8eb-278e2e33ac33
+FM|88900|Super Estación 88.9|Super Estación 88.9||CO|4.67193|-74.05538|0|Unlimited|124b76fd-5ea3-4ac1-a9e4-3e969ff9933f|rock
+FM|89300|La Consentida 89.3 fm|La Consentida 89.3 fm||CO|4.57090|-74.29730|0|Unlimited|2879757f-b5d5-40c8-941a-04e53ca93aa7
+FM|89400|Tequendamita Estéreo 89.4 fm|Tequendamita Estéreo 89.4 fm||CO|4.57090|-74.29730|0|Unlimited|0e8fd63e-f35c-450e-9279-5550360d0a57
+FM|90600|90.6 Fiesta Stereo Medellin|90.6 Fiesta Stereo Medellin||CO|4.57090|-74.29730|0|Unlimited|80efa1b2-bcbe-43d5-8722-f73e76f6cdcd
+FM|90800|La Jefa 90.8|La Jefa 90.8||CO|4.57090|-74.29730|0|Unlimited|6c1c4f7e-2319-46d5-83d4-1165eee06cd4
+FM|91000|Bacanísima Stereo 91.0 Fm / Radio con Calidad|Bacanísima Stereo 91.0 Fm / Radio con Calidad||CO|4.57090|-74.29730|0|Unlimited|e94cd2b1-4165-473c-8cb1-800927d136bf
+FM|91300|La Tremenda 91.3 FM Pereira|La Tremenda 91.3 FM Pereira||CO|4.57090|-74.29730|0|Unlimited|687b833e-7830-4c4e-a783-464556684e8d
+FM|92300|Tolima Stereo 92.3 FM|Tolima Stereo 92.3 FM||CO|4.50398|-75.21185|0|Unlimited|30eda86e-5512-4490-9f7f-048c9d1440af|pop
+FM|92700|Cristiana Radio 92.7 Fm Stereo|Cristiana Radio 92.7 Fm Stereo||CO|4.57090|-74.29730|0|Unlimited|ff5dd4b9-b53c-47a0-98b5-141c3cba0df0
+FM|93500|Kurrambera Stereo 93.5 Fm|Kurrambera Stereo 93.5 Fm||CO|4.57090|-74.29730|0|Unlimited|fceefab5-8b12-44a6-872d-79403ad46003
+FM|94100|Lanceros Stereo 94.1 FM|Lanceros Stereo 94.1 FM||CO|4.57090|-74.29730|0|Unlimited|4e827dfd-95ed-4cf9-86e2-4b51cf594c07
+FM|94300|Manantial Stereo 94.3 Fm Floridablanca|Manantial Stereo 94.3 Fm Floridablanca||CO|4.57090|-74.29730|0|Unlimited|e280bfa3-5e1c-423e-ad96-cf72d4e5f537
+FM|95400|Farallones Digital Fm Stereo 95.4|Farallones Digital Fm Stereo 95.4||CO|4.57090|-74.29730|0|Unlimited|445924e5-925c-44f1-9ab1-a0deb2316a64
+FM|97800|Vencedor Estereo 97.8 F.M|Vencedor Estereo 97.8 F.M||CO|4.57090|-74.29730|0|Unlimited|894cd53d-6a2b-4baf-81e7-4b07e85f5182
+FM|97900|Radioacktiva (Bogotá) - 97.9 FM - HJJK - PRISA Radio - Bogot|Radioacktiva (Bogotá) - 97.9 FM - HJJK - PRISA Radio - Bogot||CO|4.65711|-74.08510|0|Unlimited|bc36c5f0-7b45-479f-aa41-3caf3a912377|rock
+FM|98600|¡Qué Buena! 98.6 FM|¡Qué Buena! 98.6 FM||CO|4.57090|-74.29730|0|Unlimited|636025e8-aa71-496b-8b41-346885ccbe98
+FM|99100|HJYM|Radiónica||CO|4.63767|-74.09247|0|Unlimited|96168833-0601-11e8-ae97-52543be04c81|dance,rock
+FM|99500|Unica FM 99.5|Unica FM 99.5||CO|4.57090|-74.29730|0|Unlimited|11201bb3-f56e-4fb2-9e70-b8ecea372e70
+FM|99900|Reggaeton 99.9 radio|Reggaeton 99.9 radio||CO|4.57090|-74.29730|0|Unlimited|a8e7f726-763f-41f7-b972-86f46d9ebd06

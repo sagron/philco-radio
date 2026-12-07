@@ -1,0 +1,3 @@
+AM|1220|Radio Viva Fenix Ipiales (HJNM, 1220 kHz AM)|Radio Viva Fenix Ipiales (HJNM, 1220 kHz AM)||CO|0.83008|-77.63461|0|Unlimited|c4e3962f-dd24-4a38-98fc-8496de562506|news
+AM|780|Radio Viva Fenix Pasto (HJFV, 780 kHz AM)|Radio Viva Fenix Pasto (HJFV, 780 kHz AM)||CO|1.20422|-77.27664|0|Unlimited|d0cd5868-d612-469e-a44d-61823d481023|news
+FM|89100|Radio Viva Fenix Ipiales (HJB29, 89.1 MHz FM)|Radio Viva Fenix Ipiales (HJB29, 89.1 MHz FM)||CO|0.83008|-77.63458|0|Unlimited|5deae150-9e15-4352-bcc5-3b8e9f0011ce|news

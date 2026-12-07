@@ -1,0 +1,6 @@
+FM|101500|Radio Station "Mir" Međugorje|Radio Station "Mir" Međugorje|Čitluk Municipality|BA|43.18901|17.67376|0|Unlimited|60607676-de23-44cd-8e05-aecbce5332c9|religious
+FM|101900|Radio Busovača 101.9 fm|Radio Busovača 101.9 fm||BA|43.91590|17.67910|0|Unlimited|e9499b2e-ea50-4f22-8209-6b73f4460408
+FM|107500|Radio Korčula 107,5FM|Radio Korčula 107,5FM||HR|42.96113|17.13528|0|Unlimited|7f7b7a79-b12e-4f38-8935-33da6580cf58
+FM|107800|Radio Station "Mir" Međugorje|Radio Station "Mir" Međugorje|Čitluk Municipality|BA|43.18901|17.67376|0|Unlimited|60607676-de23-44cd-8e05-aecbce5332c9|religious
+FM|88800|Radio Rama|Radio Rama|Prozor-Rama|BA|43.82000|17.61000|0|Unlimited|c5962e0c-d1c9-41e6-ae01-1627f3f1f85e
+FM|89000|Radio Drniš 89,0 MHz|Radio Drniš 89,0 MHz||HR|43.86330|16.15764|0|Unlimited|6d9529f1-cee1-4f62-a41a-00ecfb40d6ef

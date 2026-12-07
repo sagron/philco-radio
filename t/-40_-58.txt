@@ -1,0 +1,3 @@
+FM|101100|Planet Music Mar del PLata 101.1|Planet Music Mar del PLata 101.1||AR|-38.01261|-57.55325|0|Unlimited|c3484fcd-50fd-47a0-8bf6-406ac4c2f669|talk
+FM|102900|Fresh Radio FM 102.9FM|Fresh Radio FM 102.9FM||AR|-38.04463|-57.55737|0|Unlimited|e0d34831-6f01-471d-99bb-f45bfb210de3
+FM|89100|Estación Vinilo 89.1|Estación Vinilo 89.1||AR|-38.09307|-57.59033|0|Unlimited|52c5ad77-c162-4890-b8ef-3190e52548b8|news,talk

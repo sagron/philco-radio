@@ -1,0 +1,57 @@
+AM|1110|CRISTO REY RADIO 1110 (Ciudad Juárez) - 1110 AM - XEWR-AM -|CRISTO REY RADIO 1110 (Ciudad Juárez) - 1110 AM - XEWR-AM -||MX|31.71518|-106.42216|0|Unlimited|f84672a0-b170-4de6-8027-767a70a9ad94|religious
+AM|1150|KHRO||El Paso|TX|31.75372|-106.41664|5|Unlimited
+AM|1300|Radio Mexicana Nuestras Noticias (Ciudad Juárez) - 1300 AM -|Radio Mexicana Nuestras Noticias (Ciudad Juárez) - 1300 AM -||MX|31.71233|-106.45426|0|Unlimited|51f8447f-172b-46e7-bb43-9da4ea0582d4|news
+AM|1340|KVIV||El Paso|TX|31.76039|-106.43608|1|Unlimited
+AM|1380|KHEY||El Paso|TX|31.75733|-106.37636|5|Unlimited|3b67a457-6545-4018-b32e-1ec2d98d1852|country
+AM|1420|1420 AM (Ciudad Juárez) - 1420 AM - XEF-AM - MegaRadio - Ciu|1420 AM (Ciudad Juárez) - 1420 AM - XEF-AM - MegaRadio - Ciu||MX|31.73983|-106.48357|0|Unlimited|43b58b09-5d85-4a3f-8dba-032d47719c86
+AM|1460|Radio Fórmula (Juárez) - 1460 AM - XEYC-AM - Grupo Fórmula -|Radio Fórmula (Juárez) - 1460 AM - XEYC-AM - Grupo Fórmula -||MX|31.71174|-106.45288|0|Unlimited|e883a3ff-5178-494b-baba-4a65ab10af9a|news,talk
+AM|1590|KELP||El Paso|TX|31.74400|-106.39636|5|Unlimited
+AM|1650|KSVE||El Paso|TX|31.75372|-106.41664|8.5|Unlimited|e8d08730-c2c9-45da-9f10-fb39d20049ad
+AM|540|LA RANCHERA DE PAQUIMÉ 540 (Nuevo Casas Grandes) - 540 AM -|LA RANCHERA DE PAQUIMÉ 540 (Nuevo Casas Grandes) - 540 AM -||MX|30.41830|-107.90574|0|Unlimited|aae35359-2ab6-4d38-b7a5-49950a073baf|latin
+AM|600|KROD||El Paso|TX|31.91567|-106.39303|5|Unlimited
+AM|690|KTSM||El Paso|TX|31.96983|-106.35469|10|Unlimited|1fceaad5-8733-4d94-a157-ad56df5cbb87|news,talk
+AM|750|KAMA||El Paso|TX|31.77511|-106.28053|10|Unlimited
+AM|860|860 Lider Informativo (Ciudad Juárez) - 860 AM - XEZOL-AM -|860 Lider Informativo (Ciudad Juárez) - 860 AM - XEZOL-AM -||MX|31.69177|-106.42344|0|Unlimited|721b5e37-6cfd-46d1-883e-cba25ed0068d|news
+AM|920|KQBU||El Paso|TX|31.73594|-106.37386|1|Unlimited
+AM|970|La J Mexicana - 970 AM - XEJ-AM - Grupo Audiorama Comunicaci|La J Mexicana - 970 AM - XEJ-AM - Grupo Audiorama Comunicaci||MX|31.73919|-106.48172|0|Unlimited|4d274203-36b5-46a1-b17e-702024fbf0ce|oldies
+FM|100700|XHHFM||Ciudad Juarez|CH|31.70400|-106.49886|100|Unlimited
+FM|101500|KUEH-LP||Yselta Del Sur Puebl|TX|31.61678|-106.29275|0.05|Unlimited
+FM|102100|KPRR||El Paso|TX|31.79286|-106.48025|100|Unlimited
+FM|102700|K274BL||Anthony|TX|31.97456|-106.57444|0.062|Unlimited|4fa01ee0-a2f3-4d5f-b9ce-811a0f494bf4
+FM|104300|KY 104.3 (Ciudad Juárez) - 104.3 FM - XHTO-FM - Grupo Audior|KY 104.3 (Ciudad Juárez) - 104.3 FM - XHTO-FM - Grupo Audior||MX|31.73894|-106.44937|0|Unlimited|516b1cf7-270f-4e99-bd2c-e72867856eea
+FM|104900|104.9 Euforia (Nuevo Casas Grandes) - 104.9 FM - XHNVG-FM -|104.9 Euforia (Nuevo Casas Grandes) - 104.9 FM - XHNVG-FM -||MX|30.41741|-107.90523|0|Unlimited|0cf8a8fe-0b7a-4ed4-bf50-a795b24eaba4|pop
+FM|104900|XHNVGFM||Nuevo Casas Grandes|CH|30.38764|-107.96722|50|Unlimited
+FM|105100|Studio (Ciudad Juárez) - 105.1 FM - XHIM-FM - Radiorama - Ci|Studio (Ciudad Juárez) - 105.1 FM - XHIM-FM - Radiorama - Ci||MX|31.71076|-106.45297|0|Unlimited|aa73e5ed-d905-498d-a019-2a5e44adcb61|oldies
+FM|106700|Orbita 106.7|Orbita 106.7||MX|31.68793|-106.47382|0|Unlimited|77edd7e9-0441-422b-a35c-0f926f28c1ea|news,rock
+FM|106700|XHUARFM||Ciudad Juarez|CH|31.70622|-106.49886|100|Unlimited
+FM|107500|La Poderosa (Ciudad Juárez) - 107.5 FM - XHNZ-FM - Radiorama|La Poderosa (Ciudad Juárez) - 107.5 FM - XHNZ-FM - Radiorama||MX|31.71174|-106.45391|0|Unlimited|bdc74cec-d57e-49bf-be8d-41b93086a34f|latin
+FM|88100|K201HW||El Paso|TX|31.81583|-106.48894|0.01|Unlimited|f1f5011d-3e98-4bd1-852f-e4ed5a0568cd|religious
+FM|88500|KTEP|KTEP|El Paso|TX|31.78814|-106.47997|100|Unlimited|9625585e-0601-11e8-ae97-52543be04c81|public
+FM|88900|KPJU-LP||El Paso|TX|31.68706|-106.30303|0.05|Unlimited
+FM|89100|K206CS||El Paso|TX|31.81583|-106.48894|0.006|Unlimited|96188c26-0601-11e8-ae97-52543be04c81|community,public
+FM|89500|KKLY||El Paso|TX|31.79511|-106.48139|3.5|Unlimited|4fbd441a-2d2a-40b9-b45b-9e9ee46b3217|classical,public
+FM|90300|K212EO||El Paso|TX|31.79508|-106.49442|0.005|Unlimited
+FM|91100|KVER||El Paso|TX|31.79261|-106.48056|0.51|Unlimited
+FM|91300|KDUO||Columbus|NM|31.82889|-107.64139|1|Unlimited
+FM|91500|KLPS||El Paso|TX|31.83139|-106.09547|11.5|Unlimited|960c4d1b-0601-11e8-ae97-52543be04c81|public
+FM|92300|KOFX|KOFX|El Paso|TX|31.81539|-106.48944|100|Unlimited|96491c1c-0601-11e8-ae97-52543be04c81|oldies
+FM|92700|AJIJO 92.7|AJIJO 92.7||MX|30.40785|-107.88253|0|Unlimited|221f8b81-9e16-44da-8b7b-7312dd3045c4|oldies
+FM|92700|K224FC||El Paso|TX|31.79244|-106.47989|0.099|Unlimited
+FM|93100|KSII|KSII|El Paso|TX|31.79619|-106.48303|100|Unlimited|7368c7e0-ea90-4131-82f6-5c9d83374262|religious
+FM|93500|K228FH||Montoya|TX|31.79647|-106.48247|0.099|Unlimited|4effe587-8536-4a96-a04c-6528305da2ea|news,public,talk
+FM|93900|KINT-FM|KINT-FM|El Paso|TX|31.79619|-106.48303|100|Unlimited|964797c0-0601-11e8-ae97-52543be04c81
+FM|93900|La Suavecita - 93.9 FM - KINT-FM - Entravision Communication|La Suavecita - 93.9 FM - KINT-FM - Entravision Communication||MX|31.71401|-106.44276|0|Unlimited|6be4a354-90bd-49de-8576-c60d467071dd|latin
+FM|94300|K232FC||El Paso|TX|31.78758|-106.48028|0.041|Unlimited|d8d409a9-168d-4242-9dd3-80c031ee4c1d
+FM|94700|KYSE|KYSE|El Paso|TX|31.79286|-106.48025|100|Unlimited|96492125-0601-11e8-ae97-52543be04c81|latin
+FM|95100|K236DB||El Paso|TX|31.81583|-106.48894|0.01|Unlimited
+FM|95500|KLAQ|KLAQ|El Paso|TX|31.79647|-106.48247|100|Unlimited|9585272d-fee2-4234-90c1-0e80077fb128
+FM|95900|K240ER||El Paso|TX|31.81594|-106.48889|0.01|Unlimited
+FM|96300|KHEY-FM|KHEY-FM|El Paso|TX|31.79647|-106.48247|100|Unlimited|3b67a457-6545-4018-b32e-1ec2d98d1852|country
+FM|97100|KAWU-LP||El Paso|TX|31.79258|-106.48053|0.001|Unlimited
+FM|97500|KBNA-FM|KBNA-FM|El Paso|TX|31.79286|-106.48025|100|Unlimited|964a601b-0601-11e8-ae97-52543be04c81|sports
+FM|97500|Ké Buena - 97.5 FM - KBNA-FM - Grupo Radio Centro - El Paso,|Ké Buena - 97.5 FM - KBNA-FM - Grupo Radio Centro - El Paso,||MX|31.74767|-106.48694|0|Unlimited|a4153df9-baf4-4b0e-9d86-98cc1c5453d2
+FM|98300|EXA FM 98.3 (Ciudad Juárez/El Paso) - 98.3 FM - XHPX-FM - MV|EXA FM 98.3 (Ciudad Juárez/El Paso) - 98.3 FM - XHPX-FM - MV||MX|31.74770|-106.48695|0|Unlimited|c1df67b4-1d34-4a0e-bcbc-28afc33bb760|pop
+FM|98300|XHPXFM||Ciudad Juarez|CH|31.67094|-106.51997|100|Unlimited
+FM|99100|MAXIMA 99.1 (Ciudad Juárez) - 99.1 FM - XHEPR-FM - Ciudad Ju|MAXIMA 99.1 (Ciudad Juárez) - 99.1 FM - XHEPR-FM - Ciudad Ju||MX|31.73996|-106.48576|0|Unlimited|cad5dd7f-66bb-440d-9967-56221e68da0f
+FM|99100|XHEPR-FM||Presidio|CH|31.40372|-106.41775|50|Unlimited
+FM|99900|KTSM-FM|KTSM-FM|El Paso|TX|31.80511|-106.48319|100|Unlimited|1fceaad5-8733-4d94-a157-ad56df5cbb87|news,talk

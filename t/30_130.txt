@@ -1,0 +1,8 @@
+FM|82300|JOCF-DTV|Minaminihon Broadcasting|Kagoshima|JP|31.58255|130.55190|0|Unlimited
+FM|86700|JOCF-DTV|Minaminihon Broadcasting|Kagoshima|JP|31.58255|130.55190|0|Unlimited
+FM|90400|JONF-DTV|Miyazaki Broadcasting|Miyazaki|JP|31.92163|131.43042|0|Unlimited
+FM|92800|JOCF-DTV|Minaminihon Broadcasting|Kagoshima|JP|31.58255|130.55190|0|Unlimited
+FM|93700|JOCF-DTV|Minaminihon Broadcasting|Kagoshima|JP|31.58255|130.55190|0|Unlimited
+FM|94200|JOCF-DTV|Minaminihon Broadcasting|Kagoshima|JP|31.58255|130.55190|0|Unlimited
+FM|94700|JONF-DTV|Miyazaki Broadcasting|Miyazaki|JP|31.92163|131.43042|0|Unlimited
+FM|94800|JOCF-DTV|Minaminihon Broadcasting|Kagoshima|JP|31.58255|130.55190|0|Unlimited

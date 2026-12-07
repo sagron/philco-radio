@@ -1,0 +1,2 @@
+FM|90100|CKFS-FM||Fort Severn|ON|55.99306|-87.63194|0.001|Unlimited
+FM|91900|CIDE-FM-5||Fort Severn|ON|55.99306|-87.63194|0.01|Unlimited

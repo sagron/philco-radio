@@ -1,0 +1,7 @@
+FM|103500|103.5 Capital Fm Kigali|103.5 Capital Fm Kigali||RW|-1.94030|29.87390|0|Unlimited|39f40699-927d-4ba3-ae2d-8c60820743d4
+FM|105900|Radio Huguka|Radio Huguka|Muhanga District|RW|-2.08735|29.75078|0|Unlimited
+FM|89700|Contact FM- Rwanda|Contact FM- Rwanda|Kigali|RW|-1.95250|30.11500|0|Unlimited
+FM|91100|Radio one Rwanda|Radio one Rwanda|Gasabo District|RW|-1.93431|30.08387|0|Unlimited
+FM|91500|Isango star Radio|Isango star Radio|Kigali|RW|-1.94681|30.05409|0|Unlimited
+FM|92800|92.8 Radio O|92.8 Radio O||RW|-1.94030|29.87390|0|Unlimited|3a4ef0c1-6fe9-49df-8b90-06baefd96d19
+FM|98700|K-FM -Rwanda|K-FM -Rwanda|Nyarugenge District|RW|-1.94348|30.05702|0|Unlimited

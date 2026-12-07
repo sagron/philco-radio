@@ -1,0 +1,34 @@
+FM|100800|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|101100|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|101300|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|102700|SLM 102.7 UHD|SLM 102.7 UHD||DE|51.37730|11.79530|0|Unlimited|72479ddb-c984-4c4e-b2b5-e0bfea952021|rock
+FM|103300|radio SAW 103.3 FM|radio SAW 103.3 FM||DE|51.48696|11.96627|0|Unlimited|c74a2258-5120-4c81-9cdb-9eb59fa0216e|oldies,pop,rock
+FM|103800|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|104500|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|104600|104.6 RTL Berlin Livestream|104.6 RTL Berlin Livestream||DE|51.16570|10.45150|0|Unlimited|7f6a740f-824f-43e2-8efc-a32e9d0ad98d
+FM|104900|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|105000|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|105100|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|105400|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|105800|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|106000|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|106900|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|107300|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|107700|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|88700|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|89000|89.0 RTL FM|89.0 RTL FM||DE|51.48394|11.97005|0|Unlimited|47adcd6b-8c25-45cd-b247-eed78ea2e2e0|pop
+FM|91600|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|92900|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|93500|Radio Brocken 93.5 FM|Radio Brocken 93.5 FM||DE|51.48396|11.97003|0|Unlimited|c25f4126-6d2b-4150-a2d6-e80c035db6ec|oldies
+FM|93800|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|94000|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|94500|M94.5|M94.5||DE|51.16570|10.45150|0|Unlimited|0a44512e-f663-4981-ac47-a72bfedf0c14
+FM|94900|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|95900|Radio CORAX|Radio CORAX|Halle (Saale)|DE|51.48770|11.97056|0|Unlimited|4fec5f7d-51ae-49af-b36f-b4a025119ea6|community
+FM|96200|Radio F.R.E.I.|Radio F.R.E.I.||DE|50.98120|11.03322|0|Unlimited|964690dc-0601-11e8-ae97-52543be04c81|community
+FM|96500|Radio RFM|Radio RFM|Germany|DE|51.18958|10.05851|0|Unlimited|710c3d5a-209c-405f-9a5a-9889736416db|community
+FM|97000|Schlager Radio|Schlager Radio|Germany|DE|51.00000|10.00000|0|Unlimited|d84ccdb0-8762-456f-b9e6-df77fe008d14
+FM|98000|Antenne Merseburg|Antenne Merseburg|Saalekreis|DE|51.40000|11.83333|0|Unlimited
+FM|98300|ROCKLAND 98.3 FM|ROCKLAND 98.3 FM||DE|51.48696|11.96626|0|Unlimited|a8e2ab4e-61e7-40df-848b-e4bc04a59364|rock
+FM|98600|Charivari 98.6|Charivari 98.6||DE|51.16570|10.45150|0|Unlimited|a1e77e5b-2eed-4de2-b96c-abe2a4018a82
+FM|99700|Radio RFM|Radio RFM|Germany|DE|51.18958|10.05851|0|Unlimited|710c3d5a-209c-405f-9a5a-9889736416db|community

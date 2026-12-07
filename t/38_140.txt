@@ -1,0 +1,3 @@
+FM|82800|JOPU-FM|FM Akita|Akita|JP|39.71989|140.10258|0|Unlimited
+FM|90100|JOTR-DTV|Akita Broadcasting System|Akita|JP|39.71572|140.12875|0|Unlimited
+FM|90600|JODF-DTV|Iwate Broadcasting Company|Morioka|JP|39.70208|141.15450|0|Unlimited

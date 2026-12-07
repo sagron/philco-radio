@@ -1,0 +1,8 @@
+FM|100100|100.1 Hits (Huajuapan) - 100.1 FM - XHPHUA-FM - Enza Telecom|100.1 Hits (Huajuapan) - 100.1 FM - XHPHUA-FM - Enza Telecom||MX|17.80962|-97.77738|0|Unlimited|f3e850ac-ec31-4d0b-bce9-ae93d37e21da|pop
+FM|101700|LA MEJOR FM 101.7 (Oaxaca) - 101.7 FM - XHZB-FM - Organizaci|LA MEJOR FM 101.7 (Oaxaca) - 101.7 FM - XHZB-FM - Organizaci||MX|17.06167|-96.72544|0|Unlimited|2a1a456d-bf19-4c96-9567-359f8af99035|latin
+FM|105300|la mejor 105.3 fm|la mejor 105.3 fm||MX|17.80047|-97.77489|0|Unlimited|1f71871a-4852-4a02-9bf5-464e62aa2bfd
+FM|88100|88.1 La Zapoteca (San Baltazar Chichicápam) - 88.1 FM - XHSC|88.1 La Zapoteca (San Baltazar Chichicápam) - 88.1 FM - XHSC||MX|16.76237|-96.48970|0|Unlimited|092190f9-d2b0-429c-9dbd-b179227bb238|latin
+FM|88100|LA FAVORITA 88.1 (Chalcatongo) - 88.1 FM - XHÑUC-FM - Ñucuah|LA FAVORITA 88.1 (Chalcatongo) - 88.1 FM - XHÑUC-FM - Ñucuah||MX|17.03083|-97.56945|0|Unlimited|767b0117-6ee8-4568-b42f-c237196571be|community,latin
+FM|89700|LOS40 Oaxaca - 89.7 FM - XHOCA-FM - Grupo Radio Cañón - Oaxa|LOS40 Oaxaca - 89.7 FM - XHOCA-FM - Grupo Radio Cañón - Oaxa||MX|17.06216|-96.72320|0|Unlimited|82e6c9de-f7d9-4816-8bcf-27b3dafaab7c|pop
+FM|95700|W RADIO 95.7 (Oaxaca) - 95.7 FM - XHCE-FM - Grupo Encuentro|W RADIO 95.7 (Oaxaca) - 95.7 FM - XHCE-FM - Grupo Encuentro||MX|17.06151|-96.72441|0|Unlimited|7f5e5739-0489-4084-a5b4-5851f428746a|news
+FM|98500|EXA FM 98.5 (Oaxaca) - 98.5 FM - XHNR-FM - Organización Radi|EXA FM 98.5 (Oaxaca) - 98.5 FM - XHNR-FM - Organización Radi||MX|17.06216|-96.72526|0|Unlimited|b9f85eab-d57d-460f-a1b3-adf9f3bf6963|pop

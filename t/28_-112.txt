@@ -1,0 +1,17 @@
+FM|100300|STEREO 100.3 (Hermosillo) - 100.3 FM - XHSD-FM - Uniradio -|STEREO 100.3 (Hermosillo) - 100.3 FM - XHSD-FM - Uniradio -||MX|29.09574|-110.96801|0|Unlimited|321a9620-441d-40a9-a12a-3ff657075489|oldies,pop
+FM|100300|XHSDFM||Hermosillo|SO|29.11208|-110.93336|10|Unlimited
+FM|100700|Manzana Radio 100.7 FM|Manzana Radio 100.7 FM||MX|29.06184|-110.96464|0|Unlimited|f1a898cd-5300-4d3c-addb-ce8471f0b7d8|latin
+FM|101100|Arroba FM (Hermosillo) - 101.1 FM - XHVSS-FM - Radiorama Son|Arroba FM (Hermosillo) - 101.1 FM - XHVSS-FM - Radiorama Son||MX|29.09649|-110.96904|0|Unlimited|a4d193a7-0232-4fc8-9249-9149d7acfdbe|pop
+FM|102700|La Zeta (Hermosillo) - 102.7 FM - XHDM-FM - Uniradio - Hermo|La Zeta (Hermosillo) - 102.7 FM - XHDM-FM - Uniradio - Hermo||MX|29.09631|-110.96930|0|Unlimited|b1eba041-bec1-4f66-932c-5334c7f770f3|latin,oldies
+FM|105100|LA RAZA: La más perrona 🐶|LA RAZA: La más perrona 🐶||MX|29.09649|-110.96921|0|Unlimited|de04c126-d814-4c4c-ac0a-5f7bbdd22d53|latin
+FM|105100|XHMMOFM||Hermosillo|SO|29.07486|-110.96058|50|Unlimited
+FM|88100|La Voz del Pitic - 88.1 FM - XHRMO-FM - Democracia y Deliber|La Voz del Pitic - 88.1 FM - XHRMO-FM - Democracia y Deliber||MX|29.09668|-110.96895|0|Unlimited|679ff054-8e95-4afa-8e77-98187bdb0b3f
+FM|89700|Radio Activa 89.7 FM Hermosillo, Sonora|Radio Activa 89.7 FM Hermosillo, Sonora||MX|29.09709|-110.96904|0|Unlimited|9eb18850-1841-4672-9429-f47d40f1ad58|latin
+FM|89700|XHVSFM||Hermosillo|SO|29.07486|-110.96058|3|Unlimited
+FM|92300|XHUSSFM||Hermosillo|SO|29.07486|-110.96058|50|Unlimited
+FM|93100|LOVE FM 93.1 (Hermosillo) - 93.1 FM - XHEPB-FM - Grupo RADIO|LOVE FM 93.1 (Hermosillo) - 93.1 FM - XHEPB-FM - Grupo RADIO||MX|29.09679|-110.96835|0|Unlimited|ad6073a9-094a-4687-8d7c-82785aa7647e|pop
+FM|93900|La Zeta (Hermosillo) - 93.9 FM - XHMV-FM - Uniradio - Hermos|La Zeta (Hermosillo) - 93.9 FM - XHMV-FM - Uniradio - Hermos||MX|29.09781|-110.97136|0|Unlimited|3b5d46c3-db23-4a84-8bfa-40942872f50e|oldies
+FM|93900|XHMVFM||Hermosillo|SO|29.07819|-110.95781|9.57|Unlimited
+FM|94700|XHHBFM||Hermosillo|SO|29.07319|-110.95225|15.1|Unlimited
+FM|98500|La Mejor Hermosillo - 98.5 FM - XHBH-FM - MVS Radio - Hermos|La Mejor Hermosillo - 98.5 FM - XHBH-FM - MVS Radio - Hermos||MX|29.09510|-110.96891|0|Unlimited|fb894527-1445-4c20-b97c-24d579287261|latin
+FM|98500|XHBHFM||Hermosillo|SO|29.07486|-110.96058|3|Unlimited

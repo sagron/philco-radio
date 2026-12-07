@@ -1,0 +1,17 @@
+AM|620|MILED 620 (San Luis Potosí) - 620 AM - XEPBSD-AM - Grupo Mil|MILED 620 (San Luis Potosí) - 620 AM - XEPBSD-AM - Grupo Mil||MX|22.15287|-100.97646|0|Unlimited|41870aae-260d-4058-b437-e4cdccde7c50|latin
+FM|100100|W RADIO 100.1 (San Luis Potosí) - 100.1 FM - XHPM-FM - Globa|W RADIO 100.1 (San Luis Potosí) - 100.1 FM - XHPM-FM - Globa||MX|22.15335|-100.97646|0|Unlimited|b6ea57a8-2a89-4a9b-a1ba-19a4ab26a623|news,pop,talk
+FM|101300|MAGNÉTICA FM 101.3 (San Luis Potosí) - 101.3 FM - XHAWD-FM -|MAGNÉTICA FM 101.3 (San Luis Potosí) - 101.3 FM - XHAWD-FM -||MX|22.15176|-100.97611|0|Unlimited|98f278d8-b0c4-477b-b498-9300c6e84e03
+FM|102100|EXA FM 102.1 (San Luis Potosí) - 102.1 FM - XHESL-FM - MG Ra|EXA FM 102.1 (San Luis Potosí) - 102.1 FM - XHESL-FM - MG Ra||MX|22.15271|-100.97697|0|Unlimited|f5fc5aef-e8c1-405a-9d8a-bb6e3b6c92e8|pop
+FM|103100|103.1 Imagen Radio (San Luis Potosí) - 103.1 FM - XHEPO-FM -|103.1 Imagen Radio (San Luis Potosí) - 103.1 FM - XHEPO-FM -||MX|22.15458|-100.97963|0|Unlimited|32c5c45a-69b3-4f75-8b73-c8d286212c5a|news,talk
+FM|103900|LOS40 103.9 (San Luis Potosí) - 103.9 FM - XHEWA-FM - Global|LOS40 103.9 (San Luis Potosí) - 103.9 FM - XHEWA-FM - Global||MX|22.15271|-100.97629|0|Unlimited|5a2a5150-8ab7-470e-b38f-a1e93efba7d4|pop
+FM|104900|LA LUPE 104.9 (San Luis Potosí) - 104.9 FM - XHCZ-FM - Multi|LA LUPE 104.9 (San Luis Potosí) - 104.9 FM - XHCZ-FM - Multi||MX|22.15377|-100.97474|0|Unlimited|b900ad4f-2ff1-4009-a495-b18120e0d95e|latin
+FM|90100|TRION 90.1 GLOBAL MEDIA|TRION 90.1 GLOBAL MEDIA||MX|22.14452|-100.95680|0|Unlimited|0c1141fa-ae9a-47ad-ab5d-973f1db2efd7|news
+FM|90900|LA MEJOR FM 90.9 (San Luis Potosí) - 90.9 FM - XHWZ-FM - MG|LA MEJOR FM 90.9 (San Luis Potosí) - 90.9 FM - XHWZ-FM - MG||MX|22.15271|-100.97697|0|Unlimited|a02f1bde-9a83-4dcd-baef-7ee37ad07952|latin
+FM|93100|93.1 Romántica (San Luis Potosí) - 93.1 FM - XHEI-FM - Grupo|93.1 Romántica (San Luis Potosí) - 93.1 FM - XHEI-FM - Grupo||MX|22.15367|-100.97680|0|Unlimited|bfa8b576-2246-4063-8dcb-b92512bde2ff
+FM|94100|CANDELA 94.1 (San Luis Potosí) - 94.1 FM - XHRASA-FM - Caden|CANDELA 94.1 (San Luis Potosí) - 94.1 FM - XHRASA-FM - Caden||MX|22.15271|-100.97697|0|Unlimited|4eabdf37-7930-4087-a5f0-1435577589d8|latin
+FM|95300|95.3 Waöh (San Luis Potosí) - 95.3 FM - XHNB-FM - Cadena RAS|95.3 Waöh (San Luis Potosí) - 95.3 FM - XHNB-FM - Cadena RAS||MX|22.15303|-100.97835|0|Unlimited|d44cad77-3d40-4d20-8cc6-0ccbff0f4c26|pop
+FM|96100|FACTOR 96.1 (San Luis Potosí) - 96.1 FM - XHOB-FM - MG Comun|FACTOR 96.1 (San Luis Potosí) - 96.1 FM - XHOB-FM - MG Comun||MX|22.15490|-100.97517|0|Unlimited|f87f03a2-2824-435e-83d5-6b3f491bd0ba|pop
+FM|96500|XHARRFM||Dr. Arroyo|NL|23.67203|-100.18272|25|Unlimited
+FM|96900|VOX FM Radio Hits 96.9 (San Luis Potosí) - 96.9 FM - XHOD-FM|VOX FM Radio Hits 96.9 (San Luis Potosí) - 96.9 FM - XHOD-FM||MX|22.15255|-100.97611|0|Unlimited|2cc90107-cda0-4be2-b621-a97fe7c43145|pop
+FM|98500|98.5 Retro (San Luis Potosí) - 98.5 FM - XHQK-FM - Cadena RA|98.5 Retro (San Luis Potosí) - 98.5 FM - XHQK-FM - Cadena RA||MX|22.15305|-100.97573|0|Unlimited|14659ea3-e814-4318-8ede-9eb8152e5b1f|oldies,pop,rock
+FM|99300|99.3 Mas FM (San Luis Potosí) - 99.3 FM - XHTL-FM - MG Radio|99.3 Mas FM (San Luis Potosí) - 99.3 FM - XHTL-FM - MG Radio||MX|22.15271|-100.97835|0|Unlimited|ee6ff374-d666-4bb5-8ae6-a29fe4990ea9|oldies,pop

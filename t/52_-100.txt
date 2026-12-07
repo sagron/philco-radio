@@ -1,0 +1,4 @@
+FM|101500|CBWH-FM||Grand Rapids|MB|53.16333|-99.28806|0.069|Unlimited|ae1ac708-5658-4b15-8efb-9234daf08779|community
+FM|93500|VF2337||Easterville|MB|53.10667|-99.79472|0.023|Unlimited
+FM|95500|CBWE-FM||Easterville|MB|53.10361|-99.81944|0.086|Unlimited
+FM|96900|VF2263||Grand Rapids|MB|53.18111|-99.25667|0.01|Unlimited

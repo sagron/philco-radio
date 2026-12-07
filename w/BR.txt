@@ -1,0 +1,9 @@
+FM|101300|ZYC 296|Rádio Metrópole|Salvador|BR|-12.95194|-38.46389|0|Unlimited
+FM|104300|Mix FM Salvador|Mix FM Salvador|Lauro de Freitas|BR|-12.80547|-38.24078|0|Unlimited
+FM|104900|Radio Cultura FM, Araci|Radio Cultura FM, Araci|Araci|BR|-11.33869|-38.96564|0|Unlimited
+FM|105700|Rádio Unesp FM|Rádio Unesp FM|Bauru|BR|-22.31472|-49.06056|0|Unlimited
+FM|107900|ZYD 833|USP FM|São Paulo|BR|-22.07000|-48.43361|0|Unlimited
+FM|88100|Rádio Verde-Oliva FM Três Corações|Rádio Verde-Oliva FM Três Corações|Três Corações|BR|-21.70240|-45.25613|0|Unlimited
+FM|90120|GFM|GFM|Salvador|BR|-12.98306|-38.49278|0|Unlimited
+FM|93700|ZYD 833|USP FM|São Paulo|BR|-22.07000|-48.43361|0|Unlimited
+FM|94900|ZYD 470|Alpha FM Rio|Rio de Janeiro|BR|-22.03333|-42.70000|0|Unlimited

@@ -1,0 +1,6 @@
+AM|790|KCAM||Glennallen|AK|62.11397|-145.53744|5|Unlimited|3d62e37a-e261-4fb4-9de7-5ab3254ac0a1|religious
+FM|107100|K296DU||Dot Lake|AK|63.64822|-144.06753|0.16|Unlimited
+FM|88700|KCAM-FM|KCAM-FM|Glennallen|AK|62.11397|-145.53744|1.7|Unlimited|3d62e37a-e261-4fb4-9de7-5ab3254ac0a1|religious
+FM|91300|KGAA||Glennallen|AK|62.10764|-145.85828|2.9|Unlimited
+FM|91700|K219AQ||Delta Junction|AK|63.78792|-145.86200|0.125|Unlimited
+FM|91900|KOFW||Deltana|AK|63.99167|-145.52222|0.6|Unlimited|7baf8159-1fb4-11ea-a955-52543be04c81|news,public

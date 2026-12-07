@@ -1,0 +1,8 @@
+FM|100000|PM3FXP|Play 99ERS|West Java|ID|-6.75000|107.50000|0|Unlimited
+FM|100400|PM3FHA|KLCBS|Bandung|ID|-6.92194|107.60694|0|Unlimited|5b655cc1-acc5-4819-a05d-ba4a2d6e0a7e
+FM|100500|PM3FHA|KLCBS|Bandung|ID|-6.92194|107.60694|0|Unlimited|5b655cc1-acc5-4819-a05d-ba4a2d6e0a7e
+FM|105800|Most 105.8 FM Jakarta|Most 105.8 FM Jakarta||ID|-6.23203|106.81732|0|Unlimited|16cc7691-8785-4e36-ae75-c9376eedfdcf|oldies
+FM|91200|RRI Pro 1 Jakarta 91.2 FM|RRI Pro 1 Jakarta 91.2 FM||ID|-6.17304|106.82239|0|Unlimited|cc508a9e-271e-4b17-87c0-3ddfabc2becd|kids,news,pop
+FM|92800|RRI Pro 4 Jakarta 92.8 FM|RRI Pro 4 Jakarta 92.8 FM||ID|-6.17303|106.82236|0|Unlimited|b7d01da0-f798-4364-a6ff-b54fbb70546d
+FM|98700|Gen 98.7 FM Jakarta|Gen 98.7 FM Jakarta||ID|-6.20473|106.82556|0|Unlimited|56b2ae3e-9b35-4a05-991f-460a5bd898f3|pop
+FM|99850|PM3FXP|Play 99ERS|West Java|ID|-6.75000|107.50000|0|Unlimited

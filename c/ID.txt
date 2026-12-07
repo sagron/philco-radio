@@ -1,0 +1,34 @@
+AM|711|RADIO SWARA KONCOTANI 711 Khz|RADIO SWARA KONCOTANI 711 Khz||ID|-7.77299|110.30460|0|Unlimited|b925257a-dbae-4d0f-a04d-1d2066626d1a
+AM|846|Radio Suara Al-Iman 846 AM|Radio Suara Al-Iman 846 AM||ID|-0.78930|113.92130|0|Unlimited|3014dc70-6be9-48c7-859b-0f2eec937c50
+FM|100000|PM3FXP|Play 99ERS|West Java|ID|-6.75000|107.50000|0|Unlimited
+FM|100400|PM3FHA|KLCBS|Bandung|ID|-6.92194|107.60694|0|Unlimited|5b655cc1-acc5-4819-a05d-ba4a2d6e0a7e
+FM|100500|PM3FHA|KLCBS|Bandung|ID|-6.92194|107.60694|0|Unlimited|5b655cc1-acc5-4819-a05d-ba4a2d6e0a7e
+FM|101300|RRI Pro 4 101,3 FM Tanjungpinang|RRI Pro 4 101,3 FM Tanjungpinang||ID|0.90884|104.46559|0|Unlimited|956153b2-5d0c-400b-8efd-3c81043170db
+FM|101800|101.8 Radio Tsania FM|101.8 Radio Tsania FM||ID|-0.78930|113.92130|0|Unlimited|9b3d363c-5363-4e09-9a76-0e862fdd9aed
+FM|102700|Sky Radio 102.7 FM|Sky Radio 102.7 FM||ID|-0.78930|113.92130|0|Unlimited|2a514411-bdbf-4030-b26e-de3fcd13be91
+FM|103100|Gen 103.1 FM Surabaya New|Gen 103.1 FM Surabaya New||ID|-7.27508|112.69454|0|Unlimited|16ac2603-7a40-4cd7-a6de-c01fd481559a|pop,talk
+FM|103500|Sun FM 103.5 Banjarmasin|Sun FM 103.5 Banjarmasin||ID|-0.78930|113.92130|0|Unlimited|68a40110-57cf-4efb-b6f5-c7f3bc7c3905
+FM|103900|Hits Unikom Radio 103.9 FM|Hits Unikom Radio 103.9 FM||ID|-0.78930|113.92130|0|Unlimited|99ef3bb2-f26e-4325-bf5a-149a2ba9528a
+FM|105000|Rau FM 105.0|Rau FM 105.0||ID|-0.78930|113.92130|0|Unlimited|bb30eab3-11f8-4b35-a642-cf3ebb93b7d9
+FM|105800|Most 105.8 FM Jakarta|Most 105.8 FM Jakarta||ID|-6.23203|106.81732|0|Unlimited|16cc7691-8785-4e36-ae75-c9376eedfdcf|oldies
+FM|106300|Urban 106.3 Fm|Urban 106.3 Fm||ID|-0.78930|113.92130|0|Unlimited|dab5a645-4857-4314-9e7d-b3d6663a12f4
+FM|106700|Merdeka 106.7 FM|Merdeka 106.7 FM||ID|-0.78930|113.92130|0|Unlimited|f3307f7a-c4c1-41e6-8736-d7d45dcacc4f
+FM|107900|KARMILA FM 107.9|KARMILA FM 107.9||ID|-0.78930|113.92130|0|Unlimited|8da3914c-c066-4522-8131-57c936105042
+FM|87600|Bellasalam 87.6 FM Tasikmalaya|Bellasalam 87.6 FM Tasikmalaya||ID|-7.34382|108.16665|0|Unlimited|74329c0a-b611-406f-a246-a342e0b98b04|pop
+FM|87700|87.7 FM Madama|87.7 FM Madama||ID|-0.78930|113.92130|0|Unlimited|06a85841-1d1d-437c-8a31-81135d3d783f
+FM|89900|Radio Angkasa Biru 89.9 Fm - BSK RADIO NETWORK|Radio Angkasa Biru 89.9 Fm - BSK RADIO NETWORK||ID|-0.78930|113.92130|0|Unlimited|94e90e1b-4e2e-4bee-9dbc-b967c45ba4a8
+FM|91200|RRI Pro 1 Jakarta 91.2 FM|RRI Pro 1 Jakarta 91.2 FM||ID|-6.17304|106.82239|0|Unlimited|cc508a9e-271e-4b17-87c0-3ddfabc2becd|kids,news,pop
+FM|92800|RRI Pro 4 Jakarta 92.8 FM|RRI Pro 4 Jakarta 92.8 FM||ID|-6.17303|106.82236|0|Unlimited|b7d01da0-f798-4364-a6ff-b54fbb70546d
+FM|93100|Rodja Majalengka 93.1 FM|Rodja Majalengka 93.1 FM||ID|-0.78930|113.92130|0|Unlimited|61208f47-8e35-4bdc-b926-682296bd9472
+FM|93600|XChannel 93.6 FM|XChannel 93.6 FM||ID|-0.78930|113.92130|0|Unlimited|ee99cfed-e9ec-4275-bad2-a8215d0620b0
+FM|93900|Amandit 93.9 FM|Amandit 93.9 FM||ID|-2.78412|115.26331|0|Unlimited|c5a3e060-305a-4891-8c8b-068982f5a514|pop
+FM|94600|Style 94.6 FM Tasikmalaya|Style 94.6 FM Tasikmalaya||ID|-7.31442|108.21390|0|Unlimited|8ddd2341-6693-4a97-af10-4e1bcf332db4|pop
+FM|94800|Etawa 94.8 Fm BSK RADIO NETWORK|Etawa 94.8 Fm BSK RADIO NETWORK||ID|-0.78930|113.92130|0|Unlimited|d835134e-ab4b-497a-88a6-ffb61df1c80c
+FM|96400|Bahtera Yudha 96.4 FM|Bahtera Yudha 96.4 FM||ID|-0.78930|113.92130|0|Unlimited|b867853f-b1d6-4808-ae29-e02dd90d5119
+FM|96500|Bintan Radio (96.5 FM)|Bintan Radio (96.5 FM)||ID|0.99783|104.51161|0|Unlimited|4a53956d-a0da-4a51-a9d1-b3a28bf19e59|jazz
+FM|96600|Radio IDOLA 96.6 FM BSK RADIO NETWORK|Radio IDOLA 96.6 FM BSK RADIO NETWORK||ID|-0.78930|113.92130|0|Unlimited|99f42298-0969-4375-9e53-8e03b06f298e
+FM|97800|Radio SGP 97.8 FM (Audio HD) BSK Radio Network|Radio SGP 97.8 FM (Audio HD) BSK Radio Network||ID|-0.78930|113.92130|0|Unlimited|800f0bee-53c5-4219-bf00-f5adba3ab55c
+FM|98300|RRI Pro 1 98.3 FM Tanjungpinang|RRI Pro 1 98.3 FM Tanjungpinang||ID|0.90879|104.46594|0|Unlimited|4bfb3b4e-d5ff-4442-b815-86915245fbc4
+FM|98700|Gen 98.7 FM Jakarta|Gen 98.7 FM Jakarta||ID|-6.20473|106.82556|0|Unlimited|56b2ae3e-9b35-4a05-991f-460a5bd898f3|pop
+FM|99700|Radio Krakatau 99.7 FM (AUDIO HD) BSK Radio Network|Radio Krakatau 99.7 FM (AUDIO HD) BSK Radio Network||ID|-0.78930|113.92130|0|Unlimited|7cef1be1-f78a-4b5e-a516-d29b3a6b4398
+FM|99850|PM3FXP|Play 99ERS|West Java|ID|-6.75000|107.50000|0|Unlimited

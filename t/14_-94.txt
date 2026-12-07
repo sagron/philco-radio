@@ -1,0 +1,3 @@
+AM|1000|W RADIO 1000 (Tapachula) - 1000 AM - XETAC-AM - Grupo Radio|W RADIO 1000 (Tapachula) - 1000 AM - XETAC-AM - Grupo Radio||MX|14.90577|-92.26069|0|Unlimited|56b9da5d-3f0d-49d4-8a41-4d4885c887e5|news,pop,sports,talk
+FM|106700|106.7 Bella Música (Tapachula) - 106.7 FM - XHTPC-FM - Valan|106.7 Bella Música (Tapachula) - 106.7 FM - XHTPC-FM - Valan||MX|14.90545|-92.26117|0|Unlimited|ff37a23b-7774-43d3-a0af-dc55d3243d02
+FM|99500|LOS40 Tapachula - 99.5 FM - XHEZZZ-FM- Radio Núcleo - Tapach|LOS40 Tapachula - 99.5 FM - XHEZZZ-FM- Radio Núcleo - Tapach||MX|14.90512|-92.26074|0|Unlimited|f4e9cb7c-a833-4f3a-a1c1-106ca6bf799a|pop

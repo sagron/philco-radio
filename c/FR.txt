@@ -1,0 +1,29 @@
+FM|100300|BBR HIT 40 100.3 Mhz|BBR HIT 40 100.3 Mhz||FR|46.22760|2.21370|0|Unlimited|1c7b34a8-c45f-4bca-82b5-d64e077958ce
+FM|100400|Radio 6 FM 100.4|Radio 6 FM 100.4||FR|46.22760|2.21370|0|Unlimited|1ee65743-a81b-4d3b-889a-669123febfbf
+FM|100600|Radio Courtoisie|Radio Courtoisie|Paris|FR|48.85667|2.35222|0|Unlimited|06c5506c-c532-4913-a928-b7935c3d6a68|classical
+FM|100900|Horizon la radio libre 100.9fm|Horizon la radio libre 100.9fm||FR|49.52997|0.93311|0|Unlimited|195337d1-7990-4d58-b08d-056c3d52ccfc
+FM|100900|Radio Calade|Radio Calade|Gleizé|FR|45.98917|4.69694|0|Unlimited|1e8ea739-eda5-4978-b4b1-3f87df028e5e
+FM|101100|Radio Courtoisie|Radio Courtoisie|Paris|FR|48.85667|2.35222|0|Unlimited|06c5506c-c532-4913-a928-b7935c3d6a68|classical
+FM|101700|Radio ACB|Radio ACB|Saint-Paul|FR|-21.00972|55.26972|0|Unlimited
+FM|102200|Radio Canut|Radio Canut|1st arrondissement of Lyon|FR|45.76872|4.83363|0|Unlimited|6fb2046d-768c-455e-8f0c-48638b2b5685
+FM|102300|Radios Libres en Perigord - RLP102.3 - AAC+ 64|Radios Libres en Perigord - RLP102.3 - AAC+ 64||FR|45.17500|0.69200|0|Unlimited|8311c31b-4e30-4647-910a-385039b98868
+FM|104500|Radio Courtoisie|Radio Courtoisie|Paris|FR|48.85667|2.35222|0|Unlimited|06c5506c-c532-4913-a928-b7935c3d6a68|classical
+FM|107900|MATHIS FM|MATHIS FM||FR|49.18362|6.49681|0|Unlimited|bba5bb48-390a-4101-9635-ffd9a1bd8778
+FM|87800|Radio Courtoisie|Radio Courtoisie|Paris|FR|48.85667|2.35222|0|Unlimited|06c5506c-c532-4913-a928-b7935c3d6a68|classical
+FM|88200|Cerise FM 88.2|Cerise FM 88.2||FR|46.22760|2.21370|0|Unlimited|8e70ca49-0aa3-4ead-b610-b59b66927464
+FM|88600|Graffiti Radio|Graffiti Radio|La Roche-sur-Yon|FR|46.66570|-1.45485|0|Unlimited|ac9c27f8-ed13-40be-81cb-8e90abb1d2a8|rock
+FM|89500|89.5 The Playroom|89.5 The Playroom||FR|46.22760|2.21370|0|Unlimited|b202aaaf-e1a9-4535-be8a-098785a5b05f
+FM|89800|WAVE RADIO 89.8 Hossegor|WAVE RADIO 89.8 Hossegor||FR|43.66389|-1.39549|0|Unlimited|45095bd5-633f-4673-8476-9d4ab889ad90|dance,hiphop,rock,talk
+FM|89900|Fréquence 3 La Radio Locale|Fréquence 3 La Radio Locale|Château-Renault|FR|47.59139|0.90944|0|Unlimited|b4b9dc3c-af80-4595-961d-0f085358d3d3|pop
+FM|90300|Côte Sud FM|Côte Sud FM|Seignosse|FR|43.68917|-1.37278|0|Unlimited|4cded4cf-15d1-479f-8819-668d56b4b025
+FM|90800|Radio Campus Grenoble|Radio Campus Grenoble|Saint-Martin-d'Hères|FR|45.18361|5.75528|0|Unlimited|ee5ad673-761b-4ef7-b8fc-226b5e16afec
+FM|91900|RBS 91.9 FM|RBS 91.9 FM||FR|46.22760|2.21370|0|Unlimited|6e083d6f-3a0c-4c83-838a-253f908be9ca
+FM|92800|Radio Bresse FM 92.8|Radio Bresse FM 92.8||FR|46.62864|5.22177|0|Unlimited|6b358629-5fc0-4cd5-97b9-4699ff3b858b
+FM|93600|Radio Béton - Tours 93.6|Radio Béton - Tours 93.6||FR|47.41442|0.68567|0|Unlimited|0eeb750f-40b2-44e8-ab43-4d881454bcd0
+FM|94800|Radio-J Judaïques Paris 94.8 FM|Radio-J Judaïques Paris 94.8 FM||FR|48.85347|2.34813|0|Unlimited|044a2f56-6e97-4969-9df7-994ad160d058
+FM|95400|RTF 95.4 FM|RTF 95.4 FM||FR|46.22760|2.21370|0|Unlimited|9edf65d6-b034-4d7c-bfd6-36acaeaa5d18
+FM|95600|Radio Courtoisie|Radio Courtoisie|Paris|FR|48.85667|2.35222|0|Unlimited|06c5506c-c532-4913-a928-b7935c3d6a68|classical
+FM|97800|Radio A 97.8|Radio A 97.8||FR|44.93340|4.89098|0|Unlimited|047e7524-1f31-4dcb-9388-2ce0e665c109
+FM|98600|Radio Alfa 98.6 FM|Radio Alfa 98.6 FM||FR|48.77192|2.44494|0|Unlimited|4d41d5ce-d330-49f2-9efc-7148904ebcf0|news
+FM|98800|Radio Courtoisie|Radio Courtoisie|Paris|FR|48.85667|2.35222|0|Unlimited|06c5506c-c532-4913-a928-b7935c3d6a68|classical
+FM|99000|Fréquence 3 La Radio Locale|Fréquence 3 La Radio Locale|Château-Renault|FR|47.59139|0.90944|0|Unlimited|b8d55e35-9042-488f-8ebb-899ddd1a1163|pop

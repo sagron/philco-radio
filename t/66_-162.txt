@@ -1,0 +1,7 @@
+FM|101700|KSLK||Selawik|AK|66.60383|-160.00886|0.09|Unlimited
+FM|91900|KBUQ||Buckland|AK|66.97778|-161.12883|0.01|Unlimited|7baf8159-1fb4-11ea-a955-52543be04c81|news,public
+FM|91900|KIAN||Kiana|AK|66.97356|-160.43031|0.01|Unlimited|7baf8159-1fb4-11ea-a955-52543be04c81|news,public
+FM|91900|KIEA||Selawik|AK|66.60689|-160.01469|0.01|Unlimited|7baf8159-1fb4-11ea-a955-52543be04c81|news,public
+FM|91900|KORI||Noorvik|AK|66.83267|-161.04858|0.01|Unlimited|7baf8159-1fb4-11ea-a955-52543be04c81|news,public
+FM|94300|K232DV||Noorvik|AK|66.83542|-161.04297|0.25|Unlimited
+FM|94300|KVGR||Kiana|AK|66.97525|-160.42583|0.099|Unlimited

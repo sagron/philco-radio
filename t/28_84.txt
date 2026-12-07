@@ -1,0 +1,3 @@
+FM|106600|Sky FM 106.6|Sky FM 106.6||NP|28.39490|84.12400|0|Unlimited|b5a8949e-9b10-4c51-be40-512b291ff36f
+FM|90900|Radio Harpal 90.9 MHz|Radio Harpal 90.9 MHz||NP|28.39490|84.12400|0|Unlimited|a42b90e4-d55c-4f6a-b24f-248998eb4d60
+FM|91800|Dhadkan fm 91.8 MHz|Dhadkan fm 91.8 MHz||NP|28.39490|84.12400|0|Unlimited|aad6d1bf-8327-4670-bbbc-f8e3e88cea3a

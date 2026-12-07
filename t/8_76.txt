@@ -1,0 +1,10 @@
+FM|104000|Radio Mirchi, Kochi|Radio Mirchi, Kochi|Kochi|IN|9.96667|76.28333|0|Unlimited
+FM|106400|Hello FM , Tirunelveli|Hello FM , Tirunelveli|Tirunelveli|IN|8.72889|77.70806|0|Unlimited
+FM|91900|Mango FM, Kochi|Mango FM, Kochi|Kochi|IN|9.96667|76.28333|0|Unlimited
+FM|92700|Big FM, Thiruvananthapuram|Big FM, Thiruvananthapuram|Thiruvananthapuram|IN|8.48750|76.95250|0|Unlimited
+FM|93500|Red FM 93.5, Kochi|Red FM 93.5, Kochi|Kochi|IN|9.96667|76.28333|0|Unlimited
+FM|93500|Red FM 93.5, Thiruvananthapuram|Red FM 93.5, Thiruvananthapuram|Thiruvananthapuram|IN|8.48750|76.95250|0|Unlimited
+FM|93500|Suryan FM 93.5, Tirunelveli|Suryan FM 93.5, Tirunelveli|Tirunelveli|IN|8.72889|77.70806|0|Unlimited
+FM|94300|Club FM, Kochi|Club FM, Kochi|Kochi|IN|9.96667|76.28333|0|Unlimited
+FM|94300|Club FM, Thiruvananthapuram|Club FM, Thiruvananthapuram|Thiruvananthapuram|IN|8.48750|76.95250|0|Unlimited
+FM|98300|Radio Mirchi, Thiruvananthapuram|Radio Mirchi, Thiruvananthapuram|Thiruvananthapuram|IN|8.48750|76.95250|0|Unlimited

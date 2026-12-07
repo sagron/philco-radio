@@ -1,0 +1,4 @@
+FM|92700|Big FM, Jodhpur|Big FM, Jodhpur|Jodhpur|IN|26.29444|73.02778|0|Unlimited
+FM|93500|Red FM 93.5, Jodhpur|Red FM 93.5, Jodhpur|Jodhpur|IN|26.29444|73.02778|0|Unlimited
+FM|94300|My FM, Jodhpur|My FM, Jodhpur|Jodhpur|IN|26.29444|73.02778|0|Unlimited
+FM|98300|Radio Mirchi, Jodhpur|Radio Mirchi, Jodhpur|Jodhpur|IN|26.29444|73.02778|0|Unlimited

@@ -1,0 +1,11 @@
+FM|106400|Radio Dhamaal , Patiala|Radio Dhamaal , Patiala|Patiala|IN|30.56667|76.63333|0|Unlimited
+FM|106400|Radio Dhamaal , Shimla|Radio Dhamaal , Shimla|Shimla|IN|31.10333|77.17222|0|Unlimited
+FM|107200|Radio City, Patiala|Radio City, Patiala|Patiala|IN|30.56667|76.63333|0|Unlimited
+FM|92700|Big FM, Chandigarh|Big FM, Chandigarh|Chandigarh|IN|30.73333|76.77972|0|Unlimited
+FM|92700|Big FM, Patiala|Big FM, Patiala|Patiala|IN|30.56667|76.63333|0|Unlimited
+FM|93500|Red FM 93.5, Chandigarh|Red FM 93.5, Chandigarh|Chandigarh|IN|30.73333|76.77972|0|Unlimited
+FM|94300|My FM, Chandigarh|My FM, Chandigarh|Chandigarh|IN|30.73333|76.77972|0|Unlimited
+FM|95000|Big FM, Shimla|Big FM, Shimla|Shimla|IN|31.10333|77.17222|0|Unlimited
+FM|98300|Radio Mirchi, Chandigarh|Radio Mirchi, Chandigarh|Chandigarh|IN|30.73333|76.77972|0|Unlimited
+FM|98300|Radio Mirchi, Patiala|Radio Mirchi, Patiala|Patiala|IN|30.56667|76.63333|0|Unlimited
+FM|98300|Radio Mirchi, Shimla|Radio Mirchi, Shimla|Shimla|IN|31.10333|77.17222|0|Unlimited

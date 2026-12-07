@@ -1,0 +1,6 @@
+FM|100100|LOS40 Coatzacoalcos - 100.1 FM - XHNE-FM - Liberal del Sur -|LOS40 Coatzacoalcos - 100.1 FM - XHNE-FM - Liberal del Sur -||MX|18.14088|-94.44723|0|Unlimited|ae503b1c-e303-4cc0-8d2f-d25e45a5a2d9|pop
+FM|101700|SOY FM 101.7 (Coatzacoalcos) - 101.7 FM - XHTD-FM - Valanci|SOY FM 101.7 (Coatzacoalcos) - 101.7 FM - XHTD-FM - Valanci||MX|18.14118|-94.43474|0|Unlimited|e4226e63-54dd-48b2-998b-b3f153d0d211|pop
+FM|103900|LA KEBUENA 103.9 (San Andrés Tuxtla) - 103.9 FM - XHDQ-FM -|LA KEBUENA 103.9 (San Andrés Tuxtla) - 103.9 FM - XHDQ-FM -||MX|18.44759|-95.21366|0|Unlimited|84e17f57-7abd-4d64-baeb-cf1ae5da2420|latin
+FM|104700|MEZKLA FM 104.7 (San Andrés Tuxtla) - 104.7 FM - XHPTLA-FM -|MEZKLA FM 104.7 (San Andrés Tuxtla) - 104.7 FM - XHPTLA-FM -||MX|18.44743|-95.21280|0|Unlimited|35d1f4f7-b2ed-4067-8fc4-f79b39030627
+FM|106100|LA MEGA 106.1 (Agua Dulce) - 106.1 FM - XHSCID-FM - Comunica|LA MEGA 106.1 (Agua Dulce) - 106.1 FM - XHSCID-FM - Comunica||MX|18.13800|-94.14730|0|Unlimited|d3f11f55-3c39-42b8-9f3e-4187be9a6313|community
+FM|90100|LA MORENA FM 90.1 (Coatzacoalcos) - 90.1 FM - XHPEBC-FM - Co|LA MORENA FM 90.1 (Coatzacoalcos) - 90.1 FM - XHPEBC-FM - Co||MX|18.14110|-94.43440|0|Unlimited|2ae4a309-e110-47a3-8ad0-3f79bd9082c5|latin

@@ -1,0 +1,12 @@
+FM|100100|CBF-FM-7||Radisson|QC|53.75722|-77.55556|0.101|Unlimited
+FM|100900|VF2493||Campement Eastmain|QC|52.19167|-76.07417|1.386|Unlimited|3045c96f-d6b7-428a-be3a-c8ad07dd1fdd
+FM|101300|CJSK-FM||Campement Sarcelle|QC|52.61583|-76.69000|1.505|Unlimited
+FM|103100|CIAU-FM|CIAU-FM|Radisson|QC|53.79639|-77.63750|0.017|Unlimited|d007e160-6ae2-11e9-af37-52543be04c81|community
+FM|91300|VF2490||Campement Eastmain|QC|52.19167|-76.07417|1.386|Unlimited
+FM|92100|CJSC-FM||Campement Sarcelle|QC|52.61583|-76.69000|1.505|Unlimited
+FM|92300|CIGP-FM||Radisson|QC|53.77889|-77.54444|0.111|Unlimited
+FM|94500|VF2491||Campement Eastmain|QC|52.19167|-76.07417|1.386|Unlimited
+FM|95100|CJSG-FM||Campement Sarcelle|QC|52.61583|-76.69000|1.505|Unlimited
+FM|97900|VF2492||Campement Eastmain|QC|52.19167|-76.07417|1.386|Unlimited
+FM|98300|CJSJ-FM||Campement Sarcelle|QC|52.61583|-76.69000|1.505|Unlimited
+FM|99700|CHPH-FM-2||Wemindji|QC|52.70306|-76.12333|0.02|Unlimited|8aa3298e-6ae3-11e9-af37-52543be04c81|community

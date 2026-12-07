@@ -1,0 +1,5 @@
+FM|76700|JOMR-DTV|Hokuriku Broadcasting Company|Kanazawa|JP|36.55819|136.65969|0|Unlimited
+FM|77100|JOMR-DTV|Hokuriku Broadcasting Company|Kanazawa|JP|36.55819|136.65969|0|Unlimited
+FM|79300|JOZZ5AL-FM|エフエムいみず||JP|36.70347|137.09583|0|Unlimited
+FM|88600|JOMR-DTV|Hokuriku Broadcasting Company|Kanazawa|JP|36.55819|136.65969|0|Unlimited
+FM|94000|JOMR-DTV|Hokuriku Broadcasting Company|Kanazawa|JP|36.55819|136.65969|0|Unlimited

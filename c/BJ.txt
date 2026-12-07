@@ -1,0 +1,6 @@
+FM|102200|Radio Tonignon (Radio béninoise)|Radio Tonignon (Radio béninoise)|Zogbodomey|BJ|7.08333|2.10000|0|Unlimited
+FM|106300|La voix de Tado (Radio béninoise)|La voix de Tado (Radio béninoise)|Abomey-Calavi|BJ|6.44861|2.35556|0|Unlimited
+FM|106700|Lokossa Fm|Lokossa Fm|Lokossa|BJ|6.63333|1.71667|0|Unlimited
+FM|107800|La voix de la vallée ( Radio béninoise )|La voix de la vallée ( Radio béninoise )|Adjohoun|BJ|6.70000|2.46667|0|Unlimited
+FM|93800|Radio Kpassè (Radio Béninoise)|Radio Kpassè (Radio Béninoise)|Ouidah|BJ|6.36667|2.08333|0|Unlimited
+FM|97400|Radio Sêdohoun Agbotagon|Radio Sêdohoun Agbotagon|Toffo|BJ|6.85000|2.08333|0|Unlimited

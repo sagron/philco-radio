@@ -1,0 +1,5 @@
+FM|101600|Trak FM 101.6|Trak FM 101.6||ES|42.81250|-1.64580|0|Unlimited|73191be3-4728-4331-8ba2-3055d10efe74
+FM|107100|Hit Radio FM Huesca 107.1|Hit Radio FM Huesca 107.1||ES|42.14010|-0.40870|0|Unlimited|e16d4add-2cbf-4c2b-bece-793c023ab905
+FM|89800|WAVE RADIO 89.8 Hossegor|WAVE RADIO 89.8 Hossegor||FR|43.66389|-1.39549|0|Unlimited|45095bd5-633f-4673-8476-9d4ab889ad90|dance,hiphop,rock,talk
+FM|90300|Côte Sud FM|Côte Sud FM|Seignosse|FR|43.68917|-1.37278|0|Unlimited|4cded4cf-15d1-479f-8819-668d56b4b025
+FM|96000|Radio Tudela esRadio 96.0 Fm|Radio Tudela esRadio 96.0 Fm||ES|42.06170|-1.60640|0|Unlimited|a0d9a9bd-c35e-4bfc-8e59-ab6cab1de28a

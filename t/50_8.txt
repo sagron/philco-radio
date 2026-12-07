@@ -1,0 +1,9 @@
+FM|100800|Radio Frankfurt|Radio Frankfurt||DE|50.10314|8.61993|0|Unlimited|c1450051-84bf-44eb-9585-795dc31fb225|pop
+FM|105000|Radio Frankfurt|Radio Frankfurt||DE|50.10314|8.61993|0|Unlimited|c1450051-84bf-44eb-9585-795dc31fb225|pop
+FM|105200|Radio Frankfurt|Radio Frankfurt||DE|50.10314|8.61993|0|Unlimited|c1450051-84bf-44eb-9585-795dc31fb225|pop
+FM|89000|89.0 RTL In The Mix|89.0 RTL In The Mix||DE|51.84617|9.94263|0|Unlimited|ab533575-e91d-43a2-98dd-66a271336d65
+FM|90100|Radio Unerhört Marburg|Radio Unerhört Marburg|Marburg|DE|50.81614|8.77850|0|Unlimited|96055064-0601-11e8-ae97-52543be04c81
+FM|90700|Radio Frankfurt|Radio Frankfurt||DE|50.10314|8.61993|0|Unlimited|c1450051-84bf-44eb-9585-795dc31fb225|pop
+FM|92100|Radius 92.1 - Das Campusradio für Siegen|Radius 92.1 - Das Campusradio für Siegen||DE|50.90610|8.02846|0|Unlimited|f1cb04eb-9d17-4196-acdf-3a36682f672e|pop,rock
+FM|95100|Radio Frankfurt|Radio Frankfurt||DE|50.10314|8.61993|0|Unlimited|c1450051-84bf-44eb-9585-795dc31fb225|pop
+FM|97300|Radio Frankfurt|Radio Frankfurt||DE|50.10314|8.61993|0|Unlimited|c1450051-84bf-44eb-9585-795dc31fb225|pop

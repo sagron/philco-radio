@@ -1,0 +1,20 @@
+FM|101500|Radio Impuls -Cluj Napoca 101,5 FM|Radio Impuls -Cluj Napoca 101,5 FM||RO|46.76951|23.58982|0|Unlimited|76b0da5b-e0ad-442e-8d6c-2296dbbcd777|pop
+FM|105500|Plusz FM Margitta - Marghita BH 105,5 FM|Plusz FM Margitta - Marghita BH 105,5 FM||RO|47.34329|22.33103|0|Unlimited|bfd3fab0-133f-4660-a7a9-c6dd39df4c4c|news
+FM|106100|Stil FM -Dej 106.1 FM|Stil FM -Dej 106.1 FM||RO|47.14276|23.87587|0|Unlimited|b03bdd6f-6616-4f92-b2b9-5a7667b38f0f
+FM|106100|Transilvania -statia Baia Mare 106.1 FM|Transilvania -statia Baia Mare 106.1 FM||RO|47.65907|23.56626|0|Unlimited|ec37d05e-f6e5-4c1b-b203-d13416348259
+FM|107700|Radio Turda 107.7 FM|Radio Turda 107.7 FM||RO|46.56488|23.77994|0|Unlimited|ad43b48e-4ba6-455d-8146-282823fc0142
+FM|88300|Agnus Rádió -Cluj Napoca 88,3 FM|Agnus Rádió -Cluj Napoca 88,3 FM||RO|46.76953|23.58980|0|Unlimited|d4b22685-48c8-47db-b6f8-3afc57e0f53c
+FM|88600|HIT FM Alba -Alba Iulia 88,6 FM|HIT FM Alba -Alba Iulia 88,6 FM||RO|46.06809|23.57100|0|Unlimited|eb0159a6-f806-4ad4-89c4-f84143084998|oldies,pop
+FM|89300|Sighet FM -Sighetu Marmației 89.3 FM|Sighet FM -Sighetu Marmației 89.3 FM||RO|47.92843|23.89346|0|Unlimited|8bf51886-555a-4ac7-9ae6-b16ef3757f12
+FM|89900|Radio Transilvania - Turda 89,9 FM|Radio Transilvania - Turda 89,9 FM||RO|46.56497|23.77983|0|Unlimited|d57004f1-3258-4908-a979-853ba61aa450|news
+FM|90400|EBS Radio Live -Cluj Napoca 90,4 FM|EBS Radio Live -Cluj Napoca 90,4 FM||RO|46.76954|23.58981|0|Unlimited|8176fb6d-85a6-4717-9ca3-58f84ac9d685
+FM|91000|Radio Renașterea -Cluj Napoca 91,0 FM|Radio Renașterea -Cluj Napoca 91,0 FM||RO|46.76953|23.58981|0|Unlimited|78d3d996-d00a-4476-90fb-add4b66cfcb9|religious
+FM|94600|Transilvania -statia Zalău 94.6 FM|Transilvania -statia Zalău 94.6 FM||RO|47.18263|23.05553|0|Unlimited|db54091f-44f3-42dd-b492-8cc83451c996
+FM|95100|Paprika Rádió -Cluj Napoca 95,1 FM|Paprika Rádió -Cluj Napoca 95,1 FM||RO|46.76952|23.58981|0|Unlimited|57dc798e-fa66-4850-a08f-4d1a274e4f12|pop
+FM|95800|Radio Transilvania (📌 Aleșd 📡 95,8 FM)|Radio Transilvania (📌 Aleșd 📡 95,8 FM)||RO|47.05669|22.39608|0|Unlimited|b310e97c-b0fe-4ee2-a55c-aedbee85a18e|news,pop,rock
+FM|96200|Radio Blaj (📌 Blaj 📡 96,2 FM)|Radio Blaj (📌 Blaj 📡 96,2 FM)||RO|46.17421|23.92238|0|Unlimited|d1178329-12ce-45a2-8687-b3d7efd06b83
+FM|96200|Radio FIR -Dej 96,2 FM|Radio FIR -Dej 96,2 FM||RO|47.14282|23.87602|0|Unlimited|46df29ee-d210-4465-beaa-09fde41247dc|dance,pop
+FM|96300|Radio Mellomania -Cluj Napoca 96,3 FM|Radio Mellomania -Cluj Napoca 96,3 FM||RO|46.76953|23.58983|0|Unlimited|02627386-70a4-43bd-962f-e27678050295|dance
+FM|97400|Delta Ocna Mureș - 97,4 FM|Delta Ocna Mureș - 97,4 FM||RO|46.39169|23.85406|0|Unlimited|5ccb97a4-814f-4916-bb62-c1e656f618d4|news
+FM|99000|Transilvania -statia Satu Mare 99.0 FM|Transilvania -statia Satu Mare 99.0 FM||RO|47.80065|22.87425|0|Unlimited|7dffd02b-cd02-4cea-bbd1-f952316e6b03
+FM|99800|Pro FM -stația Cluj Napoca 99,8 FM|Pro FM -stația Cluj Napoca 99,8 FM||RO|46.76953|23.58982|0|Unlimited|775eeca3-f820-4e76-904a-26d8f8797e8a|pop

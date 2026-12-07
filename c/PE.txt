@@ -1,0 +1,26 @@
+AM|1020|Radio Bambamarca 1020 AM - Cajamarca, Bambamarca|Radio Bambamarca 1020 AM - Cajamarca, Bambamarca||PE|-6.67992|-78.51952|0|Unlimited|5d0cf499-ec81-4331-a445-2a676ed56974
+AM|1070|RADIO TRINIDAD 1070 AM|RADIO TRINIDAD 1070 AM||PE|-16.39778|-71.52577|0|Unlimited|f673c645-cc60-448d-bf71-a3d34f87c747
+AM|1330|FRECUENCIA 1330 AM (parque azangaro miraflores) LUIS ANGEL A|FRECUENCIA 1330 AM (parque azangaro miraflores) LUIS ANGEL A||PE|-16.39871|-71.52237|0|Unlimited|9ac69266-f86e-4e11-b105-f5fe6b5d895f
+FM|100500|Radio Sucre 100.5 Fm|Radio Sucre 100.5 Fm||PE|-9.19000|-75.01520|0|Unlimited|d3413f63-f2e4-455a-a3c9-9e63179c3e49
+FM|101300|Radio Sotelo Llamellin 101.3FM|Radio Sotelo Llamellin 101.3FM||PE|-9.19000|-75.01520|0|Unlimited|0a393c0c-3c86-4924-a92f-7a591dfaca09
+FM|101900|Frecuencia 100 101.9|Frecuencia 100 101.9||PE|-8.11111|-79.03075|0|Unlimited|74aaa2d3-3c0a-472e-8651-7909240e72f4
+FM|101900|Radio Nor Andina 101.9 MHz FM - Cajamarca, Celendín|Radio Nor Andina 101.9 MHz FM - Cajamarca, Celendín||PE|-6.55732|-78.64834|0|Unlimited|dd63f132-c614-46f9-8a0e-d17cd29d97cb
+FM|102500|Radio Silencio 102.5 Fm|Radio Silencio 102.5 Fm||PE|-9.19000|-75.01520|0|Unlimited|5e6219fa-f15f-4a38-9065-75a5e1cb4fd8
+FM|103300|Radio Sónica 103.3|Radio Sónica 103.3||PE|-9.19000|-75.01520|0|Unlimited|6daf80b9-51b5-48b6-b4c3-e500cbaee399
+FM|103700|Radio Estrellas 103.7 FM|Radio Estrellas 103.7 FM||PE|-9.19000|-75.01520|0|Unlimited|406242ec-6912-4f21-b19a-ccc4a9715e7d
+FM|103900|Radio Stereo A 103.9 Fm|Radio Stereo A 103.9 Fm||PE|-9.19000|-75.01520|0|Unlimited|36801071-a697-48c3-adc5-8a24ab30fa23
+FM|105500|Superstereo 105.5 fm|Superstereo 105.5 fm||PE|-16.20720|-72.33398|0|Unlimited|73848a57-eed4-4abc-a663-4325809876a9|latin
+FM|105900|Radio Armonía 105.9 FM|Radio Armonía 105.9 FM||PE|-9.19000|-75.01520|0|Unlimited|08ddd513-6c0d-4d64-ac67-77be80738c3b
+FM|106700|Radio Sabor 106.7 FM|Radio Sabor 106.7 FM||PE|-9.19000|-75.01520|0|Unlimited|9cef9a8e-f07d-4ff6-8672-905938d8b92f
+FM|106900|Radio Escarabajo 106.9 Fm|Radio Escarabajo 106.9 Fm||PE|-9.19000|-75.01520|0|Unlimited|9f380c34-255c-48f7-a46f-2bce4fdcf4c5
+FM|88300|Radio Mágica 88.3 FM|Radio Mágica 88.3 FM|Lima|PE|-12.06000|-77.03750|0|Unlimited|f116a8a4-061d-4e36-afdc-5b594afcbeb5
+FM|88900|Radio 1550, La Radio Joven. Huancayo. 88.9 FM.|Radio 1550, La Radio Joven. Huancayo. 88.9 FM.||PE|-12.06685|-75.20980|0|Unlimited|d9d4f1d9-531b-47db-9de4-4db3faef9784|dance,latin,pop,rock
+FM|89300|Radio Doble R 89.3 Fm Amazonas|Radio Doble R 89.3 Fm Amazonas||PE|-9.19000|-75.01520|0|Unlimited|b6826a3a-bc7b-4732-9be0-55edb7db8b49
+FM|93300|Zona 5 93.3|Zona 5 93.3||PE|-6.77448|-79.83988|0|Unlimited|36b30d23-178c-4f44-af07-e5942d7ee4b5
+FM|96100|Radio Marañón 96.1 FM|Radio Marañón 96.1 FM||PE|-5.71139|-78.80527|0|Unlimited|2dcd53f5-3458-422f-8a97-6fcc33bc964a
+FM|96300|Radio Estacion Superior 96.3 FM|Radio Estacion Superior 96.3 FM||PE|-9.19000|-75.01520|0|Unlimited|77d0a387-9471-4fc3-a0a6-62f5e631d1d8
+FM|97500|RADIO CORAL 97.5 FM|RADIO CORAL 97.5 FM||PE|-17.16891|-71.79641|0|Unlimited|94550397-947a-4ce5-b4f8-23b04c9de02c
+FM|97900|Radio Exito 97.9 FM|Radio Exito 97.9 FM||PE|-9.19000|-75.01520|0|Unlimited|e2f9b6ae-01e7-4a6d-9db3-40184825aa33
+FM|98500|Radio Corbán Perú 98.5 FM|Radio Corbán Perú 98.5 FM||PE|-9.19000|-75.01520|0|Unlimited|eb3180cd-2d60-426e-b036-3f5100523e77
+FM|98900|Radio Canteña 98.9 FM – Te Encanta|Radio Canteña 98.9 FM – Te Encanta||PE|-9.19000|-75.01520|0|Unlimited|11245d72-8405-4fa4-9929-817d84230b5b
+FM|99500|La Vid 99.5 Fm|La Vid 99.5 Fm||PE|-9.19000|-75.01520|0|Unlimited|6d0f3575-b7af-40db-896d-c0351aa884e3

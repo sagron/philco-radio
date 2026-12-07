@@ -1,0 +1,3 @@
+AM|702|ABC 702kHz AM Sydney NSW Local Radio 20220701|ABC 702kHz AM Sydney NSW Local Radio 20220701||AU|-33.82001|151.18506|0|Unlimited|b10801ac-9691-4f9f-84de-fdc6829a6daf|news
+FM|101300|2CFM|101.3 Sea FM|New South Wales|AU|-33.42290|151.39900|0|Unlimited|36968a04-7fe5-4387-92f4-20bb01e74f0e|community
+FM|106500|2WFM|KIIS 1065|New South Wales|AU|-33.80560|151.18100|0|Unlimited|21ad1151-7dc5-446e-9fea-1d04e8a4f0e3|pop

@@ -1,0 +1,2 @@
+FM|100300|2MCR 100.3 - Sounds of Macarthur - Macarthur Community Radio|2MCR 100.3 - Sounds of Macarthur - Macarthur Community Radio||AU|-34.06728|150.81553|0|Unlimited|50fc26c7-b7fc-44af-bc4d-d107b7bdddfe|community,oldies
+FM|91300|C91.3 FM - Macarthur's Radio Station|C91.3 FM - Macarthur's Radio Station||AU|-34.06104|150.81568|0|Unlimited|20521f5e-27fe-4fac-b82d-b14fadd188e6|pop

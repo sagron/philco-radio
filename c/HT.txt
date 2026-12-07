@@ -1,0 +1,5 @@
+FM|100700|Radio Levanjil 100.7 Fm|Radio Levanjil 100.7 Fm||HT|18.97120|-72.28520|0|Unlimited|7a890566-b638-40ac-b4dd-01f6ea227102
+FM|107900|Radio Resilience 107.9 Fm|Radio Resilience 107.9 Fm||HT|18.97120|-72.28520|0|Unlimited|7368c5e7-a3d0-44d3-909d-da7636049e0e
+FM|89700|Voix de l'Espérance 89.7 FM|Voix de l'Espérance 89.7 FM||HT|18.97120|-72.28520|0|Unlimited|4bfb61d1-7061-419b-9e6a-4f495078b27e
+FM|90900|Radio Télé Amazone 90.9 FM|Radio Télé Amazone 90.9 FM||HT|18.97120|-72.28520|0|Unlimited|35fe3b5b-be2e-4b12-90e9-0af247e8decc
+FM|92500|Radio Télé Starm 92.5 FM|Radio Télé Starm 92.5 FM||HT|18.97120|-72.28520|0|Unlimited|5e1026c1-2931-4a14-9ebd-6a77d3a6115e

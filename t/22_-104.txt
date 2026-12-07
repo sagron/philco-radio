@@ -1,0 +1,61 @@
+AM|1110|Radio Red 1110 AM|Radio Red 1110 AM||MX|23.63450|-102.55280|0|Unlimited|817a4115-574b-4d90-b05b-b4f6f186c029
+AM|1420|XEH 1420 AM|XEH 1420 AM||MX|23.63450|-102.55280|0|Unlimited|db835ef0-d01c-40f2-a87d-bdcbcfcccb8a
+AM|770|770 W Radio (Zacatecas) - 770 AM - XEFRTM-AM - GlobalMedia -|770 W Radio (Zacatecas) - 770 AM - XEFRTM-AM - GlobalMedia -||MX|22.77600|-102.57132|0|Unlimited|d480f0b9-24f7-4b10-82b6-28c3a8522228|news
+FM|100500|Exa FM Fresnillo - 100.5 FM - XHFRE-FM - Grupo B15 - Fresnil|Exa FM Fresnillo - 100.5 FM - XHFRE-FM - Grupo B15 - Fresnil||MX|23.18278|-102.87280|0|Unlimited|8f58598a-fce7-4869-9a3d-6f5959cec5ea|pop
+FM|101700|Clasicos-Rock 101.7|Clasicos-Rock 101.7||MX|23.63450|-102.55280|0|Unlimited|afb79b29-67ea-4b6f-90a7-6563850f4c3a
+FM|101900|Zona Urbana 101.9 Fm|Zona Urbana 101.9 Fm||MX|23.63450|-102.55280|0|Unlimited|063ad290-fe03-4e5d-a701-9b34c8c1270f
+FM|102100|Romantica 102.1 FM|Romantica 102.1 FM||MX|23.63450|-102.55280|0|Unlimited|bad0998a-b209-4638-90db-5b196321bf01
+FM|102500|La Ley 102.5|La Ley 102.5||MX|23.63450|-102.55280|0|Unlimited|b1118fbb-84b5-4696-82da-a28075e00024|latin
+FM|102700|La Voz De Guila 102.7 Fm|La Voz De Guila 102.7 Fm||MX|23.63450|-102.55280|0|Unlimited|76b494b7-e454-47e8-92d5-5aa696591a40
+FM|103100|Retro 103.1 FM|Retro 103.1 FM||MX|23.63450|-102.55280|0|Unlimited|95d8dba0-d15b-4790-a1c3-11209e32b953
+FM|103300|XHSJ 103.3 FM|XHSJ 103.3 FM||MX|23.63450|-102.55280|0|Unlimited|2e023ecb-81dc-45f4-86f4-1d029bd50d84
+FM|103500|La Kpitana 103.5 FM|La Kpitana 103.5 FM||MX|23.63450|-102.55280|0|Unlimited|1b841c19-717e-4311-ae79-7eedcd072c7d
+FM|103700|Crystal 103.7 FM|Crystal 103.7 FM||MX|23.63450|-102.55280|0|Unlimited|62ba8716-aef9-44b9-8c15-1ffb3549f004
+FM|103900|La Raza 103.9 fm puro tejano&norteño|La Raza 103.9 fm puro tejano&norteño||MX|23.63450|-102.55280|0|Unlimited|c510a2fe-23ce-4e5a-a55f-24e4b5070298|latin
+FM|104900|La Mas Prendida 104.9|La Mas Prendida 104.9||MX|23.63450|-102.55280|0|Unlimited|6f0565c5-80f3-4b93-ac38-e65f8abf4f37
+FM|105300|Max 105.3|Max 105.3||MX|23.63450|-102.55280|0|Unlimited|1004db18-b3e1-4c9d-b857-25fc74fd1dc0
+FM|106300|Ella 106.3 FM|Ella 106.3 FM||MX|23.63450|-102.55280|0|Unlimited|78386075-4d8a-44de-9bd5-5e4a1b1a452d
+FM|106500|DIGITAL 106.5 (Zacatecas) - 106.5 FM - XHLK-FM - Grupo Radio|DIGITAL 106.5 (Zacatecas) - 106.5 FM - XHLK-FM - Grupo Radio||MX|22.77611|-102.57093|0|Unlimited|bae09ed2-ffa9-4d56-9fb6-a15a7b882640|latin,pop
+FM|107500|Vibe 107.5|Vibe 107.5||MX|23.63450|-102.55280|0|Unlimited|1cc0998e-a0f0-4b0e-8c24-cee23886984d
+FM|107700|La Poderosa 107.7 FM|La Poderosa 107.7 FM||MX|23.63450|-102.55280|0|Unlimited|f07187f0-2395-4577-9673-256d6368eb66
+FM|107900|LA MEJOR FM 107.9 (Fresnillo) - 107.9 FM - XHEMA-FM - Grupo|LA MEJOR FM 107.9 (Fresnillo) - 107.9 FM - XHEMA-FM - Grupo||MX|23.18169|-102.87319|0|Unlimited|caa4db3c-1c30-499a-9338-e316bf9c9be9|latin
+FM|88100|La Favorita 88.1 Fm|La Favorita 88.1 Fm||MX|23.63450|-102.55280|0|Unlimited|088d6825-5b89-4452-ab68-857040cb5845
+FM|88100|ORO FM 88.1 (Tepezalá) - 88.1 FM - XHSCJS-FM - Voces de Tepe|ORO FM 88.1 (Tepezalá) - 88.1 FM - XHSCJS-FM - Voces de Tepe||MX|22.22428|-102.17191|0|Unlimited|65b7ad08-c569-4e4a-b76e-830d80d4451d|latin
+FM|88200|Exitos 88.2|Exitos 88.2||MX|23.63450|-102.55280|0|Unlimited|4a133190-c0d2-40c9-b7e2-dd296eb509f2
+FM|88300|Región 88.3 FM|Región 88.3 FM||MX|23.63450|-102.55280|0|Unlimited|d5d10f8b-1a6c-45c9-a491-30509c0cf2ad
+FM|88500|Arya 88.5 FM|Arya 88.5 FM||MX|23.63450|-102.55280|0|Unlimited|f13f7b00-d4ad-44d1-8b5e-d96aa519a956
+FM|88700|Radio Cuernos Gruperos 88.7 FM|Radio Cuernos Gruperos 88.7 FM||MX|23.63450|-102.55280|0|Unlimited|efa00057-07b9-4278-9620-6097be5fbb87
+FM|88900|La Más Grupera 88.9|La Más Grupera 88.9||MX|23.63450|-102.55280|0|Unlimited|d9f6e1a8-7091-4961-be80-39483c4f4b69
+FM|89100|Radio Jerez (Jerez) - 89.1 FM - XHXM-FM - Grupo Radiofónico|Radio Jerez (Jerez) - 89.1 FM - XHXM-FM - Grupo Radiofónico||MX|22.64985|-102.99037|0|Unlimited|24e32dcc-f63a-47b4-87df-00a22a38f0c4|latin
+FM|89300|Radio Señal Digital 89.3 FM|Radio Señal Digital 89.3 FM||MX|23.63450|-102.55280|0|Unlimited|b309cbf3-a316-4032-8420-3f79a020e8b9
+FM|89500|Vive 89.5 FM|Vive 89.5 FM||MX|23.63450|-102.55280|0|Unlimited|437f748f-e38c-4258-a73e-d85c6a6ca5fb
+FM|89700|Activa 89.7|Activa 89.7||MX|23.63450|-102.55280|0|Unlimited|184ef4a3-4150-4e4a-a84b-db0744cfa12d
+FM|89900|Sonido Estrella (Zacatecas) - 89.9 FM - XHEPC-FM - Zacatecas|Sonido Estrella (Zacatecas) - 89.9 FM - XHEPC-FM - Zacatecas||MX|22.77642|-102.57385|0|Unlimited|0af3fb02-a2aa-4bac-8030-4c87fdfb0c86|news
+FM|90100|La Ke Buena 90.1|La Ke Buena 90.1||MX|23.63450|-102.55280|0|Unlimited|67c76570-d1e0-4760-a155-4e6ff931d4af
+FM|90500|La Exitosa 90.5|La Exitosa 90.5||MX|23.63450|-102.55280|0|Unlimited|9e41e966-019a-4d54-94fd-db604eeaeee5
+FM|90700|Inolvidable (Jerez) - 90.7 FM - XHJRZ-FM - Grupo Radiofónico|Inolvidable (Jerez) - 90.7 FM - XHJRZ-FM - Grupo Radiofónico||MX|22.65012|-102.99006|0|Unlimited|57229310-7d9d-4a1d-93e0-335c1410d8ab|oldies
+FM|91100|STEREO FRESNILLO 91.1 (Fresnillo) - 91.1 FM - XHRRA-FM - Gru|STEREO FRESNILLO 91.1 (Fresnillo) - 91.1 FM - XHRRA-FM - Gru||MX|23.18195|-102.87134|0|Unlimited|87e734fb-0561-4078-8d33-dcbdebf4914d
+FM|92500|Súper 92.5 FM|Súper 92.5 FM||MX|23.63450|-102.55280|0|Unlimited|08ae7f4a-f583-4ccd-a94c-62e76df2a016
+FM|93300|La Mexicana 93.3 FM|La Mexicana 93.3 FM||MX|23.63450|-102.55280|0|Unlimited|5915daf5-da18-4c77-be96-dfd1b16749d1
+FM|93300|Lupe (Zacatecas) - 93.3 FM - XHEXZ-FM - Grupo Radiofónico ZE|Lupe (Zacatecas) - 93.3 FM - XHEXZ-FM - Grupo Radiofónico ZE||MX|22.74822|-102.51622|0|Unlimited|115dabf7-448e-4b20-9d60-bbc8e7db60b6|latin
+FM|93700|La Mas Picuda 93.7 FM|La Mas Picuda 93.7 FM||MX|23.63450|-102.55280|0|Unlimited|00d54105-13d2-4f59-9554-1a49556663c0
+FM|93900|Mia 93.9 FM|Mia 93.9 FM||MX|23.63450|-102.55280|0|Unlimited|3bbd00dd-14e6-45f2-888b-2c10e4912809
+FM|94100|NV RADIO 94.1 (Pabellón de Arteaga) - 94.1 FM - XHSCGX-FM -|NV RADIO 94.1 (Pabellón de Arteaga) - 94.1 FM - XHSCGX-FM -||MX|22.14810|-102.27765|0|Unlimited|15e5d18b-9242-4844-86a1-4d3840eb3b0c|latin
+FM|94200|La Regia Grupera 94.2 FM|La Regia Grupera 94.2 FM||MX|23.63450|-102.55280|0|Unlimited|05ec8ae4-ce19-44af-8c71-78c76c799bc1
+FM|94300|W RADIO 94.3 (Fresnillo) - 94.3 FM - XHPFRZ-FM - Grupo Radio|W RADIO 94.3 (Fresnillo) - 94.3 FM - XHPFRZ-FM - Grupo Radio||MX|23.18183|-102.87211|0|Unlimited|ce7f2738-0b26-47e3-8567-759413d4bf44|news,pop,sports,talk
+FM|94500|Súper 94.5 FM|Súper 94.5 FM||MX|23.63450|-102.55280|0|Unlimited|d0a06991-d814-4314-9f67-55beadf37dc5
+FM|94900|Fiesta 94.9 FM|Fiesta 94.9 FM||MX|23.63450|-102.55280|0|Unlimited|6edad196-e272-4cfa-89f0-22453e131261
+FM|95100|La Ele (Fresnillo) - 95.1 FM - XHEL-FM - Torres Corporativo|La Ele (Fresnillo) - 95.1 FM - XHEL-FM - Torres Corporativo||MX|23.18171|-102.87370|0|Unlimited|b111506b-08ec-47db-bdb6-1d064e7ebedd
+FM|95300|El Viejon 95.3 Fm|El Viejon 95.3 Fm||MX|23.63450|-102.55280|0|Unlimited|da177710-7685-4972-9285-16f940f0a8e8
+FM|95400|El Jefe 95.4 HD|El Jefe 95.4 HD||MX|23.63450|-102.55280|0|Unlimited|2f97d66c-b822-4d26-8166-313939781ef6
+FM|95500|Adictiva 95.5 FM|Adictiva 95.5 FM||MX|23.63450|-102.55280|0|Unlimited|bd8c65c7-a665-4b96-b200-a9173b32c0d1
+FM|96100|La Voz (Zacatecas) - 96.1 FM - XHGPE-FM - Grupo Imagenzac -|La Voz (Zacatecas) - 96.1 FM - XHGPE-FM - Grupo Imagenzac -||MX|22.75867|-102.54325|0|Unlimited|b564f549-9847-44fc-840e-3efb3bd076b5|news
+FM|96500|La Líder Stereo ZER (Zacatecas) - 96.5 FM - XHZER-FM - Grupo|La Líder Stereo ZER (Zacatecas) - 96.5 FM - XHZER-FM - Grupo||MX|22.77615|-102.57270|0|Unlimited|3a721e9d-069a-43dc-97ec-681de32cac61|latin
+FM|96500|Radio Educación Señal 96.5 FM|Radio Educación Señal 96.5 FM||MX|23.63450|-102.55280|0|Unlimited|7005de82-6e73-422b-801f-86f1e2129702
+FM|97100|Ke Buena 97.1 FM|Ke Buena 97.1 FM||MX|23.63450|-102.55280|0|Unlimited|5b3cab9c-f0b5-4cf4-ba00-e5c73e28ea42
+FM|97100|La Grande (Río Grande) - 97.1 FM - XHZC-FM - Río Grande, ZA|La Grande (Río Grande) - 97.1 FM - XHZC-FM - Río Grande, ZA||MX|23.82818|-103.03210|0|Unlimited|df64368c-e3db-4496-9baa-36cf667c0db2|latin
+FM|97900|RADIO ZACATECAS 97.9 (Zacatecas) - 97.9 FM - XHZH-FM - SIZAR|RADIO ZACATECAS 97.9 (Zacatecas) - 97.9 FM - XHZH-FM - SIZAR||MX|22.77608|-102.57218|0|Unlimited|a60073e7-91bd-4520-9295-7fc2d532fa47
+FM|98500|LA RANCHERITA 98.5 (Fresnillo) - 98.5 FM - XHYQ-FM - Grupo R|LA RANCHERITA 98.5 (Fresnillo) - 98.5 FM - XHYQ-FM - Grupo R||MX|23.18246|-102.87211|0|Unlimited|bbd3b873-7115-4e65-bf2b-c84ba0dba550|latin
+FM|98800|Radio Lata 98.8 HD|Radio Lata 98.8 HD||MX|23.63450|-102.55280|0|Unlimited|ccb2e0d0-1e39-4b95-9d43-479397f60c6d
+FM|99300|99.3 Amor Es (Zacatecas) - 99.3 FM - XHZAZ-FM - Grupo Radiof|99.3 Amor Es (Zacatecas) - 99.3 FM - XHZAZ-FM - Grupo Radiof||MX|22.77585|-102.57278|0|Unlimited|5e0cdfa2-fc1d-469b-9686-a99aa6466a1d
+FM|99900|Tetela Radio 99.9 FM|Tetela Radio 99.9 FM||MX|23.63450|-102.55280|0|Unlimited|2d4ef2ee-34dd-4194-bccd-3b65cec1b82e

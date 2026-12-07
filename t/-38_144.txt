@@ -1,0 +1,5 @@
+FM|101900|3FOX|Fox FM|Victoria|AU|-37.86120|144.98500|0|Unlimited|3f048f57-51db-4954-88b2-740c8cbcb3c5
+FM|102700|Triple R 102.7FM|Triple R 102.7FM||AU|-37.76750|144.97992|0|Unlimited|6a34086c-64e1-4f8b-981a-ae792692aabf|community
+FM|103500|3MBS - Melbourne, 103.5 MHz FM|3MBS - Melbourne, 103.5 MHz FM||AU|-37.80254|145.00257|0|Unlimited|5a64b928-5149-47fe-bebd-8ed5f09c43ac|classical
+FM|106700|PBS 106.7FM|PBS 106.7FM||AU|-37.79934|144.98961|0|Unlimited|abf0d086-aeaa-4c06-9196-bc9a0721b8b8|community,dance,hiphop,jazz
+FM|94900|3JOY|Joy 94.9|Melbourne|AU|-37.81023|144.96214|0|Unlimited|9609bbbb-0601-11e8-ae97-52543be04c81|community

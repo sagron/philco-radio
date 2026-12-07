@@ -1,0 +1,4 @@
+FM|105100|CBDL-FM||Destruction Bay|YT|61.32583|-138.94806|0.4|Unlimited
+FM|105100|CBDLFM||Destruction Bay|YT|61.32581|-138.94772|0.4|Unlimited
+FM|90500|VF2024||Burwash Landing|YT|61.35722|-138.98833|0.007|Unlimited
+FM|98100|VF2147||Destruction Bay|YT|61.25167|-138.80333|0.01|Unlimited

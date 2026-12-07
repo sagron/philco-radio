@@ -1,0 +1,6 @@
+AM|1116|Backyard AM 1116 kHz - Zaandijk, Nederland|Backyard AM 1116 kHz - Zaandijk, Nederland||NL|52.47793|4.80956|0|Unlimited|a8855217-eddd-484f-bd5a-1ae3842079b5|rock
+AM|675|Radio Calypso AM 675 khz|Radio Calypso AM 675 khz||NL|52.13260|5.29130|0|Unlimited|f261bd76-8241-461a-bd33-9322b7395724
+FM|103500|Radio Gelderland|Radio Gelderland||NL|52.16809|5.89653|0|Unlimited|3ac246bf-557d-4c62-ae77-e8f1f928897b|news,public
+FM|105200|MFM Brabant Oss-Uden-Bernheze|MFM Brabant Oss-Uden-Bernheze||NL|51.69109|5.35378|0|Unlimited|cd457b9e-618c-4954-a70e-3396ad34db36|pop
+FM|106400|Lokale Omroep Zeewolde (LOZ 106.4FM)|Lokale Omroep Zeewolde (LOZ 106.4FM)||NL|52.33676|5.52721|0|Unlimited|35b575a7-8726-4587-96b7-7e0c791f421b|news
+FM|107400|Lokale Omroep Dronten (107.4 FM)|Lokale Omroep Dronten (107.4 FM)||NL|52.52785|5.70012|0|Unlimited|b810ba79-e579-46c7-9eed-fe115371c3bf|news

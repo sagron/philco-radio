@@ -1,0 +1,4 @@
+FM|77400|JOIU-FM|FM Okinawa|Urasoe|JP|26.24569|127.72186|0|Unlimited
+FM|83700|JOIU-FM|FM Okinawa|Urasoe|JP|26.24569|127.72186|0|Unlimited
+FM|87300|JOIU-FM|FM Okinawa|Urasoe|JP|26.24569|127.72186|0|Unlimited
+FM|92100|JORR-DTV|Ryukyu Broadcasting Corporation|Naha|JP|26.21222|127.67917|0|Unlimited

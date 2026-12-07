@@ -1,0 +1,3 @@
+FM|101400|BONHEUR FM Guinée live - 101.4 FM|BONHEUR FM Guinée live - 101.4 FM||GN|9.50993|-13.69822|0|Unlimited|a336c3dc-aa76-46d5-bcfb-677fd792347e
+FM|101700|Liberté FM|Liberté FM|Kaloum|GN|9.50917|-13.71222|0|Unlimited
+FM|88100|City FM|City FM|Ratoma|GN|9.58333|-13.65000|0|Unlimited

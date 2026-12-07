@@ -1,0 +1,5 @@
+FM|100300|STEREO UNO 100.3 (Mazatlán) - 100.3 FM - XHZS-FM - Luz Netwo|STEREO UNO 100.3 (Mazatlán) - 100.3 FM - XHZS-FM - Luz Netwo||MX|23.20392|-106.42104|0|Unlimited|526234ec-dd00-4ddc-a0c3-236dd886ce71|pop
+FM|105100|LA KEBUENA 105.1 (Mazatlán) - 105.1 FM - XHERJ-FM - GPM (Gru|LA KEBUENA 105.1 (Mazatlán) - 105.1 FM - XHERJ-FM - GPM (Gru||MX|23.20534|-106.41915|0|Unlimited|4ad4e543-6a26-460f-a959-cb73afce40b5|latin
+FM|90100|OSCAR 90.1 (La Cruz de Elota) - 90.1 FM - XHLCE-FM - La Cruz|OSCAR 90.1 (La Cruz de Elota) - 90.1 FM - XHLCE-FM - La Cruz||MX|23.92333|-106.89290|0|Unlimited|930927ad-eb9a-410c-8cf7-913b2ef904a6
+FM|93100|Radio Disney (Mazatlán) - 93.1 FM -XHMZT-FM - Grupo Siete -|Radio Disney (Mazatlán) - 93.1 FM -XHMZT-FM - Grupo Siete -||MX|23.23311|-106.41606|0|Unlimited|81b806ef-cd34-4bcf-a64c-c3641881423d|kids,pop
+FM|97900|GLOBO 97.9 (Mazatlán) - 97.9 FM - XHMMS-FM - Grupo RSN - Maz|GLOBO 97.9 (Mazatlán) - 97.9 FM - XHMMS-FM - Grupo RSN - Maz||MX|23.20692|-106.41778|0|Unlimited|0c364ab4-99d5-43ca-b6de-4bf31cf02532|pop

@@ -1,0 +1,25 @@
+AM|1000|Radio Taypi 1000 AM|Radio Taypi 1000 AM||BO|-16.29020|-63.58870|0|Unlimited|a9221acb-3926-4ce3-948e-7ab71029754f
+AM|1280|Radio Pueblo 1280 AM|Radio Pueblo 1280 AM||BO|-16.48396|-68.23735|0|Unlimited|8b413e6a-64b9-46df-9361-49d32188d27b
+FM|102300|Radio Letanias 102.3 Fm "La Mas Popular" HD|Radio Letanias 102.3 Fm "La Mas Popular" HD||BO|-16.29020|-63.58870|0|Unlimited|57991834-7198-4212-af40-ad83e7daa87b
+FM|103100|Radio Yaguarí 103.1|Radio Yaguarí 103.1||BO|-16.29020|-63.58870|0|Unlimited|ef05cfed-235b-464c-969e-feb6ebc63729
+FM|106900|Universal FM 106.9|Universal FM 106.9||BO|-17.39587|-66.15473|0|Unlimited|3d9747b6-16a4-4f46-bf12-eaa7928a7db3
+FM|89900|Mega DJ 89.9|Mega DJ 89.9||BO|-16.29020|-63.58870|0|Unlimited|a9f830b8-06bc-4d6a-b255-44878f8ba874
+FM|90100|Radio Grigota 90.1 FM|Radio Grigota 90.1 FM||BO|-16.29020|-63.58870|0|Unlimited|78d8ee76-f939-4673-82d9-90ed64a73ce7
+FM|90300|Radio Buena Onda 90.3|Radio Buena Onda 90.3||BO|-16.29020|-63.58870|0|Unlimited|98fe94d1-c5d4-49e1-b83e-63c7d22ec60b
+FM|90700|Radio Acústica 90.7|Radio Acústica 90.7||BO|-16.29020|-63.58870|0|Unlimited|b9257541-f542-40b2-9067-64c9979b09e9
+FM|92500|Radio San Rafael 92.5 FM|Radio San Rafael 92.5 FM||BO|-17.40070|-66.16859|0|Unlimited|cbbc409c-bff4-4f59-a07a-5b690cb8ebc8|pop
+FM|93100|Radio Estrella 93.1 FM|Radio Estrella 93.1 FM||BO|-17.38612|-66.15422|0|Unlimited|fbf15cba-dfde-4bce-bc70-8f556154924e|oldies,pop,rock
+FM|93100|Radio Horizontes 93.1|Radio Horizontes 93.1||BO|-19.04339|-65.25286|0|Unlimited|958dcc6f-9d6e-466b-b967-5a8f15beaeb0|sports
+FM|93300|Radio Сruceña 93.3|Radio Сruceña 93.3||BO|-16.29020|-63.58870|0|Unlimited|ec26df8a-42ab-497f-bea7-0461fd657adc
+FM|93400|Radio Tv Soberanía|Radio Tv Soberanía|Cochabamba Department|BO|-16.91450|-65.39818|0|Unlimited
+FM|94900|Radio Fides Cochabamba 94.9 FM|Radio Fides Cochabamba 94.9 FM||BO|-17.38413|-66.15811|0|Unlimited|b21ce31c-372a-4e91-a0e8-d181bcd6649b|news
+FM|95200|Radio Urbana 95.2|Radio Urbana 95.2||BO|-17.38871|-66.16101|0|Unlimited|dc47a868-4b77-4045-99b1-74d0424df7f0
+FM|96100|Radio Centro FM 96.1|Radio Centro FM 96.1||BO|-16.29020|-63.58870|0|Unlimited|0bf04a6e-74d9-494f-895b-17c1a8b883b4
+FM|96100|Radio Tv Soberanía|Radio Tv Soberanía|Cochabamba Department|BO|-16.91450|-65.39818|0|Unlimited
+FM|96300|Radio Piraí 96.3 FM|Radio Piraí 96.3 FM||BO|-16.29020|-63.58870|0|Unlimited|dbf22f7d-360c-4fba-9fe7-58e395d1ec1f
+FM|96700|Fm La Paz 96.7|Fm La Paz 96.7||BO|-16.53926|-68.07598|0|Unlimited|351d3f42-337c-4f00-a088-7a49d939ef1b|news
+FM|97300|Radio Ritmo 97.3 FM|Radio Ritmo 97.3 FM||BO|-17.38871|-66.15400|0|Unlimited|3eeaaae7-3a58-44ad-8fe5-fe3c120965fd|news,oldies,pop,rock
+FM|98500|Eres Radio 98.5 FM|Eres Radio 98.5 FM||BO|-17.37626|-66.15778|0|Unlimited|f0743e1e-4ad8-4a5c-b09c-503829e333a1|oldies,pop,rock,sports
+FM|98500|Radio Qhana FM98.5|Radio Qhana FM98.5||BO|-16.50668|-68.13283|0|Unlimited|cd524c3b-20b8-47c7-b786-3493b96cdf4c
+FM|99100|Radio Tv Soberanía|Radio Tv Soberanía|Cochabamba Department|BO|-16.91450|-65.39818|0|Unlimited
+FM|99900|Radio American Dj 99.9 Huanuni|Radio American Dj 99.9 Huanuni||BO|-16.29020|-63.58870|0|Unlimited|863c09a6-cef8-42cc-a1a1-6e580b6446aa

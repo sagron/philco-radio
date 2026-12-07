@@ -1,0 +1,15 @@
+FM|104000|Fever FM, Mumbai|Fever FM, Mumbai|Mumbai|IN|19.07583|72.87750|0|Unlimited
+FM|104200|Mirchi Love, Pune|Mirchi Love, Pune|Pune|IN|18.52111|73.85528|0|Unlimited
+FM|104800|Ishq 104.8 FM, Mumbai|Ishq 104.8 FM, Mumbai|Mumbai|IN|19.07583|72.87750|0|Unlimited
+FM|106400|Redtro FM, Mumbai|Redtro FM, Mumbai|Mumbai|IN|19.07583|72.87750|0|Unlimited
+FM|91100|Radio City, Mumbai|Radio City, Mumbai|Mumbai|IN|19.07583|72.87750|0|Unlimited
+FM|91100|Radio City, Pune|Radio City, Pune|Pune|IN|18.52111|73.85528|0|Unlimited
+FM|91900|Radio Nasha, Mumbai|Radio Nasha, Mumbai|Mumbai|IN|19.07583|72.87750|0|Unlimited
+FM|92700|Big FM, Mumbai|Big FM, Mumbai|Mumbai|IN|19.07583|72.87750|0|Unlimited
+FM|93500|Red FM 93.5, Mumbai|Red FM 93.5, Mumbai|Mumbai|IN|19.07583|72.87750|0|Unlimited
+FM|93500|Red FM 93.5, Pune|Red FM 93.5, Pune|Pune|IN|18.52111|73.85528|0|Unlimited
+FM|94300|94.3 Radio One, Mumbai|94.3 Radio One, Mumbai|Mumbai|IN|19.07583|72.87750|0|Unlimited
+FM|94300|94.3 Radio One, Pune|94.3 Radio One, Pune|Pune|IN|18.52111|73.85528|0|Unlimited
+FM|95000|Big FM, Pune|Big FM, Pune|Pune|IN|18.52111|73.85528|0|Unlimited
+FM|98300|Radio Mirchi, Mumbai|Radio Mirchi, Mumbai|Mumbai|IN|19.07583|72.87750|0|Unlimited
+FM|98300|Radio Mirchi, Pune|Radio Mirchi, Pune|Pune|IN|18.52111|73.85528|0|Unlimited

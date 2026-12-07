@@ -1,0 +1,5 @@
+FM|102500|102.5 FM Voice of Guyana|102.5 FM Voice of Guyana||GY|6.80295|-58.14119|0|Unlimited|782cffa5-b5a2-4a1d-bcc3-85a9a3c06ee7
+FM|104100|104.1 Guyana Lite FM|104.1 Guyana Lite FM||GY|6.80798|-58.16034|0|Unlimited|60b84858-69f5-4b36-bab2-0804c116382d
+FM|88500|88.5 Rock FM|88.5 Rock FM||GY|6.24890|-57.51710|0|Unlimited|d69579b9-d9d0-4a09-ab95-213f1f979ecc|pop,rock,talk
+FM|90100|Mix 90.1 FM|Mix 90.1 FM||GY|4.86040|-58.93020|0|Unlimited|620280be-9ec3-454e-9c04-aaf982313141
+FM|96100|96.1 Voice FM|96.1 Voice FM||GY|4.86040|-58.93020|0|Unlimited|3dbc56f6-4334-47c7-9556-4fe63e00757b

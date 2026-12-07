@@ -1,0 +1,7 @@
+FM|106400|Radio Dhamaal , Dhule|Radio Dhamaal , Dhule|Dhule|IN|20.90000|74.78333|0|Unlimited
+FM|106400|Radio Dhamaal , Jalgaon|Radio Dhamaal , Jalgaon|Jalgaon|IN|21.01667|75.56667|0|Unlimited
+FM|91100|Radio City, Jalgaon|Radio City, Jalgaon|Jalgaon|IN|21.01667|75.56667|0|Unlimited
+FM|93500|Red FM 93.5, Dhule|Red FM 93.5, Dhule|Dhule|IN|20.90000|74.78333|0|Unlimited
+FM|94300|My FM, Jalgaon|My FM, Jalgaon|Jalgaon|IN|21.01667|75.56667|0|Unlimited
+FM|95000|My FM, Dhule|My FM, Dhule|Dhule|IN|20.90000|74.78333|0|Unlimited
+FM|98300|Radio Tadka , Jalgaon|Radio Tadka , Jalgaon|Jalgaon|IN|21.01667|75.56667|0|Unlimited

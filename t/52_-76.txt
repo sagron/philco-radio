@@ -1,0 +1,4 @@
+FM|92100|CFCC-FM||Guyer/T (Baie James)|QC|53.49306|-75.02694|0.075|Unlimited
+FM|93100|CFBD-FM||Lg3/T (Baie James)|QC|53.71917|-75.99361|0.182|Unlimited
+FM|98500|CFCE-FM||Guyer/T (Baie James)|QC|53.49306|-75.02694|0.075|Unlimited
+FM|99500|CFBE-FM||Lg3/T (Baie James)|QC|53.71917|-75.99361|0.177|Unlimited

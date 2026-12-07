@@ -1,0 +1,10 @@
+FM|105300|Easy FM 105.3|Easy FM 105.3||GR|39.55318|21.76710|0|Unlimited|802ac2f7-1d01-4ed5-9d1c-2d4ad19e70fa|pop
+FM|105700|Derti 105.7|Derti 105.7||GR|38.15845|21.73096|0|Unlimited|4b5f1134-3ba9-4cfc-873e-583403735d20
+FM|106600|Paradosiakos 106.6 FM|Paradosiakos 106.6 FM||GR|39.07420|21.82430|0|Unlimited|7e0e5ca9-e25b-448f-b624-6e717869d244
+FM|90200|Prisma Radio 90,2|Prisma Radio 90,2||GR|39.07420|21.82430|0|Unlimited|3ef59117-c8d4-4091-81d2-bd84d20c679d
+FM|91500|Diktyo FM 91.5|Diktyo FM 91.5||GR|39.07420|21.82430|0|Unlimited|7ad2bad8-e0b5-47da-8770-5bb704e7a456
+FM|93400|Mythos FM 93.4|Mythos FM 93.4||GR|39.07420|21.82430|0|Unlimited|bd405b37-c81d-471f-b90c-14db419c637a
+FM|93900|Radio Zimia 93,9|Radio Zimia 93,9||GR|39.07420|21.82430|0|Unlimited|5d6b0e1f-25a7-4699-92ca-44eedcf2f26d
+FM|94300|Rythmos 94.3 FM|Rythmos 94.3 FM||GR|39.07420|21.82430|0|Unlimited|5a0681f4-d3ce-4e0e-8e54-ba8dc6b7d8ea
+FM|97300|Radio Enosi 97.3|Radio Enosi 97.3||GR|39.07420|21.82430|0|Unlimited|557551cd-0902-4ee4-8670-2756be5705e6
+FM|99200|Melodia 99.2|Melodia 99.2||GR|39.07420|21.82430|0|Unlimited|770b9872-0d98-45e3-b541-9c4df04fef25

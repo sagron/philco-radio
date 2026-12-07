@@ -1,0 +1,6 @@
+FM|100100|CJCD-FM||Yellowknife|NT|62.45361|-114.37028|0.4|Unlimited|ea35f263-d57c-4249-b146-5ee6d0b5f977|oldies,rock
+FM|101900|CKLB-FM||Yellowknife|NT|62.47056|-114.37806|0.234|Unlimited|961f7d9b-0601-11e8-ae97-52543be04c81|community,country
+FM|103500|CIVR-FM||Yellowknife|NT|62.44667|-114.36000|0.164|Unlimited
+FM|95300|CBNY-FM||Yellowknife|NT|62.44667|-114.36000|0.114|Unlimited
+FM|97300|VF2136||Yellowknife|NT|62.44667|-114.36000|0.163|Unlimited
+FM|98900|CFYK-FM||Yellowknife|NT|62.44667|-114.36000|4.09|Unlimited

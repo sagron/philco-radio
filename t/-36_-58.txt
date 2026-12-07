@@ -1,0 +1,4 @@
+FM|103700|Radio Cool FM 103.7|Radio Cool FM 103.7||AR|-34.92287|-57.93091|0|Unlimited|4f263020-1bb4-413a-a67f-ab79e4fc904c|pop,rock
+FM|103700|Radio Disney Uruguay 103.7 (AAC Stream)|Radio Disney Uruguay 103.7 (AAC Stream)||UY|-34.91044|-56.17065|0|Unlimited|e52d66f7-9b0d-44b5-ad37-6632e14249bf|oldies,pop,rock
+FM|91100|Radio Futura - 91.1 FM|Radio Futura - 91.1 FM||UY|-34.88423|-56.18998|0|Unlimited|dfa4f419-1eb4-4b87-ad65-cacec11b98aa
+FM|97100|Babel FM 97.1|Babel FM 97.1||UY|-34.90683|-56.20451|0|Unlimited|1c4580fd-2784-46a4-aa76-dc66346d9919|classical,jazz

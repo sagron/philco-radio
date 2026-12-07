@@ -1,0 +1,9 @@
+FM|100400|Transilvania -statia Luduș 100.4 FM|Transilvania -statia Luduș 100.4 FM||RO|46.48203|24.09394|0|Unlimited|0ba284c5-7755-4e48-943f-4e2ceb6d01bf
+FM|101700|Szépvíz FM Rádió -Frumoasa 101.7 FM|Szépvíz FM Rádió -Frumoasa 101.7 FM||RO|46.45207|25.84865|0|Unlimited|0bc778ae-1f96-45f2-98c4-bffba88325bb
+FM|105600|Son Radio -Târgu Mureș 105.6 FM|Son Radio -Târgu Mureș 105.6 FM||RO|46.54702|24.56676|0|Unlimited|b9b0967b-0194-472a-84c9-ef55f6d1423e|pop
+FM|89300|Radio Balada (📌 Bistrița 📡 89,3 FM)|Radio Balada (📌 Bistrița 📡 89,3 FM)||RO|47.13307|24.49638|0|Unlimited|7faef913-6850-4138-bb85-4c1261b3a68b|news
+FM|90100|Viva FM -statia Rădăuți 90.1 FM|Viva FM -statia Rădăuți 90.1 FM||RO|47.84422|25.91661|0|Unlimited|756fb6fb-801a-4fe8-8b53-d6f399d6403f
+FM|91500|Radio Transilvania (📌 Beclean 📡 91,5 FM)|Radio Transilvania (📌 Beclean 📡 91,5 FM)||RO|47.18011|24.17900|0|Unlimited|da23408f-a315-45f3-8ff2-1ef23de56c18|news,pop,rock
+FM|92600|Bistrița FM -Bistrița 92,6 FM|Bistrița FM -Bistrița 92,6 FM||RO|47.14096|24.50624|0|Unlimited|01821db4-0bec-493a-854b-2ea7561c920f|dance,news,pop
+FM|96600|Radio Someș -Bistrița 96,6 FM|Radio Someș -Bistrița 96,6 FM||RO|47.14096|24.50624|0|Unlimited|f7d7ae12-3989-48ed-bc80-7c01f69ceef9|news
+FM|97200|Transilvania -statia Mediaș 97.2 FM|Transilvania -statia Mediaș 97.2 FM||RO|46.16101|24.35528|0|Unlimited|41b2174d-c79d-40aa-9db8-eb17066f7e82

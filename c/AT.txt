@@ -1,0 +1,14 @@
+FM|100800|Radio Freequenns|Radio Freequenns|Liezen|AT|47.56668|14.24157|0|Unlimited|960964cf-0601-11e8-ae97-52543be04c81
+FM|102300|Radio B138|Radio B138|Kirchdorf an der Krems|AT|47.90514|14.11966|0|Unlimited|4418483e-e675-452d-8a84-e469f0145f34
+FM|102400|Radio FRO|Radio FRO|Linz|AT|48.31022|14.28454|0|Unlimited|d1622339-84be-4868-b104-42853790fc73
+FM|103000|Radio Freequenns|Radio Freequenns|Liezen|AT|47.56668|14.24157|0|Unlimited|960964cf-0601-11e8-ae97-52543be04c81
+FM|104000|Radio Freequenns|Radio Freequenns|Liezen|AT|47.56668|14.24157|0|Unlimited|960964cf-0601-11e8-ae97-52543be04c81
+FM|105000|Radio FRO|Radio FRO|Linz|AT|48.31022|14.28454|0|Unlimited|d1622339-84be-4868-b104-42853790fc73
+FM|105500|Radio AGORA|Radio AGORA|Klagenfurt am Wörthersee|AT|46.63940|14.29807|0|Unlimited
+FM|105800|KroneHit 105.8|KroneHit 105.8||AT|47.51620|14.55010|0|Unlimited|76d41618-5fe4-4d70-84ec-069ba1680294
+FM|107000|Radio B138|Radio B138|Kirchdorf an der Krems|AT|47.90514|14.11966|0|Unlimited|4418483e-e675-452d-8a84-e469f0145f34
+FM|107500|Radiofabrik|Radiofabrik|Salzburg|AT|47.79417|13.05596|0|Unlimited|a2d33e69-b9c6-11e9-acb2-52543be04c81
+FM|88600|88.6 Classic Rock|88.6 Classic Rock||AT|48.24319|16.36503|0|Unlimited|9645d9ca-0601-11e8-ae97-52543be04c81|rock
+FM|92600|Radio Helsinki|Radio Helsinki|Graz|AT|47.06582|15.44137|0|Unlimited|36db63ed-fbc0-43f6-9f45-a9b3b6a6798a
+FM|94000|Orange 94.0|Orange 94.0|Vienna|AT|48.22697|16.36930|0|Unlimited|27633383-9bc9-42a7-967d-999d0bfe472b
+FM|98800|Radio MORA|Radio MORA|Oberpullendorf|AT|47.50345|16.50458|0|Unlimited|73d526af-d0c2-4e97-a2f7-a0f884d92d6c

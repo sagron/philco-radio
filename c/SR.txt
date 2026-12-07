@@ -1,0 +1,4 @@
+FM|101700|Radio ABC Suriname 101.7 - Powered by Bombelman.com|Radio ABC Suriname 101.7 - Powered by Bombelman.com||SR|3.91930|-56.02780|0|Unlimited|d02de5b3-266a-4fcd-adb1-1a5e263acf82
+FM|102500|Color Radio 102.5 - Powered by SuriLive.com|Color Radio 102.5 - Powered by SuriLive.com||SR|3.91930|-56.02780|0|Unlimited|e5960ca2-3a95-4435-9746-f8d8fecc0a3f
+FM|107500|NIO 107.5FM|NIO 107.5FM||SR|3.33795|-55.72266|0|Unlimited|a87a7666-2400-4390-9c73-b0c3f7aadde7
+FM|107500|NIO FM 107.5 - Feel The Music|NIO FM 107.5 - Feel The Music||SR|3.91930|-56.02780|0|Unlimited|f048a41d-fa03-4afd-b671-34049f31c512

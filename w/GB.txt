@@ -1,0 +1,12 @@
+FM|104900|Sunshine 104.9|Sunshine 104.9|Belfast|GB|54.59667|-5.93000|0|Unlimited
+FM|105900|Radio City Talk|Radio City Talk||GB|53.40620|-2.98190|0|Unlimited
+FM|106600|BCB 106.6fm|BCB 106.6fm||GB|53.83300|-1.75190|0|Unlimited
+FM|106800|Rinse FM|Rinse FM|London Borough of Tower Hamlets|GB|51.51000|-0.00611|0|Unlimited
+FM|107100|Raidió Fáilte|Raidió Fáilte|Northern Ireland|GB|54.60750|-6.69250|0|Unlimited
+FM|107500|TMCR 95.3|TMCR 95.3|Thorne|GB|53.60830|-0.95830|0|Unlimited
+FM|107800|Inspiration FM|Inspiration FM||GB|52.23930|-0.89777|0|Unlimited
+FM|88400|Gaydio|Gaydio|Manchester|GB|53.47810|-2.23819|0|Unlimited
+FM|95300|TMCR 95.3|TMCR 95.3|Thorne|GB|53.60830|-0.95830|0|Unlimited
+FM|96300|Heart North Wales Coast|Heart North Wales Coast||GB|53.07650|-3.02240|0|Unlimited
+FM|97100|Heart Wirral|Heart Wirral||GB|53.07589|-3.02103|0|Unlimited
+FM|97800|Gaydio|Gaydio|Manchester|GB|53.47810|-2.23819|0|Unlimited

@@ -1,0 +1,11 @@
+AM|1000|Radio Taypi 1000 AM|Radio Taypi 1000 AM||BO|-16.29020|-63.58870|0|Unlimited|a9221acb-3926-4ce3-948e-7ab71029754f
+FM|102300|Radio Letanias 102.3 Fm "La Mas Popular" HD|Radio Letanias 102.3 Fm "La Mas Popular" HD||BO|-16.29020|-63.58870|0|Unlimited|57991834-7198-4212-af40-ad83e7daa87b
+FM|103100|Radio Yaguarí 103.1|Radio Yaguarí 103.1||BO|-16.29020|-63.58870|0|Unlimited|ef05cfed-235b-464c-969e-feb6ebc63729
+FM|89900|Mega DJ 89.9|Mega DJ 89.9||BO|-16.29020|-63.58870|0|Unlimited|a9f830b8-06bc-4d6a-b255-44878f8ba874
+FM|90100|Radio Grigota 90.1 FM|Radio Grigota 90.1 FM||BO|-16.29020|-63.58870|0|Unlimited|78d8ee76-f939-4673-82d9-90ed64a73ce7
+FM|90300|Radio Buena Onda 90.3|Radio Buena Onda 90.3||BO|-16.29020|-63.58870|0|Unlimited|98fe94d1-c5d4-49e1-b83e-63c7d22ec60b
+FM|90700|Radio Acústica 90.7|Radio Acústica 90.7||BO|-16.29020|-63.58870|0|Unlimited|b9257541-f542-40b2-9067-64c9979b09e9
+FM|93300|Radio Сruceña 93.3|Radio Сruceña 93.3||BO|-16.29020|-63.58870|0|Unlimited|ec26df8a-42ab-497f-bea7-0461fd657adc
+FM|96100|Radio Centro FM 96.1|Radio Centro FM 96.1||BO|-16.29020|-63.58870|0|Unlimited|0bf04a6e-74d9-494f-895b-17c1a8b883b4
+FM|96300|Radio Piraí 96.3 FM|Radio Piraí 96.3 FM||BO|-16.29020|-63.58870|0|Unlimited|dbf22f7d-360c-4fba-9fe7-58e395d1ec1f
+FM|99900|Radio American Dj 99.9 Huanuni|Radio American Dj 99.9 Huanuni||BO|-16.29020|-63.58870|0|Unlimited|863c09a6-cef8-42cc-a1a1-6e580b6446aa

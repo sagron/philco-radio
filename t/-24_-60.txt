@@ -1,0 +1,5 @@
+FM|103300|Radio Urundey 103.3|Radio Urundey 103.3||PY|-23.44250|-58.44380|0|Unlimited|8b4559bc-2c92-4d13-8184-8493d9dcd166
+FM|103500|Radio Guaira FM 103.5|Radio Guaira FM 103.5||PY|-23.44250|-58.44380|0|Unlimited|47e98f0f-0708-41d0-bebd-ed7bce792b3e
+FM|92100|Radio StudioFm 92.1|Radio StudioFm 92.1||PY|-23.44250|-58.44380|0|Unlimited|b002cfa6-c6aa-4ea6-b22f-8b0861b2c459
+FM|96100|Manantial 96.1 Fm|Manantial 96.1 Fm||PY|-23.44250|-58.44380|0|Unlimited|f83febd4-e697-48b4-95fe-b3bc5b5ab7e0
+FM|97300|Radio Pionero 97.3 Fm Stereo|Radio Pionero 97.3 Fm Stereo||PY|-23.44250|-58.44380|0|Unlimited|1d5c15d7-7746-4c65-b570-85060df8d280

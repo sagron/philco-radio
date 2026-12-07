@@ -1,0 +1,15 @@
+AM|1620|WDHP||Frederiksted|VI|17.72444|-64.88417|10|Unlimited
+AM|970|WSTX||Christiansted|VI|17.75639|-64.69389|5|Unlimited
+FM|100300|WSTX-FM|WSTX-FM|Christiansted|VI|17.75358|-64.79819|50|Unlimited
+FM|101300|WEVI||Frederiksted|VI|17.74750|-64.83639|4.6|Unlimited
+FM|103100|W276CH||Frederiksted|VI|17.74861|-64.72833|0.17|Unlimited
+FM|103500|WAXJ||Frederiksted|VI|17.72247|-64.88375|6|Unlimited
+FM|104900|WMNG|WMNG|Christiansted|VI|17.73358|-64.67931|15|Unlimited
+FM|107900|WLDV||Frederiksted|VI|17.75583|-64.79889|3.6|Unlimited
+FM|89900|WIVH|WIVH|Christiansted|VI|17.75583|-64.79889|1.4|Unlimited
+FM|90700|WSKX|WSKX|Christiansted|VI|17.73528|-64.67944|10|Unlimited
+FM|91900|WVSE|WVSE|Christiansted|VI|17.74750|-64.83639|7.4|Unlimited
+FM|93500|WVVI-FM|WVVI-FM|Christiansted|VI|17.72942|-64.68764|9.6|Unlimited
+FM|95100|WJKC||Christiansted|VI|17.73331|-64.67903|15|Unlimited
+FM|98300|WMYP||Frederiksted|VI|17.74750|-64.83639|1.9|Unlimited
+FM|99500|WVIQ||Christiansted|VI|17.73331|-64.67903|32|Unlimited

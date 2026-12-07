@@ -1,0 +1,2 @@
+FM|95500|95.5 Radio Visión (San Felipe) - 95.5 FM - XHCSKI-FM - San F|95.5 Radio Visión (San Felipe) - 95.5 FM - XHCSKI-FM - San F||MX|31.02848|-114.83863|0|Unlimited|d8c0637b-a072-4e2b-a7b8-ef287333dc5f|religious
+FM|98300|LA CHULA 98.3 (San Quintín) - 98.3 FM - XHBAJA-FM - Grupo Uv|LA CHULA 98.3 (San Quintín) - 98.3 FM - XHBAJA-FM - Grupo Uv||MX|30.56276|-115.93816|0|Unlimited|3988fdf9-d4f3-477e-9971-631bef427219|latin

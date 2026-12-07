@@ -1,0 +1,9 @@
+FM|100100|100.1 Mágica (Parral) - 100.1 FM - XHHPC-FM - Hidalgo del Pa|100.1 Mágica (Parral) - 100.1 FM - XHHPC-FM - Hidalgo del Pa||MX|26.93137|-105.66882|0|Unlimited|5bea7ce3-968b-4f8f-8c98-a2c94a6a2d6f|pop
+FM|101700|XHHPRFM||Hidalgo Del Parral|CH|26.93467|-105.66653|100|Unlimited
+FM|102900|XHCRGFM||Ciudad Camargo|CH|27.69717|-105.16961|50|Unlimited
+FM|104300|XHJIMFM||Ciudad Jimenez|CH|27.13133|-104.92514|50|Unlimited
+FM|107900|Radio Familia (Parral) - 107.9 FM - XHDAB-FM - Hidalgo del P|Radio Familia (Parral) - 107.9 FM - XHDAB-FM - Hidalgo del P||MX|26.93214|-105.66968|0|Unlimited|345ea46d-39b1-4e19-b4b8-569214376444|community,religious
+FM|92900|LA CAMPERA 92.9 (Jiménez) - 92.9 FM - XHJZ-FM - VMedia Comun|LA CAMPERA 92.9 (Jiménez) - 92.9 FM - XHJZ-FM - VMedia Comun||MX|27.12664|-104.91265|0|Unlimited|4857b137-8908-45fb-a44a-6862ced47f2f|latin
+FM|94900|Éxtasis Digital (Parral) - 94.9 FM - XHSB-FM - Radiorama - P|Éxtasis Digital (Parral) - 94.9 FM - XHSB-FM - Radiorama - P||MX|26.93214|-105.66813|0|Unlimited|f35a597f-c36f-4545-a8fe-61970fa45504|oldies,rock
+FM|96100|La Jefa (Camargo) - 96.1 FM - XHEOH-FM - Camargo, Chihuahua|La Jefa (Camargo) - 96.1 FM - XHEOH-FM - Camargo, Chihuahua||MX|27.67933|-105.17139|0|Unlimited|a3de1777-50dc-4e33-89e4-07e2a7aaab6f
+FM|96900|XHCPHFM||Hidalgo Del Parral|CH|26.91689|-105.66292|25|Unlimited

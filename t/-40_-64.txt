@@ -1,0 +1,39 @@
+AM|1010|Radio Río Cuarto 1010 AM|Radio Río Cuarto 1010 AM||AR|-38.41610|-63.61670|0|Unlimited|24f2225d-03cd-4bb2-a82d-1197fc359c64
+AM|550|La Primera 550 AM|La Primera 550 AM||AR|-38.41610|-63.61670|0|Unlimited|013e5447-3020-4ef3-9bfe-c2fe26d82523
+AM|670|LT 4 Multimedios 670 AM|LT 4 Multimedios 670 AM||AR|-38.41610|-63.61670|0|Unlimited|14618e18-9891-4a40-82f2-175f37088c20
+AM|840|Radio Bahía Blanca 840 AM|Radio Bahía Blanca 840 AM||AR|-38.41610|-63.61670|0|Unlimited|9acde397-ae7b-4bc8-8462-0745088bfd83
+FM|100700|Blue 100.7 FM|Blue 100.7 FM||AR|-38.41610|-63.61670|0|Unlimited|4929668a-8a4e-44e8-9bca-4fb4eef72a34
+FM|101300|Hollywood 101.3|Hollywood 101.3||AR|-38.41610|-63.61670|0|Unlimited|93f8747e-bc66-4858-bff9-caccb51541a6
+FM|101500|FM 101.5 Sol del Norte|FM 101.5 Sol del Norte||AR|-38.41610|-63.61670|0|Unlimited|13b16461-049d-4544-bb9e-c3baba322ccc
+FM|101900|Radio Horizonte FM 101.9|Radio Horizonte FM 101.9||AR|-38.41610|-63.61670|0|Unlimited|3f057219-fdeb-4668-9f6b-0e787a5f3c1a
+FM|102500|102.5 Lacity Córdoba|102.5 Lacity Córdoba||AR|-38.41610|-63.61670|0|Unlimited|a5da573e-f5df-4ce0-ae1f-d956bef30532
+FM|103100|La UNO 103.1|La UNO 103.1||AR|-38.41610|-63.61670|0|Unlimited|d3344c38-e8ae-4376-b9b9-4fef29ad17cb
+FM|103300|De La Costa Radio 103.3|De La Costa Radio 103.3||AR|-38.86580|-62.07001|0|Unlimited|9cfbf6af-9902-47f1-a799-1fd4b142a1cf|oldies,pop,rock
+FM|103700|Cordillera FM 103.7|Cordillera FM 103.7||AR|-38.41610|-63.61670|0|Unlimited|4eaef9f3-41a3-47f2-80fa-a29ce1a1ca95
+FM|104900|FM Esencial 104.9|FM Esencial 104.9||AR|-38.41610|-63.61670|0|Unlimited|e7452cae-cb7a-4d06-a409-ec5dbf44b13f
+FM|105900|Radio Activa 105.9 FM|Radio Activa 105.9 FM||AR|-38.41610|-63.61670|0|Unlimited|b69e39d1-a5b7-4964-8275-d67fa26cb413
+FM|106300|Radio Factory Nqn 106.3|Radio Factory Nqn 106.3||AR|-38.41610|-63.61670|0|Unlimited|bfaee06d-64ed-4ad7-a46f-ee17483de0eb
+FM|106900|Radio Independencia 106.9|Radio Independencia 106.9||AR|-38.41610|-63.61670|0|Unlimited|f44c4762-d4c8-44b5-86e0-4dcb8c3c73ab
+FM|107500|Super 107.5|Super 107.5||AR|-38.41610|-63.61670|0|Unlimited|c272d51a-cdf7-45ab-a7ab-f3da4153d06d
+FM|87900|Radio Municipal Monte Cristo 87.9|Radio Municipal Monte Cristo 87.9||AR|-38.41610|-63.61670|0|Unlimited|740614e6-6234-4b69-82a6-622514ecf8ee
+FM|88700|Radio Activa San Juan FM 88.7|Radio Activa San Juan FM 88.7||AR|-38.41610|-63.61670|0|Unlimited|dbeddfcc-8c47-40fd-ac5f-fa6b50d990c5
+FM|89100|Vinilo 89.1|Vinilo 89.1||AR|-38.41610|-63.61670|0|Unlimited|29496db9-a933-41d3-96a5-0d49563df17d
+FM|89300|Radio Maxima 89.3 FM|Radio Maxima 89.3 FM||AR|-38.41610|-63.61670|0|Unlimited|0a712707-597d-4b57-9865-2f95faa75a2a
+FM|89700|89.7 Fm Bandida|89.7 Fm Bandida||AR|-38.41610|-63.61670|0|Unlimited|690b6c20-780a-4f4f-9f52-b966377d7c4e
+FM|90500|Radio ECO Jujuy 90.5 Mhz.|Radio ECO Jujuy 90.5 Mhz.||AR|-38.41610|-63.61670|0|Unlimited|5c97b0f2-8a21-4c58-9521-8881518afdeb
+FM|91700|La Maja FM 91.7|La Maja FM 91.7||AR|-38.41610|-63.61670|0|Unlimited|ed54b2d8-72cf-44bf-9102-34c70b72d95e
+FM|91900|Class FM 91.9|Class FM 91.9||AR|-38.41610|-63.61670|0|Unlimited|e8a989d7-678e-4d03-b1f1-1bc359e6ac86
+FM|92500|FM Laser 92.5|FM Laser 92.5||AR|-38.41610|-63.61670|0|Unlimited|96ff1062-978d-420f-b6a2-4358d313b107
+FM|92900|Radio Fernando 92.9|Radio Fernando 92.9||AR|-38.41610|-63.61670|0|Unlimited|46f83910-02b4-49ee-8225-b971934fa6ab
+FM|93300|Espacial 93.3|Espacial 93.3||AR|-38.41610|-63.61670|0|Unlimited|dd66b523-3a2a-48f1-b9cc-7c45c5935625
+FM|93500|Radio Universidad 93.5|Radio Universidad 93.5||AR|-38.41610|-63.61670|0|Unlimited|9dfe9e6e-022d-4e80-807b-967adcff0c9a
+FM|96100|Radio Una 96.1 FM|Radio Una 96.1 FM||AR|-38.41610|-63.61670|0|Unlimited|d7fd72c3-c740-4192-8493-36fc5761484d
+FM|96700|Radio GOL 96.7|Radio GOL 96.7||AR|-38.41610|-63.61670|0|Unlimited|66848c2c-0519-4193-bdd1-f8f2f46d8ae5
+FM|97300|FM Chañar 97.3 - LRK 727|FM Chañar 97.3 - LRK 727||AR|-38.41610|-63.61670|0|Unlimited|c0e2c9d9-bffb-4957-9e7d-914d05a7c252
+FM|97700|Life FM 97.7|Life FM 97.7||AR|-38.41610|-63.61670|0|Unlimited|6cf6f966-abc0-491c-ad25-a7ee77d82097
+FM|97900|FM Victoria 97.9|FM Victoria 97.9||AR|-38.41610|-63.61670|0|Unlimited|b1138137-7cfc-43f1-ab68-9a6774f6cc48
+FM|98100|Fm Imagine 98.1 Mhz|Fm Imagine 98.1 Mhz||AR|-38.41610|-63.61670|0|Unlimited|74e60d33-264d-42e2-b6c4-fd6ac2ce5cba
+FM|98300|Arena 98.3 FM|Arena 98.3 FM||AR|-38.41610|-63.61670|0|Unlimited|fb4c901f-1e2e-4c94-af2a-c4237b7c025a
+FM|99300|Kiss 99.3 FM|Kiss 99.3 FM||AR|-38.41610|-63.61670|0|Unlimited|1957c985-f23b-444a-99ef-0a52a6e1f555
+FM|99700|Nuevos Aires 99.7M|Nuevos Aires 99.7M||AR|-38.41610|-63.61670|0|Unlimited|6b2c3337-1060-4b33-964c-86fc2a71b23e
+FM|99900|FM 99.9 Olavarría|FM 99.9 Olavarría||AR|-38.41610|-63.61670|0|Unlimited|e888bfa5-6795-40b7-a04e-cdfd496f81a0

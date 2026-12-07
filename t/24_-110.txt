@@ -1,0 +1,9 @@
+AM|540|540 La Mejor (Los Mochis) - 540 AM - XEHS-AM - Grupo RSN - L|540 La Mejor (Los Mochis) - 540 AM - XEHS-AM - Grupo RSN - L||MX|25.79460|-108.99013|0|Unlimited|33d0d558-a1a2-402d-b2b0-2e4bacfb46ee|latin
+FM|102500|LA MAXI 102.5 (Los Mochis) - 102.5 FM - XHMAX-FM - Grupo Chá|LA MAXI 102.5 (Los Mochis) - 102.5 FM - XHMAX-FM - Grupo Chá||MX|25.79367|-108.99047|0|Unlimited|b1fca23d-33f8-44fb-a5e5-7b617f67de3c|latin
+FM|103500|RADIO VARIEDADES 103.5 (Los Mochis) - 103.5 FM - XHPNK-FM -|RADIO VARIEDADES 103.5 (Los Mochis) - 103.5 FM - XHPNK-FM -||MX|25.79518|-108.99004|0|Unlimited|8752b00a-8a2d-40f5-b946-55e30d50bcf8
+FM|89300|Radio UAdeO (Los Mochis) - 89.3 FM - XHUDO-FM - Universidad|Radio UAdeO (Los Mochis) - 89.3 FM - XHUDO-FM - Universidad||MX|25.79851|-108.99296|0|Unlimited|1d90bbc3-02e4-48c1-9d85-81a2a4bbc782|public
+FM|89700|VIBRA RADIO 89.7 (Guasave) - 89.7 FM - XHCCCF-FM - Grupo Vib|VIBRA RADIO 89.7 (Guasave) - 89.7 FM - XHCCCF-FM - Grupo Vib||MX|25.57462|-108.46828|0|Unlimited|dab53939-3a1d-4097-82a5-929a0c7bab2b|latin
+FM|92100|LA MAXI 92.1 (Guamúchil) - 92.1 FM - XHGML-FM - Grupo Chávez|LA MAXI 92.1 (Guamúchil) - 92.1 FM - XHGML-FM - Grupo Chávez||MX|25.45821|-108.07470|0|Unlimited|6ad732ff-1ab7-46d0-9745-6feb70b6e89c|latin
+FM|95100|VIBRA RADIO 95.1 (Guamúchil) - 95.1 FM - XHCCCI-FM - Grupo V|VIBRA RADIO 95.1 (Guamúchil) - 95.1 FM - XHCCCI-FM - Grupo V||MX|25.45901|-108.07440|0|Unlimited|e3449bf1-8237-488f-9ef1-ddd9bcf6be05|latin
+FM|98100|Exa FM Guasave - 98.1 FM - XHGSE-FM - Grupo RSN - Guasave, S|Exa FM Guasave - 98.1 FM - XHGSE-FM - Grupo RSN - Guasave, S||MX|25.57396|-108.47025|0|Unlimited|75348947-a618-47bf-bbef-f9699ef08184|pop
+FM|99300|LA JL 99.3 (Guamúchil) - 99.3 FM - XHJL-FM - Grupo Chávez Ra|LA JL 99.3 (Guamúchil) - 99.3 FM - XHJL-FM - Grupo Chávez Ra||MX|25.45936|-108.07569|0|Unlimited|f54a6eb8-8d3d-4753-bd18-a7d323112906|latin,news

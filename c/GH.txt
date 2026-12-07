@@ -1,0 +1,34 @@
+FM|100100|PentRadio 100.1 FM|PentRadio 100.1 FM||GH|6.69856|-1.62331|0|Unlimited|c556b4e4-f0dc-4db5-9593-66c2044a1152|religious
+FM|100300|Kings Radio 100.3fm|Kings Radio 100.3fm||GH|7.94650|-1.02320|0|Unlimited|2c469f7b-2d56-4f49-9578-f017c83e5450
+FM|100500|ATL FM 100.5MHz|ATL FM 100.5MHz||GH|5.10553|-1.29166|0|Unlimited|b3317562-5d0c-4e49-981b-4247fb84f5be|news,sports,talk
+FM|100700|Oyerepa 100.7 FM|Oyerepa 100.7 FM||GH|7.94650|-1.02320|0|Unlimited|03b6712b-2b60-45ac-8b4c-d0f4ee37f6b2
+FM|101100|Sompa 101.1FM Tarkwa|Sompa 101.1FM Tarkwa||GH|5.31093|-1.99243|0|Unlimited|0a06d197-2f77-46ef-a252-65c4885e2f44|news,pop,talk
+FM|101500|Anidaso 101.5 FM|Anidaso 101.5 FM||GH|7.94650|-1.02320|0|Unlimited|1c0d1737-7168-4d08-a09d-8dfaccc01036
+FM|102700|Promise Radio 102.7|Promise Radio 102.7||GH|7.94650|-1.02320|0|Unlimited|05bb6918-8dbf-4a60-821c-de96fd17c552
+FM|104500|Nhyira 104.5 FM|Nhyira 104.5 FM||GH|6.55537|-0.77255|0|Unlimited|0b131b22-8f31-4f6d-9f4f-d3464da969eb|news,sports,talk
+FM|106100|Ahenfie FM 106.1MHz|Ahenfie FM 106.1MHz||GH|6.69013|-1.62119|0|Unlimited|ef68e677-0d6d-4427-9a97-1b76f4619379|hiphop,news,sports
+FM|106500|Sompa 106.5FM Accra|Sompa 106.5FM Accra||GH|5.64245|-0.24352|0|Unlimited|04aee62f-d8a9-4fc9-b20a-90e8d331f2bd|news,pop,talk
+FM|107900|PentRadio 107.9 FM - Takoradi|PentRadio 107.9 FM - Takoradi||GH|4.92746|-1.74902|0|Unlimited|e9f5107b-20cf-4656-a70a-183aa362661d|religious
+FM|107900|Y 107.9FM|Y 107.9FM||GH|7.94650|-1.02320|0|Unlimited|6495dc2d-d996-4726-8984-5e564e263a22
+FM|88900|TW Radio 88.9 FM|TW Radio 88.9 FM||GH|5.10743|-1.24171|0|Unlimited|6a1d547b-6eca-45de-9eb7-957dfff31c8b|news,sports,talk
+FM|90300|Radio247 90.3 FM|Radio247 90.3 FM||GH|7.94650|-1.02320|0|Unlimited|5f65c0e2-9097-41aa-ac00-240bb7c7c9be
+FM|90500|Radio Gold|Radio Gold|Accra|GH|5.55602|-0.19690|0|Unlimited|71165c70-fa74-4348-a94c-ea1f547295b8
+FM|91300|Class 91.3 FM|Class 91.3 FM||GH|7.94650|-1.02320|0|Unlimited|ccd12e51-ef2f-4431-ad2f-0f7b3bc11adb
+FM|92700|3 FM|3 FM|Accra|GH|5.57444|-0.19393|0|Unlimited|ccd12e51-ef2f-4431-ad2f-0f7b3bc11adb
+FM|93100|Sompa 93.1FM Kumasi|Sompa 93.1FM Kumasi||GH|5.57002|-0.20056|0|Unlimited|5db68369-ef74-4e1f-87dc-1f2a0f630c24|religious,talk
+FM|93100|Sompa 93.1FM Kumasi|Sompa 93.1FM Kumasi||GH|6.69856|-1.62331|0|Unlimited|6c306d29-e226-4377-b461-8be60052a80a|news,pop,talk
+FM|93500|Vision 1 FM|Vision 1 FM|Accra|GH|5.55602|-0.19690|0|Unlimited|bb003b47-6b35-4628-813d-ae3092fde15a
+FM|94700|Asempa FM|Asempa FM|Accra|GH|5.55602|-0.19690|0|Unlimited|68dd5238-3809-4a00-abae-247b0ac08003|news,sports,talk
+FM|95700|EBS 95.7 FM|EBS 95.7 FM||GH|7.94650|-1.02320|0|Unlimited|8a35a659-0a2e-49b0-a907-23cfe964bb6a
+FM|95700|GBC Uniiq 95.7 FM|GBC Uniiq 95.7 FM||GH|5.57632|-0.19240|0|Unlimited|f9fae8a0-17a5-4779-8172-6b276dc2ea92
+FM|96100|Angel FM 96.1|Angel FM 96.1||GH|7.94650|-1.02320|0|Unlimited|fed3fbb9-32e4-4663-a200-08d9534dfb48
+FM|96700|Ofoforo Radio 96.7 MHz|Ofoforo Radio 96.7 MHz||GH|5.11715|-1.40076|0|Unlimited|6ddb4d29-6f18-4a60-a659-6b9e5b981590|news,religious
+FM|96900|Agoo 96.9 FM|Agoo 96.9 FM||GH|6.55537|-0.77255|0|Unlimited|3d877738-b7e4-4c01-8ef4-476c8a0562c6|news,sports,talk
+FM|97300|Citi FM|Citi FM|Accra|GH|5.56265|-0.21464|0|Unlimited|1f066f01-284d-41fd-8073-d19449ecf2c5|news,sports,talk
+FM|97500|Soul 97.5 fm|Soul 97.5 fm||GH|1.52326|8.49609|0|Unlimited|0766b083-b1df-4aa6-b07e-db5c67e243e1
+FM|97900|Power 97.9 FM|Power 97.9 FM||GH|7.94650|-1.02320|0|Unlimited|d7fabec7-93b5-4b70-a6af-28725b988ea3
+FM|98900|Happy 98.9 FM|Happy 98.9 FM||GH|7.94650|-1.02320|0|Unlimited|ec2618a1-7886-4a52-bcfd-e086309d485c
+FM|99500|Asaase Radio 99.5FM Accra|Asaase Radio 99.5FM Accra||GH|5.57639|-0.16836|0|Unlimited|76585fb1-ed3b-48d6-b02b-07f7d98295de|sports,talk
+FM|99700|Joy FM|Joy FM|Accra|GH|5.55602|-0.19690|0|Unlimited|215dbb51-b2ac-4a32-86dc-6c75a4da07d5|news,sports,talk
+FM|99700|Osikani 99.7 FM|Osikani 99.7 FM||GH|7.94650|-1.02320|0|Unlimited|55d79096-2268-4e41-aff7-d87717729985
+FM|99900|Kiss 99.9 fm|Kiss 99.9 fm||GH|7.94650|-1.02320|0|Unlimited|add2ccd4-3ed6-4af2-aa2e-bf82b09df9ab

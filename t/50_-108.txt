@@ -1,0 +1,8 @@
+AM|1330|CJYM||Rosetown|SK|51.45861|-107.99444|10|Unlimited
+AM|570|CKSW||Swift Current|SK|50.16083|-107.81694|10|Unlimited|2cbe7b31-c6eb-4fa1-a432-0a8beabc6d9a|country
+FM|101700|CJME-1-FM||Swift Current|SK|50.33889|-107.79083|100|Unlimited
+FM|91900|VF2588||Swift Current|SK|50.29472|-107.80417|0.05|Unlimited
+FM|94100|CIMG-FM||Swift Current|SK|50.26639|-107.90611|100|Unlimited|3e84515b-5f44-4a03-8efa-49d0a68295fa|oldies
+FM|94100|CJGLFM||Swift Current|SK|50.26669|-107.90206|100|Unlimited
+FM|95700|CBK-FM-4||Swift Current|SK|50.33889|-107.79083|10.74|Unlimited
+FM|97100|CKFI-FM||Swift Current|SK|50.26639|-107.90611|100|Unlimited|5929af07-a3b1-4756-bb5c-9eee8ddb033a

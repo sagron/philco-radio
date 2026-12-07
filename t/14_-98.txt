@@ -1,0 +1,2 @@
+AM|650|650 La Voz del Angel (Puerto Ángel) - 650 AM - XEPX-AM - Gru|650 La Voz del Angel (Puerto Ángel) - 650 AM - XEPX-AM - Gru||MX|15.66930|-96.49133|0|Unlimited|502adf34-6f62-4edc-809d-e299a9b17fb7
+FM|94100|La Mejor Puerto Escondido - 94.1 FM - XHEDO-FM - Puerto Esco|La Mejor Puerto Escondido - 94.1 FM - XHEDO-FM - Puerto Esco||MX|15.87050|-97.07322|0|Unlimited|a7d13d1c-6484-4bf0-bd09-39313ef5d815|latin

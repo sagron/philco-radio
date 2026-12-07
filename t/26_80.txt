@@ -1,0 +1,13 @@
+FM|104000|Fever FM, Lucknow|Fever FM, Lucknow|Lucknow|IN|26.84700|80.94700|0|Unlimited
+FM|104800|Radio City, Kanpur|Radio City, Kanpur|Kanpur|IN|26.47250|80.33111|0|Unlimited
+FM|107200|Mirchi Love, Lucknow|Mirchi Love, Lucknow|Lucknow|IN|26.84700|80.94700|0|Unlimited
+FM|89600|Radio Gyansthali 89.6 FM|Radio Gyansthali 89.6 FM||IN|27.13414|81.96170|0|Unlimited|47bd7147-2726-4183-837c-07e4fc7f43eb|community
+FM|91100|Radio City, Lucknow|Radio City, Lucknow|Lucknow|IN|26.84700|80.94700|0|Unlimited
+FM|91900|Mirchi Love, Kanpur|Mirchi Love, Kanpur|Kanpur|IN|26.47250|80.33111|0|Unlimited
+FM|92700|Big FM, Kanpur|Big FM, Kanpur|Kanpur|IN|26.47250|80.33111|0|Unlimited
+FM|93500|Red FM 93.5, Kanpur|Red FM 93.5, Kanpur|Kanpur|IN|26.47250|80.33111|0|Unlimited
+FM|93500|Red FM 93.5, Lucknow|Red FM 93.5, Lucknow|Lucknow|IN|26.84700|80.94700|0|Unlimited
+FM|94300|Big FM, Lucknow|Big FM, Lucknow|Lucknow|IN|26.84700|80.94700|0|Unlimited
+FM|95000|Fever FM, Kanpur|Fever FM, Kanpur|Kanpur|IN|26.47250|80.33111|0|Unlimited
+FM|98300|Radio Mirchi, Kanpur|Radio Mirchi, Kanpur|Kanpur|IN|26.47250|80.33111|0|Unlimited
+FM|98300|Radio Mirchi, Lucknow|Radio Mirchi, Lucknow|Lucknow|IN|26.84700|80.94700|0|Unlimited|6dea9436-96bd-480a-adf6-ec44038f7235

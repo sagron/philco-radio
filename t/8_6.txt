@@ -1,0 +1,9 @@
+FM|88900|Brilla FM|Brilla FM|Port Harcourt|NG|9.13921|7.49318|0|Unlimited
+FM|93700|Citizen FM (93.7)|Citizen FM (93.7)|Abuja|NG|9.05556|7.49139|0|Unlimited|fbb6eeb9-e895-4c69-ba15-9442b21dfb4d
+FM|93900|Jordan FM (93.9)|Jordan FM (93.9)|Abuja|NG|9.52880|7.46335|0|Unlimited
+FM|94300|Classic FM (94.3)|Classic FM (94.3)|Abuja|NG|9.04603|7.49679|0|Unlimited
+FM|94700|Rhythm FM (94.7)|Rhythm FM (94.7)|Abuja|NG|9.06806|7.48648|0|Unlimited
+FM|95500|Boss FM (95.5)|Boss FM (95.5)|Abuja|NG|9.03034|7.52061|0|Unlimited|96b4c38c-c741-4090-b1a6-eb15d9b78a4f
+FM|96300|Soundcity Radio (96.3)|Soundcity Radio (96.3)|Abuja|NG|9.12214|7.44483|0|Unlimited|ab0ce884-9a9f-4254-881b-780706776b01
+FM|96900|Cool FM (96.9)|Cool FM (96.9)|Abuja|NG|9.04635|7.48334|0|Unlimited
+FM|99100|Nigeria Police Radio (99.1)|Nigeria Police Radio (99.1)|Abuja|NG|9.05556|7.49139|0|Unlimited

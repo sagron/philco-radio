@@ -1,0 +1,40 @@
+FM|100700|Uniuyo FM 100.7|Uniuyo FM 100.7|Uyo|NG|5.05000|7.93333|0|Unlimited
+FM|103700|Excel 103.7FM|Excel 103.7FM|Port Harcourt|NG|4.76547|7.01632|0|Unlimited
+FM|107500|Gospel Revolution FM|Gospel Revolution FM|Akwa Ibom State|NG|5.00000|7.83333|0|Unlimited||religious
+FM|88500|Uniport 88.5FM|Uniport 88.5FM|Port Harcourt|NG|4.76547|7.01632|0|Unlimited
+FM|89300|Gold FM (89.3)|Gold FM (89.3)|Imo State|NG|5.48333|7.03333|0|Unlimited
+FM|89700|Buzz FM Aba|Buzz FM Aba|Aba|NG|5.11667|7.36667|0|Unlimited
+FM|89900|Garden City 89.9FM Port Harcourt|Garden City 89.9FM Port Harcourt|Port Harcourt|NG|4.78263|7.01285|0|Unlimited
+FM|89900|Garden City 89.9FM|Garden City 89.9FM|Port Harcourt|NG|4.77972|7.00861|0|Unlimited
+FM|89900|Garden City Radio 89.9|Garden City Radio 89.9||NG|4.77972|7.00861|0|Unlimited
+FM|90100|Lumen 90.1FM|Lumen 90.1FM|Akpo|NG|5.97994|7.10734|0|Unlimited
+FM|90100|Radio Oguta (90.1)|Radio Oguta (90.1)|Imo State|NG|5.48333|7.03333|0|Unlimited
+FM|90900|IMSU STAR FM (90.9)|IMSU STAR FM (90.9)|Imo State|NG|5.48333|7.03333|0|Unlimited
+FM|91100|Classic 91.1FM, Port Harcourt|Classic 91.1FM, Port Harcourt|Port Harcourt|NG|4.82425|6.99530|0|Unlimited
+FM|91100|Classic 91.1FM|Classic 91.1FM|Port Harcourt|NG|4.82409|6.99520|0|Unlimited
+FM|91700|91.7 Wave FM Port Harcourt|91.7 Wave FM Port Harcourt|Port Harcourt|NG|4.77750|7.01028|0|Unlimited
+FM|92300|Nigeria Info 92.3FM|Nigeria Info 92.3FM|Port Harcourt|NG|4.87895|6.94626|0|Unlimited
+FM|92300|Nigeria Info|Nigeria Info|Port Harcourt|NG|4.76547|7.01632|0|Unlimited|36d4a771-6a91-454d-a6e4-d55667aa6dd4
+FM|92700|.Impact General Radio (92.7)|.Impact General Radio (92.7)|Imo State|NG|5.48333|7.03333|0|Unlimited
+FM|92700|Naija 92.7FM Port Harcourt|Naija 92.7FM Port Harcourt|Port Harcourt|NG|4.82411|6.99514|0|Unlimited
+FM|92700|Naija 92.7FM|Naija 92.7FM|Port Harcourt|NG|4.82431|6.99530|0|Unlimited
+FM|93100|People FM (93.1)|People FM (93.1)|Bayelsa State|NG|4.90617|6.28878|0|Unlimited
+FM|93300|Rhema fm|Rhema fm|Abia State|NG|5.41667|7.50000|0|Unlimited
+FM|93300|Super 93.3FM, Port Harcourt|Super 93.3FM, Port Harcourt|Port Harcourt|NG|4.76547|7.01632|0|Unlimited
+FM|93700|Raypower 106.5FM Port Harcourt|Raypower 106.5FM Port Harcourt|Port Harcourt|NG|4.76547|7.01632|0|Unlimited
+FM|93700|Rhythm 93.7 FM Port Harcourt|Rhythm 93.7 FM Port Harcourt|Port Harcourt|NG|4.76547|7.01632|0|Unlimited
+FM|94100|Wazobia 94.1FM|Wazobia 94.1FM|Port Harcourt|NG|4.87877|6.94649|0|Unlimited
+FM|94700|Flo Fm Umuahia|Flo Fm Umuahia|Abia State|NG|5.51909|7.48885|0|Unlimited
+FM|94700|Silverbird Rhythm FM (94.7)|Silverbird Rhythm FM (94.7)|Bayelsa State|NG|4.75000|6.08333|0|Unlimited
+FM|95100|Comfort Radio|Comfort Radio|Akwa Ibom State|NG|4.99335|7.90588|0|Unlimited
+FM|95100|Nigeria Info|Nigeria Info|Port Harcourt|NG|4.76547|7.01632|0|Unlimited|36d4a771-6a91-454d-a6e4-d55667aa6dd4
+FM|95100|Today 95.1FM Port Harcourt|Today 95.1FM Port Harcourt|Port Harcourt|NG|4.76547|7.01632|0|Unlimited
+FM|95900|Cool 95.9FM Port Harcourt|Cool 95.9FM Port Harcourt|Port Harcourt|NG|4.76547|7.01632|0|Unlimited
+FM|97700|Family love 97.7FM, Port Harcourt|Family love 97.7FM, Port Harcourt|Port Harcourt|NG|4.76547|7.01632|0|Unlimited
+FM|97900|Bourdex 97.9 FM Abiriba|Bourdex 97.9 FM Abiriba||NG|5.67306|7.80098|0|Unlimited|e312d32e-59b5-4430-9357-6496283a9fe4
+FM|98500|Treasure 98.5FM Port Harcourt|Treasure 98.5FM Port Harcourt|Port Harcourt|NG|4.76547|7.01632|0|Unlimited
+FM|99100|Radio Rivers 99.1FM Port Harcourt|Radio Rivers 99.1FM Port Harcourt|Port Harcourt|NG|4.82944|7.07528|0|Unlimited
+FM|99100|Real fm|Real fm|Abia State|NG|5.11942|7.39390|0|Unlimited
+FM|99300|Nigeria Info|Nigeria Info|Port Harcourt|NG|4.76547|7.01632|0|Unlimited|36d4a771-6a91-454d-a6e4-d55667aa6dd4
+FM|99500|Wish 99.5FM Port Harcourt|Wish 99.5FM Port Harcourt|Port Harcourt|NG|4.76547|7.01632|0|Unlimited
+FM|99900|Beat 99.9FM Port Harcourt|Beat 99.9FM Port Harcourt|Port Harcourt|NG|4.76547|7.01632|0|Unlimited

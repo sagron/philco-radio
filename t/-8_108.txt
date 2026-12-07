@@ -1,0 +1,2 @@
+FM|87600|Bellasalam 87.6 FM Tasikmalaya|Bellasalam 87.6 FM Tasikmalaya||ID|-7.34382|108.16665|0|Unlimited|74329c0a-b611-406f-a246-a342e0b98b04|pop
+FM|94600|Style 94.6 FM Tasikmalaya|Style 94.6 FM Tasikmalaya||ID|-7.31442|108.21390|0|Unlimited|8ddd2341-6693-4a97-af10-4e1bcf332db4|pop

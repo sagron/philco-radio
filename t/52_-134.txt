@@ -1,0 +1,3 @@
+FM|102900|CBYB-FM||Port Clements|BC|53.68361|-132.18556|0.09|Unlimited
+FM|102900|CBYBFM||Port Clements|BC|53.68361|-132.18558|0.09|Unlimited
+FM|96100|VF2674||Port Clements|BC|53.68500|-132.18278|0.009|Unlimited

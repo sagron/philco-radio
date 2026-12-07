@@ -1,0 +1,6 @@
+AM|580|580 Mix (Cancún) - 580 AM - XEYI-AM - Grupo ACIR - Cancún, Q|580 Mix (Cancún) - 580 AM - XEYI-AM - Grupo ACIR - Cancún, Q||MX|21.15865|-86.84383|0|Unlimited|a0ac6bd7-91ed-41a2-8eed-4e22397a25b8|oldies,pop
+FM|101900|CARIBE FM 101.9 (Cancún) - 101.9 FM - XHCBJ-FM - SQCS (Siste|CARIBE FM 101.9 (Cancún) - 101.9 FM - XHCBJ-FM - SQCS (Siste||MX|21.15328|-86.84092|0|Unlimited|4fc8a80c-f39a-46d3-a163-dd3a637028c3|public
+FM|103100|103.1 PlayaFm|103.1 PlayaFm||MX|20.66453|-87.07952|0|Unlimited|8652c69a-2fd9-4070-80e4-2cc80d9c770b
+FM|105100|RADIO TURQUESA 105.1 (Cancún) - 105.1 FM - XHNUC-FM - Grupo|RADIO TURQUESA 105.1 (Cancún) - 105.1 FM - XHNUC-FM - Grupo||MX|21.15492|-86.84272|0|Unlimited|8b33166a-a067-4371-a6b6-f1d685741a3e|latin
+FM|105900|RCA 105.9 Radio Cultural Ayuntamiento|RCA 105.9 Radio Cultural Ayuntamiento||MX|21.16226|-86.85139|0|Unlimited|96dafcb2-3a85-48c9-b348-32bd2b1eca1e|news,talk
+FM|97500|MAXIMA 97.5 (Cancún) - 97.5 FM - XHCAN-FM - Grupo Radio SA -|MAXIMA 97.5 (Cancún) - 97.5 FM - XHCAN-FM - Grupo Radio SA -||MX|21.15476|-86.84220|0|Unlimited|be27b6a8-2e74-4e52-9157-55bd9cda1641|pop

@@ -1,0 +1,23 @@
+AM|1180|Radio Portales 1180 AM|Radio Portales 1180 AM||CL|-33.43778|-70.64968|0|Unlimited|a27846a1-5136-465b-8217-546e5ae38718|news,talk
+FM|100500|EAJ-27|Pauta FM|Santiago Metropolitan Region|CL|-33.41894|-70.60911|0|Unlimited|234a4f25-8444-454a-b8bb-046607b5bac9
+FM|100900|100.9 Play FM|100.9 Play FM||CL|-33.42757|-70.62786|0|Unlimited|c73f6fd5-1f1b-47db-a20d-eda9af36e4b9|pop
+FM|101300|Atractiva 101.3|Atractiva 101.3||CL|-39.86116|-72.81608|0|Unlimited|4b395336-7aed-446a-8ade-fd5d9c282c16|latin
+FM|101700|ABC Radio 101.7|ABC Radio 101.7||CL|-35.67510|-71.54300|0|Unlimited|df97b67b-ed73-42ad-9955-c14d06900bc0
+FM|101900|Radio UNAP 101.9|Radio UNAP 101.9||CL|-20.23147|-70.14384|0|Unlimited|3b75ff34-459e-4ff9-bf88-820a8dbef599
+FM|103300|Tele13 Radio 103.3|Tele13 Radio 103.3||CL|-33.44017|-70.64312|0|Unlimited|d27ec3c3-4129-4757-877c-854b362581f6
+FM|104500|Radio Carnaval 104.5 FM|Radio Carnaval 104.5 FM||CL|-29.96190|-71.26093|0|Unlimited|a787630c-3f66-43f1-ba77-4fc3e09f042e
+FM|106100|Radio Alborada 106.1|Radio Alborada 106.1||CL|-36.60694|-72.09881|0|Unlimited|31e0eb45-91cb-4f2b-a748-c7d0e9a81717
+FM|106700|Radio viva 106.7 fm maipu (ex radio uniem)|Radio viva 106.7 fm maipu (ex radio uniem)||CL|-35.67510|-71.54300|0|Unlimited|b7bb8e73-4a5d-4450-84d7-d94e8789532d
+FM|88300|FM Luz 88.3|FM Luz 88.3||CL|-35.67510|-71.54300|0|Unlimited|b943297c-de4f-490f-98fb-7c6d1c8bf10b
+FM|89700|Radio Fira FM 89.7 - Quillota|Radio Fira FM 89.7 - Quillota||CL|-32.88308|-71.25449|0|Unlimited|8c4f2f75-fea2-452e-a701-569ca778269f
+FM|90100|Esperanza FM 90.1 Ancud|Esperanza FM 90.1 Ancud||CL|-41.87050|-73.82307|0|Unlimited|84f8b14e-609d-4934-8d39-e97e8812abf2
+FM|90300|Radio Calbuco Fm 90.3 Mhz|Radio Calbuco Fm 90.3 Mhz||CL|-35.67510|-71.54300|0|Unlimited|a1387e3b-1f33-433a-8770-be0af2b0b328
+FM|92500|RADIO ACTIVA 92.5 cl|RADIO ACTIVA 92.5 cl||CL|-33.43868|-70.64811|0|Unlimited|7e005244-06bb-42a4-9f9a-164f35e34ca3
+FM|94300|Radio FM Siempre 94.3|Radio FM Siempre 94.3||CL|-35.67510|-71.54300|0|Unlimited|884c1bca-301c-4da2-a220-de8c2dd6b519
+FM|95500|Radio Caribe FM 95.5|Radio Caribe FM 95.5||CL|-30.60312|-71.20293|0|Unlimited|4304e512-42ea-484e-9189-c1bf08943299
+FM|95700|Radio Rebuena 95.7FM|Radio Rebuena 95.7FM||CL|-28.46531|-71.22059|0|Unlimited|866e47ae-4780-45af-80b2-8e44aa682c3c
+FM|96300|Radio Critalina 96.3 FM|Radio Critalina 96.3 FM||CL|-35.67510|-71.54300|0|Unlimited|5af8688f-55ac-42d8-af39-e887b096ec5f
+FM|96700|EAJ-27|Pauta FM|Santiago Metropolitan Region|CL|-33.41894|-70.60911|0|Unlimited|234a4f25-8444-454a-b8bb-046607b5bac9
+FM|97300|Radio Apocalipsis 97.3|Radio Apocalipsis 97.3||CL|-35.67510|-71.54300|0|Unlimited|e47d183f-bb57-4d65-9ef8-a0b4449fd198
+FM|97700|Radio Sol FM 97.7|Radio Sol FM 97.7||CL|-23.65096|-70.39387|0|Unlimited|d7eba684-09c3-4503-9824-0b16d0cc9feb|pop
+FM|99100|EAJ-27|Pauta FM|Santiago Metropolitan Region|CL|-33.41894|-70.60911|0|Unlimited|234a4f25-8444-454a-b8bb-046607b5bac9

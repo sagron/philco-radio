@@ -1,0 +1,10 @@
+AM|1200|CW33 La Nueva 1200 AM Radio Florida|CW33 La Nueva 1200 AM Radio Florida||UY|-32.52280|-55.76580|0|Unlimited|3ef80205-1af5-4225-8154-c116fa05109b
+FM|103700|Radio Disney Uruguay 103.7 (AAC Stream)|Radio Disney Uruguay 103.7 (AAC Stream)||UY|-34.91044|-56.17065|0|Unlimited|e52d66f7-9b0d-44b5-ad37-6632e14249bf|oldies,pop,rock
+FM|106300|Onda Marina 106.3 FM|Onda Marina 106.3 FM||UY|-32.52280|-55.76580|0|Unlimited|a13f0e6d-e07e-40da-a7b8-bc14ce82dc48
+FM|88100|FM Naturaleza 88.1|FM Naturaleza 88.1||UY|-34.34433|-55.76101|0|Unlimited|9c52b881-e2a8-4e0f-b628-218693d3f002
+FM|90100|90.1 FM Ideal|90.1 FM Ideal||UY|-32.52280|-55.76580|0|Unlimited|0bbcd2cf-a369-4f70-a4f3-9879414904f9
+FM|91100|Radio Futura - 91.1 FM|Radio Futura - 91.1 FM||UY|-34.88423|-56.18998|0|Unlimited|dfa4f419-1eb4-4b87-ad65-cacec11b98aa
+FM|93500|FM Magica 93.5|FM Magica 93.5||UY|-32.52280|-55.76580|0|Unlimited|d5a6a508-1f01-45d1-bd01-9ad17862d353
+FM|94700|La Regional 94.7 FM - Salto|La Regional 94.7 FM - Salto||UY|-31.38750|-57.95810|0|Unlimited|6fbd5b7d-5350-423d-bd3c-d7a9d64e5c56|college
+FM|94900|Acuario FM 94.9|Acuario FM 94.9||UY|-32.52280|-55.76580|0|Unlimited|b3ff3e18-878a-483c-86b8-c048abd0d095
+FM|97100|Babel FM 97.1|Babel FM 97.1||UY|-34.90683|-56.20451|0|Unlimited|1c4580fd-2784-46a4-aa76-dc66346d9919|classical,jazz
