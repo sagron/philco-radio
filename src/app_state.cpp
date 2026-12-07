@@ -3,6 +3,7 @@
 #include <vector>
 #include <cstring>
 #include "app_state.h"
+#include "announce.h"
 
 #include "light_fx.h"
 
@@ -334,7 +335,7 @@ void stateLoad() {
   state.announce = prefs.getBool("annc", false);
   state.internetIdx = prefs.getUChar("netIdx", 0);
   state.announceOnPower = prefs.getBool("anncPwr", false);
-  state.announceVoice = prefs.getString("anncV", "am_michael");
+  state.announceVoice = announce::savedVoice(prefs.getString("anncV", "").c_str());
   state.zip = prefs.getString("zip", "");
   state.tz = prefs.getString("tz", "UTC0");
   state.tzName = prefs.getString("tzName", "UTC");

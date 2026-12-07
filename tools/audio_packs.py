@@ -9,8 +9,9 @@ for ours:
 
 build: --voices (default voices-src) holds one sub-folder per voice, as tools/gen_announcements.py
 --voices ... --out <folder> or tools/gen_elevenlabs.py make them: voices-src/af_sky/am.mp3, fm.mp3, ...
-(give a voice its own weather clips, wx-*.mp3, or the radio uses the shared set). A voice.json in a
-voice's folder names it:
+(give a voice its own weather clips, wx-*.mp3, or the radio uses its default voice's). A voice built
+into the radio (a folder of the same name in data/announce) is left out. A voice.json in a voice's
+folder names it:
   { "name": "Sky (American)", "about": "Bright and clear" }
 (or pass --name af_sky="Sky (American)"; without either the folder name is used). It writes
 index.json, and copies the clips to voices/<id>/<version>/ under --out (default voices-library/audio).
@@ -35,6 +36,7 @@ ID = re.compile(r'^[a-z0-9][a-z0-9_-]{0,31}$')
 NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$')
 CLIP_EXT = ('.mp3', '.wav', '.ogg')
 MAX_FILE = 16 << 20  # the radio's limit for one file
+BUILT_IN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'announce')
 
 
 def sha256(path):
@@ -56,6 +58,9 @@ def build(a):
             continue
         if not ID.match(vid):
             sys.exit(f'{vid}: a voice folder name must be 1-32 of a-z, 0-9, _ and - (it becomes the id)')
+        if os.path.isdir(os.path.join(BUILT_IN, vid)):
+            print(f'  {vid}: built into the radio (data/announce), left out')
+            continue
         meta = {}
         if os.path.exists(os.path.join(src, 'voice.json')):
             meta = json.load(open(os.path.join(src, 'voice.json'), encoding='utf-8'))

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Announcer clips (data/announce/<voice>/*.mp3) made with the Kokoro neural text-to-speech model
-(82M parameters, Apache-2.0 weights). Runs in GitHub Actions (.github/workflows/announce.yml)
-because it downloads the model from Hugging Face; locally: pip install kokoro soundfile,
-apt install espeak-ng ffmpeg.
+"""The announcer's phrases and broadcast polish (shared with tools/gen_elevenlabs.py, which made
+the voices built into the radio), and clips for them made with the Kokoro neural text-to-speech
+model (82M parameters, Apache-2.0 weights), for a downloadable voice (tools/audio_packs.py).
+The samples job in .github/workflows/announce.yml runs it there, because it downloads the model
+from Hugging Face; locally: pip install kokoro soundfile, apt install espeak-ng ffmpeg.
 
-  gen_announcements.py --voices am_michael,af_heart,... --out data/announce   (one folder per voice)
-  gen_announcements.py --voice am_michael --out somewhere                   (clips straight into it)
+  gen_announcements.py --voices am_michael,af_heart,... --out voices-src   (one folder per voice)
+  gen_announcements.py --voice am_michael --out somewhere                (clips straight into it)
 
 Each clip gets a light broadcast polish: rumble and hiss cut, gentle compression, and a common
 loudness so every mode sounds equally loud. Any clip can still be replaced from the app.

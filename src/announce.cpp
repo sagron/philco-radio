@@ -15,13 +15,17 @@ namespace announce {
 
 static const char* const IDS[] = {"am", "sw", "fm", "phono", "bluetooth", "usb", "network", "internet", "tv"};
 
-// Voices on the radio (folders under data/announce/), with what the app shows.
+// Voices on the radio (folders under data/announce/), with what the app shows. Both were made with
+// ElevenLabs (tools/gen_elevenlabs.py) on its free plan, which asks for the credit in the name.
 static const char* const VOICES[][2] = {
-    {"am_michael", "Michael (American)"}, {"am_fenrir", "Fenrir (American, deeper)"}, {"am_puck", "Puck (American, brighter)"},
-    {"bm_george", "George (British)"},    {"bm_fable", "Fable (British, lighter)"},  {"af_heart", "Heart (American)"},
-    {"af_bella", "Bella (American)"},     {"bf_emma", "Emma (British)"},             {"classic", "Classic robot"},
+    {"el_hostess40s", "Radio hostess (1940s) \u00b7 elevenlabs.io"},
+    {"el_british40s", "British announcer (1940s) \u00b7 elevenlabs.io"},
 };
-static const char* const DEFAULT_VOICE = "am_michael";
+static const char* const DEFAULT_VOICE = "el_hostess40s";
+// Voices built in before December 2026 (Kokoro, and the espeak robot): a radio set to one moves to
+// the default.
+static const char* const RETIRED[] = {"am_michael", "am_fenrir", "am_puck", "bm_george", "bm_fable",
+                                      "af_heart",   "af_bella",  "bf_emma", "classic"};
 
 static bool builtIn(const char* voice) {
   for (auto& v : VOICES)
@@ -32,6 +36,13 @@ static bool builtIn(const char* voice) {
 bool validVoice(const char* voice) { return builtIn(voice) || downloads::hasVoice(voice); }
 
 const char* defaultVoice() { return DEFAULT_VOICE; }
+
+const char* savedVoice(const char* saved) {
+  if (!*saved) return DEFAULT_VOICE;
+  for (const char* r : RETIRED)
+    if (!strcmp(r, saved)) return DEFAULT_VOICE;
+  return saved;
+}
 
 bool validId(const char* id) {
   for (const char* x : IDS)
@@ -66,15 +77,14 @@ fs::FS& clipFile(const char* id, String& path) {
   path = String("/announce/custom/") + id + ".mp3";
   if (LittleFS.exists(path)) return LittleFS;
   const char* voice = state.announceVoice.c_str();
-  bool wx = !strncmp(id, "wx-", 3);
   if (!builtIn(voice)) {  // a downloaded voice: its own clips, weather ones included if it has them
     if (fs::FS* f = downloads::voiceClip(voice, id, path)) return *f;
-  } else if (!wx) {
+  } else {
     path = String("/announce/") + voice + "/" + id + ".mp3";
     if (LittleFS.exists(path)) return LittleFS;
   }
-  // Weather alerts: one shared set in the web files (they'd not fit in every built-in voice).
-  path = wx ? String("/announce/wx/") + id + ".mp3" : String("/announce/") + DEFAULT_VOICE + "/" + id + ".mp3";
+  // Anything the voice leaves out (weather alerts, in some downloaded voices) is the default voice's.
+  path = String("/announce/") + DEFAULT_VOICE + "/" + id + ".mp3";
   return LittleFS;
 }
 

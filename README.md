@@ -303,14 +303,16 @@ previous/next station. The drawer switch → Phono can be turned off.
 
 Settings → System → **Accessibility** → "Announce mode changes": the WiiM plays a short clip
 ("A.M. Radio", "Phonograph"…) before the new mode starts (about 2 s), optionally also when
-switching on. **Voice** picks the announcer and plays a sample: eight voices made with the Kokoro
-neural text-to-speech model (American and British, men and women; `tools/gen_announcements.py`,
-rendered by the hand-run `announcements` workflow because it downloads the model), plus
-"Classic robot", the old espeak-ng/MBROLA placeholder (`tools/gen_announcements.sh`). All nine
-ship on the radio, about 1 MB in all (`data/announce/<voice>/`). The radio serves the chosen
-clip at `/announce/<id>.mp3`. Upload your own MP3 for any phrase (up to 400 kB); a recording
-takes the place of that phrase in every voice and is kept across firmware updates. More voices can
-be downloaded (next section); a downloaded voice can bring its own weather-alert clips too.
+switching on. **Voice** picks the announcer and plays a sample. Two voices ship on the radio, both
+made with ElevenLabs (`tools/gen_elevenlabs.py`) and each with its own weather alerts: *Radio
+hostess (1940s)*, the default, and *British announcer (1940s)*, about 0.9 MB together
+(`data/announce/<voice>/`). They were made on ElevenLabs' free plan, which is for non-commercial use
+and asks for the credit, so their names carry "elevenlabs.io"; radios that are sold need them remade
+on a paid plan. A radio set to one of the voices built in before (Kokoro, or the robot) moves to the
+default. The radio serves the chosen clip at `/announce/<id>.mp3`. Upload your own MP3 for any phrase
+(up to 400 kB); a recording takes the place of that phrase in every voice and is kept across firmware
+updates. More voices can be downloaded (next section); anything a downloaded voice leaves out, such as
+weather alerts, comes from the default voice.
 
 ## SD card and downloads
 
@@ -1037,8 +1039,8 @@ The radio checks the **National Weather Service** every two minutes for alerts a
 - **Silence**: anyone (guests too) can stop the sound from the banner; the alert stays shown.
 - **Send a test alert** acts as a Tornado Warning would, with your settings.
 - The tone is `data/announce/wx-tone.mp3` (two tones, made with ffmpeg). The spoken alerts are
-  announcer clips (`wx-…`, made by the announcements workflow in every voice; any can be replaced
-  from the app like the mode announcements). Without a clip the tone plays alone.
+  announcer clips (`wx-…`) in the chosen voice, or the default voice's if it has none; any can be
+  replaced from the app like the mode announcements. Without a clip the tone plays alone.
 - **Weather radio**: set your local NOAA Weather Radio stream's address and *Weather radio* appears
   among the sources (and plays when an alert wakes the radio). NOAA doesn't stream its broadcasts;
   volunteers stream many transmitters.
