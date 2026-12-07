@@ -13,6 +13,7 @@
 #include "app_state.h"
 #include "light_fx.h"
 #include "hub_logic.h"
+#include "mem.h"
 #include "settings.h"
 
 #include <string>
@@ -21,13 +22,13 @@
 namespace scenes {
 
 // Read by the web server's task (each screen's own scenes and moods), changed by the main loop.
-static SemaphoreHandle_t mu = nullptr;
+static SemaphoreHandle_t lock() {
+  static SemaphoreHandle_t m = mem::mustLock("light scenes (lock)", true);
+  return m;
+}
 struct Guard {
-  Guard() {
-    if (!mu) mu = xSemaphoreCreateRecursiveMutex();
-    xSemaphoreTakeRecursive(mu, portMAX_DELAY);
-  }
-  ~Guard() { xSemaphoreGiveRecursive(mu); }
+  Guard() { xSemaphoreTakeRecursive(lock(), portMAX_DELAY); }
+  ~Guard() { xSemaphoreGiveRecursive(lock()); }
 };
 
 struct Scene {

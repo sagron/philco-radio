@@ -1208,8 +1208,7 @@ void begin() {
   if (started) return;
   started = true;
   cmu = xSemaphoreCreateMutex();
-  mem::mustStart(cmu, "HTTPS (lock)");
-  accounts::load();
+  mem::mustStart(cmu, "HTTPS (lock)");  // accounts are loaded at start (main.cpp)
   if (!tls::ensure(netcfg::hostName(), netlink::ip().toString())) {
     log_e("secure: no certificate, HTTPS off");
     return;

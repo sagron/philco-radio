@@ -10,13 +10,16 @@
 //     a check, or a container inside try/catch (std::bad_alloc). The caller then fails cleanly and
 //     says so, and nothing half-made is saved: settings::saveJson won't save a JSON document that
 //     ran out of room, and every settings file is written whole or not at all.
-//   - What a module needs to run at all (its task, queue, lock) is made once at start; if even that
-//     fails, mustStart() logs which and restarts the radio (rollback.cpp takes a version that
+//   - What a module needs to run at all (its task, queue, lock) is made once, at start or (a lock)
+//     the first time it's needed (mustLock); if even that fails, mustStart() logs which and
+//     restarts the radio (rollback.cpp takes a version that
 //     keeps failing to start back to the previous one).
 //   - Small, fixed allocations everywhere else (a short String, a few list entries) aren't checked
 //     one by one: if those fail the radio can't do anything useful, and a failed new aborts and
 //     restarts it. Every failed allocation is logged as it happens (watchFailures).
 
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
 #include <mbedtls/platform_util.h>
 
 #include <cstddef>
@@ -50,6 +53,12 @@ namespace mem {
 
 // At start: something a module can't run without wasn't made. Logs it and restarts the radio.
 void mustStart(bool made, const char* what);
+// A module's lock, made the first time any task needs it, so it's there however early the module
+// is used: nothing has to wait for a begin() or load(). Keep it in a function's static (C++ makes
+// that once, even with two tasks at it):
+//   static SemaphoreHandle_t lock() { static SemaphoreHandle_t m = mem::mustLock("moods (lock)", true); return m; }
+// If even that fails, it's mustStart's restart.
+SemaphoreHandle_t mustLock(const char* what, bool recursive = false);
 // Logs every allocation that fails, anywhere, with its size and the task that asked (from start).
 void watchFailures();
 // Failed allocations since start, for the radio's status.

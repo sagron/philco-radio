@@ -23,10 +23,15 @@ static std::vector<Link> links;
 
 static shantyman::GuestCodes codes;  // the rules live in lib/core/guest_codes (host-tested)
 using shantyman::GuestCodes;
-static SemaphoreHandle_t mu;  // the HTTPS task checks codes while the main task edits the list
+// The HTTPS task checks codes while the main task edits the list. The lock is there from first use:
+// the main loop prunes codes before the network (and load()) has come up.
+static SemaphoreHandle_t lock() {
+  static SemaphoreHandle_t m = mem::mustLock("guest links (lock)");
+  return m;
+}
 struct Guard {
-  Guard() { xSemaphoreTake(mu, portMAX_DELAY); }
-  ~Guard() { xSemaphoreGive(mu); }
+  Guard() { xSemaphoreTake(lock(), portMAX_DELAY); }
+  ~Guard() { xSemaphoreGive(lock()); }
 };
 
 static uint32_t now() {
@@ -76,7 +81,6 @@ static void save() {  // caller holds the lock
 }
 
 void load() {
-  if (!mu) mem::mustStart(mu = xSemaphoreCreateMutex(), "guest links (lock)");
   Guard g;
   links.clear();
   codes.list.clear();

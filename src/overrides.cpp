@@ -3,14 +3,18 @@
 #include <map>
 #include <vector>
 #include "hub_logic.h"
+#include "mem.h"
 #include "settings.h"
 
 namespace ovr {
 
-static SemaphoreHandle_t mu;
+static SemaphoreHandle_t lock() {
+  static SemaphoreHandle_t m = mem::mustLock("overrides (lock)", true);
+  return m;
+}
 struct Guard {
-  Guard() { xSemaphoreTakeRecursive(mu, portMAX_DELAY); }
-  ~Guard() { xSemaphoreGiveRecursive(mu); }
+  Guard() { xSemaphoreTakeRecursive(lock(), portMAX_DELAY); }
+  ~Guard() { xSemaphoreGiveRecursive(lock()); }
 };
 static std::map<String, JsonDocument> cache;  // read once per profile
 
@@ -38,9 +42,7 @@ static void save(const String& pid) {
   settings::saveJson(path(pid).c_str(), d);  // settings: /ovr/
 }
 
-void begin() {
-  if (!mu) mu = xSemaphoreCreateRecursiveMutex();
-}
+void begin() { lock(); }
 
 void get(const String& pid, JsonDocument& out) {
   Guard g;

@@ -42,10 +42,13 @@ struct Cfg {
   String issued;                                     // domain our current certificate is for
 };
 static Cfg cfg;
-static SemaphoreHandle_t mu;
+static SemaphoreHandle_t lock() {  // there from first use: the radio's alerts ask before begin()
+  static SemaphoreHandle_t m = mem::mustLock("certificates (lock)");
+  return m;
+}
 struct Lock {
-  Lock() { xSemaphoreTake(mu, portMAX_DELAY); }
-  ~Lock() { xSemaphoreGive(mu); }
+  Lock() { xSemaphoreTake(lock(), portMAX_DELAY); }
+  ~Lock() { xSemaphoreGive(lock()); }
 };
 static volatile bool wantNow = false, working = false;
 static String step, lastError;
@@ -633,8 +636,6 @@ void begin() {
   static bool started = false;
   if (started) return;
   started = true;
-  mu = xSemaphoreCreateMutex();
-  mem::mustStart(mu, "certificates (lock)");
   load();
   mem::mustStart(xTaskCreate(task, "acme", 16384, nullptr, 1, nullptr) == pdPASS, "certificates (task)");
 }

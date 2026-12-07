@@ -48,10 +48,13 @@ struct PinTries {
 };
 static std::map<std::string, PinTries> pinTries;
 
-static SemaphoreHandle_t mu;
+static SemaphoreHandle_t lock() {  // there from first use: the front end asks before HTTPS starts
+  static SemaphoreHandle_t m = mem::mustLock("accounts (lock)");
+  return m;
+}
 struct Lock {
-  Lock() { xSemaphoreTake(mu, portMAX_DELAY); }
-  ~Lock() { xSemaphoreGive(mu); }
+  Lock() { xSemaphoreTake(lock(), portMAX_DELAY); }
+  ~Lock() { xSemaphoreGive(lock()); }
 };
 static std::vector<Account> accts;
 static std::map<std::string, Profile> profs;
@@ -133,7 +136,6 @@ static Account* find(const std::string& name) {
 }
 
 void load() {
-  if (!mu) mem::mustStart(mu = xSemaphoreCreateMutex(), "accounts (lock)");
   Lock l;
   accts.clear();
   profs.clear();

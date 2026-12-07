@@ -23,6 +23,7 @@
 #include "music_in.h"
 #include "guest_links.h"
 #include "library.h"
+#include "secure/accounts.h"
 #include "secure/secure.h"
 #include "cloud.h"
 #include "ha.h"
@@ -192,7 +193,6 @@ static void onWifiUp() {
   // No ports but 443: laptop uploads go to https://<name>/api/update (see platformio.ini).
   // configTime() resets TZ to UTC; the alarm needs local time.
   wake::applyTimeZone();
-  guestlinks::load();  // before the front end, which checks guest codes and restores their sign-ins
   secure::begin();  // HTTPS front end on 443
   log_i("Online at http://%s.local (%s)", netcfg::hostName().c_str(), netlink::ip().toString().c_str());
 }
@@ -266,6 +266,10 @@ void setup() {
   halinks::begin();
   cloud::begin();
   if (!netcfg::hasWifi()) netcfg::startSetupPortal();
+  // Before the pages and the HTTPS front end, which check guest codes, accounts and sign-ins, and
+  // before anything can change and save them: in that order (a guest's sign-in stays only while its link does).
+  guestlinks::load();
+  accounts::load();
   web::begin(netcfg::uiPassword().c_str());
   offlineSince = millis();
 

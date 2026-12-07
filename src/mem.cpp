@@ -32,6 +32,12 @@ void mustStart(bool made, const char* what) {
   abort();
 }
 
+SemaphoreHandle_t mustLock(const char* what, bool recursive) {
+  SemaphoreHandle_t m = recursive ? xSemaphoreCreateRecursiveMutex() : xSemaphoreCreateMutex();
+  mustStart(m != nullptr, what);
+  return m;
+}
+
 void watchFailures() { heap_caps_register_failed_alloc_callback(onFailed); }
 
 uint32_t failures() { return failed; }
