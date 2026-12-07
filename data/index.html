@@ -859,11 +859,13 @@
     <div class="list">
       <div class="item"><div>Announce mode changes<small>Says "A.M. Radio", "Phonograph"… before the new mode plays</small></div><button id="anncOn">Off</button></div>
       <div class="item" id="anncPwrRow"><div>Also when switching on</div><button id="anncPwr">Off</button></div>
+      <div class="item"><div>Announce other changes<small>Power, volume, mute, the sleep timer, Bluetooth pairing and the lights; what's playing carries on after</small></div><button id="anncEv">Off</button></div>
+      <div class="item" id="anncVolRow"><div>Announcement volume<small>The same whatever's playing, and heard even when muted</small></div><input id="anncVol" type="range" min="0" max="100" aria-label="Announcement volume" style="flex:1;max-width:180px"></div>
       <div class="item" id="anncVoiceRow"><div>Voice<small>Plays a sample when you pick one</small></div><select id="anncVoice"></select></div>
     </div>
     <div id="anncClips" class="list" style="margin-top:6px"></div>
     <input id="anncFile" type="file" accept="audio/mpeg,.mp3" hidden>
-    <p class="np" style="margin-top:6px">The built-in voice is a placeholder. Upload your own MP3 (up to 400 kB) for any announcement; ▶ plays it on the radio.</p>
+    <p class="np" style="margin-top:6px">Upload your own MP3 (up to 400 kB) for any announcement; ▶ plays it on the radio.</p>
   </section>
   </div>
 </main>
@@ -1047,7 +1049,7 @@ function startDemo() {
                   { id: 'bm_lewis', kind: 'voice', name: 'Lewis (British)', about: 'Warm and low', bytes: 298000, supported: true, where: 'card', update: false }] },
         fw: { auto: true, version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
         alarm: { on: false, minute: 420, days: 0x3E, band: 'FM', khz: 0, volume: 20, ramp: 60, tz: 'UTC0', tzName: 'UTC' },
-        announce: { on: false, onPower: false, custom: [], voice: 'el_hostess40s', voices: [['el_hostess40s', 'Radio hostess (1940s) · elevenlabs.io'], ['el_british40s', 'British announcer (1940s) · elevenlabs.io']].map(([id, name]) => ({ id, name })) }, wiimPresets: [], presetsBusy: false, drawerLight: true, drawerBright: 160, tuner: { fitted: true, bands: 7, air: true, rssi: 44, snr: 26, bars: 3, stereo: true }, zones: [{ id: 'back', name: 'Back-wall glow', leds: 78, out: 'strip', look: { on: false, bright: 120, color: 0x2A0A00FF, fx: 'steady', amt: 60, spd: 50 } },
+        announce: { on: false, onPower: false, events: false, volume: 35, custom: [], voice: 'el_hostess40s', voices: [['el_hostess40s', 'Radio hostess (1940s) · elevenlabs.io'], ['el_british40s', 'British announcer (1940s) · elevenlabs.io']].map(([id, name]) => ({ id, name })) }, wiimPresets: [], presetsBusy: false, drawerLight: true, drawerBright: 160, tuner: { fitted: true, bands: 7, air: true, rssi: 44, snr: 26, bars: 3, stereo: true }, zones: [{ id: 'back', name: 'Back-wall glow', leds: 78, out: 'strip', look: { on: false, bright: 120, color: 0x2A0A00FF, fx: 'steady', amt: 60, spd: 50 } },
           { id: 'z2', name: 'Top lamp', leds: 0, out: 'lamp', pin: 45, look: { on: true, bright: 150, color: 0x000000FF, fx: 'steady', amt: 60, spd: 50 } },
           { id: 'z3', name: 'Disco ball', leds: 12, out: 'strip', dataPin: 46, look: { on: false, bright: 200, color: 0xFFFFFF00, fx: 'rainbow', amt: 80, spd: 60 } }], leds: { sw: 29, am: 29, drawer: 8, rev: 0, max: 300, colors: LC_DEF.map(p => p.slice()), fx: Array(7).fill('steady'), fxAmt: Array(7).fill(60), fxSpeed: Array(7).fill(50), music: true, lines: 5, boardPins: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 26, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54], busy: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 26, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54] }, knobs: [{ h: true, pos: 0, ok: true }, { h: true, pos: 15, ok: true }, { h: true, pos: 2, ok: true }, { h: true, pos: 93, ok: true }], localStation: false, local: { auto: true, mode: 'auto', source: 'internet', zip: '', place: '', updated: 0, count: 0, running: false, status: 'Finding where the radio is…', rev: 0 }, balance: 0, channelMode: 0, subCross: 80, subPhase: 0, subDelay: 0, bassMains: false, roomOutput: false, fixedVolume: false, tvInput: 2, hasPhono: true, hasSub: true, usbDrive: 2, mediaServers: 1, rooms: [], roomsBusy: false, cast: { from: '', wake: true, offMin: 15, speaker: '' } };
   { const t = Math.round(Date.now() / 1000) - 2 * 86400; health = { 'demo-dead': { s: 2, t }, 'demo': { s: 1, t }, 'demo-wxmp': { s: 1, t }, 'demo-wxqb': { s: 1, t }, 'demo-wxrc': { s: 2, t }, 'demo-wxal': { s: 1, t }, 'demo-wxhc': { s: 1, t } }; }
@@ -1206,6 +1208,8 @@ function startDemo() {
     else if (c === 'guestNewKey') demoCodes = [];
     else if (c === 'announce') S.announce.on = m.on;
     else if (c === 'announcePower') S.announce.onPower = m.on;
+    else if (c === 'announceEvents') S.announce.events = m.on;
+    else if (c === 'announceVol') S.announce.volume = m.vol;
     else if (c === 'announceTest') demoPlayClip(m.id);
     else if (c === 'announceVoice') S.announce.voice = m.voice;  // the demo plays it here, on this device
     else if (c === 'streamsAuto') S.streams.auto = m.on;
@@ -2419,8 +2423,14 @@ $('#visDel').onclick = async () => {
 };
 
 // ---------- Settings → Accessibility: announcements
-const CLIPS = [['am', 'A.M. Radio'], ['sw', 'Short Wave'], ['fm', 'F.M. Radio'], ['phono', 'Phonograph'], ['bluetooth', 'Bluetooth'],
-  ['usb', 'Music from U.S.B.'], ['network', 'Music library'], ['internet', 'Internet radio']];
+// The same phrases as tools/gen_announcements.py (CLIPS), less the weather alerts.
+const CLIPS = [['am', 'A.M. Radio'], ['sw', 'Shortwave'], ['fm', 'F.M. Radio'], ['phono', 'Phonograph'], ['bluetooth', 'Bluetooth'],
+  ['usb', 'Music from U.S.B.'], ['network', 'Music library'], ['internet', 'Internet radio'], ['tv', 'T.V.'],
+  ['power-on', 'Power on'], ['power-off', 'Power off'], ['mute-on', 'Sound off'], ['mute-off', 'Sound on'],
+  ['vol-up', 'Volume up'], ['vol-down', 'Volume down'], ['sleep-15', 'Sleep timer, fifteen minutes'],
+  ['sleep-30', 'Sleep timer, thirty minutes'], ['sleep-60', 'Sleep timer, one hour'], ['sleep-on', 'Sleep timer set'],
+  ['sleep-off', 'Sleep timer off'], ['pairing', 'Bluetooth pairing, ready to connect'], ['lights-on', 'Lights on'],
+  ['lights-off', 'Lights off'], ['restart', 'Restarting']];
 let anncUploadId = null;
 // Demo: play the radio's own clip (or the file just uploaded) on this device; the browser's voice
 // is only a fallback if the file can't play.
@@ -2435,7 +2445,10 @@ function renderAnnounce() {
   const a = S.announce; if (!a) return;
   $('#anncOn').textContent = a.on ? 'On' : 'Off'; $('#anncOn').classList.toggle('on', a.on);
   $('#anncPwr').textContent = a.onPower ? 'On' : 'Off'; $('#anncPwr').classList.toggle('on', a.onPower);
-  $('#anncPwrRow').hidden = !a.on; $('#anncClips').hidden = !a.on; $('#anncVoiceRow').hidden = !a.on || !a.voices;
+  const any = a.on || a.events;
+  $('#anncEv').textContent = a.events ? 'On' : 'Off'; $('#anncEv').classList.toggle('on', !!a.events);
+  $('#anncVolRow').hidden = !any; if (document.activeElement !== $('#anncVol')) $('#anncVol').value = a.volume ?? 35;
+  $('#anncPwrRow').hidden = !a.on; $('#anncClips').hidden = !any; $('#anncVoiceRow').hidden = !any || !a.voices;
   if (a.voices) {
     const opts = a.voices.map(v => `<option value="${esc(v.id)}">${esc(v.name)}${v.downloaded ? ' · downloaded' : ''}</option>`).join('');
     if ($('#anncVoice').dataset.opts !== opts) { $('#anncVoice').innerHTML = opts; $('#anncVoice').dataset.opts = opts; }
@@ -2452,10 +2465,16 @@ function renderAnnounce() {
 }
 $('#volStep').onchange = e => send({ cmd: 'volStep', step: +e.target.value });
 $('#anncOn').onclick = () => send({ cmd: 'announce', on: !S.announce.on });
+$('#anncEv').onclick = () => send({ cmd: 'announceEvents', on: !S.announce.events });
+// A sample: the current mode's announcement.
+const anncSampleId = () => S.source === 'RADIO' ? (S.band || 'FM').toLowerCase() : ({ PHONO: 'phono', BT: 'bluetooth', USB: 'usb', NET: 'network', INTERNET: 'internet' }[S.source] || 'fm');
 $('#anncVoice').onchange = e => {  // switch, then let them hear it
-  const v = e.target.value, id = S.source === 'RADIO' ? (S.band || 'FM').toLowerCase() : ({ PHONO: 'phono', BT: 'bluetooth', USB: 'usb', NET: 'network', INTERNET: 'internet' }[S.source] || 'fm');
-  send({ cmd: 'announceVoice', voice: v });
-  if (S.power) setTimeout(() => send({ cmd: 'announceTest', id }), 150);
+  send({ cmd: 'announceVoice', voice: e.target.value });
+  if (S.power) setTimeout(() => send({ cmd: 'announceTest', id: anncSampleId() }), 150);
+};
+$('#anncVol').onchange = e => {  // set, then let them hear it
+  send({ cmd: 'announceVol', vol: +e.target.value });
+  if (S.power) setTimeout(() => send({ cmd: 'announceTest', id: anncSampleId() }), 150);
 };
 
 // ---------- People: profiles, passwords, accounts and the certificate (HTTPS front end only)

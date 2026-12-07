@@ -109,6 +109,8 @@ struct AppState {
   uint8_t volStep = 1;           // volume change per knob click or −/+ tap, 1..10
   bool announce = false;         // speak the mode when it changes ("A.M. Radio")
   bool announceOnPower = false;  // also when switching on
+  bool announceEvents = false;   // also say power, volume, mute, sleep timer, pairing and lights changes
+  uint8_t announceVol = 35;      // every announcement's own volume (0-100), whatever the listening volume
   String announceVoice = "el_hostess40s";  // folder under /announce/ (announce::VOICES), or a downloaded voice
   String zip;                // for "find local stations" in the app
   String tz = "UTC0";        // POSIX time zone (for the alarm), e.g. "CST6CDT,M3.2.0,M11.1.0"

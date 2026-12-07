@@ -498,7 +498,10 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   const bool forEveryone = mine.empty() || (admin && (d["everyone"] | false));
   if (!strcmp(c, "power")) {
     cmd::setPower(d["on"] | false);
-    if (state.power && state.volume > maxVol) cmd::setVolume(maxVol);  // it comes back at the last volume: not past the limit
+    if (state.power && state.volume > maxVol) {  // it comes back at the last volume: not past the limit
+      announce::Quiet q;
+      cmd::setVolume(maxVol);
+    }
   }
   else if (!strcmp(c, "volume")) {
     int v = d["value"] | state.volume;
@@ -570,7 +573,10 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
     else if (state.source == Source::Internet && !radio::table().internet.empty()) radio::stepInternet(d["dir"] | 1, true);
     else cmd::trackSkip(d["dir"] | 1);
   }
-  else if (!strcmp(c, "sleep")) cmd::setSleep(d["minutes"] | 0);
+  else if (!strcmp(c, "sleep")) {
+    cmd::setSleep(d["minutes"] | 0);
+    announce::sleepSet(d["minutes"] | 0);
+  }
   // Dial calibration
   else if (!strcmp(c, "jog")) dial::jog(d["steps"] | 0);
   else if (!strcmp(c, "home")) dial::home();
@@ -677,6 +683,12 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
     touchState();
   } else if (!strcmp(c, "announcePower")) {
     state.announceOnPower = d["on"] | false;
+    touchState();
+  } else if (!strcmp(c, "announceEvents")) {
+    state.announceEvents = d["on"] | false;
+    touchState();
+  } else if (!strcmp(c, "announceVol")) {
+    state.announceVol = constrain((int)(d["vol"] | 35), 0, 100);
     touchState();
   } else if (!strcmp(c, "announceVoice")) {
     const char* v = d["voice"] | "";
@@ -1066,6 +1078,8 @@ static String backupJson() {
   st["guestHours"] = state.guestHours;
   st["announce"] = state.announce;
   st["announceOnPower"] = state.announceOnPower;
+  st["announceEvents"] = state.announceEvents;
+  st["announceVol"] = state.announceVol;
   st["announceVoice"] = state.announceVoice;
   JsonObject favs = st["favorites"].to<JsonObject>();
   for (int b = 0; b < shantyman::BAND_COUNT; b++) {
@@ -1207,6 +1221,8 @@ static bool applyRestore(const String& body) {
       if (st["guestHours"].is<int>()) state.guestHours = constrain((int)st["guestHours"], 0, 168);
       state.announce = st["announce"] | false;
       state.announceOnPower = st["announceOnPower"] | false;
+      state.announceEvents = st["announceEvents"] | false;
+      state.announceVol = constrain((int)(st["announceVol"] | 35), 0, 100);
       if (announce::validVoice(st["announceVoice"] | "")) state.announceVoice = (const char*)st["announceVoice"];
       cmd::applySpeakerSetup();
     }

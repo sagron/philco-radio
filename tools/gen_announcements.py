@@ -13,10 +13,17 @@ loudness so every mode sounds equally loud. Any clip can still be replaced from 
 """
 import argparse, os, subprocess, tempfile
 
-CLIPS = [  # id, words as the announcer says them
+CLIPS = [  # id, words as the announcer says them (the app lists them too: CLIPS in data/index.html)
     ("am", "A.M. Radio"), ("sw", "Shortwave"), ("fm", "F.M. Radio"), ("phono", "Phonograph"),
     ("bluetooth", "Bluetooth"), ("usb", "Music from U.S.B."), ("network", "Music library"),
     ("internet", "Internet radio"), ("tv", "T.V."),
+    # Other changes ("Announce other changes"; EVENTS in src/announce.cpp), said over what's playing.
+    ("power-on", "Power on."), ("power-off", "Power off."), ("mute-on", "Sound off."), ("mute-off", "Sound on."),
+    ("vol-up", "Volume up."), ("vol-down", "Volume down."),
+    ("sleep-15", "Sleep timer, fifteen minutes."), ("sleep-30", "Sleep timer, thirty minutes."),
+    ("sleep-60", "Sleep timer, one hour."), ("sleep-on", "Sleep timer set."), ("sleep-off", "Sleep timer off."),
+    ("pairing", "Bluetooth pairing, ready to connect."), ("lights-on", "Lights on."), ("lights-off", "Lights off."),
+    ("restart", "Restarting."),
     # Weather alerts (lib/core/wx_alerts.cpp): spoken after the alert tone; the details are on the screens.
     ("wx-alert", "Weather alert. Please check the screen for details."),
     ("wx-tornado-warning", "Tornado warning. Take shelter now."),
@@ -38,6 +45,7 @@ CLIPS = [  # id, words as the announcer says them
     ("wx-evacuation", "Evacuation order. Please check the screen for details."),
     ("wx-test", "This is a test of the weather alert system. No action is needed."),
 ]
+MODES = ("am", "sw", "fm", "phono", "bluetooth", "usb", "network", "internet", "tv")
 # Spelled out phonetically (the model's own phoneme set, misaki) so every voice says each word
 # the same way. The main fix: the model reads the last "o" of "radio" unstressed and cuts it
 # short ("radi'"); full stress and two length marks (ˈOːː, British ˈQːː) let it ring out.
@@ -126,7 +134,7 @@ def main():
             for cid, text in CLIPS:
                 if a.only and cid not in a.only.split(","):
                     continue
-                # Weather alerts are one shared set (the radio's file system can't hold them in every voice).
+                # Weather alerts only with --wx, and only them.
                 if cid.startswith("wx-") != a.wx:
                     continue
                 wav = os.path.join(tmp, f"{v}_{cid}.wav")

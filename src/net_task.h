@@ -28,12 +28,15 @@ enum class JobType : uint8_t {
   RoomScan,     // find other WiiM/LinkPlay players on the network
   RoomJoin,     // s = IP of a player to add to the radio's group
   RoomLeave,    // s = IP of a player to remove
-  Announce,     // s = clip URL; plays it and waits for it to finish before the next job
+  Announce,     // s = clip URL; plays it and waits for it to finish before the next job. n = 1:
+                // unmute once it has taken over (what was playing was muted ahead of it)
   PresetScan,   // read the WiiM's saved presets (set up in the WiiM Home app)
   AmpFind,      // list every WiiM/LinkPlay player we can reach (mDNS, then a subnet search)
   Seek,         // n = position in the track, seconds
-  AlertVolume,  // n = a weather alert's volume, or -1: back to the listening volume
-  AlertClip,    // s = clip URL; like Announce, but silenceAlert() cuts it (and the rest of the alert) short
+  HoldVolume,   // n = a volume to hold the amp at (an alert's, the announcements'), or -1: back to
+                // the listening volume. Listening-volume changes meanwhile wait.
+  AlertClip,    // s = clip URL; like Announce (n too), but silenceAlert() cuts it (and the rest of the alert) short
+  AwaitAudio,   // n = ms: hold the queue until the amp is on and unmuted (power::audioReady), at most n
 };
 
 // Another WiiM/LinkPlay player found on the network.
@@ -92,6 +95,7 @@ bool post(JobType type, const char* s = "", int32_t n = 0);
 bool play(const PlayRequest& r);
 void setVolume(int v);       // coalesced: only the latest value is sent
 void silenceAlert();         // stop a weather alert's clips now (until the next alert)
+bool clipsPending();         // an announcement clip is queued or playing
 void setHost(const char* host);
 void setPolling(bool on);    // poll WiiM status about every second while powered
 void setIdleWatch(bool on);  // while not polling: check every 3 s anyway (to wake for a cast)

@@ -27,7 +27,7 @@ Check ElevenLabs' current terms before publishing.
 import argparse, base64, json, os, re, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gen_announcements import CLIPS, FILTER  # the phrases and the polish: one place for both
+from gen_announcements import CLIPS, FILTER, MODES  # the phrases and the polish: one place for both
 
 API = 'https://api.elevenlabs.io'
 DEFAULT_MODEL = 'eleven_v4'
@@ -170,9 +170,10 @@ def cmd_save(a):
 
 
 def clip_set(name):
-    """modes, wx, or a comma-separated list of clip ids, in the order they're spoken."""
-    if name in ('modes', 'wx'):
-        return [(c, t) for c, t in CLIPS if c.startswith('wx-') == (name == 'wx')]
+    """modes, events, wx, or a comma-separated list of clip ids, in the order they're spoken."""
+    kind = lambda c: 'modes' if c in MODES else 'wx' if c.startswith('wx-') else 'events'
+    if name in ('modes', 'events', 'wx'):
+        return [(c, t) for c, t in CLIPS if kind(c) == name]
     texts = dict(CLIPS)
     return [(c, texts[c]) for c in name.split(',')]
 
@@ -240,7 +241,7 @@ def main():
     m.add_argument('--name', help='what the app shows (default: the voice name)')
     m.add_argument('--about', help='a line under the name in the app')
     m.add_argument('--out', required=True, help='the folder of voice folders (one is made for this voice)')
-    m.add_argument('--wx', action='store_true', help="also the weather-alert clips (its own, instead of the shared set)")
+    m.add_argument('--wx', action='store_true', help="also the weather-alert clips (its own, instead of the default voice's)")
     m.add_argument('--only', help='only these clip ids, e.g. am,fm')
     m.add_argument('--model', default=DEFAULT_MODEL)
     m.add_argument('--stability', type=float, default=0.5)
@@ -264,7 +265,7 @@ def main():
     p.add_argument('--name', required=True)
     p.add_argument('--about')
     sc = sub.add_parser('script', help='the text for one take of a whole set (the app, the connector)')
-    sc.add_argument('--clips', default='modes', help='modes, wx, or clip ids, e.g. am,fm')
+    sc.add_argument('--clips', default='modes', help='modes, events, wx, or clip ids, e.g. am,fm')
     sc.add_argument('--gap', default='[pause]', help='what goes between clips (default [pause], eleven_v3/v4)')
     sp = sub.add_parser('split', help='cut a take of the script text into one file per clip')
     sp.add_argument('--take', required=True, help='the take, e.g. an mp3 from the app or the connector')

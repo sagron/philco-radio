@@ -58,12 +58,16 @@ void setPower(bool on) {
   if (lightsShowFor(on)) scenes::changed();  // the lights' on or off look (a mood with power-on then sets its own)
   halinks::moodEnded();  // the last mood's Home Assistant devices that go back off (a mood applying now sets its own after)
   if (on) {
+    announce::cancelAfter();  // back on before "Power off" finished: it stays on
     powerOnSteps(false);
   } else {
     state.castFrom = "";
+    bool said = announce::powerOff();  // queued ahead of the stop
     net::post(net::JobType::Stop);
     net::setPolling(false);
-    power::off();  // mutes + opens sub relay now; outlet waits for the turntable
+    // Mutes + opens the sub relay now (after "Power off", if it's said); the outlet waits for the turntable.
+    if (said) announce::afterClips([] { power::off(); });
+    else power::off();
     dial::park();
     state.pairing = false;
     state.sleepAt = 0;
@@ -74,15 +78,23 @@ void setPower(bool on) {
 
 void setVolume(int v) {
   int cap = state.profile < profiles.size() ? profiles[state.profile].volCap : 100;
+  int before = state.volume;
   state.volume = constrain(v, 0, cap);
-  if (state.muted && v > 0) setMute(false);
+  if (state.muted && v > 0) {
+    announce::Quiet q;  // "Volume up" says enough
+    setMute(false);
+  }
+  if (state.volume != before) announce::volumeChanged(before);
   fx::applyNow();
   touchState();
 }
 
 void setMute(bool m) {
+  bool changed = state.muted != m;
   state.muted = m;
-  if (power::audioReady()) net::post(net::JobType::Mute, "", m ? 1 : 0);
+  // Said: the announcement mutes what's playing first, is heard anyway, and leaves the mute as set.
+  bool said = changed && announce::event(m ? "mute-on" : "mute-off");
+  if (!said && power::audioReady()) net::post(net::JobType::Mute, "", m ? 1 : 0);
   touchState(false);
 }
 
@@ -94,6 +106,7 @@ void castStarted(const char* from, bool wake) {
   state.source = Source::Network;
   state.onStation = false;
   if (wake && !state.power) {
+    announce::cancelAfter();
     state.power = true;
     moods::powerChanging();
     if (lightsShowFor(true)) scenes::changed();
@@ -196,6 +209,7 @@ void startPairing() {
   if (!state.power) setPower(true);
   state.pairing = true;
   state.pairingSince = millis();
+  announce::event("pairing", false);  // ahead of pairing: the clip takes the amp over
   net::post(net::JobType::PairBluetooth);
   touchState(false);
 }

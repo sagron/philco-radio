@@ -12,10 +12,27 @@
 
 namespace announce {
 
-// Clip ids: am sw fm phono bluetooth usb network internet
+// Clip ids: am sw fm phono bluetooth usb network internet tv, the EVENTS, and the weather alerts
+// Every announcement plays at its own volume (state.announceVol), whatever the listening volume,
+// and is heard even while the radio is muted.
 void mode(const char* id);       // announce if enabled (no-op otherwise)
-void preview(const char* id);    // play a clip now, enabled or not
-void powerOn();                  // announce the mode shortly after switching on (if enabled)
+void preview(const char* id);    // play a clip now, enabled or not; what was playing carries on after
+void powerOn();                  // "Power on", and the mode, once the amp is ready (if enabled)
+// Other changes (power-on, mute-on, vol-up... the EVENTS in announce.cpp), if "Announce other
+// changes" is on and the clip exists: said over what's playing, which carries on after (resume).
+// True if it's said.
+bool event(const char* id, bool resume = true);
+bool powerOff();                 // "Power off": true if said, then switch off in afterClips()
+void sleepSet(int minutes);      // the sleep timer was set (0 = off)
+void volumeChanged(int before);  // said as up or down once the volume stops changing
+void afterClips(void (*fn)());   // run fn once the clips queued now have played (now if none)
+void cancelAfter();
+// Changes the radio makes by itself (an alert switching it on, the alarm, the sleep timer running
+// out, a cast ending) say nothing while one of these is in scope.
+struct Quiet {
+  Quiet();
+  ~Quiet();
+};
 // A weather alert: the alert tone, then the spoken clip (wx_alerts.h), at the alert volume.
 // net::silenceAlert() cuts it short.
 void alert(const char* clipId, int volume);

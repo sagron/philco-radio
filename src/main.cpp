@@ -97,6 +97,7 @@ static void followCasts(const WiimStatus& s) {
     if (!quietSince) quietSince = millis();
     if (millis() - quietSince > (uint32_t)state.castOffMin * 60000UL) {
       log_i("cast: quiet for %u min, turning off", state.castOffMin);
+      announce::Quiet q;
       cmd::setPower(false);
       quietSince = 0;
     }
@@ -264,6 +265,7 @@ void setup() {
   // Restore the last power state.
   if (state.power) {
     state.power = false;
+    announce::Quiet q;
     cmd::setPower(true);
   } else {
     dial::home();
@@ -330,7 +332,10 @@ void loop() {
   }
 
   if (state.pairing && now - state.pairingSince > PAIRING_TIMEOUT_MS) cmd::cancelPairing();
-  if (state.sleepAt && (int32_t)(now - state.sleepAt) >= 0) cmd::setPower(false);
+  if (state.sleepAt && (int32_t)(now - state.sleepAt) >= 0) {
+    announce::Quiet q;  // whoever set it may be asleep
+    cmd::setPower(false);
+  }
 
   radio::update(now);
   sked::loop(now);

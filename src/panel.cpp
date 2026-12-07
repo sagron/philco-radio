@@ -4,6 +4,7 @@
 
 #include <LittleFS.h>
 
+#include "announce.h"
 #include "app_state.h"
 #include "commands.h"
 #include "knobs.h"
@@ -72,7 +73,10 @@ void run(const Binding& b, int key) {
     case Action::None:
     case Action::COUNT: break;
     case Action::Power: cmd::setPower(!state.power); break;
-    case Action::Restart: ESP.restart(); break;
+    case Action::Restart:
+      if (announce::event("restart", false)) announce::afterClips([] { ESP.restart(); });
+      else ESP.restart();
+      break;
     case Action::BandAM: wake(); selectBandOrNextFavorite(Band::AM); break;
     case Action::BandSW: wake(); selectBandOrNextFavorite(Band::SW); break;
     case Action::BandFM: wake(); selectBandOrNextFavorite(Band::FM); break;
@@ -128,6 +132,7 @@ void run(const Binding& b, int key) {
     case Action::Sleep: {
       int next = state.sleepSet == 0 ? 15 : state.sleepSet == 15 ? 30 : state.sleepSet == 30 ? 60 : 0;
       cmd::setSleep(next);
+      announce::sleepSet(next);
       break;
     }
     case Action::ResetTreble:
@@ -155,6 +160,7 @@ void run(const Binding& b, int key) {
       static uint8_t was = 180;
       if (state.brightness) { was = state.brightness; state.brightness = 0; }
       else state.brightness = was ? was : 180;
+      announce::event(state.brightness ? "lights-on" : "lights-off");
       touchState(false);
       break;
     }

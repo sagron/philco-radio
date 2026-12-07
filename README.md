@@ -303,7 +303,15 @@ previous/next station. The drawer switch → Phono can be turned off.
 
 Settings → System → **Accessibility** → "Announce mode changes": the WiiM plays a short clip
 ("A.M. Radio", "Phonograph"…) before the new mode starts (about 2 s), optionally also when
-switching on. **Voice** picks the announcer and plays a sample. Two voices ship on the radio, both
+switching on. "Announce other changes" adds power on and off, sound off and on (muting), volume up
+and down (once the knob or keys stop), the sleep timer, Bluetooth pairing, the lights and restarting;
+what was playing starts again after the clip. Changes the radio makes by itself say nothing: an alert
+or the alarm switching it on, the sleep timer running out, a cast ending. Station and tuning
+announcements are still to come. Every announcement plays at **Announcement volume**, whatever the
+listening volume, and is heard even when the radio is muted: what's playing is muted first, the clip
+takes over the amp and is unmuted, then the listening volume and mute come back before the music does
+(`src/announce.cpp`; the order needs checking on the bench). A clip that doesn't exist yet is skipped.
+**Voice** picks the announcer and plays a sample. Two voices ship on the radio, both
 made with ElevenLabs (`tools/gen_elevenlabs.py`) and each with its own weather alerts: *Radio
 hostess (1940s)*, the default, and *British announcer (1940s)*, about 0.9 MB together
 (`data/announce/<voice>/`). They were made on ElevenLabs' free plan, which is for non-commercial use

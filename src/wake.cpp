@@ -3,6 +3,7 @@
 #include <Preferences.h>
 #include <time.h>
 
+#include "announce.h"
 #include "app_state.h"
 #include "audio_fx.h"
 #include "calendar.h"
@@ -53,6 +54,7 @@ static void fire() {
   if (state.alarmKhz) state.khz[state.alarmBand] = shantyman::clampToBand(band, state.alarmKhz);
   state.volume = state.alarmVolume;
   fx::startRamp((uint32_t)state.alarmRampSec * 1000);
+  announce::Quiet q;  // the alarm comes up from silence: no announcements over it
   cmd::setPower(true);
   radio::selectBand(band);
   cmd::setSleep(60);

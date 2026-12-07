@@ -335,6 +335,8 @@ void stateLoad() {
   state.announce = prefs.getBool("annc", false);
   state.internetIdx = prefs.getUChar("netIdx", 0);
   state.announceOnPower = prefs.getBool("anncPwr", false);
+  state.announceEvents = prefs.getBool("anncEv", false);
+  state.announceVol = min<int>(prefs.getUChar("anncVol", 35), 100);
   state.announceVoice = announce::savedVoice(prefs.getString("anncV", "").c_str());
   state.zip = prefs.getString("zip", "");
   state.tz = prefs.getString("tz", "UTC0");
@@ -428,6 +430,8 @@ static void stateSave() {
   prefs.putUChar("gHrs", state.guestHours);
   prefs.putBool("annc", state.announce);
   prefs.putBool("anncPwr", state.announceOnPower);
+  prefs.putBool("anncEv", state.announceEvents);
+  prefs.putUChar("anncVol", state.announceVol);
   prefs.putString("anncV", state.announceVoice);
   prefs.putString("zip", state.zip);
   prefs.putString("tz", state.tz);

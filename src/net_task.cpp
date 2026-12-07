@@ -18,6 +18,7 @@
 #include "netconfig.h"
 #include "subnets.h"
 #include "netlink.h"
+#include "power.h"
 
 namespace net {
 
@@ -429,6 +430,8 @@ static void setOutput(bool room) {
   p.end();
 }
 
+static std::atomic<int> clipJobs{0};  // Announce jobs queued or playing (announce::afterClips)
+
 static void runJob(const Job& j) {
   switch (j.type) {
     case JobType::PlayStation: break;  // handled through pendingPlay
@@ -439,7 +442,7 @@ static void runJob(const Job& j) {
     case JobType::PlayPause: wiim.playPause(); break;
     case JobType::Prev: wiim.prev(); break;
     case JobType::Seek: wiim.seek((uint32_t)j.n); break;
-    case JobType::AlertVolume:
+    case JobType::HoldVolume:
       applyVolume();
       if (j.n >= 0) {
         alertSilenced = false;
@@ -452,6 +455,7 @@ static void runJob(const Job& j) {
       break;
     case JobType::AlertClip: {
       if (alertSilenced || !wiim.playUrl(j.s)) break;
+      if (j.n) wiim.setMute(false);  // as Announce
       uint32_t start = millis();
       bool started = false;
       while (millis() - start < 15000 && !alertSilenced) {
@@ -462,6 +466,11 @@ static void runJob(const Job& j) {
         else if (started || millis() - start > 4000) break;  // finished (or never started)
       }
       if (alertSilenced) wiim.command("setPlayerCmd:stop");
+      break;
+    }
+    case JobType::AwaitAudio: {
+      uint32_t start = millis();
+      while (!power::audioReady() && millis() - start < (uint32_t)j.n) vTaskDelay(pdMS_TO_TICKS(100));
       break;
     }
     case JobType::Mute: wiim.setMute(j.n != 0); break;
@@ -504,6 +513,10 @@ static void runJob(const Job& j) {
       // Play the clip and hold the queue until it ends, so the station or input that
       // follows doesn't cut it off. VERIFY the status strings on the bench.
       if (!wiim.playUrl(j.s)) break;
+      // n = 1: what was playing was muted ahead of this (announce::speak); the clip has taken over
+      // from it now, so unmute for the clip. VERIFY on the bench that none of the old stream or input
+      // is heard, and that the clip's first word isn't clipped.
+      if (j.n) wiim.setMute(false);
       uint32_t start = millis();
       bool started = false;
       while (millis() - start < 8000) {
@@ -558,10 +571,13 @@ static void task(void*) {
       continue;
     }
     applyVolume();
-    if (xQueueReceive(queue, &j, pdMS_TO_TICKS(50)) == pdTRUE) runJob(j);
+    if (xQueueReceive(queue, &j, pdMS_TO_TICKS(50)) == pdTRUE) {
+      runJob(j);
+      if (j.type == JobType::Announce) clipJobs--;
+    }
     applyVolume();
 
-    if (playPending) {
+    if (playPending && !uxQueueMessagesWaiting(queue)) {  // after anything queued ahead (clips)
       PlayRequest r;
       {
         Guard g;
@@ -614,7 +630,7 @@ static void task(void*) {
 void begin(const char* host) {
   wiim.begin(host);
   lock = xSemaphoreCreateMutex();
-  queue = xQueueCreate(8, sizeof(Job));
+  queue = xQueueCreate(24, sizeof(Job));  // room for an announcement's or alert's run of jobs
   xTaskCreatePinnedToCore(task, "net", 12288, nullptr, 1, nullptr, 0);
 }
 
@@ -630,8 +646,13 @@ bool post(JobType type, const char* s, int32_t n) {
   if (type == JobType::RoomScan || type == JobType::RoomJoin || type == JobType::RoomLeave) roomBusy = true;
   if (type == JobType::PresetScan) presetBusy = true;
   if (type == JobType::AmpFind) ampBusyN = true;
-  return xQueueSend(queue, &j, 0) == pdTRUE;
+  if (type == JobType::Announce) clipJobs++;
+  if (xQueueSend(queue, &j, 0) == pdTRUE) return true;
+  if (type == JobType::Announce) clipJobs--;
+  return false;
 }
+
+bool clipsPending() { return clipJobs > 0; }
 
 bool play(const PlayRequest& r) {
   Guard g;

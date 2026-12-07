@@ -306,7 +306,10 @@ static bool localNow(int& wday, int& minute) {
 static void sound(const String& event, bool wake, uint32_t now) {
   silenced = false;
   bool wasOff = !state.power;
-  if (wasOff) cmd::setPower(true);
+  if (wasOff) {
+    announce::Quiet q;  // it says the alert, not "Power on"
+    cmd::setPower(true);
+  }
   announce::alert(shantyman::wxClip(event.c_str()), rules.volume);
   if (wake && (streamUrl.length() || liveBand())) {
     if (liveBand()) {
@@ -351,7 +354,10 @@ void silence() {
   if (powerOffAt) {  // it powered up for the alert: back off
     powerOffAt = 0;
     streamStopped();
-    if (state.power) cmd::setPower(false);
+    if (state.power) {
+      announce::Quiet q;
+      cmd::setPower(false);
+    }
   }
   touchState(false);
 }
@@ -399,7 +405,10 @@ static void endOnAir() {
     if (oa.wake && !rules.wakeMinutes) return;
     powerOffAt = 0;
     streamStopped();
-    if (state.power) cmd::setPower(false);
+    if (state.power) {
+      announce::Quiet q;
+      cmd::setPower(false);
+    }
   } else {
     streamStopped();
     cmd::resumeSource();
@@ -487,7 +496,10 @@ void test() {
 
 bool playStream() {
   if (!streamUrl.length() && !liveBand()) return false;
-  if (!state.power) cmd::setPower(true);
+  if (!state.power) {
+    announce::Quiet q;
+    cmd::setPower(true);
+  }
   streaming = true;
   if (watching() && wxwatch::canPlay()) {  // live from the watching receiver: the audio switch to it; the main one stays tuned
     if (wxwatch::khz() != wbChannel()) wxwatch::tune(wbChannel());
@@ -529,7 +541,10 @@ bool flashing(uint32_t now, bool& warning) {
 void loop(uint32_t now) {
   if (powerOffAt && (int32_t)(now - powerOffAt) >= 0) {
     powerOffAt = 0;
-    if (state.power) cmd::setPower(false);
+    if (state.power) {
+      announce::Quiet q;
+      cmd::setPower(false);
+    }
     streaming = false;
   }
   if (!state.power && streaming) streaming = false;
