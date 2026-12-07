@@ -21,7 +21,6 @@ struct Link {
 void begin();
 void configure(JsonVariantConst d);  // {url, token} ("" keeps the saved token), {clear: true} forgets both
 void addStatus(JsonObject o);        // {url, token: bool, ok, error}; never the token itself
-void exportJson(JsonObject o);       // backup: the address only (the token is a password: not in backups)
 void listDevices();                  // in the background; answers with {"type":"haDevices", ...} to the app
 void test();                         // in the background; updates the status
 

@@ -64,6 +64,7 @@ static void migrateOldSettings() {
   do {
     nvs_entry_info_t e;
     nvs_entry_info(it, &e);
+    // settings: every key of the old "philco" namespace, copied into "shantyman" as it is
     switch (e.type) {
       case NVS_TYPE_U8: { uint8_t v; if (nvs_get_u8(from, e.key, &v) == ESP_OK) nvs_set_u8(to, e.key, v); } break;
       case NVS_TYPE_I8: { int8_t v; if (nvs_get_i8(from, e.key, &v) == ESP_OK) nvs_set_i8(to, e.key, v); } break;

@@ -79,6 +79,7 @@ static uint32_t nowEpoch() {
 // Write a JSON file so a power cut leaves the old one or the new one, never half of either
 // (LittleFS renames over an existing file in one step).
 static void writeAtomic(const char* path, JsonDocument& d) {
+  // settings: callers of writeAtomic()
   String tmp = String(path) + ".tmp";
   File f = LittleFS.open(tmp, "w");
   if (!f) return;
@@ -639,7 +640,7 @@ static bool readProfile(const std::string& id, JsonDocument& d) {
   return ok;
 }
 static void writeProfile(const std::string& id, JsonDocument& d) {
-  File f = LittleFS.open(("/profiles/" + id + ".json").c_str(), "w");
+  File f = LittleFS.open(("/profiles/" + id + ".json").c_str(), "w");  // settings: /profiles/
   if (!f) return;
   serializeJson(d, f);
   f.close();
@@ -771,25 +772,6 @@ bool recoverAdmin(const std::string& name, const std::string& pw, std::string& e
   return true;
 }
 
-void exportJson(JsonObject out) {
-  Lock l;
-  File f = LittleFS.open("/accounts.json", "r");
-  if (f) {
-    JsonDocument d;
-    if (!deserializeJson(d, f)) out["accounts"] = d.as<JsonObject>();
-    f.close();
-  }
-  ovr::exportJson(out["overrides"].to<JsonObject>());
-  JsonObject data = out["profileData"].to<JsonObject>();
-  for (auto& kv : profs) {
-    File p = LittleFS.open(("/profiles/" + kv.first + ".json").c_str(), "r");
-    if (!p) continue;
-    JsonDocument d;
-    if (!deserializeJson(d, p)) data[kv.first] = d.as<JsonVariant>();
-    p.close();
-  }
-}
-
 bool importJson(JsonVariantConst in) {
   if (!in["accounts"]["accounts"].is<JsonArrayConst>() || in["accounts"]["accounts"].size() == 0) return false;
   {
@@ -802,7 +784,7 @@ bool importJson(JsonVariantConst in) {
     for (JsonPairConst kv : in["profileData"].as<JsonObjectConst>()) {
       std::string id = kv.key().c_str();
       if (!shantyman::validProfileId(id)) continue;
-      File p = LittleFS.open(("/profiles/" + id + ".json").c_str(), "w");
+      File p = LittleFS.open(("/profiles/" + id + ".json").c_str(), "w");  // settings: /profiles/
       if (!p) continue;
       serializeJson(kv.value(), p);
       p.close();

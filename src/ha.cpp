@@ -400,17 +400,6 @@ void configure(JsonVariantConst d) {
   touchState(false);
 }
 
-void exportJson(JsonObject o) {
-  addStatus(o);
-  xSemaphoreTake(mu, portMAX_DELAY);
-  o["pass"] = cfg.pass;
-  xSemaphoreGive(mu);
-  o.remove("connected");
-  o.remove("error");
-  o.remove("passSet");
-  o.remove("device");
-}
-
 void addStatus(JsonObject o) {
   xSemaphoreTake(mu, portMAX_DELAY);
   o["on"] = cfg.on;

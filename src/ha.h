@@ -12,6 +12,5 @@ void loop(uint32_t now);
 // Settings from the app: {on, host, port, user, pass ("" keeps), tls, prefix}
 void configure(JsonVariantConst d);
 void addStatus(JsonObject o);  // settings (no password) + connected / last error
-void exportJson(JsonObject o);  // for the backup file (with the password); restore with configure()
 
 }  // namespace ha

@@ -269,7 +269,7 @@ bool downloadFile(fs::FS& f, const char* where, const String& url, const String&
                   String& err) {
   String part = dest + ".part";
   f.remove(part);
-  File out = f.open(part, "w");
+  File out = f.open(part, "w");  // settings: elsewhere (the downloads space or the SD card: updates never touch it)
   if (!out) return err = String("Couldn't write to ") + where, false;
   mbedtls_sha256_context c;
   mbedtls_sha256_init(&c);
@@ -393,7 +393,7 @@ void doInstall(const String& id) {
     j["name"] = p.name;
     j["version"] = p.version;
     j["bytes"] = p.bytes;
-    File out = f->open(dir + "/pack.json", "w");
+    File out = f->open(dir + "/pack.json", "w");  // settings: elsewhere (the downloads space or the SD card)
     ok = out && serializeJson(j, out) > 0;
     out.close();
     if (!ok) err = String("Couldn't write to ") + label;

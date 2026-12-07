@@ -609,7 +609,7 @@ static void finish() {
       JsonArray arr = doc["stations"].to<JsonArray>();
       writeGroups(arr, groups, j->country);
       LittleFS.mkdir("/lc");
-      File c = LittleFS.open(cachePath(j->lat, j->lon), "w");
+      File c = LittleFS.open(cachePath(j->lat, j->lon), "w");  // settings: /lc/
       if (c) {
         serializeJson(doc, c);
         c.close();
@@ -685,7 +685,7 @@ static void finish() {
       f.close();
     }
     LittleFS.mkdir("/lc");
-    File c = LittleFS.open(cachePath(j->lat, j->lon), "w");
+    File c = LittleFS.open(cachePath(j->lat, j->lon), "w");  // settings: /lc/
     if (c) {
       serializeJson(doc, c);
       c.close();
@@ -910,18 +910,6 @@ void addPlace(JsonObject o) {
   o["sys"] = place;
   if (country.length()) o["sysCc"] = country;
   o["range"] = rangeKm;
-}
-
-void toJson(JsonObject o) {
-  o["mode"] = mode == Mode::Auto ? "auto" : "fixed";
-  o["source"] = source;
-  if (mode == Mode::Fixed) {
-    if (source == "zip") o["zip"] = zip;
-    else {
-      o["lat"] = lat;
-      o["lon"] = lon;
-    }
-  }
 }
 
 void fromJson(JsonObjectConst o) {

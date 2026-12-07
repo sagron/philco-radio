@@ -1321,7 +1321,11 @@ async function connect() {
       if (m.type === 'layoutSaved') $('#ledMsg').textContent = m.ok ? `Saved: ${ledPendingTotal} LEDs.` : (m.error || 'The radio rejected the layout.');
       if (m.type === 'irCode' || m.type === 'irLearnEnd') onIr(m);
       if (m.type === 'controlsSaved') { $('#ctlMsg').textContent = m.ok ? 'Saved.' : 'The radio rejected the layout.'; if (m.ok) loadControls(); }
-      if (m.type === 'restored') { $('#bkMsg').textContent = m.ok ? 'Restored.' : 'Restore finished with errors — check stations and calibration.'; loadStations(); }
+      if (m.type === 'restored') {
+        $('#bkMsg').textContent = m.restarting ? (m.ok ? 'Restored. The radio is restarting with the backup’s settings…' : (m.error || 'Restored, with errors.') + ' The radio is restarting…')
+          : m.ok ? 'Restored.' : (m.error || 'Restore finished with errors — check stations and calibration.');
+        if (!m.restarting) loadStations();
+      }
       if (m.type === 'stationsSaved') $('#stMsg').textContent = m.ok ? 'Saved.' : 'The radio rejected the list — check the entries.';
     };
   } catch (e) { setTimeout(connect, 3000); }
@@ -2104,8 +2108,10 @@ $('#bkFile').onchange = async () => {
   let j; try { j = JSON.parse(await f.text()); } catch (e) { $('#bkMsg').textContent = 'That file isn\'t a backup.'; return; }
   if (j.app !== 'shantyman-radio' && j.app !== 'philco-radio') {  /* older backups */ $('#bkMsg').textContent = 'That file isn\'t a Shantyman backup.'; return; }
   const when = j.created ? new Date(j.created * 1000).toLocaleString() : 'an unknown date';
-  if (!await uiAsk(`Restore the backup from ${when}? It replaces the stations, calibration, sound profiles and settings on the radio.`, 'Restore', true)) return;
-  if (DEMO) { if (j.stations) { demoStations.stations = j.stations.stations || []; demoStations.internet = j.stations.internet || []; loadStations(); } $('#bkMsg').textContent = 'Restored (demo).'; return; }
+  const restarts = (j.format || 1) >= 2;
+  if (!await uiAsk(`Restore the backup from ${when}? What’s in it replaces what’s on the radio: settings, stations, accounts, lights and the rest${restarts ? ', and then the radio restarts' : ''}.`, 'Restore', true)) return;
+  const st = j.stations || (j.json || {})['/stations.json'];  // format 1 | format 2
+  if (DEMO) { if (st) { demoStations.stations = st.stations || []; demoStations.internet = st.internet || []; loadStations(); } $('#bkMsg').textContent = 'Restored (demo).'; return; }
   const r = await fetch('/api/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(j) });
   $('#bkMsg').textContent = r.ok ? 'Restoring…' : 'The radio rejected the file.';
   $('#bkFile').value = '';

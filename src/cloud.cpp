@@ -779,22 +779,6 @@ void addStatus(JsonObject o) {  // goes to every signed-in screen: no codes, key
   o["connected"] = (bool)online;
 }
 
-void exportJson(JsonObject o) {
-  Lock l;
-  o["on"] = cfg.on;
-  o["name"] = cfg.name;
-  o["room"] = cfg.room;
-  o["service"] = cfg.service;
-  if (isSetUp()) {
-    o["radio"] = cfg.radio;
-    o["thing"] = cfg.thing;
-    o["endpoint"] = cfg.endpoint;
-    o["cert"] = cfg.cert;
-    o["key"] = cfg.key;
-    o["secret"] = cfg.secret;
-  }
-}
-
 // ---- per account (any signed-in member; /api/voice)
 void voiceJson(const std::string& acct, bool admin, JsonObject o) {
   Lock l;

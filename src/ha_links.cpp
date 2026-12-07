@@ -235,11 +235,6 @@ void addStatus(JsonObject o) {
   if (error.length()) o["error"] = error;
 }
 
-void exportJson(JsonObject o) {
-  std::lock_guard<std::mutex> g(mu);
-  o["url"] = url;
-}
-
 void listDevices() { post(Kind::List); }
 void test() { post(Kind::Test); }
 

@@ -39,7 +39,7 @@ static void save(const String& pid) {
     return;
   }
   LittleFS.mkdir("/ovr");
-  File f = LittleFS.open(path(pid).c_str(), "w");
+  File f = LittleFS.open(path(pid).c_str(), "w");  // settings: /ovr/
   if (!f) return;
   serializeJson(d, f);
   f.close();
@@ -158,20 +158,6 @@ void drop(const String& pid) {
   Guard g;
   cache.erase(pid);
   if (validPid(pid)) LittleFS.remove(path(pid).c_str());
-}
-
-void exportJson(JsonObject out) {
-  Guard g;
-  File dir = LittleFS.open("/ovr");
-  if (!dir || !dir.isDirectory()) return;
-  for (File f = dir.openNextFile(); f; f = dir.openNextFile()) {
-    String n = f.name();
-    int s = n.lastIndexOf('/');
-    if (s >= 0) n = n.substring(s + 1);
-    if (!n.endsWith(".json")) continue;
-    String pid = n.substring(0, n.length() - 5);
-    if (validPid(pid)) out[pid].set(docFor(pid));
-  }
 }
 
 void importJson(JsonObjectConst in) {

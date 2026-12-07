@@ -29,7 +29,6 @@ void loop(uint32_t now);  // main loop: copies what the assistants should know
 // the radio's identity from a backup. Returns false with a reason.
 bool configure(JsonVariantConst d, String& err);
 void addStatus(JsonObject o);   // for every signed-in screen: no codes, keys or secrets
-void exportJson(JsonObject o);  // for the backup file (with the key)
 String voiceName();             // what Alexa and Google call the radio ("Shantyman")
 
 // Per account (GET/POST /api/voice): status, this account's code, links it may see.

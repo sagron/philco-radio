@@ -91,7 +91,7 @@ void setWiimHost(const String& host) {
 static void putStr(const char* key, const String& v) {
   Preferences p;
   p.begin("net", false);
-  p.putString(key, v);
+  p.putString(key, v);  // settings: callers of putStr()
   p.end();
 }
 void setWiimId(const String& id) {

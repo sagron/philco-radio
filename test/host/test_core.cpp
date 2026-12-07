@@ -1817,7 +1817,62 @@ static void testSpokenNumbers() {
   CHECK(!wavSamples(w, 48, start, len, f));
 }
 
+#include "settings_keep.h"
+
+// What happens to each saved setting and file (settings_registry.h): a slip here loses settings.
+static void testSettingsKeep() {
+  using settings::Keep;
+  using settings::keyKeep;
+  using settings::keyMatches;
+  using settings::pathKeep;
+  CHECK(keyMatches("%sOn", "backOn"));
+  CHECK(keyMatches("%sOn", "z2On"));
+  CHECK(!keyMatches("%sOn", "On"));         // %s needs at least one character
+  CHECK(!keyMatches("%sN", "backNm"));      // the rest must match to the end
+  CHECK(keyMatches("%sNm", "backNm"));
+  CHECK(keyMatches("khz%d", "khz0"));
+  CHECK(keyMatches("khz%d", "khz12"));
+  CHECK(!keyMatches("khz%d", "khz"));
+  CHECK(!keyMatches("khz%d", "khzA"));
+  CHECK(keyMatches("*", "anything"));
+  CHECK(keyKeep("shantyman", "vol") == Keep::Backup);
+  CHECK(keyKeep("shantyman", "fav2") == Keep::Backup);
+  CHECK(keyKeep("shantyman", "flrCol") == Keep::Backup);
+  CHECK(keyKeep("shantyman", "z3DPin") == Keep::Backup);
+  CHECK(keyKeep("shantyman", "gKey") == Keep::Drop);      // listed exactly: wins over any pattern
+  CHECK(keyKeep("shantyman", "notListed") == Keep::Drop);  // unknown: never written by a restore
+  CHECK(keyKeep("net", "pass") == Keep::Carry);
+  CHECK(keyKeep("halinks", "token") == Keep::Carry);
+  CHECK(keyKeep("philco", "vol") == Keep::Drop);
+  CHECK(keyKeep("nope", "vol") == Keep::Drop);
+  CHECK(pathKeep("/stations.json") == Keep::Backup);
+  CHECK(pathKeep("/profiles/abc.json") == Keep::Backup);
+  CHECK(pathKeep("/profiles/a/b.json") == Keep::Drop);  // one level only
+  CHECK(pathKeep("/profiles/") == Keep::Drop);
+  CHECK(pathKeep("/announce/custom/am.mp3") == Keep::Carry);
+  CHECK(pathKeep("/announce/el_hostess40s/am.mp3") == Keep::Drop);  // the app's own files
+  CHECK(pathKeep("/sessions.json") == Keep::Carry);
+  CHECK(pathKeep("/lc/40.7_-74.0.json") == Keep::Drop);
+  CHECK(pathKeep("/index.html") == Keep::Drop);
+  CHECK(settings::restorablePath("/tls/cert.pem"));
+  CHECK(!settings::restorablePath("/sessions.json"));      // Carry: never from a backup
+  CHECK(!settings::restorablePath("/profiles/../index.html"));
+  CHECK(!settings::restorablePath("//stations.json"));
+  CHECK(!settings::restorablePath("stations.json"));
+  CHECK(settings::backupSpace("shantyman"));
+  CHECK(!settings::backupSpace("rb"));
+  CHECK(!settings::backupSpace("philco"));
+  // Every entry: a reason for anything not backed up, and nothing listed twice.
+  for (size_t i = 0; i < sizeof settings::KEYS / sizeof *settings::KEYS; i++) {
+    auto& k = settings::KEYS[i];
+    CHECK(k.keep == Keep::Backup || strlen(k.why) > 0);
+    for (size_t j = 0; j < i; j++) CHECK(strcmp(k.ns, settings::KEYS[j].ns) || strcmp(k.key, settings::KEYS[j].key));
+  }
+  for (auto& p : settings::FILES) CHECK(p.path[0] == '/' && (p.keep == Keep::Backup || strlen(p.why) > 0));
+}
+
 int main() {
+  testSettingsKeep();
   testSpokenNumbers();
   testPacks();
   testNbfm();

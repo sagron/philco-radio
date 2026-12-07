@@ -19,8 +19,7 @@ void broadcastState(const String& stateJson);
 void broadcastMusic(const char* musicJson);
 // A new certificate was installed (automatic renewal): restart the HTTPS server with it.
 void reloadCertificate();
-// Backup file: accounts, profiles, automatic-certificate settings and the certificate.
-void backupInto(JsonObject out);
+// A backup file from before format 2: accounts, profiles, automatic-certificate settings and the certificate.
 bool restoreFrom(JsonVariantConst in);
 // Alerts for admins (certificate expiring or failing to renew).
 void addAlerts(JsonArray out);

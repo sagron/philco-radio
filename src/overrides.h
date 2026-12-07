@@ -28,7 +28,6 @@ bool reset(const String& pid, const char* kind, const String& key, const char* f
 // A sound profile was renamed or removed (to ""): its changes follow it or go.
 void renameSound(const String& from, const String& to);
 void drop(const String& pid);  // the profile is gone
-void exportJson(JsonObject out);       // backups: {"<pid>": {…}}
-void importJson(JsonObjectConst in);
+void importJson(JsonObjectConst in);   // a backup file from before format 2: {"<pid>": {…}}
 
 }  // namespace ovr

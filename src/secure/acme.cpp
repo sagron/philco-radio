@@ -806,23 +806,6 @@ bool test(String& msg) {
   return true;
 }
 
-void exportJson(JsonObject o) {
-  Lock l;
-  o["on"] = cfg.on;
-  o["staging"] = cfg.staging;
-  o["domain"] = cfg.domain;
-  o["email"] = cfg.email;
-  o["provider"] = cfg.provider;
-  o["cfToken"] = cfg.cfToken;
-  o["writeName"] = cfg.writeName;
-  o["adServer"] = cfg.adServer;
-  o["adUser"] = cfg.adUser;
-  o["adKey"] = cfg.adKey;
-  o["adSub"] = cfg.adSub;
-  o["adFull"] = cfg.adFull;
-  o["issued"] = cfg.issued;
-}
-
 void importJson(JsonVariantConst d) {
   Lock l;
   cfg.on = d["on"] | false;

@@ -32,6 +32,7 @@ changes.
 | `src/secure/` | The HTTPS front end: accounts, sessions, guests, password re-confirm, certificates |
 | `src/guest_links.*` | Guest QR codes (new each time) and saved guest links |
 | `src/web.*` | The inner web server: WebSocket live sync, REST API, backups, setup portal |
+| `src/settings.*`, `lib/core/settings_registry.h` | Every saved setting and file and what happens to it in updates and backups; the backup file, the radio's own copy, format steps ([docs/SETTINGS.md](docs/SETTINGS.md)) |
 | `src/cloud.*` | The radio's side of voice control (AWS IoT) |
 | `src/ha.*` | Home Assistant (MQTT discovery) |
 | `src/announce.*` | Spoken announcements of the source and band |
@@ -40,7 +41,7 @@ changes.
 | `src/dial.*`, `src/power.*` | Stepper dial pointer; power relay, sub relay sequencing, platter detection |
 | `data/` | The phone app (`index.html`), the now-playing display (`display.html`), setup page, voice clips: flashed to LittleFS |
 | `cloud/` | The voice service (AWS Lambda), shantyman.app on Cloudflare, and their setup scripts (`cloud/README.md`) |
-| `tools/` | Announcement clips and the voice library, station lists, firmware signing, the CI headroom report |
+| `tools/` | Announcement clips and the voice library, station lists, firmware signing, the CI headroom report, the settings check |
 | `docs/WIRING.md` | Pin-by-pin wiring, power budget, bring-up order |
 | `test/host/` | `make -C test/host` runs the core tests with g++ |
 
@@ -225,13 +226,19 @@ time the app opens (or chosen in the list); the clock itself stays UTC for the S
 
 ## Backup and restore
 
-Setup → **Backup** downloads one JSON file with stations, dial calibration, sound profiles,
-favourites, alarm and settings (`GET /api/backup`); **Restore from file** puts it back
-(`POST /api/restore`). WiFi and the app password aren't included.
+Setup → **Backup** downloads one JSON file with everything the radio would need to be set up
+again: stations, dial calibration, controls, accounts (salted password hashes) and profiles,
+lights, moods, weather alerts, guest links, the certificate and every setting
+(`GET /api/backup`). **Restore from file** puts it back (`POST /api/restore`) and restarts the
+radio. Keep the file private. Restoring it signs everyone out.
 
-The backup also carries accounts (salted password hashes), profiles and their settings, the
-automatic-certificate settings and the certificate, the network name and Home Assistant
-settings — keep the file private. Restoring it signs everyone out.
+Not included: the Wi-Fi name and password, the Home Assistant access token, the upload tokens and
+your recordings (keep your originals). Updates keep all of them.
+
+Every setting the firmware saves is listed as backed up, kept across updates but not backed up,
+or safe to lose, and CI fails a build that saves one that isn't listed. Settings survive updates
+and USB flashes of the web files (the radio keeps its own copy). How that works, and the rules for
+changing how a setting is saved: [docs/SETTINGS.md](docs/SETTINGS.md).
 
 ## Firmware updates
 
@@ -240,8 +247,8 @@ enter a version like `v0.2.0` (or push a tag of that name). CI builds it and pub
 release with `firmware.bin` and `littlefs.bin`. The radio checks for a newer release a minute after starting and then daily
 (Setup → **Firmware** shows it); nothing installs until you tap **Update**. The download is
 HTTPS with the certificate checked against Mozilla's root list (`include/ca_bundle.h`, built by
-`tools/gen_ca_bundle.py`). Installing writes the web files, puts your stations, calibration,
-profiles and stream results back, writes the firmware and restarts. The version shown is the
+`tools/gen_ca_bundle.py`). Installing writes the web files, puts your settings files back
+(see [docs/SETTINGS.md](docs/SETTINGS.md)), writes the firmware and restarts. The version shown is the
 tag for releases and `dev-<commit>` for other builds (`tools/version.py`).
 
 The first install has to be over USB (a new board has no firmware); after that the radio keeps

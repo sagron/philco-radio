@@ -61,9 +61,8 @@ bool endSessionById(const std::string& id, const std::string& requester, bool ad
 // account (as admin) if it doesn't exist. Signs that account out everywhere.
 bool recoverAdmin(const std::string& name, const std::string& password, std::string& err);
 
-// Backup: accounts (salted hashes), profile names and per-profile data. Restoring replaces them
-// and signs everyone out.
-void exportJson(JsonObject out);
+// A backup file from before format 2: accounts (salted hashes), profile names and per-profile
+// data. Restoring replaces them and signs everyone out.
 bool importJson(JsonVariantConst in);
 
 // Profiles of an account

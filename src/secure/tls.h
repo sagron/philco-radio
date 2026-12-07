@@ -14,6 +14,8 @@ const String& keyPem();
 // Replace with an uploaded certificate (PEM chain) and key. Checks they parse and match.
 // On success the server must be restarted to use it. err says why it was refused.
 bool install(const String& certChain, const String& key, String& err);
+// The same checks without installing (a restored backup's certificate).
+bool check(const String& certChain, const String& key, String& err);
 bool removeUploaded();  // back to a fresh self-signed certificate on the next ensure()
 
 // For the admin page: who it's for, who issued it, when it expires, self-signed or not.

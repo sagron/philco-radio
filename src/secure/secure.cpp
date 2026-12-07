@@ -632,7 +632,7 @@ static esp_err_t hVoice(httpd_req_t* r) {
 static std::string tokenHash(const char* key) {
   Preferences p;
   p.begin("secure", true);
-  String h = p.getString(key, "");
+  String h = p.getString(key, "");  // settings: callers of tokenHash()
   p.end();
   return h.c_str();
 }
@@ -812,8 +812,12 @@ static esp_err_t proxyApi(httpd_req_t* r) {
   if (shantyman::crossSiteApiRequest(header(r, "Sec-Fetch-Site"), header(r, "Sec-Fetch-Mode")))
     return sendErr(r, 403, "Not from this radio's page.");
   String body;
-  // Announcement recordings can be up to 400 kB (the radio's own limit); everything else is small.
-  size_t maxBody = path == "/api/announce" ? 420 * 1024 : 131072;
+  // The radio's own limits: announcement recordings up to 400 kB, your own display effects 256 kB,
+  // and a backup file (which holds those effects). Everything else is small.
+  size_t maxBody = path == "/api/announce"    ? 420 * 1024
+                   : path == "/api/viscustom" ? 264 * 1024
+                   : path == "/api/restore"   ? 1024 * 1024
+                                              : 131072;
   if (r->content_len && !readBody(r, body, maxBody)) return sendErr(r, 413, "Too big.");
   if (s.role == Role::Guest) uri += std::string(uri.find('?') == std::string::npos ? "?" : "&") + "t=" + web::guestToken().c_str();
   HTTPClient http;
@@ -1126,15 +1130,6 @@ void endGuestSessions(bool namedLinksToo) {
 void endLinkSessions(const String& link) {
   accounts::endLinkSessions(link.c_str());
   touchState(false);
-}
-
-void backupInto(JsonObject out) {
-  accounts::exportJson(out["accounts"].to<JsonObject>());
-  acme::exportJson(out["acme"].to<JsonObject>());
-  if (!tls::selfSigned() && tls::certPem().length()) {
-    out["tls"]["cert"] = tls::certPem();
-    out["tls"]["key"] = tls::keyPem();
-  }
 }
 
 bool restoreFrom(JsonVariantConst in) {

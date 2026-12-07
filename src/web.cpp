@@ -18,6 +18,7 @@
 #include "dial.h"
 #include "downloads.h"
 #include "net_task.h"
+#include "settings.h"
 #include "storage.h"
 #include "netconfig.h"
 #include "cloud.h"
@@ -174,6 +175,11 @@ static String stateJson() {
     JsonObject a = alerts.add<JsonObject>();
     a["id"] = "update";
     a["text"] = fwupdate::lastError();
+  }
+  if (settings::notice().length()) {
+    JsonObject a = alerts.add<JsonObject>();
+    a["id"] = "settings";
+    a["text"] = settings::notice();
   }
   secure::addAlerts(alerts);
   if (netcfg::oldIp().length()) {
@@ -734,6 +740,7 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   else if (!strcmp(c, "alertDismiss")) {
     if (!strcmp(d["id"] | "", "rollback")) rollback::clearNotice();
     if (!strcmp(d["id"] | "", "ip")) netcfg::clearIpNotice();
+    if (!strcmp(d["id"] | "", "settings")) settings::clearNotice();
     fwupdate::clearError();
     touchState(false);
   }
@@ -1010,116 +1017,30 @@ static String readFile(const char* path) {
   return s;
 }
 
+// The backup file: every setting and file settings_registry.h has as Backup, as it is (format 2;
+// docs/SETTINGS.md). It holds password hashes and keys: keep it private.
 static String backupJson() {
   JsonDocument d;
   d["app"] = "shantyman-radio";
-  d["format"] = 1;
+  d["format"] = 2;
   d["firmware"] = FW_VERSION;
   d["created"] = (uint32_t)time(nullptr);
-  for (const char* f : {"stations", "calibration", "profiles", "controls"}) {
-    JsonDocument part;
-    String text = readFile((String("/") + f + ".json").c_str());
-    if (!text.isEmpty() && !deserializeJson(part, text)) d[f] = part;
-  }
-  JsonObject st = d["settings"].to<JsonObject>();
-  st["zip"] = state.zip;
-  local::toJson(d["location"].to<JsonObject>());
-  st["brightness"] = state.brightness;
-  st["drawerLight"] = state.drawerLight;
-  st["drawerBright"] = state.drawerBright;
-  st["ledSw"] = state.ledSw;
-  st["ledAm"] = state.ledAm;
-  st["ledDrawer"] = state.ledDrawer;
-  st["ledRev"] = state.ledRev;
-  for (int a = 0; a < AMB_COUNT; a++) state.amb[a].toJson(st[ambName(a)].to<JsonObject>());
-  {
-    JsonArray zs = st["zones"].to<JsonArray>();
-    for (int a = 0; a < AMB_COUNT; a++) if (state.amb[a].used) state.amb[a].setupJson(zs.add<JsonObject>(), a);
-  }
-  JsonArray bfx = st["ledFx"].to<JsonArray>(), bamt = st["ledFxAmt"].to<JsonArray>(),
-            bspd = st["ledFxSpeed"].to<JsonArray>();
-  for (int m = 0; m < 7; m++) {
-    bfx.add(shantyman::lightFxName((shantyman::LightFx)state.ledFx[m]));
-    bamt.add(state.ledFxAmt[m]);
-    bspd.add(state.ledFxSpeed[m]);
-  }
-  JsonArray bc = st["ledColor"].to<JsonArray>();
-  for (auto& m : state.ledColor) {
-    JsonArray pair = bc.add<JsonArray>();
-    pair.add(m[0]);
-    pair.add(m[1]);
-  }
-  // The lights above are the look showing; the other (radio on or off, see LightLook) goes too.
-  st["lookIsOn"] = state.lookIsOn;
-  lookToJson(state.otherLook, st["otherLook"].to<JsonObject>());
-  st["tz"] = state.tz;
-  st["tzName"] = state.tzName;
-  st["volume"] = state.volume;
-  JsonObject sp = st["speakers"].to<JsonObject>();
-  sp["balance"] = state.balance;
-  sp["channelMode"] = state.channelMode;
-  sp["subCross"] = state.subCross;
-  sp["subPhase180"] = state.subPhase180;
-  sp["subDelay"] = state.subDelay;
-  sp["bassToMains"] = state.bassToMains;
-  sp["roomOutput"] = state.roomOutput;
-  sp["fixedVolume"] = state.fixedVolume;
-  sp["tvInput"] = state.tvInput;
-  sp["hasPhono"] = state.hasPhono;
-  sp["hasSub"] = state.hasSub;
-  st["castWake"] = state.castWake;
-  st["castOffMin"] = state.castOffMin;
-  st["profileDefault"] = state.profileDefault;
-  st["sceneDefault"] = scenes::defaultId();
-  st["volStep"] = state.volStep;
-  st["guestOn"] = state.guestOn;
-  st["guestOpen"] = state.guestOpen;
-  st["guestMaxVol"] = state.guestMaxVol;
-  st["guestHours"] = state.guestHours;
-  st["announce"] = state.announce;
-  st["announceOnPower"] = state.announceOnPower;
-  st["announceEvents"] = state.announceEvents;
-  st["announceVol"] = state.announceVol;
-  st["announceVoice"] = state.announceVoice;
-  JsonObject favs = st["favorites"].to<JsonObject>();
-  for (int b = 0; b < shantyman::BAND_COUNT; b++) {
-    JsonArray a = favs[shantyman::BANDS[b].name].to<JsonArray>();
-    for (uint32_t f : state.favorites[b]) a.add(f);
-  }
-  JsonObject al = st["alarm"].to<JsonObject>();
-  al["on"] = state.alarmOn;
-  al["minute"] = state.alarmMinute;
-  al["days"] = state.alarmDays;
-  al["band"] = state.alarmBand;
-  al["khz"] = state.alarmKhz;
-  al["volume"] = state.alarmVolume;
-  al["ramp"] = state.alarmRampSec;
-  st["hostName"] = netcfg::hostFollowsName() ? String() : netcfg::hostName();  // "" = follows the radio's name
-  // Accounts, profiles, automatic-certificate settings and the certificate (ESP32-P4), and
-  // Home Assistant. The file holds password hashes and tokens: keep it private.
-  secure::backupInto(d["secure"].to<JsonObject>());
-  ha::exportJson(d["ha"].to<JsonObject>());
-  cloud::exportJson(d["cloud"].to<JsonObject>());
-  scenes::exportJson(d["lightScenes"].to<JsonArray>());
-  moods::exportJson(d["moods"].to<JsonArray>());
-  wxalerts::exportJson(d["wxAlerts"].to<JsonObject>());
+  settings::exportJson(d.as<JsonObject>());
   String out;
   serializeJson(d, out);
   return out;
 }
 
 static bool writeJson(const char* path, JsonVariantConst v) {
-  File f = LittleFS.open(path, "w");
+  File f = LittleFS.open(path, "w");  // settings: callers of writeJson()
   if (!f) return false;
   serializeJson(v, f);
   f.close();
   return true;
 }
 
-// Main loop: apply a backup file.
-static bool applyRestore(const String& body) {
-  JsonDocument d;
-  if (deserializeJson(d, body) || (d["app"] != "shantyman-radio" && d["app"] != "philco-radio")) return false;  // older backups too
+// A backup file from before format 2, applied field by field.
+static bool applyRestoreV1(JsonDocument& d) {
   bool ok = true;
   if (d["stations"].is<JsonObject>()) {
     String st;
@@ -1248,6 +1169,18 @@ static bool applyRestore(const String& body) {
   }
   touchState();
   return ok;
+}
+
+// Main loop: apply a backup file. Format 2 is written as it is and the radio restarts with it
+// (restart set), the same as an update from the version that made it; older files are applied
+// field by field.
+static bool applyRestore(const String& body, String& err, bool& restart) {
+  JsonDocument d;
+  if (deserializeJson(d, body) || (d["app"] != "shantyman-radio" && d["app"] != "philco-radio")) return false;  // older backups too
+  if ((d["format"] | 1) < 2) return applyRestoreV1(d);
+  if (!settings::importJson(d.as<JsonObjectConst>(), err)) return false;
+  restart = true;
+  return err.isEmpty();
 }
 
 static String setupUrl() { return "http://" + WiFi.softAPIP().toString() + "/setup.html"; }
@@ -1502,7 +1435,7 @@ void begin(const char* password) {
         r->send(202, "application/json", "{\"ok\":true}");
       });
   restoreHandler->setMethod(HTTP_POST);
-  restoreHandler->setMaxContentLength(131072);
+  restoreHandler->setMaxContentLength(1024 * 1024);  // your own display effects can be 256 kB of it
   restoreHandler->setAuthentication("shantyman", uiPassword.c_str());
   server.addHandler(restoreHandler);
 
@@ -1648,7 +1581,7 @@ void begin(const char* password) {
           }
           LittleFS.mkdir("/announce");
           LittleFS.mkdir("/announce/custom");
-          if (!tooBig) f = LittleFS.open(path + ".tmp", "w");
+          if (!tooBig) f = LittleFS.open(path + ".tmp", "w");  // settings: /announce/custom/
         }
         if (owner != r) return;
         lastChunk = millis();
@@ -1659,7 +1592,7 @@ void begin(const char* password) {
           if (f) f.close();
           if (!tooBig && index + len > 0) {
             LittleFS.remove(path);
-            LittleFS.rename(path + ".tmp", path);
+            LittleFS.rename(path + ".tmp", path);  // settings: /announce/custom/
             if (!r->_tempObject) r->_tempObject = malloc(1);  // marks success; the server frees it
           } else {
             LittleFS.remove(path + ".tmp");
@@ -1783,8 +1716,21 @@ void loop(uint32_t now) {
   }
   xSemaphoreGive(pendingLock);
   if (!restoreBody.isEmpty()) {
-    bool ok = applyRestore(restoreBody);
-    ws.textAll(ok ? "{\"type\":\"restored\",\"ok\":true}" : "{\"type\":\"restored\",\"ok\":false}");
+    String err;
+    bool restart = false;
+    bool ok = applyRestore(restoreBody, err, restart);
+    JsonDocument m;
+    m["type"] = "restored";
+    m["ok"] = ok;
+    if (err.length()) m["error"] = err;
+    if (restart) m["restarting"] = true;
+    String msg;
+    serializeJson(m, msg);
+    ws.textAll(msg);
+    if (restart) {  // straight away, so nothing in memory is saved over what was restored
+      delay(1200);    // the message goes out first
+      ESP.restart();
+    }
   }
 
   if (!stationsBody.isEmpty()) {

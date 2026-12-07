@@ -23,8 +23,7 @@ String issuedFor();               // the name the installed Let's Encrypt certif
 bool registerAcmeDns(const String& server, String& resultJson, String& err);
 bool test(String& message);       // checks the token / acme-dns login and the CNAME
 void forget();                    // a certificate was uploaded or removed by hand
-void exportJson(JsonObject out);  // settings with secrets, for the backup file
-void importJson(JsonVariantConst in);
+void importJson(JsonVariantConst in);  // a backup file from before format 2
 void addAlerts(JsonArray out);    // renewal failing, or the certificate close to expiring
 
 }  // namespace acme

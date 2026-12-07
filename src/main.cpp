@@ -38,6 +38,7 @@
 #include "radio.h"
 #include "selftest.h"
 #include "sked_update.h"
+#include "settings.h"
 #include "storage.h"
 #include "local_stations.h"
 #include "weather.h"
@@ -226,6 +227,7 @@ void setup() {
   power::begin();  // relays to a safe state first
   if (!LittleFS.begin(true)) log_e("LittleFS mount failed");
   storage::begin();    // the SD card, or the radio's extras space: downloaded voices
+  settings::begin();   // before anything reads its settings: puts files back after a USB flash, runs format steps
   downloads::begin();
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL, 400000);
 

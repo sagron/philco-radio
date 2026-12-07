@@ -27,7 +27,6 @@ bool playStream();             // the weather radio stream (false: none set)
 void streamStopped();          // something else was picked
 bool streamPlaying();
 bool flashing(uint32_t now, bool& warning);  // the lights flash for an alert (warning: red, else amber)
-void exportJson(JsonObject o);
-void importJson(JsonObjectConst o);
+void importJson(JsonObjectConst o);  // a backup file from before format 2
 
 }  // namespace wxalerts

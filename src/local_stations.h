@@ -32,8 +32,7 @@ bool prefetch(double lat, double lon, const String& label, const String& country
 bool systemLocation(double& lat, double& lon, String& label, String& cc);   // the admin's setting
 bool contentLocation(double& lat, double& lon, String& label, String& cc);  // what stations follow
 void addPlace(JsonObject o);         // state: {picked, lat, lon, label, cc, sys, sysCc}
-void toJson(JsonObject o);           // for backups: {mode, source, zip | lat, lon}
-void fromJson(JsonObjectConst o);
+void fromJson(JsonObjectConst o);    // a backup file from before format 2: {mode, source, zip | lat, lon}
 void updateNow();
 void setAuto(bool on);               // off: tuning only finds stations in your own list
 bool enabled();

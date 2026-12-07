@@ -25,6 +25,7 @@
 #include "extras.h"
 #include "release_key.h"
 #include "rollback.h"
+#include "settings.h"
 #include "netlink.h"
 
 namespace fwupdate {
@@ -135,31 +136,19 @@ static void checkTask(void*) {
 }
 
 // Files on the filesystem that belong to you, not to the app: kept across updates of the web
-// files (a new filesystem image would wipe them).
-static const char* const USER_FILES[] = {"/stations.json", "/calibration.json", "/profiles.json", "/health.json",
-                                         "/controls.json", "/accounts.json", "/sessions.json", "/lightscenes.json",
-                                         "/local.json"};
-static const char* const USER_DIRS[] = {"/announce/custom", "/profiles", "/tls"};
-
+// files (a new filesystem image would wipe them). Which ones: every Backup and Carry file in
+// settings_registry.h, so a new kind of file can't be forgotten here (tools/check_settings.py).
 Kept keepUserData() {
+  settings::holdCopy();  // the radio's own copy reads these files too: it waits until they're back
   Kept k;
-  auto keep = [&](const String& path) {
+  settings::eachKeptFile([&](const String& path) {
     File f = LittleFS.open(path, "r");
     if (!f || f.isDirectory()) return;
     std::vector<uint8_t> bytes(f.size());
     f.read(bytes.data(), bytes.size());
     f.close();
     k.files.emplace_back(path, std::move(bytes));
-  };
-  for (const char* p : USER_FILES) keep(p);
-  for (const char* d : USER_DIRS) {
-    File dir = LittleFS.open(d);
-    for (File c = dir ? dir.openNextFile() : File(); c; c = dir.openNextFile()) {
-      String path = String(d) + "/" + c.name();
-      c.close();
-      keep(path);
-    }
-  }
+  });
   return k;
 }
 
@@ -167,12 +156,13 @@ void restoreUserData(const Kept& k) {
   for (auto& f : k.files) {
     // make the folders first (e.g. /announce/custom)
     for (int s = f.first.indexOf('/', 1); s > 0; s = f.first.indexOf('/', s + 1)) LittleFS.mkdir(f.first.substring(0, s));
-    File w = LittleFS.open(f.first, "w");
+    File w = LittleFS.open(f.first, "w");  // settings: the kept files themselves (settings_registry.h)
     if (w) {
       w.write(f.second.data(), f.second.size());
       w.close();
     }
   }
+  settings::releaseCopy();
 }
 
 // Release files are fetched whole into memory (PSRAM), checked, and only then written, so a

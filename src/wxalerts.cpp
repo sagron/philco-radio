@@ -201,7 +201,6 @@ void addConfig(JsonObject o) {
   if (watching()) o["rxDb"] = wxwatch::signalDb();
   if (liveBand()) o["wbPicked"] = wbPicked;
 }
-void exportJson(JsonObject o) { rulesToJson(o); }
 void importJson(JsonObjectConst o) {
   String err;
   rules = shantyman::defaultWxRules();

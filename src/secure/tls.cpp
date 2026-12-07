@@ -25,7 +25,7 @@ static String readFile(const char* p) {
   return s;
 }
 static bool writeFile(const char* p, const String& s) {
-  File f = LittleFS.open(p, "w");
+  File f = LittleFS.open(p, "w");  // settings: callers of writeFile()
   if (!f) return false;
   size_t n = f.print(s);
   f.close();
@@ -110,7 +110,8 @@ bool ensure(const String& host, const String& ip) {
   return makeSelfSigned(host, ip);
 }
 
-bool install(const String& chain, const String& k, String& err) {
+// Parses the certificate chain and key and checks they belong together. err says why not.
+bool check(const String& chain, const String& k, String& err) {
   mbedtls_x509_crt c;
   mbedtls_pk_context pk;
   mbedtls_x509_crt_init(&c);
@@ -125,19 +126,23 @@ bool install(const String& chain, const String& k, String& err) {
   else if (mbedtls_pk_parse_key(&pk, (const unsigned char*)k.c_str(), k.length() + 1, nullptr, 0, mbedtls_ctr_drbg_random, &drbg))
     err = "The private key isn't valid PEM (or is password-protected).";
   else if (mbedtls_pk_check_pair(&c.pk, &pk, mbedtls_ctr_drbg_random, &drbg)) err = "The key doesn't match the certificate.";
-  else {
-    LittleFS.mkdir("/tls");
-    ok = writeFile("/tls/cert.pem", chain) && writeFile("/tls/key.pem", k);
-    LittleFS.remove("/tls/self");
-    if (ok) {
-      cert = chain;
-      key = k;
-    } else err = "Couldn't save it.";
-  }
+  else ok = true;
   mbedtls_x509_crt_free(&c);
   mbedtls_pk_free(&pk);
   mbedtls_ctr_drbg_free(&drbg);
   mbedtls_entropy_free(&ent);
+  return ok;
+}
+
+bool install(const String& chain, const String& k, String& err) {
+  if (!check(chain, k, err)) return false;
+  LittleFS.mkdir("/tls");
+  bool ok = writeFile("/tls/cert.pem", chain) && writeFile("/tls/key.pem", k);
+  LittleFS.remove("/tls/self");
+  if (ok) {
+    cert = chain;
+    key = k;
+  } else err = "Couldn't save it.";
   return ok;
 }
 
