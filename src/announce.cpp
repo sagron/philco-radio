@@ -13,8 +13,10 @@
 #include "netlink.h"
 #include "power.h"
 #include "spoken_numbers.h"
+#include "mem.h"
 
 #include <esp_heap_caps.h>
+#include <algorithm>
 #include <vector>
 
 namespace announce {
@@ -154,20 +156,24 @@ std::shared_ptr<uint8_t> reading(const char* id, size_t& len) {
   len = 0;
   UnitFiles files;
   if (!readingFiles(id, files)) return nullptr;
-  size_t total = 44;
-  for (auto& [f, path] : files) total += f->open(path).size();
+  size_t total = 44, biggest = 0;
+  for (auto& [f, path] : files) {
+    size_t n = f->open(path).size();
+    total += n;
+    biggest = std::max(biggest, n);
+  }
   std::shared_ptr<uint8_t> out((uint8_t*)heap_caps_malloc(total, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT), heap_caps_free);
-  if (!out) return nullptr;
-  std::vector<uint8_t> unit;
+  Scratch unit(biggest);  // one unit at a time
+  if (!out || !unit.ok()) return nullptr;
   size_t at = 44;
   uint32_t rate = 0;
   for (auto& [f, path] : files) {
     File file = f->open(path);
-    unit.resize(file.size());
-    if (unit.empty() || file.read(unit.data(), unit.size()) != unit.size()) return nullptr;
+    size_t size = file.size();
+    if (!size || size > unit.size() || file.read(unit.data(), size) != size) return nullptr;
     size_t start, n;
     shantyman::WavFormat fmt;
-    if (!shantyman::wavSamples(unit.data(), unit.size(), start, n, fmt) || fmt.bits != 16 || fmt.channels != 1) return nullptr;
+    if (!shantyman::wavSamples(unit.data(), size, start, n, fmt) || fmt.bits != 16 || fmt.channels != 1) return nullptr;
     if (rate && fmt.rate != rate) return nullptr;  // units are made together, at one rate
     rate = fmt.rate;
     memcpy(out.get() + at, unit.data() + start, n & ~(size_t)1);

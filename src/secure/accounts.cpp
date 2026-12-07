@@ -19,6 +19,8 @@
 #include <map>
 
 #include "hub_logic.h"
+#include "../settings.h"
+#include "../mem.h"
 
 namespace accounts {
 
@@ -76,24 +78,6 @@ static uint32_t nowEpoch() {
   return t > 1700000000 ? (uint32_t)t : 0;
 }
 
-// Write a JSON file so a power cut leaves the old one or the new one, never half of either
-// (LittleFS renames over an existing file in one step).
-static void writeAtomic(const char* path, JsonDocument& d) {
-  // settings: callers of writeAtomic()
-  String tmp = String(path) + ".tmp";
-  File f = LittleFS.open(tmp, "w");
-  if (!f) return;
-  size_t n = serializeJson(d, f);
-  f.close();
-  if (!n) {
-    LittleFS.remove(tmp);
-    return;
-  }
-  if (!LittleFS.rename(tmp, path)) {  // a filesystem that won't rename over a file: replace it
-    LittleFS.remove(path);
-    if (!LittleFS.rename(tmp, path)) LittleFS.remove(tmp);
-  }
-}
 
 static void saveAccounts() {
   JsonDocument d;
@@ -119,7 +103,7 @@ static void saveAccounts() {
     if (kv.second.type != shantyman::Role::Admin) o["type"] = shantyman::roleName(kv.second.type);
     o["maxVol"] = kv.second.maxVol;
   }
-  writeAtomic("/accounts.json", d);
+  settings::saveJson("/accounts.json", d);
 }
 
 static void saveSessions() {
@@ -139,7 +123,7 @@ static void saveSessions() {
     JsonArray p = o["p"].to<JsonArray>();
     for (auto& id : kv.second.profiles) p.add(id);
   }
-  writeAtomic("/sessions.json", d);
+  settings::saveJson("/sessions.json", d);
 }
 
 static Account* find(const std::string& name) {
@@ -149,15 +133,14 @@ static Account* find(const std::string& name) {
 }
 
 void load() {
-  if (!mu) mu = xSemaphoreCreateMutex();
+  if (!mu) mem::mustStart(mu = xSemaphoreCreateMutex(), "accounts (lock)");
   Lock l;
   accts.clear();
   profs.clear();
   sessions.clear();
-  File f = LittleFS.open("/accounts.json", "r");
-  if (f) {
+  {
     JsonDocument d;
-    if (!deserializeJson(d, f)) {
+    if (!settings::loadJson("/accounts.json", d)) {
       for (JsonObject o : d["accounts"].as<JsonArray>()) {
         Account a;
         a.name = (const char*)(o["name"] | "");
@@ -183,12 +166,10 @@ void load() {
         p.maxVol = constrain((int)(kv.value()["maxVol"] | 60), 5, 100);
       }
     }
-    f.close();
   }
-  File s = LittleFS.open("/sessions.json", "r");
-  if (s) {
+  {
     JsonDocument d;
-    if (!deserializeJson(d, s))
+    if (!settings::loadJson("/sessions.json", d))
       for (JsonObject o : d.as<JsonArray>()) {
         Session x;
         std::string link = (const char*)(o["l"] | "");
@@ -213,7 +194,6 @@ void load() {
         std::string h = (const char*)(o["h"] | "");
         if (h.size() == 64) sessions[h] = x;
       }
-    s.close();
   }
   LittleFS.mkdir("/profiles");
 }
@@ -633,17 +613,10 @@ bool removeProfile(const std::string& account, const std::string& id, std::strin
 
 // Profile files: {"prefs":{…},"fav":{"AM":[…],"FM":[…],"SW":[…]}}
 static bool readProfile(const std::string& id, JsonDocument& d) {
-  File f = LittleFS.open(("/profiles/" + id + ".json").c_str(), "r");
-  if (!f) return false;
-  bool ok = !deserializeJson(d, f);
-  f.close();
-  return ok;
+  return !settings::loadJson(("/profiles/" + id + ".json").c_str(), d);
 }
 static void writeProfile(const std::string& id, JsonDocument& d) {
-  File f = LittleFS.open(("/profiles/" + id + ".json").c_str(), "w");  // settings: /profiles/
-  if (!f) return;
-  serializeJson(d, f);
-  f.close();
+  settings::saveJson(("/profiles/" + id + ".json").c_str(), d);  // settings: /profiles/
 }
 
 String prefs(const std::string& id) {
@@ -776,18 +749,11 @@ bool importJson(JsonVariantConst in) {
   if (!in["accounts"]["accounts"].is<JsonArrayConst>() || in["accounts"]["accounts"].size() == 0) return false;
   {
     Lock l;
-    File f = LittleFS.open("/accounts.json", "w");
-    if (!f) return false;
-    serializeJson(in["accounts"], f);
-    f.close();
-    LittleFS.mkdir("/profiles");
+    if (!settings::saveJson("/accounts.json", in["accounts"])) return false;
     for (JsonPairConst kv : in["profileData"].as<JsonObjectConst>()) {
       std::string id = kv.key().c_str();
       if (!shantyman::validProfileId(id)) continue;
-      File p = LittleFS.open(("/profiles/" + id + ".json").c_str(), "w");  // settings: /profiles/
-      if (!p) continue;
-      serializeJson(kv.value(), p);
-      p.close();
+      settings::saveJson(("/profiles/" + id + ".json").c_str(), kv.value());  // settings: /profiles/
     }
     ovr::importJson(in["overrides"].as<JsonObjectConst>());
     LittleFS.remove("/sessions.json");  // everyone signs in again

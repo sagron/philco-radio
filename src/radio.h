@@ -11,7 +11,7 @@ namespace radio {
 void begin();
 bool loadStations();                     // /stations.json
 bool saveStations(const String& json);   // validate + write, then reload
-String stationsJson();
+String stationsJson();  // the saved list as it is; "" if it couldn't be read just now
 uint32_t revision();                     // bumps on every save (app reloads its copy)
 
 void selectBand(shantyman::Band band);      // switch to AM/SW/FM (also selects the radio source)

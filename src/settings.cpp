@@ -6,11 +6,14 @@
 #include <mbedtls/base64.h>
 #include <nvs.h>
 
+#include <memory>
+#include <mutex>
 #include <set>
 #include <string>
 #include <vector>
 
 #include "config.h"
+#include "mem.h"
 #include "secure/accounts.h"
 #include "secure/tls.h"
 #include "storage.h"
@@ -61,7 +64,8 @@ void mkdirs(fs::FS& f, const String& path) {
   for (int s = path.indexOf('/', 1); s > 0; s = path.indexOf('/', s + 1)) f.mkdir(path.substring(0, s));
 }
 
-// Writes a whole file so a power cut leaves the old one or the new one.
+// Writes a whole file so a power cut, a full file system or a short write leaves the old one:
+// path.tmp, then renamed over it in one step (LittleFS replaces the old file as it renames).
 bool writeWhole(fs::FS& f, const String& path, const uint8_t* data, size_t n) {
   mkdirs(f, path);
   String tmp = path + ".tmp";
@@ -69,30 +73,88 @@ bool writeWhole(fs::FS& f, const String& path, const uint8_t* data, size_t n) {
   if (!w) return false;
   bool ok = w.write(data, n) == n;
   w.close();
-  if (!ok) return f.remove(tmp), false;
-  f.remove(path);
-  return f.rename(tmp, path);
+  if (!ok || !f.rename(tmp, path)) return f.remove(tmp), false;
+  return true;
 }
 
-// Copies a file from one file system to another unless the copy there is already the same.
-// True if it copied.
-bool copyIfDifferent(fs::FS& from, const String& src, fs::FS& to, const String& dst) {
-  File a = from.open(src, "r");
-  if (!a || a.isDirectory()) return false;
-  size_t n = a.size();
-  std::vector<uint8_t> buf(n);
-  if (n && a.read(buf.data(), n) != n) return false;
-  a.close();
-  if (to.exists(dst)) {
-    File b = to.open(dst, "r");
-    if (b && b.size() == n) {
-      std::vector<uint8_t> old(n);
-      bool same = (!n || b.read(old.data(), n) == n) && old == buf;
-      b.close();
-      if (same) return false;
+// The same for JSON, written straight from the document (no copy of it in memory).
+bool writeJsonWhole(const String& path, JsonVariantConst v) {
+  mkdirs(LittleFS, path);
+  String tmp = path + ".tmp";
+  File w = LittleFS.open(tmp, "w");  // settings: callers of saveJson() (every file: tools/check_settings.py)
+  if (!w) return false;
+  size_t want = measureJson(v);
+  bool ok = serializeJson(v, w) == want;
+  w.close();
+  if (!ok || !LittleFS.rename(tmp, path)) return LittleFS.remove(tmp), false;
+  return true;
+}
+
+// Files that couldn't be read for lack of memory: not saved over until the radio restarts. A
+// fixed table, since it fills when memory is short; if it's full, nothing is saved until then.
+std::mutex unloadedLock;
+char unloaded[8][48];
+bool unloadedFull = false;
+
+void markUnloaded(const char* path) {
+  std::lock_guard<std::mutex> g(unloadedLock);
+  for (auto& u : unloaded)
+    if (!u[0] || !strcmp(u, path)) {
+      if (strlen(path) >= sizeof u) break;
+      strcpy(u, path);
+      return;
     }
+  unloadedFull = true;
+}
+
+bool isUnloaded(const char* path) {
+  std::lock_guard<std::mutex> g(unloadedLock);
+  if (unloadedFull) return true;
+  for (auto& u : unloaded)
+    if (u[0] && !strcmp(u, path)) return true;
+  return false;
+}
+
+bool maySave(const char* path) {
+  if (!isUnloaded(path)) return true;
+  log_e("settings: %s not saved: it couldn't be read for lack of memory, so saving now would lose what's in it "
+        "(restart the radio)", path);
+  return false;
+}
+
+// Copies a file from one file system to another a piece at a time (a recording can be bigger than
+// the memory there is), unless the copy there is already the same. 1 if it copied, 0 if it was
+// the same, -1 if it couldn't (then the old copy stays as it was).
+int copyIfDifferent(fs::FS& from, const String& src, fs::FS& to, const String& dst) {
+  Scratch a(4096), b(4096);
+  if (!a.ok() || !b.ok()) return -1;
+  File in = from.open(src, "r");
+  if (!in || in.isDirectory()) return -1;
+  size_t n = in.size();
+  if (to.exists(dst)) {
+    File old = to.open(dst, "r");
+    bool same = old && old.size() == n;
+    for (size_t done = 0; same && done < n;) {
+      size_t k = in.read(a.data(), std::min(a.size(), n - done));
+      same = k > 0 && old.read(b.data(), k) == k && !memcmp(a.data(), b.data(), k);
+      done += k;
+    }
+    if (same) return 0;
+    if (!in.seek(0)) return -1;
   }
-  return writeWhole(to, dst, buf.data(), n);
+  mkdirs(to, dst);
+  String tmp = dst + ".tmp";
+  File w = to.open(tmp, "w");  // settings: elsewhere or files the registry lists (callers check)
+  if (!w) return -1;
+  bool ok = true;
+  for (size_t done = 0; ok && done < n;) {
+    size_t k = in.read(a.data(), std::min(a.size(), n - done));
+    ok = k > 0 && w.write(a.data(), k) == k;
+    done += k;
+  }
+  w.close();
+  if (!ok || !to.rename(tmp, dst)) return to.remove(tmp), -1;
+  return 1;
 }
 
 void walk(fs::FS& f, const String& dir, const std::function<void(const String&)>& fn) {
@@ -110,22 +172,32 @@ void walk(fs::FS& f, const String& dir, const std::function<void(const String&)>
 void syncCopy() {
   fs::FS* x = storage::fsFor(storage::Where::Radio);
   if (!x) return;  // no downloads space (the 16 MB board)
-  std::set<std::string> kept;
-  bool changed = false;
-  int64_t space = storage::freeBytes(storage::Where::Radio);
-  eachKeptFile([&](const String& path) {
-    kept.insert(path.c_str());
-    File f = LittleFS.open(path, "r");
-    size_t n = f ? f.size() : 0;
-    if (f) f.close();
-    if (space >= 0 && (int64_t)n + 256 * 1024 > space) return;  // leave room for downloads
-    changed |= copyIfDifferent(LittleFS, path, *x, COPY + path);
-  });
-  walk(*x, COPY, [&](const String& full) {
-    String p = full.substring(strlen(COPY));
-    if (!kept.count(p.c_str())) changed |= x->remove(full);
-  });
-  if (changed) storage::spaceChanged(storage::Where::Radio);
+  // Out of memory partway: this pass stops (nothing is taken out of the copy on a partial list),
+  // and the next one, in 10 minutes, tries again.
+  try {
+    std::set<std::string> kept;
+    bool changed = false;
+    int failed = 0;
+    int64_t space = storage::freeBytes(storage::Where::Radio);
+    eachKeptFile([&](const String& path) {
+      kept.insert(path.c_str());
+      File f = LittleFS.open(path, "r");
+      size_t n = f ? f.size() : 0;
+      if (f) f.close();
+      if (space >= 0 && (int64_t)n + 256 * 1024 > space) return;  // leave room for downloads
+      int r = copyIfDifferent(LittleFS, path, *x, COPY + path);
+      changed |= r > 0;
+      failed += r < 0;
+    });
+    if (failed) log_w("settings: %d files didn't go into the radio's own copy this time", failed);
+    walk(*x, COPY, [&](const String& full) {
+      String p = full.substring(strlen(COPY));
+      if (!kept.count(p.c_str())) changed |= x->remove(full);
+    });
+    if (changed) storage::spaceChanged(storage::Where::Radio);
+  } catch (const std::bad_alloc&) {
+    log_e("settings: out of memory bringing the radio's own copy up to date; trying again later");
+  }
 }
 
 void copyTask(void*) {
@@ -143,26 +215,27 @@ void copyTask(void*) {
 int restoreFromCopy() {
   fs::FS* x = storage::fsFor(storage::Where::Radio);
   if (!x) return -1;
-  int n = 0;
+  int n = 0, failed = 0;
   walk(*x, COPY, [&](const String& full) {
     String p = full.substring(strlen(COPY));
     if (p.endsWith(".tmp") || pathKeep(p.c_str()) == Keep::Drop) return;
-    if (copyIfDifferent(*x, full, LittleFS, p)) n++;
+    int r = copyIfDifferent(*x, full, LittleFS, p);
+    n += r > 0;
+    failed += r < 0;
   });
+  if (failed) log_e("settings: %d files couldn't be put back from the radio's own copy", failed);
   return n;
 }
 
-String readMarker() {
-  if (!LittleFS.exists(MARKER)) return "";
-  File f = LittleFS.open(MARKER, "r");
-  String s = f ? f.readString() : String();
-  s.trim();
-  return s;
+// The marker's id; "" if there's none. False if it couldn't be read (then nothing is decided on it).
+bool readMarker(String& id) {
+  Read r = readText(MARKER, id);
+  id.trim();
+  return r != Read::Failed;
 }
 
 void writeMarker(const String& id) {
-  File f = LittleFS.open("/settings-id", "w");
-  if (f) f.print(id), f.close();
+  saveFile("/settings-id", id);  // if it doesn't go in (it's logged), the next start puts the files back from the copy
 }
 
 const char* typeName(nvs_type_t t) {
@@ -188,26 +261,32 @@ nvs_type_t typeOf(const char* name) {
   return NVS_TYPE_ANY;
 }
 
-String toBase64(const uint8_t* data, size_t n) {
+bool toBase64(const uint8_t* data, size_t n, String& s) {
   size_t len = 0;
   mbedtls_base64_encode(nullptr, 0, &len, data, n);
-  std::vector<unsigned char> out(len + 1);
-  if (mbedtls_base64_encode(out.data(), out.size(), &len, data, n)) return "";
-  return String((const char*)out.data(), len);
+  Scratch out(len + 1);
+  if (!out.ok() || mbedtls_base64_encode(out.data(), out.size(), &len, data, n)) return false;
+  s = String(out.chars(), len);
+  return s.length() == len;  // a String that couldn't get its memory is left empty
 }
 
-bool fromBase64(const char* s, std::vector<uint8_t>& out) {
-  size_t len = 0, n = strlen(s);
+// Decodes into a Scratch of the right size; out.size() is then the decoded length's upper bound,
+// and len the decoded length. False if it isn't base64 or there's no memory for it.
+bool fromBase64(const char* s, std::unique_ptr<Scratch>& out, size_t& len) {
+  size_t n = strlen(s);
+  len = 0;
   mbedtls_base64_decode(nullptr, 0, &len, (const unsigned char*)s, n);
-  out.resize(len);
-  return !mbedtls_base64_decode(out.data(), out.size(), &len, (const unsigned char*)s, n) && (out.resize(len), true);
+  out.reset(new (std::nothrow) Scratch(len));
+  return out && out->ok() && !mbedtls_base64_decode(out->data(), out->size(), &len, (const unsigned char*)s, n);
 }
 
-void exportSpace(const char* ns, JsonObject out) {
+// False if a value couldn't be read for lack of memory.
+bool exportSpace(const char* ns, JsonObject out) {
   nvs_iterator_t it = nullptr;
-  if (nvs_entry_find(NVS_DEFAULT_PART_NAME, ns, NVS_TYPE_ANY, &it) != ESP_OK) return;
+  if (nvs_entry_find(NVS_DEFAULT_PART_NAME, ns, NVS_TYPE_ANY, &it) != ESP_OK) return true;  // nothing saved there
   nvs_handle_t h;
-  if (nvs_open(ns, NVS_READONLY, &h) != ESP_OK) return nvs_release_iterator(it);
+  if (nvs_open(ns, NVS_READONLY, &h) != ESP_OK) return nvs_release_iterator(it), true;
+  bool ok = true;
   JsonObject o;
   do {
     nvs_entry_info_t e;
@@ -228,14 +307,20 @@ void exportSpace(const char* ns, JsonObject out) {
       case NVS_TYPE_STR: {
         size_t len = 0;
         if (nvs_get_str(h, e.key, nullptr, &len) != ESP_OK) break;
-        std::vector<char> b(len);
-        if (nvs_get_str(h, e.key, b.data(), &len) == ESP_OK) v.set(String(b.data()));
+        Scratch b(len);
+        if (!b.ok()) ok = false;
+        else if (nvs_get_str(h, e.key, b.chars(), &len) == ESP_OK) v.set(b.chars());
       } break;
       case NVS_TYPE_BLOB: {
         size_t len = 0;
         if (nvs_get_blob(h, e.key, nullptr, &len) != ESP_OK) break;
-        std::vector<uint8_t> b(len);
-        if (nvs_get_blob(h, e.key, b.data(), &len) == ESP_OK) v.set(toBase64(b.data(), len));
+        Scratch b(len);
+        String s;
+        if (!b.ok()) ok = false;
+        else if (nvs_get_blob(h, e.key, b.data(), &len) == ESP_OK) {
+          if (toBase64(b.data(), len, s)) v.set(s);
+          else ok = false;
+        }
       } break;
       default: break;
     }
@@ -247,6 +332,7 @@ void exportSpace(const char* ns, JsonObject out) {
   } while (nvs_entry_next(&it) == ESP_OK);
   nvs_release_iterator(it);
   nvs_close(h);
+  return ok;
 }
 
 bool importValue(nvs_handle_t h, const char* key, JsonArrayConst v) {
@@ -267,16 +353,17 @@ bool importValue(nvs_handle_t h, const char* key, JsonArrayConst v) {
     case NVS_TYPE_I64: return nvs_set_i64(h, key, strtoll(x | "0", nullptr, 10)) == ESP_OK;
     case NVS_TYPE_STR: return x.is<const char*>() && nvs_set_str(h, key, x.as<const char*>()) == ESP_OK;
     case NVS_TYPE_BLOB: {
-      std::vector<uint8_t> b;
-      return x.is<const char*>() && fromBase64(x.as<const char*>(), b) && nvs_set_blob(h, key, b.data(), b.size()) == ESP_OK;
+      std::unique_ptr<Scratch> b;
+      size_t len;
+      return x.is<const char*>() && fromBase64(x.as<const char*>(), b, len) && nvs_set_blob(h, key, b->data(), len) == ESP_OK;
     }
     default: return false;
   }
 }
 
-bool isText(const std::vector<uint8_t>& b) {
-  for (uint8_t c : b)
-    if (c < 0x09 || (c > 0x0D && c < 0x20)) return false;
+bool isText(const uint8_t* b, size_t n) {
+  for (size_t i = 0; i < n; i++)
+    if (b[i] < 0x09 || (b[i] > 0x0D && b[i] < 0x20)) return false;
   return true;
 }
 
@@ -293,8 +380,73 @@ void releaseCopy() {
   if (copyLock) xSemaphoreGive(copyLock);
 }
 
+bool saveJson(const char* path, const JsonDocument& doc) {
+  if (doc.overflowed()) {
+    log_e("settings: %s not saved: the radio ran out of memory while making it", path);
+    return false;
+  }
+  return saveJson(path, doc.as<JsonVariantConst>());  // settings: callers of saveJson() (their paths are checked)
+}
+
+bool saveJson(const char* path, JsonVariantConst v) {
+  if (!maySave(path)) return false;
+  if (writeJsonWhole(path, v)) return true;
+  log_e("settings: %s couldn't be written (is the file system full?)", path);
+  return false;
+}
+
+bool saveFile(const char* path, const uint8_t* data, size_t n) {
+  if (!maySave(path)) return false;
+  if (writeWhole(LittleFS, path, data, n)) return true;
+  log_e("settings: %s couldn't be written (is the file system full?)", path);
+  return false;
+}
+
+bool saveFile(const char* path, const String& text) {
+  return saveFile(path, (const uint8_t*)text.c_str(), text.length());  // settings: callers of saveFile() (their paths are checked)
+}
+
+DeserializationError loadJson(const char* path, JsonDocument& doc) {
+  doc.clear();
+  if (!LittleFS.exists(path)) return DeserializationError::EmptyInput;
+  File f = LittleFS.open(path, "r");
+  if (!f) return DeserializationError::EmptyInput;
+  DeserializationError e = deserializeJson(doc, f);
+  if (e == DeserializationError::NoMemory) {
+    markUnloaded(path);
+    log_e("settings: %s couldn't be read for lack of memory: it won't be saved over until the radio restarts", path);
+  }
+  return e;
+}
+
+Read readText(const char* path, String& out) {
+  out = "";
+  if (!LittleFS.exists(path)) return Read::Missing;
+  File f = LittleFS.open(path, "r");
+  size_t n = f ? f.size() : 0;
+  Scratch buf(512);
+  bool ok = f && buf.ok() && out.reserve(n);
+  for (size_t done = 0; ok && done < n;) {
+    size_t k = f.read(buf.data(), std::min(buf.size(), n - done));
+    ok = k > 0 && out.concat(buf.chars(), k);
+    done += k;
+  }
+  if (ok) return Read::Ok;
+  out = "";
+  log_e("settings: %s couldn't be read (out of memory?)", path);
+  return Read::Failed;
+}
+
+bool putFile(const String& path, const uint8_t* data, size_t n) { return writeWhole(LittleFS, path, data, n); }
+
+bool fromCopy(const String& path) {
+  fs::FS* x = storage::fsFor(storage::Where::Radio);
+  return x && x->exists(COPY + path) && copyIfDifferent(*x, COPY + path, LittleFS, path) >= 0;
+}
+
 void begin() {
   copyLock = xSemaphoreCreateMutex();
+  mem::mustStart(copyLock, "settings (lock)");
   Preferences p;
   p.begin("settings", false);
   String id = p.getString("id", "");
@@ -303,7 +455,7 @@ void begin() {
     for (int i = 0; i < 4; i++) id += String(esp_random(), HEX);
     p.putString("id", id);
     writeMarker(id);
-  } else if (readMarker() != id) {
+  } else if (String m; readMarker(m) && m != id) {
     int n = restoreFromCopy();
     String msg = n > 0 ? "The web files were replaced from outside the radio (over USB), so it put your settings files back from its own copy."
                        : "The web files were replaced from outside the radio (over USB), and it had no copy of your settings files to put back: "
@@ -326,31 +478,46 @@ void begin() {
   if (p.getString("fw", "") != FW_VERSION) p.putString("fw", FW_VERSION);
   noticeText = p.getString("notice", "");
   p.end();
-  xTaskCreate(copyTask, "settingsCopy", 6144, nullptr, 1, nullptr);
+  mem::mustStart(xTaskCreate(copyTask, "settingsCopy", 8192, nullptr, 1, nullptr) == pdPASS, "settings (copy task)");  // two file systems deep
 }
 
-void exportJson(JsonObject o) {
-  o["settingsVersion"] = VERSION;
-  JsonObject nvsOut = o["nvs"].to<JsonObject>();
-  std::set<std::string> spaces;
-  for (auto& k : KEYS)
-    if (k.keep == Keep::Backup) spaces.insert(k.ns);
-  for (auto& ns : spaces) exportSpace(ns.c_str(), nvsOut);
-  JsonObject js = o["json"].to<JsonObject>(), tx = o["text"].to<JsonObject>(), bin = o["b64"].to<JsonObject>();
-  forFiles([](Keep k) { return k == Keep::Backup; }, [&](const String& path) {
-    File f = LittleFS.open(path, "r");
-    if (!f) return;
-    std::vector<uint8_t> b(f.size());
-    size_t n = b.empty() ? 0 : f.read(b.data(), b.size());
-    f.close();
-    if (n != b.size()) return;
-    if (path.endsWith(".json")) {
-      JsonDocument d;
-      if (!deserializeJson(d, (const char*)b.data(), b.size())) return (void)js[path].set(d.as<JsonVariantConst>());
-    }
-    if (isText(b)) tx[path] = std::string((const char*)b.data(), b.size());
-    else bin[path] = toBase64(b.data(), b.size());
-  });
+bool exportJson(JsonObject o) {
+  bool ok = true;
+  try {
+    o["settingsVersion"] = VERSION;
+    JsonObject nvsOut = o["nvs"].to<JsonObject>();
+    std::set<std::string> spaces;
+    for (auto& k : KEYS)
+      if (k.keep == Keep::Backup) spaces.insert(k.ns);
+    for (auto& ns : spaces) ok &= exportSpace(ns.c_str(), nvsOut);
+    JsonObject js = o["json"].to<JsonObject>(), tx = o["text"].to<JsonObject>(), bin = o["b64"].to<JsonObject>();
+    forFiles([](Keep k) { return k == Keep::Backup; }, [&](const String& path) {
+      File f = LittleFS.open(path, "r");
+      if (!f) return;
+      size_t n = f.size();
+      Scratch b(n);
+      if (!b.ok() || (n && f.read(b.data(), n) != n)) {
+        log_e("settings: %s couldn't be read for the backup", path.c_str());
+        ok = false;
+        return;
+      }
+      f.close();
+      if (path.endsWith(".json")) {
+        JsonDocument d;
+        DeserializationError e = deserializeJson(d, b.chars(), n);
+        if (e == DeserializationError::NoMemory) ok = false;
+        if (!e) return (void)js[path].set(d.as<JsonVariantConst>());
+      }
+      String s;
+      if (isText(b.data(), n)) tx[path] = JsonString(b.chars(), n);
+      else if (toBase64(b.data(), n, s)) bin[path] = s;
+      else ok = false;
+    });
+  } catch (const std::bad_alloc&) {
+    ok = false;
+  }
+  if (!ok) log_e("settings: not enough memory to make the backup");
+  return ok;
 }
 
 bool importJson(JsonObjectConst o, String& err) {
@@ -372,17 +539,22 @@ bool importJson(JsonObjectConst o, String& err) {
     ok &= writeWhole(LittleFS, path, data, n);
   };
   for (JsonPairConst kv : js) {
-    String s;
-    serializeJson(kv.value(), s);
-    put(kv.key().c_str(), (const uint8_t*)s.c_str(), s.length());
+    const char* path = kv.key().c_str();
+    if (!restorablePath(path) || (!certOk && !strncmp(path, "/tls/", 5))) put(path, nullptr, 0);  // says why, writes nothing
+    else ok &= writeJsonWhole(path, kv.value());
   }
   for (JsonPairConst kv : tx) {
-    const char* s = kv.value() | "";
-    put(kv.key().c_str(), (const uint8_t*)s, strlen(s));
+    if (!kv.value().is<const char*>()) {
+      ok = false;
+      continue;
+    }
+    JsonString s = kv.value().as<JsonString>();
+    put(kv.key().c_str(), (const uint8_t*)s.c_str(), s.size());
   }
   for (JsonPairConst kv : bin) {
-    std::vector<uint8_t> b;
-    if (fromBase64(kv.value() | "", b)) put(kv.key().c_str(), b.data(), b.size());
+    std::unique_ptr<Scratch> b;
+    size_t len;
+    if (fromBase64(kv.value() | "", b, len)) put(kv.key().c_str(), b->data(), len);
     else ok = false;
   }
   for (JsonPairConst sp : nvsIn) {

@@ -3,6 +3,7 @@
 #include <map>
 #include <vector>
 #include "hub_logic.h"
+#include "settings.h"
 
 namespace ovr {
 
@@ -20,11 +21,7 @@ static JsonDocument& docFor(const String& pid) {
   auto it = cache.find(pid);
   if (it != cache.end()) return it->second;
   JsonDocument& d = cache[pid];
-  File f = LittleFS.open(path(pid).c_str(), "r");
-  if (f) {
-    if (deserializeJson(d, f) || !d.is<JsonObject>()) d.clear();
-    f.close();
-  }
+  if (settings::loadJson(path(pid).c_str(), d) || !d.is<JsonObject>()) d.clear();
   if (!d.is<JsonObject>()) d.to<JsonObject>();
   return d;
 }
@@ -38,11 +35,7 @@ static void save(const String& pid) {
     LittleFS.remove(path(pid).c_str());
     return;
   }
-  LittleFS.mkdir("/ovr");
-  File f = LittleFS.open(path(pid).c_str(), "w");  // settings: /ovr/
-  if (!f) return;
-  serializeJson(d, f);
-  f.close();
+  settings::saveJson(path(pid).c_str(), d);  // settings: /ovr/
 }
 
 void begin() {

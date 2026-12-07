@@ -13,6 +13,7 @@
 #include "app_state.h"
 #include "light_fx.h"
 #include "hub_logic.h"
+#include "settings.h"
 
 #include <string>
 #include <vector>
@@ -187,11 +188,7 @@ static void defaults() {
 static void persist() {
   JsonDocument d;
   exportJson(d.to<JsonArray>());
-  File f = LittleFS.open(FILE_PATH, "w");
-  if (f) {
-    serializeJson(d, f);
-    f.close();
-  }
+  settings::saveJson(FILE_PATH, d);
   Preferences p;
   p.begin("scenes", false);
   p.putChar("cur", cur);
@@ -200,11 +197,9 @@ static void persist() {
 
 void begin() {
   Guard g;
-  File f = LittleFS.open(FILE_PATH, "r");
   JsonDocument d;
-  if (f && !deserializeJson(d, f) && d.is<JsonArray>() && d.size()) importJson(d.as<JsonArrayConst>());
+  if (!settings::loadJson(FILE_PATH, d) && d.is<JsonArray>() && d.size()) importJson(d.as<JsonArrayConst>());
   else defaults();
-  if (f) f.close();
   Preferences p;
   p.begin("scenes", false);
   cur = p.getChar("cur", -1);

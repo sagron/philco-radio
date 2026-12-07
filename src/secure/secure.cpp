@@ -36,6 +36,7 @@
 #include "tls.h"
 #include "web.h"
 #include "../netlink.h"
+#include "../mem.h"
 
 namespace secure {
 
@@ -109,25 +110,33 @@ static std::string header(httpd_req_t* r, const char* name) {
 // 5 s each), so one stalled connection can't hold the server's only task forever.
 static constexpr int MAX_STALLS = 6;
 
-static bool readBody(httpd_req_t* r, String& out, size_t max = 131072) {
-  if (r->content_len > max) return false;
+// Reads the request's body into out. 0, or the status to answer with (bodyError says why): 413 too
+// big, 503 no memory for it just now, 400 it didn't all arrive.
+static int readBody(httpd_req_t* r, String& out, size_t max = 131072) {
+  if (r->content_len > max) return 413;
   out = "";
-  out.reserve(r->content_len);
-  char buf[1024];
+  Scratch buf(1024);
+  if (!buf.ok() || !out.reserve(r->content_len)) return 503;
   size_t left = r->content_len;
   int stalls = 0;
   while (left) {
-    int n = httpd_req_recv(r, buf, left < sizeof buf ? left : sizeof buf);
+    int n = httpd_req_recv(r, buf.chars(), left < buf.size() ? left : buf.size());
     if (n == HTTPD_SOCK_ERR_TIMEOUT) {
-      if (++stalls > MAX_STALLS) return false;
+      if (++stalls > MAX_STALLS) return 400;
       continue;
     }
-    if (n <= 0) return false;
+    if (n <= 0) return 400;
     stalls = 0;
-    out.concat(buf, n);
+    if (!out.concat(buf.chars(), n)) return 503;
     left -= n;
   }
-  return true;
+  return 0;
+}
+
+static const char* bodyError(int status) {
+  return status == 413   ? "Too big."
+         : status == 503 ? "The radio is short of memory just now: try again in a minute."
+                         : "Bad request.";
 }
 
 static std::string clientIp(httpd_req_t* r) {
@@ -198,10 +207,15 @@ static String meJson(const accounts::Session& s) {
   return out;
 }
 
-static JsonDocument bodyJson(httpd_req_t* r, bool& ok) {
+// The body as JSON. status: 0, or what to answer with (bodyError says why).
+static JsonDocument bodyJson(httpd_req_t* r, int& status) {
   JsonDocument d;
   String b;
-  ok = readBody(r, b, 16384) && !deserializeJson(d, b);
+  status = readBody(r, b, 16384);
+  if (!status) {
+    DeserializationError e = deserializeJson(d, b);
+    status = !e ? 0 : e == DeserializationError::NoMemory ? 503 : 400;
+  }
   return d;
 }
 
@@ -243,9 +257,9 @@ static esp_err_t hToken(httpd_req_t* r) {  // older pages ask for a WebSocket to
 static esp_err_t hLogin(httpd_req_t* r) {
   std::string ip = clientIp(r);
   if (throttled(ip)) return sendErr(r, 429, "Too many tries — wait 30 seconds.");
-  bool ok;
-  JsonDocument d = bodyJson(r, ok);
-  if (!ok) return sendErr(r, 400, "Bad request.");
+  int bad;
+  JsonDocument d = bodyJson(r, bad);
+  if (bad) return sendErr(r, bad, bodyError(bad));
   std::string name = (const char*)(d["name"] | ""), pw = (const char*)(d["password"] | "");
   if (!accounts::checkPassword(name, pw)) {
     noteFail(ip);
@@ -260,9 +274,9 @@ static esp_err_t hLogin(httpd_req_t* r) {
 
 static esp_err_t hSetup(httpd_req_t* r) {  // the very first account (becomes the admin)
   if (!accounts::needsSetup()) return sendErr(r, 409, "Accounts are already set up — sign in.");
-  bool ok;
-  JsonDocument d = bodyJson(r, ok);
-  if (!ok) return sendErr(r, 400, "Bad request.");
+  int bad;
+  JsonDocument d = bodyJson(r, bad);
+  if (bad) return sendErr(r, bad, bodyError(bad));
   std::string name = (const char*)(d["name"] | ""), pw = (const char*)(d["password"] | ""), err;
   if (!accounts::create(name, pw, Role::Admin, err)) return sendErr(r, 400, err.c_str());
   std::string tok = accounts::startSession(name, Role::Admin, 60 * 24, agentOf(r));
@@ -273,9 +287,9 @@ static esp_err_t hSetup(httpd_req_t* r) {  // the very first account (becomes th
 
 static esp_err_t hRecover(httpd_req_t* r) {
   if (!recovering()) return sendErr(r, 403, "Recovery isn't on. Hold the BOOT button on the radio's board for 10 seconds first.");
-  bool ok;
-  JsonDocument d = bodyJson(r, ok);
-  if (!ok) return sendErr(r, 400, "Bad request.");
+  int bad;
+  JsonDocument d = bodyJson(r, bad);
+  if (bad) return sendErr(r, bad, bodyError(bad));
   std::string name = (const char*)(d["name"] | ""), pw = (const char*)(d["password"] | ""), err;
   if (!accounts::recoverAdmin(name, pw, err)) return sendErr(r, 400, err.c_str());
   recoverUntil = 0;
@@ -301,9 +315,9 @@ static esp_err_t hSessions(httpd_req_t* r) {
     serializeJson(d, out);
     return sendJson(r, 200, out);
   }
-  bool ok;
-  JsonDocument d = bodyJson(r, ok);
-  if (!ok) return sendErr(r, 400, "Bad request.");
+  int bad;
+  JsonDocument d = bodyJson(r, bad);
+  if (bad) return sendErr(r, bad, bodyError(bad));
   std::string err;
   if (d["action"] == "revoke") {
     if (!accounts::endSessionById((const char*)(d["id"] | ""), s.account, admin, err)) return sendErr(r, 400, err.c_str());
@@ -403,7 +417,7 @@ static esp_err_t hGuestCode(httpd_req_t* r) {
   JsonDocument out;
   if (r->method == HTTP_POST) {
     String body;
-    if (r->content_len && !readBody(r, body, 512)) return sendErr(r, 413, "Too big.");
+    if (int bad = r->content_len ? readBody(r, body, 512) : 0) return sendErr(r, bad, bodyError(bad));
     JsonDocument d;
     deserializeJson(d, body);
     if (d["cancel"].is<const char*>()) {
@@ -463,9 +477,9 @@ static esp_err_t hAccounts(httpd_req_t* r) {
     serializeJson(d, out);
     return sendJson(r, 200, out);
   }
-  bool ok;
-  JsonDocument d = bodyJson(r, ok);
-  if (!ok) return sendErr(r, 400, "Bad request.");
+  int bad;
+  JsonDocument d = bodyJson(r, bad);
+  if (bad) return sendErr(r, bad, bodyError(bad));
   std::string action = (const char*)(d["action"] | ""), name = (const char*)(d["name"] | "");
   if (action == "password") {  // your own (with the current one), or anyone's if you're an admin
     if (name.empty()) name = s.account;
@@ -489,6 +503,7 @@ static esp_err_t hAccounts(httpd_req_t* r) {
   if (!confirmed(tokenOf(r))) return askConfirm(r);
   Role role = Role::Member;
   shantyman::roleFromName(d["role"] | "member", role);
+  bool ok = false;
   if (action == "create") ok = accounts::create(name, (const char*)(d["password"] | ""), role, err);
   else if (action == "role") ok = accounts::setRole(name, role, err);
   else if (action == "remove") ok = name != s.account ? accounts::remove(name, err) : (err = "You can't remove yourself.", false);
@@ -504,9 +519,10 @@ static esp_err_t hConfirm(httpd_req_t* r) {
   if (s.role != Role::Admin) return sendErr(r, 403, "Only an admin can do that.");
   std::string ip = clientIp(r);
   if (throttled(ip)) return sendErr(r, 429, "Too many tries — wait 30 seconds.");
-  bool ok;
-  JsonDocument d = bodyJson(r, ok);
-  if (!ok || !accounts::checkPassword(s.account, (const char*)(d["password"] | ""))) {
+  int bad;
+  JsonDocument d = bodyJson(r, bad);
+  if (bad == 503) return sendErr(r, bad, bodyError(bad));  // not a wrong password: no strike for it
+  if (bad || !accounts::checkPassword(s.account, (const char*)(d["password"] | ""))) {
     noteFail(ip);
     return sendErr(r, 401, "That isn't your password.");
   }
@@ -521,11 +537,12 @@ static esp_err_t hProfiles(httpd_req_t* r) {
   std::string tok;
   if (!requireAccount(r, s, &tok)) return ESP_OK;
   if (r->method == HTTP_GET) return sendJson(r, 200, accounts::personalJson(s));
-  bool ok;
-  JsonDocument d = bodyJson(r, ok);
-  if (!ok) return sendErr(r, 400, "Bad request.");
+  int bad;
+  JsonDocument d = bodyJson(r, bad);
+  if (bad) return sendErr(r, bad, bodyError(bad));
   std::string action = (const char*)(d["action"] | ""), err, id = (const char*)(d["id"] | "");
   if (s.role == Role::Limited && action != "active") return sendErr(r, 403, "A limited profile can't do that.");
+  bool ok = false;
   if (action == "type") {  // {id, type: admin|member|limited, maxVol}: up to the account's own role
     Role t = Role::Guest;
     if (!shantyman::roleFromName(d["type"] | "", t)) return sendErr(r, 400, "Unknown profile type.");
@@ -561,7 +578,7 @@ static esp_err_t hPrefs(httpd_req_t* r) {  // display settings of the screen's f
   if (s.profiles.empty()) return sendErr(r, 404, "No profile picked.");
   if (r->method == HTTP_GET) return sendJson(r, 200, accounts::prefs(s.profiles[0]));
   String b;
-  if (!readBody(r, b, 8192)) return sendErr(r, 413, "Too big.");
+  if (int bad = readBody(r, b, 8192)) return sendErr(r, bad, bodyError(bad));
   return accounts::setPrefs(s.profiles[0], b) ? sendJson(r, 200, "{\"ok\":true}") : sendErr(r, 400, "Not valid settings.");
 }
 
@@ -581,9 +598,9 @@ static esp_err_t hVoice(httpd_req_t* r) {
     return sendJson(r, 200, out);
   };
   if (r->method == HTTP_GET) return reply();
-  bool ok;
-  JsonDocument d = bodyJson(r, ok);
-  if (!ok) return sendErr(r, 400, "Bad request.");
+  int bad;
+  JsonDocument d = bodyJson(r, bad);
+  if (bad) return sendErr(r, bad, bodyError(bad));
   std::string action = (const char*)(d["action"] | "");
   String err;
   if (action == "setup") {
@@ -664,29 +681,32 @@ static esp_err_t hUpdate(httpd_req_t* r) {
   uint8_t wantSum[32];
   if (!shantyman::parseSha256(header(r, "X-Image-SHA256"), wantSum))
     return sendErr(r, 400, "Send the image's SHA-256 in an X-Image-SHA256 header (tools/https_upload.py does).");
+  Scratch buf(4096);
+  if (!buf.ok()) return sendErr(r, 503, "The radio is short of memory just now: try again in a minute.");
   dial::park();
   fwupdate::Kept kept;
   if (fs) {
     kept = fwupdate::keepUserData();
+    if (!kept.ok)
+      return sendErr(r, 503, "Not enough memory to keep your files safe while the web files are replaced: nothing was changed. Restart the radio and try again.");
     LittleFS.end();
   }
   bool ok = Update.begin(total, fs ? U_SPIFFS : U_FLASH, -1, LOW, fs ? "spiffs" : nullptr);  // never the downloads space
   mbedtls_sha256_context sha;
   mbedtls_sha256_init(&sha);
   mbedtls_sha256_starts(&sha, 0);
-  static uint8_t buf[4096];
   size_t got = 0;
   int stalls = 0;
   while (ok && got < total) {
-    int n = httpd_req_recv(r, (char*)buf, std::min(sizeof buf, total - got));
+    int n = httpd_req_recv(r, buf.chars(), std::min(buf.size(), total - got));
     if (n == HTTPD_SOCK_ERR_TIMEOUT) {
       if (++stalls > MAX_STALLS) ok = false;
       continue;
     }
     if (n <= 0) { ok = false; break; }
     stalls = 0;
-    mbedtls_sha256_update(&sha, buf, n);
-    if (Update.write(buf, n) != (size_t)n) ok = false;
+    mbedtls_sha256_update(&sha, buf.data(), n);
+    if (Update.write(buf.data(), n) != (size_t)n) ok = false;
     got += n;
   }
   uint8_t gotHash[32];
@@ -699,7 +719,7 @@ static esp_err_t hUpdate(httpd_req_t* r) {
   if (!ok) Update.abort();
   if (fs) {
     LittleFS.begin(true);
-    fwupdate::restoreUserData(kept);
+    if (!fwupdate::restoreUserData(kept)) log_e("secure: some of your files couldn't be put back: restore a backup if anything's missing");
   }
   if (!ok) return sendErr(r, 400, "Upload failed: " + err);
   if (!fs) rollback::markPending("uploaded from a laptop");
@@ -736,7 +756,7 @@ static esp_err_t hTls(httpd_req_t* r) {
     return sendJson(r, 200, "{\"ok\":true,\"restarting\":true}");
   }
   String b;
-  if (!readBody(r, b, 32768)) return sendErr(r, 413, "Too big.");
+  if (int bad = readBody(r, b, 32768)) return sendErr(r, bad, bodyError(bad));
   JsonDocument d;
   if (deserializeJson(d, b)) return sendErr(r, 400, "Send {\"cert\":\"<PEM chain>\",\"key\":\"<PEM key>\"}.");
   // Automatic certificates (Let's Encrypt, renewed by the radio): settings and actions.
@@ -818,7 +838,7 @@ static esp_err_t proxyApi(httpd_req_t* r) {
                    : path == "/api/viscustom" ? 264 * 1024
                    : path == "/api/restore"   ? 1024 * 1024
                                               : 131072;
-  if (r->content_len && !readBody(r, body, maxBody)) return sendErr(r, 413, "Too big.");
+  if (int bad = r->content_len ? readBody(r, body, maxBody) : 0) return sendErr(r, bad, bodyError(bad));
   if (s.role == Role::Guest) uri += std::string(uri.find('?') == std::string::npos ? "?" : "&") + "t=" + web::guestToken().c_str();
   HTTPClient http;
   http.setTimeout(20000);
@@ -856,12 +876,13 @@ static esp_err_t serveFile(httpd_req_t* r) {
   if (!shantyman::publicAssetPath(path)) return sendErr(r, 404, "Not found.");
   File f = LittleFS.open(path.c_str(), "r");
   if (!f || f.isDirectory()) return sendErr(r, 404, "Not found.");
+  Scratch buf(4096);
+  if (!buf.ok()) return sendErr(r, 503, "The radio is short of memory just now: try again in a minute.");
   httpd_resp_set_type(r, mimeOf(path));
   httpd_resp_set_hdr(r, "Cache-Control", "no-cache");
-  static char buf[4096];
   size_t n;
-  while ((n = f.read((uint8_t*)buf, sizeof buf)) > 0)
-    if (httpd_resp_send_chunk(r, buf, n) != ESP_OK) {
+  while ((n = f.read(buf.data(), buf.size())) > 0)
+    if (httpd_resp_send_chunk(r, buf.chars(), n) != ESP_OK) {
       f.close();
       return ESP_FAIL;
     }
@@ -872,6 +893,8 @@ static esp_err_t serveFile(httpd_req_t* r) {
 // What the WiiM fetches from the radio (it has no sign-in): the library queue playlist and the
 // spoken announcements, passed through from the radio's own server and streamed as they come.
 static esp_err_t proxyPublic(httpd_req_t* r) {
+  Scratch buf(2048);
+  if (!buf.ok()) return sendErr(r, 503, "The radio is short of memory just now: try again in a minute.");
   HTTPClient http;
   http.setTimeout(20000);
   http.begin(String("http://127.0.0.1") + r->uri);
@@ -886,14 +909,13 @@ static esp_err_t proxyPublic(httpd_req_t* r) {
   httpd_resp_set_type(r, type.length() ? type.c_str() : "application/octet-stream");
   WiFiClient* in = http.getStreamPtr();
   int left = http.getSize();  // -1 when the length isn't known
-  static uint8_t buf[2048];
   uint32_t idle = millis();
   while (http.connected() && (left > 0 || left == -1)) {
     size_t n = in->available();
     if (!n) { if (millis() - idle > 5000) break; delay(2); continue; }
-    n = in->readBytes(buf, n > sizeof buf ? sizeof buf : n);
+    n = in->readBytes(buf.data(), n > buf.size() ? buf.size() : n);
     idle = millis();
-    if (httpd_resp_send_chunk(r, (const char*)buf, n) != ESP_OK) { http.end(); return ESP_FAIL; }
+    if (httpd_resp_send_chunk(r, buf.chars(), n) != ESP_OK) { http.end(); return ESP_FAIL; }
     if (left > 0) left -= n;
   }
   http.end();
@@ -992,13 +1014,17 @@ static void sendWork(void* arg) {
 static std::vector<std::pair<int, std::string>> liveClients() {
   std::vector<std::pair<int, std::string>> v;
   xSemaphoreTake(cmu, portMAX_DELAY);
-  for (auto it = clients.begin(); it != clients.end();) {
-    if (httpd_ws_get_fd_info(srv, it->first) != HTTPD_WS_CLIENT_WEBSOCKET) {
-      it = clients.erase(it);
-      continue;
+  try {
+    for (auto it = clients.begin(); it != clients.end();) {
+      if (httpd_ws_get_fd_info(srv, it->first) != HTTPD_WS_CLIENT_WEBSOCKET) {
+        it = clients.erase(it);
+        continue;
+      }
+      v.push_back({it->first, it->second.token});
+      ++it;
     }
-    v.push_back({it->first, it->second.token});
-    ++it;
+  } catch (const std::bad_alloc&) {  // the lock must go back; the screens left out get the next update
+    log_e("secure: out of memory listing the screens to update");
   }
   xSemaphoreGive(cmu);
   return v;
@@ -1009,29 +1035,40 @@ void broadcastState(const String& js) {
   std::map<std::string, String> cache;  // one personal part per signed-in screen setup
   String guestJs;                        // guests get a trimmed copy (made once, if any are connected)
   for (auto& c : liveClients()) {
-    accounts::Session s;
-    if (!accounts::session(c.second, s) || (s.account.empty() && !state.guestOn)) {
-      httpd_sess_trigger_close(srv, c.first);
-      continue;
+    // Out of memory for one screen's update: it gets the next one (no lock is held here).
+    try {
+      accounts::Session s;
+      if (!accounts::session(c.second, s) || (s.account.empty() && !state.guestOn)) {
+        httpd_sess_trigger_close(srv, c.first);
+        continue;
+      }
+      std::string key = s.account + "|";
+      for (auto& p : s.profiles) key += p + ",";
+      if (!cache.count(key)) cache[key] = accounts::personalJson(s);
+      const String* base = &js;
+      if (s.account.empty()) {
+        if (guestJs.isEmpty()) guestJs = web::guestStateJson(js);
+        base = &guestJs;
+      }
+      if (base->length() < 2) continue;
+      Out* o = new Out{c.first, std::string(base->c_str(), base->length() - 1) + ",\"my\":" + cache[key].c_str() + "}"};
+      if (httpd_queue_work(srv, sendWork, o) != ESP_OK) delete o;
+    } catch (const std::bad_alloc&) {
+      log_e("secure: out of memory updating a screen; it gets the next update");
     }
-    std::string key = s.account + "|";
-    for (auto& p : s.profiles) key += p + ",";
-    if (!cache.count(key)) cache[key] = accounts::personalJson(s);
-    const String* base = &js;
-    if (s.account.empty()) {
-      if (guestJs.isEmpty()) guestJs = web::guestStateJson(js);
-      base = &guestJs;
-    }
-    if (base->length() < 2) continue;
-    Out* o = new Out{c.first, std::string(base->c_str(), base->length() - 1) + ",\"my\":" + cache[key].c_str() + "}"};
-    if (httpd_queue_work(srv, sendWork, o) != ESP_OK) delete o;
   }
 }
 
 void broadcastMusic(const char* js) {
   if (!srv) return;
   for (auto& c : liveClients()) {
-    Out* o = new Out{c.first, js};
+    Out* o = nullptr;
+    try {
+      o = new Out{c.first, js};
+    } catch (const std::bad_alloc&) {
+      log_e("secure: out of memory updating a screen; it gets the next update");
+      continue;
+    }
     if (httpd_queue_work(srv, sendWork, o) != ESP_OK) delete o;
   }
 }
@@ -1171,13 +1208,14 @@ void begin() {
   if (started) return;
   started = true;
   cmu = xSemaphoreCreateMutex();
+  mem::mustStart(cmu, "HTTPS (lock)");
   accounts::load();
   if (!tls::ensure(netcfg::hostName(), netlink::ip().toString())) {
     log_e("secure: no certificate, HTTPS off");
     return;
   }
   start();
-  xTaskCreate(restartTask, "tlsrestart", 4096, nullptr, 1, nullptr);
+  mem::mustStart(xTaskCreate(restartTask, "tlsrestart", 8192, nullptr, 1, nullptr) == pdPASS, "HTTPS (certificate task)");  // it can make a new certificate
   acme::begin();
 }
 

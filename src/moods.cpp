@@ -13,6 +13,7 @@
 #include "hub_logic.h"
 #include "light_scenes.h"
 #include "radio.h"
+#include "settings.h"
 
 namespace moods {
 
@@ -210,11 +211,7 @@ static bool fromJson(JsonVariantConst o, Mood& m, String& err) {
 static void persist() {
   JsonDocument d;
   exportJson(d.to<JsonArray>());
-  File f = LittleFS.open(FILE_PATH, "w");
-  if (f) {
-    serializeJson(d, f);
-    f.close();
-  }
+  settings::saveJson(FILE_PATH, d);
 }
 
 static void load(JsonArrayConst in) {
@@ -237,11 +234,9 @@ static void load(JsonArrayConst in) {
 
 void begin() {
   Guard g;
-  File f = LittleFS.open(FILE_PATH, "r");
   JsonDocument d;
-  if (f && !deserializeJson(d, f) && d.is<JsonArray>()) load(d.as<JsonArrayConst>());
+  if (!settings::loadJson(FILE_PATH, d) && d.is<JsonArray>()) load(d.as<JsonArrayConst>());
   else list = builtIns();
-  if (f) f.close();
   // Built-ins added in a later version (the holidays, v2) appear once; one removed later stays removed.
   Preferences p;
   p.begin("moods", false);

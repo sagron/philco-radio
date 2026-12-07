@@ -4,12 +4,15 @@
 
 #include <LittleFS.h>
 
+#include <memory>
+
 #include "announce.h"
 #include "app_state.h"
 #include "commands.h"
 #include "knobs.h"
 #include "moods.h"
 #include "radio.h"
+#include "settings.h"
 
 using shantyman::Action;
 using shantyman::Band;
@@ -20,6 +23,12 @@ using shantyman::HeldTurn;
 using shantyman::KnobTurn;
 
 namespace panel {
+
+// A control map is over 6 KB: always on the heap, never on a task's stack (the main task has 16 KB
+// for everything it does, the web server's 16 KB serves requests too). Null if there's no memory.
+static std::unique_ptr<ControlMap> defaultMap() {
+  return std::unique_ptr<ControlMap>(new (std::nothrow) ControlMap(shantyman::defaultControls()));
+}
 
 static ControlMap cm = shantyman::defaultControls();
 static bool turnedWhileHeld[KNOB_COUNT] = {false};
@@ -384,7 +393,9 @@ static std::string cleanName(const char* s, size_t max = 24) {
 }
 
 static bool parse(JsonVariantConst v, ControlMap& out) {
-  out = shantyman::defaultControls();
+  auto d = defaultMap();
+  if (!d) return false;
+  out = std::move(*d);
   int n = v["keyCount"] | -1;
   if (n < 1 || n > KEY_COUNT) return false;
   out.keyCount = (uint8_t)n;
@@ -480,20 +491,16 @@ static bool sameWiring(const ControlMap& a, const ControlMap& b) {
 static void save() {
   JsonDocument d;
   toJson(d.to<JsonObject>());
-  File f = LittleFS.open("/controls.json", "w");
-  if (!f) return;
-  serializeJson(d, f);
-  f.close();
+  settings::saveJson("/controls.json", d);
 }
 
 void begin() {
-  File f = LittleFS.open("/controls.json", "r");
-  if (f) {
-    JsonDocument d;
-    ControlMap m;
-    if (!deserializeJson(d, f) && parse(d.as<JsonVariantConst>(), m)) cm = m;
+  JsonDocument d;
+  DeserializationError e = settings::loadJson("/controls.json", d);
+  if (e != DeserializationError::EmptyInput) {  // there's a file
+    auto m = defaultMap();
+    if (!e && m && parse(d.as<JsonVariantConst>(), *m)) cm = std::move(*m);
     else log_w("/controls.json unreadable; using the default layout");
-    f.close();
   }
   applyHolds();
 }
@@ -501,10 +508,10 @@ void begin() {
 uint32_t revision() { return rev; }
 
 bool fromJson(JsonVariantConst v) {
-  ControlMap m;
-  if (!parse(v, m)) return false;
-  if (!sameWiring(cm, m)) restartAt = millis() + 1500;  // pins are set up at start-up
-  cm = m;
+  auto m = defaultMap();
+  if (!m || !parse(v, *m)) return false;
+  if (!sameWiring(cm, *m)) restartAt = millis() + 1500;  // pins are set up at start-up
+  cm = std::move(*m);
   rev++;
   applyHolds();
   save();
@@ -513,7 +520,12 @@ bool fromJson(JsonVariantConst v) {
 }
 
 void reset() {
-  cm = shantyman::defaultControls();
+  auto d = defaultMap();
+  if (!d) {
+    log_e("panel: out of memory: the controls weren't reset");
+    return;
+  }
+  cm = std::move(*d);
   rev++;
   applyHolds();
   LittleFS.remove("/controls.json");

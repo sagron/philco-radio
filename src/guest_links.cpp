@@ -7,6 +7,8 @@
 #include "app_state.h"
 #include "guest_codes.h"
 #include "hub_logic.h"
+#include "settings.h"
+#include "mem.h"
 
 #include <esp_timer.h>
 
@@ -56,11 +58,7 @@ static void saveCodes() {  // caller holds the lock; only dated codes outlast a 
     o["b"] = c.by.c_str();
     o["i"] = c.issued;
   }
-  File f = LittleFS.open("/guestcodes.json.tmp", "w");
-  if (!f) return;
-  serializeJson(d, f);
-  f.close();
-  LittleFS.rename("/guestcodes.json.tmp", "/guestcodes.json");
+  settings::saveJson("/guestcodes.json", d);
 }
 
 static void save() {  // caller holds the lock
@@ -74,21 +72,17 @@ static void save() {  // caller holds the lock
     o["c"] = l.created;
     o["e"] = l.expires;
   }
-  File f = LittleFS.open("/guestlinks.json.tmp", "w");
-  if (!f) return;
-  serializeJson(d, f);
-  f.close();
-  LittleFS.rename("/guestlinks.json.tmp", "/guestlinks.json");
+  settings::saveJson("/guestlinks.json", d);
 }
 
 void load() {
-  if (!mu) mu = xSemaphoreCreateMutex();
+  if (!mu) mem::mustStart(mu = xSemaphoreCreateMutex(), "guest links (lock)");
   Guard g;
   links.clear();
   codes.list.clear();
-  if (File c = LittleFS.open("/guestcodes.json", "r")) {
+  {
     JsonDocument d;
-    if (!deserializeJson(d, c))
+    if (!settings::loadJson("/guestcodes.json", d))
       for (JsonObject o : d.as<JsonArray>()) {
         shantyman::GuestCode x;
         x.id = (const char*)(o["id"] | "");
@@ -97,12 +91,9 @@ void load() {
         x.issued = o["i"] | 0;
         if (x.id.rfind("c:", 0) == 0 && x.key.size() >= 12 && x.issued && codes.list.size() < GuestCodes::MAX) codes.list.push_back(x);
       }
-    c.close();
   }
-  File f = LittleFS.open("/guestlinks.json", "r");
-  if (!f) return;
   JsonDocument d;
-  if (!deserializeJson(d, f))
+  if (!settings::loadJson("/guestlinks.json", d))
     for (JsonObject o : d.as<JsonArray>()) {
       Link l;
       l.id = (const char*)(o["id"] | "");
@@ -112,7 +103,6 @@ void load() {
       l.expires = o["e"] | 0;
       if (l.id.length() && l.key.length() >= 12 && links.size() < MAX_LINKS) links.push_back(l);
     }
-  f.close();
 }
 
 String match(const char* key) {

@@ -16,6 +16,7 @@
 #include "netlink.h"
 #include "pack_logic.h"
 #include "storage.h"
+#include "mem.h"
 
 namespace downloads {
 namespace {
@@ -88,8 +89,9 @@ String fileSha(File& f) {
   mbedtls_sha256_context c;
   mbedtls_sha256_init(&c);
   mbedtls_sha256_starts(&c, 0);
-  uint8_t buf[1024];
-  for (size_t n; (n = f.read(buf, sizeof buf)) > 0;) mbedtls_sha256_update(&c, buf, n);
+  Scratch buf(1024);
+  if (!buf.ok()) return mbedtls_sha256_free(&c), String();  // no hash: it won't match, so it's fetched again
+  for (size_t n; (n = f.read(buf.data(), buf.size())) > 0;) mbedtls_sha256_update(&c, buf.data(), n);
   uint8_t sum[32];
   mbedtls_sha256_finish(&c, sum);
   mbedtls_sha256_free(&c);
@@ -394,7 +396,7 @@ void doInstall(const String& id) {
     j["version"] = p.version;
     j["bytes"] = p.bytes;
     File out = f->open(dir + "/pack.json", "w");  // settings: elsewhere (the downloads space or the SD card)
-    ok = out && serializeJson(j, out) > 0;
+    ok = out && !j.overflowed() && serializeJson(j, out) == measureJson(j);
     out.close();
     if (!ok) err = String("Couldn't write to ") + label;
   }
@@ -464,6 +466,7 @@ void wake() {
 
 void begin() {
   lock = xSemaphoreCreateRecursiveMutex();
+  mem::mustStart(lock, "downloads (lock)");
   Preferences prefs;
   prefs.begin("downloads", true);
   library = shantyman::normalizeLibraryUrl(prefs.getString("lib", "").c_str()).c_str();

@@ -19,6 +19,7 @@
 #include "local_stations.h"
 #include "radio_browser.h"
 #include "netlink.h"
+#include "settings.h"
 
 namespace streams {
 
@@ -56,10 +57,8 @@ std::string key(const shantyman::Station& s) {
 // ---------------------------------------------------------------- storage
 
 static void load() {
-  File f = LittleFS.open("/health.json", "r");
-  if (!f) return;
   JsonDocument doc;
-  if (!deserializeJson(doc, f)) {
+  if (!settings::loadJson("/health.json", doc)) {
     for (JsonPair p : doc.as<JsonObject>()) {
       Entry e;
       e.health = (Health)(p.value()["s"] | 0);
@@ -68,18 +67,20 @@ static void load() {
       entries[p.key().c_str()] = e;
     }
   }
-  f.close();
 }
 
-String json() {
-  JsonDocument doc;
-  JsonObject o = doc.to<JsonObject>();
+static void toJson(JsonObject o) {
   for (const auto& kv : entries) {
     JsonObject e = o[kv.first].to<JsonObject>();
     e["s"] = (int)kv.second.health;
     e["t"] = kv.second.checked;
     if (!kv.second.url.isEmpty()) e["url"] = kv.second.url;
   }
+}
+
+String json() {
+  JsonDocument doc;
+  toJson(doc.to<JsonObject>());
   String out;
   serializeJson(doc, out);
   return out;
@@ -102,10 +103,9 @@ static void save() {
   uint32_t e = epoch();
   for (auto it = entries.begin(); it != entries.end();)
     it = live.count(it->first) || (e && e - it->second.checked < 30 * 24 * 3600) ? std::next(it) : entries.erase(it);
-  File f = LittleFS.open("/health.json", "w");
-  if (!f) return;
-  f.print(json());
-  f.close();
+  JsonDocument doc;
+  toJson(doc.to<JsonObject>());
+  settings::saveJson("/health.json", doc);
 }
 
 String lastGood(const std::string& k) {
@@ -190,9 +190,8 @@ static void task(void*) {
   vTaskDelete(nullptr);
 }
 
-static void start(int band) {
-  runningBand = band;
-  job = new std::vector<Probe>();
+// The stations to check (each stream once).
+static void fillProbes(int band) {
   std::map<std::string, bool> seen;
   std::vector<const shantyman::Station*> pick;
   for (const auto& s : radio::table().stations)
@@ -212,6 +211,18 @@ static void start(int band) {
     p.uuid = s.rbUuid.c_str();
     p.search = (s.rbName.empty() ? s.name : s.rbName).c_str();
     job->push_back(p);
+  }
+}
+
+static void start(int band) {
+  runningBand = band;
+  job = new (std::nothrow) std::vector<Probe>();
+  if (!job) return;  // no memory just now: the next check tries again
+  try {
+    fillProbes(band);
+  } catch (const std::bad_alloc&) {
+    log_e("streams: out of memory listing the stations to check");
+    job->clear();
   }
   if (job->empty()) {
     delete job;

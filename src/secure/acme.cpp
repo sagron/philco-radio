@@ -22,6 +22,8 @@
 #include "secure.h"
 #include "tls.h"
 #include "cloud.h"
+#include "../mem.h"
+#include "../settings.h"
 
 namespace acme {
 
@@ -160,10 +162,11 @@ static bool newKey(mbedtls_pk_context& pk, Rng& rng) {
          !mbedtls_ecp_gen_key(MBEDTLS_ECP_DP_SECP256R1, mbedtls_pk_ec(pk), mbedtls_ctr_drbg_random, &rng.drbg);
 }
 static String keyToPem(mbedtls_pk_context& pk) {
-  static unsigned char buf[1024];
-  memset(buf, 0, sizeof buf);
-  if (mbedtls_pk_write_key_pem(&pk, buf, sizeof buf)) return "";
-  return String((const char*)buf);
+  Scratch buf(1024);
+  if (!buf.ok()) return "";
+  memset(buf.data(), 0, buf.size());
+  if (mbedtls_pk_write_key_pem(&pk, buf.data(), buf.size())) return "";
+  return String(buf.chars());
 }
 
 // The ACME account key lives in /tls (never served); made once.
@@ -174,10 +177,10 @@ struct Account {
   ~Account() { mbedtls_pk_free(&pk); }
   bool load(Rng& rng, String& err) {
     String pem;
-    File f = LittleFS.open(ACCOUNT_KEY, "r");
-    if (f) {
-      pem = f.readString();
-      f.close();
+    // One that's there but couldn't be read (out of memory) is never replaced by a new one.
+    if (settings::readText(ACCOUNT_KEY, pem) == settings::Read::Failed) {
+      err = "The saved ACME account key couldn't be read (the radio is short of memory): try again later.";
+      return false;
     }
     if (pem.length()) {
       if (mbedtls_pk_parse_key(&pk, (const unsigned char*)pem.c_str(), pem.length() + 1, nullptr, 0, mbedtls_ctr_drbg_random, &rng.drbg)) {
@@ -189,13 +192,11 @@ struct Account {
         err = "Couldn't make an account key.";
         return false;
       }
-      LittleFS.mkdir("/tls");
-      File w = LittleFS.open(ACCOUNT_KEY, "w");
-      if (!w || w.print(keyToPem(pk)) == 0) {
+      String made = keyToPem(pk);
+      if (made.isEmpty() || !settings::saveFile(ACCOUNT_KEY, made)) {
         err = "Couldn't save the account key.";
         return false;
       }
-      w.close();
     }
     mbedtls_ecp_keypair* kp = mbedtls_pk_ec(pk);
     uint8_t pt[65];
@@ -416,16 +417,16 @@ static bool csr(const String& domain, mbedtls_pk_context& key, Rng& rng, std::st
   san.node.type = MBEDTLS_X509_SAN_DNS_NAME;
   san.node.san.unstructured_name.p = (unsigned char*)domain.c_str();
   san.node.san.unstructured_name.len = domain.length();
-  static unsigned char buf[1024];
+  Scratch buf(1024);
   int n = -1;
-  if (!mbedtls_x509write_csr_set_subject_name(&w, subj.c_str()) && !mbedtls_x509write_csr_set_subject_alternative_name(&w, &san))
-    n = mbedtls_x509write_csr_der(&w, buf, sizeof buf, mbedtls_ctr_drbg_random, &rng.drbg);
+  if (buf.ok() && !mbedtls_x509write_csr_set_subject_name(&w, subj.c_str()) && !mbedtls_x509write_csr_set_subject_alternative_name(&w, &san))
+    n = mbedtls_x509write_csr_der(&w, buf.data(), buf.size(), mbedtls_ctr_drbg_random, &rng.drbg);
   mbedtls_x509write_csr_free(&w);
   if (n <= 0) {
     err = "Couldn't make the certificate request.";
     return false;
   }
-  der.assign((const char*)buf + sizeof buf - n, n);  // mbedTLS writes DER at the end of the buffer
+  der.assign(buf.chars() + buf.size() - n, n);  // mbedTLS writes DER at the end of the buffer
   return true;
 }
 
@@ -633,8 +634,9 @@ void begin() {
   if (started) return;
   started = true;
   mu = xSemaphoreCreateMutex();
+  mem::mustStart(mu, "certificates (lock)");
   load();
-  xTaskCreate(task, "acme", 16384, nullptr, 1, nullptr);
+  mem::mustStart(xTaskCreate(task, "acme", 16384, nullptr, 1, nullptr) == pdPASS, "certificates (task)");
 }
 
 void renewNow() { wantNow = true; }

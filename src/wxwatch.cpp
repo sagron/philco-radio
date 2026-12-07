@@ -12,6 +12,7 @@
 #include "tuner.h"
 #include "tuner_logic.h"
 #include "wxsdr.h"
+#include "mem.h"
 
 namespace wxwatch {
 
@@ -135,6 +136,7 @@ static bool chipBegin() {
 
 bool begin() {
   lock = xSemaphoreCreateMutex();
+  mem::mustStart(lock, "weather watch (lock)");
   static shantyman::SameDemod d(16000);  // both kinds deliver 16 kHz audio
   demod = &d;
   if (PIN_WX_ROUTE >= 0) {

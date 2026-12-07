@@ -1,5 +1,7 @@
 #define MBEDTLS_ALLOW_PRIVATE_ACCESS  // certificate fields (subject, dates) for the info page
 #include "tls.h"
+#include "../mem.h"
+#include "../settings.h"
 
 #include <ArduinoJson.h>
 #include <LittleFS.h>
@@ -17,22 +19,13 @@ static String cert, key;
 const String& certPem() { return cert; }
 const String& keyPem() { return key; }
 
-static String readFile(const char* p) {
-  File f = LittleFS.open(p, "r");
-  if (!f) return "";
-  String s = f.readString();
-  f.close();
-  return s;
-}
 static bool writeFile(const char* p, const String& s) {
-  File f = LittleFS.open(p, "w");  // settings: callers of writeFile()
-  if (!f) return false;
-  size_t n = f.print(s);
-  f.close();
-  return n == s.length();
+  return settings::saveFile(p, s);  // settings: callers of writeFile()
 }
 
 static bool makeSelfSigned(const String& host, const String& ip) {
+  Scratch buf(4096);
+  if (!buf.ok()) return false;
   mbedtls_pk_context pk;
   mbedtls_entropy_context ent;
   mbedtls_ctr_drbg_context drbg;
@@ -42,7 +35,6 @@ static bool makeSelfSigned(const String& host, const String& ip) {
   mbedtls_ctr_drbg_init(&drbg);
   mbedtls_x509write_crt_init(&crt);
   bool ok = false;
-  static unsigned char buf[4096];
   do {
     const char* pers = "shantyman-hub";
     if (mbedtls_ctr_drbg_seed(&drbg, mbedtls_entropy_func, &ent, (const unsigned char*)pers, strlen(pers))) break;
@@ -81,12 +73,12 @@ static bool makeSelfSigned(const String& host, const String& ip) {
       n2.next = &n3;
     }
     if (mbedtls_x509write_crt_set_subject_alternative_name(&crt, &n1)) break;
-    memset(buf, 0, sizeof buf);
-    if (mbedtls_x509write_crt_pem(&crt, buf, sizeof buf, mbedtls_ctr_drbg_random, &drbg)) break;
-    cert = (const char*)buf;
-    memset(buf, 0, sizeof buf);
-    if (mbedtls_pk_write_key_pem(&pk, buf, sizeof buf)) break;
-    key = (const char*)buf;
+    memset(buf.data(), 0, buf.size());
+    if (mbedtls_x509write_crt_pem(&crt, buf.data(), buf.size(), mbedtls_ctr_drbg_random, &drbg)) break;
+    cert = buf.chars();
+    memset(buf.data(), 0, buf.size());
+    if (mbedtls_pk_write_key_pem(&pk, buf.data(), buf.size())) break;
+    key = buf.chars();
     LittleFS.mkdir("/tls");
     ok = writeFile("/tls/cert.pem", cert) && writeFile("/tls/key.pem", key);
     writeFile("/tls/self", ip + " " + host);  // made for this address and name: a new one of either makes a new one
@@ -100,11 +92,16 @@ static bool makeSelfSigned(const String& host, const String& ip) {
 }
 
 bool ensure(const String& host, const String& ip) {
-  cert = readFile("/tls/cert.pem");
-  key = readFile("/tls/key.pem");
+  // A certificate that's there but couldn't be read (out of memory) is never replaced: HTTPS waits
+  // for the next try rather than lose an uploaded or Let's Encrypt one.
+  String self;
+  if (settings::readText("/tls/cert.pem", cert) == settings::Read::Failed ||
+      settings::readText("/tls/key.pem", key) == settings::Read::Failed ||
+      settings::readText("/tls/self", self) == settings::Read::Failed)
+    return false;
   // A self-signed certificate names the radio's address; after a new DHCP address make a new one
   // (an uploaded or Let's Encrypt certificate is for a domain name, so it's kept).
-  bool stale = LittleFS.exists("/tls/self") && ip.length() && ip != "0.0.0.0" && readFile("/tls/self") != ip + " " + host;
+  bool stale = self.length() && ip.length() && ip != "0.0.0.0" && self != ip + " " + host;
   if (cert.length() && key.length() && !stale) return true;
   if (stale) log_i("tls: the radio is now %s.local at %s: new self-signed certificate", host.c_str(), ip.c_str());
   return makeSelfSigned(host, ip);

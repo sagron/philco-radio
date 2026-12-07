@@ -58,6 +58,7 @@
 #include "wake.h"
 #include "netlink.h"
 #include "art.h"
+#include "mem.h"
 #include <esp_heap_caps.h>
 #include <memory>
 
@@ -1009,34 +1010,24 @@ static void onGuestEvent(AsyncWebSocket*, AsyncWebSocketClient* client, AwsEvent
   }
 }
 
-static String readFile(const char* path) {
-  File f = LittleFS.open(path, "r");
-  if (!f) return "";
-  String s = f.readString();
-  f.close();
-  return s;
-}
-
 // The backup file: every setting and file settings_registry.h has as Backup, as it is (format 2;
-// docs/SETTINGS.md). It holds password hashes and keys: keep it private.
+// docs/SETTINGS.md). It holds password hashes and keys: keep it private. "" if it couldn't be made
+// whole for lack of memory: no backup, rather than one with something missing.
 static String backupJson() {
   JsonDocument d;
   d["app"] = "shantyman-radio";
   d["format"] = 2;
   d["firmware"] = FW_VERSION;
   d["created"] = (uint32_t)time(nullptr);
-  settings::exportJson(d.as<JsonObject>());
+  if (!settings::exportJson(d.as<JsonObject>()) || d.overflowed()) return "";
+  size_t want = measureJson(d);
   String out;
   serializeJson(d, out);
-  return out;
+  return out.length() == want ? out : String();  // a String that ran out of memory comes up short
 }
 
 static bool writeJson(const char* path, JsonVariantConst v) {
-  File f = LittleFS.open(path, "w");  // settings: callers of writeJson()
-  if (!f) return false;
-  serializeJson(v, f);
-  f.close();
-  return true;
+  return settings::saveJson(path, v);  // settings: callers of writeJson()
 }
 
 // A backup file from before format 2, applied field by field.
@@ -1260,7 +1251,9 @@ String guestToken() { return guestSession; }
 
 void begin(const char* password) {
   cmdQueue = xQueueCreate(16, sizeof(WebCmd));
+  mem::mustStart(cmdQueue, "app commands (queue)");
   pendingLock = xSemaphoreCreateMutex();
+  mem::mustStart(pendingLock, "app commands (lock)");
   registerSetupRoutes();
   uiPassword = password;
   sessionToken = newToken();
@@ -1291,7 +1284,9 @@ void begin(const char* password) {
   // The saved station lists, read-only, for a guest page's station picker.
   server.on("/api/guest/stations", HTTP_GET, [](AsyncWebServerRequest* r) {
     if (!state.guestOn || !r->hasParam("t") || r->getParam("t")->value() != guestSession) return r->send(403);
-    r->send(200, "application/json", radio::stationsJson());
+    String s = radio::stationsJson();
+    if (s.isEmpty()) return r->send(503, "text/plain", "The radio is short of memory just now: try again in a minute.");
+    r->send(200, "application/json", s);
   });
   server.on("/guest", HTTP_GET, [](AsyncWebServerRequest* r) {
     String k = r->hasParam("k") ? r->getParam("k")->value() : "";
@@ -1371,7 +1366,9 @@ void begin(const char* password) {
   }).setAuthentication("shantyman", uiPassword.c_str());
 
   server.on("/api/stations", HTTP_GET, [](AsyncWebServerRequest* r) {
-    r->send(200, "application/json", radio::stationsJson());
+    String s = radio::stationsJson();
+    if (s.isEmpty()) return r->send(503, "text/plain", "The radio is short of memory just now: try again in a minute.");  // never an empty list the app might save back
+    r->send(200, "application/json", s);
   }).setAuthentication("shantyman", uiPassword.c_str());
 
   auto* saveHandler = new AsyncCallbackJsonWebHandler(
@@ -1392,7 +1389,9 @@ void begin(const char* password) {
     r->send(200, "application/json", streams::json());
   }).setAuthentication("shantyman", uiPassword.c_str());
   server.on("/api/local", HTTP_GET, [](AsyncWebServerRequest* r) {
-    r->send(200, "application/json", local::json());
+    String s = local::json();
+    if (s.isEmpty()) return r->send(503, "text/plain", "The radio is short of memory just now: try again in a minute.");
+    r->send(200, "application/json", s);
   }).setAuthentication("shantyman", uiPassword.c_str());
 
   // Backup: everything you set up, in one file. Restore takes the same file.
@@ -1416,6 +1415,7 @@ void begin(const char* password) {
 
   server.on("/api/backup", HTTP_GET, [](AsyncWebServerRequest* r) {
     String body = backupJson();
+    if (body.isEmpty()) return r->send(503, "text/plain", "The radio is short of memory just now, so it couldn't make the backup: try again in a minute.");
     AsyncWebServerResponse* res = r->beginResponse(200, "application/json", body);
     res->addHeader("Content-Disposition", "attachment; filename=\"shantyman-backup.json\"");
     r->send(res);
@@ -1557,7 +1557,7 @@ void begin(const char* password) {
         // One upload at a time (the file and flags are shared), and never one that would leave
         // the flash too full for the radio's own files (accounts, sessions, station lists).
         static File f;
-        static bool tooBig = false;
+        static bool tooBig = false, failed = false;
         static AsyncWebServerRequest* owner = nullptr;
         static uint32_t lastChunk = 0;  // an upload that stalls (phone went away) frees the slot
         constexpr size_t MAX_CLIP = 400 * 1024, KEEP_FREE = 512 * 1024;
@@ -1582,19 +1582,21 @@ void begin(const char* password) {
           LittleFS.mkdir("/announce");
           LittleFS.mkdir("/announce/custom");
           if (!tooBig) f = LittleFS.open(path + ".tmp", "w");  // settings: /announce/custom/
+          failed = !tooBig && !f;
         }
         if (owner != r) return;
         lastChunk = millis();
         if (index + len > MAX_CLIP) tooBig = true;
-        if (f && !tooBig) f.write(data, len);
+        if (f && !tooBig && !failed && f.write(data, len) != len) failed = true;
         if (final) {
           owner = nullptr;
           if (f) f.close();
-          if (!tooBig && index + len > 0) {
-            LittleFS.remove(path);
-            LittleFS.rename(path + ".tmp", path);  // settings: /announce/custom/
+          // Renamed over the old one in one step: there's always a whole recording, old or new.
+          if (!tooBig && !failed && index + len > 0 && LittleFS.rename(path + ".tmp", path)) {  // settings: /announce/custom/
             if (!r->_tempObject) r->_tempObject = malloc(1);  // marks success; the server frees it
+            if (!r->_tempObject) log_w("web: the recording was saved, but the app may be told it wasn't (out of memory)");
           } else {
+            if (failed) announceUploadError = "Couldn't save it: the radio's storage may be full.";
             LittleFS.remove(path + ".tmp");
           }
         }
@@ -1610,7 +1612,7 @@ void begin(const char* password) {
       },
       [](AsyncWebServerRequest* r, const String&, size_t index, uint8_t* data, size_t len, bool final) {
         static File f;
-        static bool bad = false;
+        static bool bad = false;  // too big, no room, or a write that didn't go in
         constexpr size_t MAX_JS = 256 * 1024, KEEP_FREE = 512 * 1024;
         if (index == 0) {
           size_t freeNow = LittleFS.totalBytes() - LittleFS.usedBytes();
@@ -1618,15 +1620,15 @@ void begin(const char* password) {
           bad = freeNow + replacing < MAX_JS + KEEP_FREE;
           if (f) f.close();
           if (!bad) f = LittleFS.open("/vis-custom.js.tmp", "w");
+          bad |= !f;
         }
         if (index + len > MAX_JS) bad = true;
-        if (f && !bad) f.write(data, len);
+        if (f && !bad && f.write(data, len) != len) bad = true;
         if (final) {
           if (f) f.close();
-          if (!bad && index + len > 0) {
-            LittleFS.remove("/vis-custom.js");
-            LittleFS.rename("/vis-custom.js.tmp", "/vis-custom.js");
+          if (!bad && index + len > 0 && LittleFS.rename("/vis-custom.js.tmp", "/vis-custom.js")) {
             if (!r->_tempObject) r->_tempObject = malloc(1);
+            if (!r->_tempObject) log_w("web: the effects were saved, but the app may be told they weren't (out of memory)");
           } else {
             LittleFS.remove("/vis-custom.js.tmp");
           }

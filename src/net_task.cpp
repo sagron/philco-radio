@@ -19,6 +19,7 @@
 #include "subnets.h"
 #include "netlink.h"
 #include "power.h"
+#include "mem.h"
 
 namespace net {
 
@@ -630,8 +631,10 @@ static void task(void*) {
 void begin(const char* host) {
   wiim.begin(host);
   lock = xSemaphoreCreateMutex();
+  mem::mustStart(lock, "network jobs (lock)");
   queue = xQueueCreate(24, sizeof(Job));  // room for an announcement's or alert's run of jobs
-  xTaskCreatePinnedToCore(task, "net", 12288, nullptr, 1, nullptr, 0);
+  mem::mustStart(queue, "network jobs (queue)");
+  mem::mustStart(xTaskCreatePinnedToCore(task, "net", 12288, nullptr, 1, nullptr, 0) == pdPASS, "network jobs (task)");
 }
 
 bool post(JobType type, const char* s, int32_t n) {

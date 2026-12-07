@@ -32,6 +32,7 @@
 #include "secure/accounts.h"
 #include "secure/acme.h"
 #include "netlink.h"
+#include "mem.h"
 #include <esp_random.h>
 
 namespace cloud {
@@ -220,6 +221,8 @@ static String why(int code, JsonDocument& reply) {
 
 // The radio's own key, and a certificate request for it (the key never leaves the radio).
 static bool makeKeyAndCsr(String& keyPem, String& csrPem) {
+  Scratch buf(2048);
+  if (!buf.ok()) return false;
   mbedtls_pk_context pk;
   mbedtls_entropy_context ent;
   mbedtls_ctr_drbg_context drbg;
@@ -229,27 +232,25 @@ static bool makeKeyAndCsr(String& keyPem, String& csrPem) {
   mbedtls_ctr_drbg_init(&drbg);
   mbedtls_x509write_csr_init(&req);
   bool ok = false;
-  static unsigned char buf[2048];
   do {
     const char* pers = "shantyman-voice";
     if (mbedtls_ctr_drbg_seed(&drbg, mbedtls_entropy_func, &ent, (const unsigned char*)pers, strlen(pers))) break;
     if (mbedtls_pk_setup(&pk, mbedtls_pk_info_from_type(MBEDTLS_PK_ECKEY))) break;
     if (mbedtls_ecp_gen_key(MBEDTLS_ECP_DP_SECP256R1, mbedtls_pk_ec(pk), mbedtls_ctr_drbg_random, &drbg)) break;
-    if (mbedtls_pk_write_key_pem(&pk, buf, sizeof buf)) break;
-    keyPem = (const char*)buf;
+    if (mbedtls_pk_write_key_pem(&pk, buf.data(), buf.size())) break;
+    keyPem = buf.chars();
     mbedtls_x509write_csr_set_md_alg(&req, MBEDTLS_MD_SHA256);
     mbedtls_x509write_csr_set_key(&req, &pk);
     if (mbedtls_x509write_csr_set_subject_name(&req, "CN=Shantyman radio")) break;
-    if (mbedtls_x509write_csr_pem(&req, buf, sizeof buf, mbedtls_ctr_drbg_random, &drbg)) break;
-    csrPem = (const char*)buf;
+    if (mbedtls_x509write_csr_pem(&req, buf.data(), buf.size(), mbedtls_ctr_drbg_random, &drbg)) break;
+    csrPem = buf.chars();
     ok = true;
   } while (false);
   mbedtls_x509write_csr_free(&req);
   mbedtls_pk_free(&pk);
   mbedtls_ctr_drbg_free(&drbg);
   mbedtls_entropy_free(&ent);
-  memset(buf, 0, sizeof buf);
-  return ok;
+  return ok;  // the buffer, with the key in it, is wiped as it's freed
 }
 
 static void doSetup() {
@@ -689,6 +690,7 @@ String serviceUrl() {
 
 void begin() {
   mu = xSemaphoreCreateMutex();
+  mem::mustStart(mu, "cloud (lock)");
   load();
   {
     Preferences p;
@@ -707,7 +709,7 @@ void begin() {
   mqtt.setBufferSize(8192);
   mqtt.setKeepAlive(60);
   mqtt.setCallback(onMessage);
-  xTaskCreate(task, "cloud", 14336, nullptr, 1, nullptr);  // key generation and TLS need room
+  mem::mustStart(xTaskCreate(task, "cloud", 14336, nullptr, 1, nullptr) == pdPASS, "cloud (task)");  // key generation and TLS need room
 }
 
 // ---- from the app (admin, POST /api/cloud): {on, name, service, setup, forget}

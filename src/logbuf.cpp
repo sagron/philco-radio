@@ -9,6 +9,7 @@
 
 #include "config.h"
 #include "netlink.h"
+#include "mem.h"
 
 namespace logbuf {
 
@@ -49,8 +50,8 @@ static int hook(const char* fmt, va_list args) {
 
 void begin() {
   if (ring) return;
-  mu = xSemaphoreCreateMutex();
-  ring = new String[LINES];
+  mem::mustStart(mu = xSemaphoreCreateMutex(), "log (lock)");
+  ring = new (std::nothrow) String[LINES];  // without it the app's log view is empty; the serial log goes on
   serialOut = esp_log_set_vprintf(hook);
   esp_log_level_set("*", ESP_LOG_INFO);
 }

@@ -32,7 +32,8 @@ changes.
 | `src/secure/` | The HTTPS front end: accounts, sessions, guests, password re-confirm, certificates |
 | `src/guest_links.*` | Guest QR codes (new each time) and saved guest links |
 | `src/web.*` | The inner web server: WebSocket live sync, REST API, backups, setup portal |
-| `src/settings.*`, `lib/core/settings_registry.h` | Every saved setting and file and what happens to it in updates and backups; the backup file, the radio's own copy, format steps ([docs/SETTINGS.md](docs/SETTINGS.md)) |
+| `src/settings.*`, `lib/core/settings_registry.h` | Every saved setting and file and what happens to it in updates and backups; saving files whole; the backup file, the radio's own copy, format steps ([docs/SETTINGS.md](docs/SETTINGS.md)) |
+| `src/mem.*` | How the code asks for memory and what happens when there isn't enough: buffers on the heap, never big ones on a task's stack (the build fails on a function that takes over 3 KB of one) |
 | `src/cloud.*` | The radio's side of voice control (AWS IoT) |
 | `src/ha.*` | Home Assistant (MQTT discovery) |
 | `src/announce.*` | Spoken announcements of the source and band |

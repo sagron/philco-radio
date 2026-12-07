@@ -7,6 +7,7 @@
 
 #include "app_state.h"
 #include "sdcard.h"
+#include "mem.h"
 
 namespace storage {
 namespace {
@@ -61,6 +62,7 @@ void startCardJob(Job j) {
 
 void begin() {
   msgLock = xSemaphoreCreateMutex();
+  mem::mustStart(msgLock, "storage (lock)");
   // The extras partition: formatted the first time (it holds leftovers from the old layout then).
   if (esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_ANY, "extras")) {
     radioOk = radioFs.begin(true, "/extras", 5, "extras");

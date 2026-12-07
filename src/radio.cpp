@@ -20,6 +20,7 @@
 #include "stream_health.h"
 #include "tuner.h"
 #include "tuner_logic.h"
+#include "settings.h"
 
 using shantyman::Band;
 using shantyman::Station;
@@ -137,11 +138,10 @@ static bool parseStations(JsonDocument& doc, StationTable& out) {
 }
 
 bool loadStations() {
-  File f = LittleFS.open("/stations.json", "r");
-  if (!f) return false;
   JsonDocument doc;
-  bool ok = !deserializeJson(doc, f) && parseStations(doc, stations);
-  f.close();
+  DeserializationError e = settings::loadJson("/stations.json", doc);
+  if (e == DeserializationError::EmptyInput) return false;
+  bool ok = !e && parseStations(doc, stations);
   playing = nullptr;  // pointers into the old table are gone
   log_i("Loaded %u stations", (unsigned)stations.stations.size());
   return ok;
@@ -151,10 +151,7 @@ bool saveStations(const String& json) {
   JsonDocument doc;
   StationTable check;
   if (deserializeJson(doc, json) || !parseStations(doc, check)) return false;
-  File f = LittleFS.open("/stations.json", "w");
-  if (!f) return false;
-  f.print(json);
-  f.close();
+  if (!settings::saveFile("/stations.json", json)) return false;
   bool ok = loadStations();
   rev++;
   touchState(false);
@@ -164,11 +161,9 @@ bool saveStations(const String& json) {
 }
 
 String stationsJson() {
-  File f = LittleFS.open("/stations.json", "r");
-  if (!f) return "{\"stations\":[]}";
-  String s = f.readString();
-  f.close();
-  return s;
+  String s;
+  settings::Read r = settings::readText("/stations.json", s);
+  return r == settings::Read::Missing ? String("{\"stations\":[]}") : s;  // "" if it couldn't be read
 }
 
 void begin() { loadStations(); }

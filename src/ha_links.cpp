@@ -12,6 +12,7 @@
 #include "fw_update.h"
 #include "netlink.h"
 #include "web.h"
+#include "mem.h"
 
 namespace halinks {
 
@@ -190,7 +191,8 @@ void begin() {
   token = p.getString("token", "");
   p.end();
   jobs = xQueueCreate(24, sizeof(Job));
-  xTaskCreatePinnedToCore(task, "halinks", 12288, nullptr, 1, nullptr, 0);
+  mem::mustStart(jobs, "Home Assistant links (queue)");
+  mem::mustStart(xTaskCreatePinnedToCore(task, "halinks", 12288, nullptr, 1, nullptr, 0) == pdPASS, "Home Assistant links (task)");
   if (url.length() && token.length()) post(Kind::Test);
 }
 

@@ -22,6 +22,7 @@
 #include "wx_alerts.h"  // lib/core: the rules
 #include "wxsdr.h"
 #include "wxwatch.h"
+#include "settings.h"
 
 namespace wxalerts {
 
@@ -168,19 +169,13 @@ static bool rulesFromJson(JsonVariantConst in, String& err) {
 static void save() {
   JsonDocument d;
   rulesToJson(d.to<JsonObject>());
-  File f = LittleFS.open(FILE_PATH, "w");
-  if (!f) return;
-  serializeJson(d, f);
-  f.close();
+  settings::saveJson(FILE_PATH, d);
 }
 
 void begin() {
-  File f = LittleFS.open(FILE_PATH, "r");
-  if (!f) return;
   JsonDocument d;
   String err;
-  if (!deserializeJson(d, f)) rulesFromJson(d.as<JsonVariantConst>(), err);
-  f.close();
+  if (!settings::loadJson(FILE_PATH, d)) rulesFromJson(d.as<JsonVariantConst>(), err);
 }
 
 bool setConfig(JsonVariantConst in, String& err) {

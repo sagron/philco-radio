@@ -5,6 +5,7 @@
 #include <driver/gpio.h>
 
 #include "config.h"
+#include "mem.h"
 
 namespace music {
 
@@ -36,7 +37,7 @@ void begin() {
   }
   // With no ADC fitted the data line would float and look like sound; hold it low instead.
   gpio_pulldown_en((gpio_num_t)PIN_I2S_DIN);
-  xTaskCreatePinnedToCore(task, "music", 4096, nullptr, 3, nullptr, 0);
+  mem::mustStart(xTaskCreatePinnedToCore(task, "music", 4096, nullptr, 3, nullptr, 0) == pdPASS, "music input (task)");
 }
 
 shantyman::MusicFeatures features() {

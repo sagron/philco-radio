@@ -15,6 +15,7 @@
 #include "radio.h"
 #include "station_table.h"
 #include "netlink.h"
+#include "mem.h"
 
 using shantyman::EibiCollector;
 using shantyman::EibiKey;
@@ -112,9 +113,10 @@ static void task(void*) {
       WiFiClient* st = http.getStreamPtr();
       int remaining = http.getSize();  // -1 if unknown
       std::string line;
-      uint8_t buf[512];
+      Scratch buf(512);
+      if (!buf.ok()) j.error = "out of memory";
       uint32_t lastData = millis();
-      while (http.connected() || st->available()) {
+      while (buf.ok() && (http.connected() || st->available())) {
         int n = st->available();
         if (n <= 0) {
           if (millis() - lastData > 20000) {
@@ -124,11 +126,11 @@ static void task(void*) {
           delay(5);
           continue;
         }
-        n = st->read(buf, n < (int)sizeof buf ? n : (int)sizeof buf);
+        n = st->read(buf.data(), n < (int)buf.size() ? n : (int)buf.size());
         if (n <= 0) continue;
         lastData = millis();
         for (int i = 0; i < n; i++) {
-          char c = (char)buf[i];
+          char c = buf.chars()[i];
           if (c == '\n') {
             j.col->feed(line);
             line.clear();
@@ -160,13 +162,22 @@ static void start(uint32_t nowEpoch) {
   time_t t = nowEpoch;
   struct tm g;
   gmtime_r(&t, &g);
-  job = new Job();
-  job->season = shantyman::eibiSeason(g.tm_year + 1900, g.tm_mon + 1, g.tm_mday).c_str();
-  job->url = String(EIBI_BASE_URL) + shantyman::eibiFileName(job->season.c_str()).c_str();
-  // Only ask "changed since?" for the same season's file; a new season always downloads.
-  if (job->season == season) job->ifModifiedSince = lastMod;
-  const auto& sw = shantyman::bandInfo(shantyman::Band::SW);
-  job->col.reset(new EibiCollector(std::move(keys), sw.minKhz, sw.maxKhz, job->season.c_str()));
+  job = new (std::nothrow) Job();
+  if (job) {
+    job->season = shantyman::eibiSeason(g.tm_year + 1900, g.tm_mon + 1, g.tm_mday).c_str();
+    job->url = String(EIBI_BASE_URL) + shantyman::eibiFileName(job->season.c_str()).c_str();
+    // Only ask "changed since?" for the same season's file; a new season always downloads.
+    if (job->season == season) job->ifModifiedSince = lastMod;
+    const auto& sw = shantyman::bandInfo(shantyman::Band::SW);
+    job->col.reset(new (std::nothrow) EibiCollector(std::move(keys), sw.minKhz, sw.maxKhz, job->season.c_str()));
+  }
+  if (!job || !job->col) {
+    delete job;
+    job = nullptr;
+    status = "The radio is short of memory just now: the schedule check didn't start";
+    touchState(false);
+    return;
+  }
   finished = false;
   running = true;
   status = "Checking " + job->season + "…";

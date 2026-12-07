@@ -16,6 +16,8 @@ What it finds in src/ (the haptic knobs' own firmware, src/knob, is left out):
     string ("khz%d", "%sOn") must be listed as it is;
   - files opened for writing on LittleFS, and LittleFS.rename targets (".tmp" is ignored), with
     the path a literal or a constant in the same file;
+  - files saved with settings::saveJson() or settings::saveFile() (src/settings.h), in any file:
+    the path is checked the same way;
   - anything else (a key or path worked out at run time, a write to another file system) needs a
     "// settings: ..." note on the same line or the line above: a registry path such as
     /announce/custom/, "elsewhere" (not the settings partition: downloads, the SD card) with a reason,
@@ -29,6 +31,8 @@ REGISTRY = os.path.join(ROOT, 'lib', 'core', 'settings_registry.h')
 
 STR = r'"((?:[^"\\]|\\.)*)"'
 KEEP = r'Keep::(Backup|Carry|Drop)'
+# Functions that save a settings file, called from every file: their first argument is the path.
+SAVERS = ('saveJson', 'saveFile')
 
 
 def block(text, name):
@@ -136,7 +140,7 @@ def main():
         formats = {}
         for m in re.finditer(r'snprintf\(\s*(\w+)\s*,\s*sizeof\s*\(?\s*\w+\s*\)?\s*,\s*' + STR, text):
             formats.setdefault(m.group(1), []).append(m.group(2))
-        callers = set()  # helper functions whose literal first arguments are keys or paths
+        callers = set(SAVERS)  # helper functions whose literal first arguments are keys or paths
         for i, line in enumerate(lines):
             where = f'{rel}:{i + 1}'
             n = note(lines, i)
@@ -186,14 +190,18 @@ def main():
                 elif n.startswith('/'):
                     check_path(where, n.split()[0])
         for fn in sorted(callers):
-            for m in re.finditer(r'(?<![\w.:>])' + fn + r'\(\s*([^,)]+)', text):
+            for m in re.finditer(r'(?<![\w.:>])(?:settings::)?' + fn + r'\(\s*([^,)]+)', text):
                 arg = m.group(1).strip()
                 i = text[:m.start()].count('\n')
                 head = lines[i][:lines[i].find(fn + '(')].strip()
+                head = re.sub(r'(?:\w+::)+$', '', head).strip()  # settings::saveJson( is a call, not a definition
                 if re.fullmatch(r'(?:static\s+|inline\s+)*[\w:<>]+[\s*&]*', head) and head not in ('return', 'else', ''):
                     continue  # the definition itself: a return type before the name
                 where = f'{rel}:{i + 1}'
                 lit = re.fullmatch(STR, arg)
+                const = re.fullmatch(r'[A-Z][A-Z0-9_]*', arg)  # FILE_PATH = "/x.json" in the same file
+                if not lit and const:
+                    lit = re.search(r'\b' + arg + r'\s*=\s*' + STR, text)
                 if lit:
                     (check_path if lit.group(1).startswith('/') else lambda w, k: check_key(w, file_ns, k))(where, lit.group(1))
                 else:

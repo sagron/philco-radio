@@ -27,6 +27,7 @@
 #include "rollback.h"
 #include "settings.h"
 #include "netlink.h"
+#include "mem.h"
 
 namespace fwupdate {
 
@@ -141,28 +142,41 @@ static void checkTask(void*) {
 Kept keepUserData() {
   settings::holdCopy();  // the radio's own copy reads these files too: it waits until they're back
   Kept k;
-  settings::eachKeptFile([&](const String& path) {
-    File f = LittleFS.open(path, "r");
-    if (!f || f.isDirectory()) return;
-    std::vector<uint8_t> bytes(f.size());
-    f.read(bytes.data(), bytes.size());
-    f.close();
-    k.files.emplace_back(path, std::move(bytes));
-  });
+  try {
+    settings::eachKeptFile([&](const String& path) {
+      if (!k.ok) return;
+      File f = LittleFS.open(path, "r");
+      if (!f || f.isDirectory()) return;
+      std::vector<uint8_t> bytes(f.size());
+      if (f.read(bytes.data(), bytes.size()) != bytes.size()) {
+        log_e("fwupdate: %s couldn't be read to keep it", path.c_str());
+        k.ok = false;
+        return;
+      }
+      k.files.emplace_back(path, std::move(bytes));
+    });
+  } catch (const std::bad_alloc&) {
+    log_e("fwupdate: not enough memory to hold your files while the web files are replaced");
+    k.ok = false;
+  }
+  if (!k.ok) {
+    k.files.clear();
+    settings::releaseCopy();
+  }
   return k;
 }
 
-void restoreUserData(const Kept& k) {
+bool restoreUserData(const Kept& k) {
+  bool ok = true;
   for (auto& f : k.files) {
-    // make the folders first (e.g. /announce/custom)
-    for (int s = f.first.indexOf('/', 1); s > 0; s = f.first.indexOf('/', s + 1)) LittleFS.mkdir(f.first.substring(0, s));
-    File w = LittleFS.open(f.first, "w");  // settings: the kept files themselves (settings_registry.h)
-    if (w) {
-      w.write(f.second.data(), f.second.size());
-      w.close();
-    }
+    if (settings::putFile(f.first, f.second.data(), f.second.size())) continue;
+    // The radio's own copy may be up to 10 minutes old, but it beats the file missing.
+    bool fromCopy = settings::fromCopy(f.first);
+    log_e("fwupdate: %s couldn't be put back%s", f.first.c_str(), fromCopy ? "; the radio's own copy went in instead" : "");
+    ok &= fromCopy;
   }
   settings::releaseCopy();
+  return ok;
 }
 
 // Release files are fetched whole into memory (PSRAM), checked, and only then written, so a
@@ -259,15 +273,16 @@ static bool checksumOk(const Blob& img, const String& digest, const String& shaU
 // write is caught rather than found at the next start.
 static bool flashMatches(const esp_partition_t* part, size_t len, const uint8_t want[32]) {
   if (!part || len > part->size) return false;
-  static uint8_t buf[4096];
+  Scratch buf(4096);
+  if (!buf.ok()) return false;  // can't check it: treated as not written
   mbedtls_sha256_context c;
   mbedtls_sha256_init(&c);
   mbedtls_sha256_starts(&c, 0);
   bool ok = true;
-  for (size_t off = 0; off < len && ok; off += sizeof buf) {
-    size_t n = std::min(sizeof buf, len - off);
-    ok = esp_partition_read(part, off, buf, n) == ESP_OK;
-    if (ok) mbedtls_sha256_update(&c, buf, n);
+  for (size_t off = 0; off < len && ok; off += buf.size()) {
+    size_t n = std::min(buf.size(), len - off);
+    ok = esp_partition_read(part, off, buf.data(), n) == ESP_OK;
+    if (ok) mbedtls_sha256_update(&c, buf.data(), n);
   }
   uint8_t got[32];
   mbedtls_sha256_finish(&c, got);
@@ -338,11 +353,16 @@ static void installTask(void*) {
     // Keep your files (stations, accounts, certificates, clips…) in memory while the filesystem
     // image is replaced, then put them back.
     Kept kept = keepUserData();
-    LittleFS.end();
-    ok = writeImage(fsImg, U_SPIFFS, fsHash, 50, 20, msg);
-    LittleFS.begin(true);
-    restoreUserData(kept);
-    if (!ok) msg = "Web files update failed: " + msg;
+    if (!kept.ok) {
+      ok = false;
+      msg = "Not enough memory to keep your files safe while the web files are replaced: nothing was changed. Restart the radio and try again";
+    } else {
+      LittleFS.end();
+      ok = writeImage(fsImg, U_SPIFFS, fsHash, 50, 20, msg);
+      LittleFS.begin(true);
+      if (!restoreUserData(kept)) log_e("fwupdate: some of your files couldn't be put back: restore a backup if anything's missing");
+      if (!ok) msg = "Web files update failed: " + msg;
+    }
   }
   if (ok) {
     ok = writeImage(fwImg, U_FLASH, fwHash, fsImg.len ? 70 : 50, fsImg.len ? 30 : 50, msg);
@@ -374,6 +394,7 @@ static void installTask(void*) {
 
 void begin() {
   lock = xSemaphoreCreateMutex();
+  mem::mustStart(lock, "firmware updates (lock)");
   Preferences p;
   p.begin("fw", true);
   autoInstall = p.getBool("auto", true);

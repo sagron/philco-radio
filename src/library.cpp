@@ -16,6 +16,7 @@
 #include "url_util.h"
 #include "wiim_client.h"
 #include "netlink.h"
+#include "mem.h"
 
 namespace library {
 
@@ -158,17 +159,17 @@ static std::vector<Server> findServers() {
       delay(100);
     }
     uint32_t t0 = millis();
-    char buf[1024];
-    while (millis() - t0 < 3000) {
+    Scratch buf(1024);
+    while (buf.ok() && millis() - t0 < 3000) {
       int n = udp.parsePacket();
       if (n <= 0) {
         delay(20);
         continue;
       }
-      n = udp.read(buf, sizeof buf - 1);
+      n = udp.read(buf.data(), buf.size() - 1);
       if (n <= 0) continue;
-      buf[n] = 0;
-      String loc = shantyman::ssdpLocation(buf).c_str();
+      buf.chars()[n] = 0;
+      String loc = shantyman::ssdpLocation(buf.chars()).c_str();
       if (loc.isEmpty()) continue;
       bool dup = false;
       for (auto& l : locations) dup |= l == loc;
@@ -454,9 +455,11 @@ static uint32_t post(Op op, int server, const String& id, uint32_t start) {
 
 void begin() {
   lock = xSemaphoreCreateMutex();
+  mem::mustStart(lock, "library (lock)");
   loadManual();
   queue = xQueueCreate(4, sizeof(Req));
-  xTaskCreatePinnedToCore(task, "library", 12288, nullptr, 1, nullptr, 0);
+  mem::mustStart(queue, "library (queue)");
+  mem::mustStart(xTaskCreatePinnedToCore(task, "library", 12288, nullptr, 1, nullptr, 0) == pdPASS, "library (task)");
 }
 
 uint32_t discover() { return post(Op::Discover, -1, "", 0); }
@@ -516,14 +519,16 @@ static void listen() {
     if (!mcOn) return;
     log_i("library: listening for media servers");
   }
-  char buf[1024];
+  std::unique_ptr<Scratch> buf;  // only once something has arrived: this runs every loop
   for (int k = 0; k < 4; k++) {  // a few per pass; the rest wait for the next loop
     int n = mc.parsePacket();
     if (n <= 0) break;
-    n = mc.read(buf, sizeof buf - 1);
+    if (!buf) buf.reset(new (std::nothrow) Scratch(1024));
+    if (!buf || !buf->ok()) break;
+    n = mc.read(buf->data(), buf->size() - 1);
     if (n <= 0) continue;
-    buf[n] = 0;
-    shantyman::SsdpNotify a = shantyman::parseSsdpNotify(buf);
+    buf->chars()[n] = 0;
+    shantyman::SsdpNotify a = shantyman::parseSsdpNotify(buf->chars());
     if (!a.ok) continue;
     bool known = false;
     for (size_t i = 0; i < knownUsn.size(); i++)

@@ -1,0 +1,58 @@
+#pragma once
+
+// Memory: how the radio's code asks for it, and what happens when there isn't enough.
+//
+//   - Nothing sized for data goes on a task's stack: stacks are small and fixed (platformio.ini
+//     fails the build on any function that takes more than 3 KB of one). Buffers for a stream, a
+//     request, a file or a key are a Scratch, on the heap, for as long as they're needed.
+//   - Memory sized by something from outside (a file, a download, a request, a backup) is asked
+//     for so that running out is an answer, not a crash: a Scratch, new (std::nothrow), malloc with
+//     a check, or a container inside try/catch (std::bad_alloc). The caller then fails cleanly and
+//     says so, and nothing half-made is saved: settings::saveJson won't save a JSON document that
+//     ran out of room, and every settings file is written whole or not at all.
+//   - What a module needs to run at all (its task, queue, lock) is made once at start; if even that
+//     fails, mustStart() logs which and restarts the radio (rollback.cpp takes a version that
+//     keeps failing to start back to the previous one).
+//   - Small, fixed allocations everywhere else (a short String, a few list entries) aren't checked
+//     one by one: if those fail the radio can't do anything useful, and a failed new aborts and
+//     restarts it. Every failed allocation is logged as it happens (watchFailures).
+
+#include <mbedtls/platform_util.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <new>
+
+// A working buffer on the heap. Check ok(): it's empty if the memory ran out. It's wiped before
+// it's freed, since some hold private keys.
+class Scratch {
+ public:
+  explicit Scratch(size_t n) : p_(new (std::nothrow) uint8_t[n ? n : 1]), n_(p_ ? n : 0) {}
+  ~Scratch() {
+    if (!p_) return;
+    mbedtls_platform_zeroize(p_, n_);
+    delete[] p_;
+  }
+  Scratch(const Scratch&) = delete;
+  Scratch& operator=(const Scratch&) = delete;
+
+  bool ok() const { return p_ != nullptr; }
+  uint8_t* data() { return p_; }
+  char* chars() { return reinterpret_cast<char*>(p_); }
+  size_t size() const { return n_; }
+
+ private:
+  uint8_t* p_;
+  size_t n_;
+};
+
+namespace mem {
+
+// At start: something a module can't run without wasn't made. Logs it and restarts the radio.
+void mustStart(bool made, const char* what);
+// Logs every allocation that fails, anywhere, with its size and the task that asked (from start).
+void watchFailures();
+// Failed allocations since start, for the radio's status.
+uint32_t failures();
+
+}  // namespace mem

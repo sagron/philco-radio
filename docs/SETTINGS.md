@@ -57,7 +57,11 @@ from its copy before anything reads them, then writes the file again.
 
 ## Adding a setting
 
-1. Save it the usual way (`Preferences`, or a file on `LittleFS`).
+1. Save it with `Preferences`, or as a file with `settings::saveJson()` or `settings::saveFile()`,
+   and read a JSON file back with `settings::loadJson()` (`src/settings.h`). Those write each file
+   whole or not at all (to `path.tmp`, then renamed over the old one), and refuse to save a JSON
+   document that ran out of memory while it was filled, or a file that couldn't be read for lack
+   of memory (until the radio restarts), so a short file never replaces a good one.
 2. List it in `lib/core/settings_registry.h` as Backup, Carry or Drop. Carry and Drop need a
    reason. Most settings are Backup; Carry is for what must never leave the radio (passwords,
    tokens, sign-ins) or is too big for the backup file; Drop is for what the radio works out again.
@@ -65,7 +69,7 @@ from its copy before anything reads them, then writes the file again.
    a key or file the list doesn't have, and names any listed entry it can't find in the code.
 
 The check reads the source for `Preferences` namespaces and keys, `nvs_open`, key names built with
-`snprintf`, and files written or renamed on `LittleFS`. When a name is worked out at run time, add a
+`snprintf`, files saved with `saveJson()` or `saveFile()`, and files written or renamed on `LittleFS`. When a name is worked out at run time, add a
 note on that line, or on its own line above the block, saying where it goes:
 
 - `// settings: /profiles/` (a path or key the list has),

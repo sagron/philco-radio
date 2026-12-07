@@ -24,12 +24,15 @@ void addStatus(JsonObject o);
 bool installing();
 // Mozilla's root list (one copy in flash), for other verified HTTPS clients.
 // Your files (stations, calibration, accounts, profiles, certificates, recorded clips), held in
-// memory while a new filesystem image is written, then put back.
+// memory while a new filesystem image is written, then put back. If they don't all fit in memory,
+// ok is false, nothing is held, and the web files mustn't be replaced (don't call restoreUserData).
 struct Kept {
+  bool ok = true;
   std::vector<std::pair<String, std::vector<uint8_t>>> files;
 };
 Kept keepUserData();
-void restoreUserData(const Kept& k);
+// False if a file couldn't be put back, even from the radio's own copy (it's logged).
+bool restoreUserData(const Kept& k);
 
 const uint8_t* caBundle();
 size_t caBundleLen();

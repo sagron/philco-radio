@@ -6,6 +6,8 @@
 
 #include "config.h"
 #include "inputs.h"
+#include "settings.h"
+#include "mem.h"
 
 using shantyman::Band;
 using shantyman::CalPoint;
@@ -75,7 +77,7 @@ void begin() {
   stepper.setAcceleration(DIAL_ACCEL);
   stepper.enableOutputs();
   loadCalibration();
-  xTaskCreatePinnedToCore(task, "dial", 4096, nullptr, 1, nullptr, 1);
+  mem::mustStart(xTaskCreatePinnedToCore(task, "dial", 4096, nullptr, 1, nullptr, 1) == pdPASS, "dial (task)");
 }
 
 void home() { homing = true; }
@@ -124,10 +126,8 @@ void park() {
 }
 
 void loadCalibration() {
-  File f = LittleFS.open("/calibration.json", "r");
-  if (!f) return;
   JsonDocument doc;
-  if (!deserializeJson(doc, f)) {
+  if (!settings::loadJson("/calibration.json", doc)) {
     for (int b = 0; b < shantyman::BAND_COUNT; b++) {
       JsonArray arr = doc[shantyman::BANDS[b].name];
       if (arr.isNull() || arr.size() < 2) continue;
@@ -136,7 +136,6 @@ void loadCalibration() {
       calibration.setPoints(static_cast<Band>(b), pts);
     }
   }
-  f.close();
 }
 
 bool saveCalibration() {
@@ -149,11 +148,7 @@ bool saveCalibration() {
       pt.add(p.steps);
     }
   }
-  File f = LittleFS.open("/calibration.json", "w");
-  if (!f) return false;
-  serializeJson(doc, f);
-  f.close();
-  return true;
+  return settings::saveJson("/calibration.json", doc);
 }
 
 }  // namespace dial

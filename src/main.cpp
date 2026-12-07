@@ -49,7 +49,11 @@
 #include "ir.h"
 #include "tuner.h"
 #include "netlink.h"
+#include "mem.h"
 
+// The main task runs every module's start-up, makes the HTTPS certificate on the first connection
+// and carries out the app's commands: 16 KB, not the framework's 8 KB.
+SET_LOOP_TASK_STACK_SIZE(16 * 1024);
 
 static bool everConnected = false;
 static uint32_t offlineSince = 0;
@@ -220,6 +224,7 @@ static void recoveryButton(uint32_t now) {
 }
 
 void setup() {
+  mem::watchFailures();  // every allocation that fails is logged, from here on
   Serial.begin(115200);
   logbuf::begin();
   rollback::begin();  // a new version that keeps failing to start goes back to the previous one

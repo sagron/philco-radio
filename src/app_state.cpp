@@ -6,6 +6,7 @@
 #include "announce.h"
 
 #include "light_fx.h"
+#include "settings.h"
 
 #include <ArduinoJson.h>
 #include <LittleFS.h>
@@ -458,10 +459,9 @@ void stateSaveIfDue(uint32_t now) {
 
 void profilesLoad() {
   profiles.clear();
-  File f = LittleFS.open("/profiles.json", "r");
-  if (f) {
+  {
     JsonDocument doc;
-    if (!deserializeJson(doc, f)) {
+    if (!settings::loadJson("/profiles.json", doc)) {
       for (JsonObject p : doc["profiles"].as<JsonArray>()) {
         SoundProfile sp;
         sp.name = p["name"] | "Profile";
@@ -472,7 +472,6 @@ void profilesLoad() {
         profiles.push_back(sp);
       }
     }
-    f.close();
   }
   if (profiles.empty()) {
     profiles = {{"Vintage", -2, 2, true, 100},
@@ -495,11 +494,7 @@ void profilesSave() {
     o["sub"] = p.subOn;
     o["volCap"] = p.volCap;
   }
-  File f = LittleFS.open("/profiles.json", "w");
-  if (f) {
-    serializeJson(doc, f);
-    f.close();
-  }
+  settings::saveJson("/profiles.json", doc);
 }
 
 void applyProfile(uint8_t index) {

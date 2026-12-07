@@ -22,6 +22,8 @@
 #include "tiles.h"
 #include "stream_health.h"
 #include "netlink.h"
+#include "mem.h"
+#include "settings.h"
 
 namespace local {
 
@@ -110,10 +112,8 @@ static void savePrefs() {
 
 static void loadTable() {
   stations.stations.clear();
-  File f = LittleFS.open("/local.json", "r");
-  if (!f) return;
   JsonDocument doc;
-  if (!deserializeJson(doc, f)) {
+  if (!settings::loadJson("/local.json", doc)) {
     for (JsonObject o : doc["stations"].as<JsonArray>()) {
       shantyman::Station s;
       if (!shantyman::bandFromName(o["band"] | "", s.band)) continue;
@@ -132,7 +132,6 @@ static void loadTable() {
       stations.stations.push_back(s);
     }
   }
-  f.close();
 }
 
 // Title-case "NEW LONDON" -> "New London".
@@ -252,7 +251,12 @@ static bool fetchFcc(Job& j, const char* base, int km, int& count) {
   }
   WiFiClient* st = http.getStreamPtr();
   std::string line;
-  uint8_t buf[512];
+  Scratch buf(512);
+  if (!buf.ok()) {
+    j.error = "Out of memory";
+    http.end();
+    return false;
+  }
   uint32_t lastData = millis();
   while (http.connected() || st->available()) {
     int n = st->available();
@@ -261,11 +265,11 @@ static bool fetchFcc(Job& j, const char* base, int km, int& count) {
       delay(5);
       continue;
     }
-    n = st->read(buf, n < (int)sizeof buf ? n : (int)sizeof buf);
+    n = st->read(buf.data(), n < (int)buf.size() ? n : (int)buf.size());
     if (n <= 0) continue;
     lastData = millis();
     for (int i = 0; i < n; i++) {
-      char c = (char)buf[i];
+      char c = buf.chars()[i];
       if (c == '\n') {
         shantyman::FccRecord r;
         if (j.recs.size() < MAX_RECORDS && shantyman::parseFccLine(line, r)) {
@@ -317,7 +321,13 @@ static bool fetchTile(Job& j, const String& url, size_t wantBytes, const uint8_t
   WiFiClient* st = http.getStreamPtr();
   std::string line;
   std::vector<shantyman::FccRecord> got;
-  uint8_t buf[512];
+  Scratch buf(512);
+  if (!buf.ok()) {
+    mbedtls_sha256_free(&sha);
+    j.error = "Out of memory";
+    http.end();
+    return false;
+  }
   size_t total = 0;
   uint32_t lastData = millis();
   while ((http.connected() || st->available()) && total <= wantBytes) {
@@ -327,13 +337,13 @@ static bool fetchTile(Job& j, const String& url, size_t wantBytes, const uint8_t
       delay(5);
       continue;
     }
-    n = st->read(buf, n < (int)sizeof buf ? n : (int)sizeof buf);
+    n = st->read(buf.data(), n < (int)buf.size() ? n : (int)buf.size());
     if (n <= 0) continue;
     lastData = millis();
-    mbedtls_sha256_update(&sha, buf, n);
+    mbedtls_sha256_update(&sha, buf.data(), n);
     total += n;
     for (int i = 0; i < n; i++) {
-      char ch = (char)buf[i];
+      char ch = buf.chars()[i];
       if (ch == '\n') {
         shantyman::FccRecord r;
         if (j.recs.size() + got.size() < MAX_RECORDS && shantyman::parseListLine(line, r) &&
@@ -466,8 +476,18 @@ static void task(void*) {
 
 static bool haveLocation() { return shantyman::validCoords(lat, lon); }
 
+// Room for the usual number of records up front (only a head start: without it they still fit
+// as they come, or the lookup stops at what fits).
+static void reserveRecs(Job& j) {
+  try {
+    j.recs.reserve(400);
+  } catch (const std::bad_alloc&) {
+  }
+}
+
 static void startPrefetch(const Here& h) {
-  job = new Job();
+  job = new (std::nothrow) Job();
+  if (!job) return;  // no memory just now: the next pick or check tries again
   job->gen = gen;
   job->content = job->prefetch = true;
   job->lat = h.lat;
@@ -475,7 +495,7 @@ static void startPrefetch(const Here& h) {
   job->place = h.label;
   job->country = h.cc;
   job->needReverse = h.cc.isEmpty() || h.label.isEmpty();
-  job->recs.reserve(400);
+  reserveRecs(*job);
   finished = false;
   running = true;
   if (xTaskCreatePinnedToCore(task, "local", 10240, nullptr, 1, nullptr, 0) != pdPASS) {
@@ -488,7 +508,12 @@ static void startPrefetch(const Here& h) {
 // ipOnly: just re-check the automatic location (weekly); otherwise a station search, finding
 // the location first if it isn't known yet.
 static void start(bool ipOnly = false, bool resolveOnly = false) {
-  job = new Job();
+  job = new (std::nothrow) Job();
+  if (!job) {
+    status = "The radio is short of memory just now: the lookup didn't start";
+    touchState(false);
+    return;
+  }
   job->gen = gen;
   job->zip = zip;
   job->lat = lat;
@@ -512,7 +537,7 @@ static void start(bool ipOnly = false, bool resolveOnly = false) {
   } else if (place.isEmpty() || country.isEmpty()) {
     job->needReverse = true;
   }
-  if (!ipOnly && !resolveOnly) job->recs.reserve(400);
+  if (!ipOnly && !resolveOnly) reserveRecs(*job);
   finished = false;
   running = true;
   if (job->content)
@@ -571,17 +596,11 @@ static void cachePrune() {
   for (size_t i = 0; i + CACHE_MAX < files.size(); i++) LittleFS.remove(files[i].second);
 }
 static bool fromCache(double la, double lo, String* placeOut = nullptr) {
-  File f = LittleFS.open(cachePath(la, lo), "r");
-  if (!f) return false;
   JsonDocument doc;
-  bool ok = !deserializeJson(doc, f);
-  f.close();
+  bool ok = !settings::loadJson(cachePath(la, lo).c_str(), doc);  // settings: /lc/
   uint32_t e = epoch(), at = doc["updated"] | 0;
   if (!ok || !at || (e && e - at >= MONTH)) return false;
-  File out = LittleFS.open("/local.json", "w");
-  if (!out) return false;
-  serializeJson(doc, out);
-  out.close();
+  if (!settings::saveJson("/local.json", doc)) return false;
   loadTable();
   updated = at;
   listSource = (const char*)(doc["source"] | "");
@@ -679,18 +698,8 @@ static void finish() {
     doc["updated"] = e;
     JsonArray arr = doc["stations"].to<JsonArray>();
     writeGroups(arr, groups, cc);
-    File f = LittleFS.open("/local.json", "w");
-    if (f) {
-      serializeJson(doc, f);
-      f.close();
-    }
-    LittleFS.mkdir("/lc");
-    File c = LittleFS.open(cachePath(j->lat, j->lon), "w");  // settings: /lc/
-    if (c) {
-      serializeJson(doc, c);
-      c.close();
-      cachePrune();
-    }
+    settings::saveJson("/local.json", doc);
+    if (settings::saveJson(cachePath(j->lat, j->lon).c_str(), doc)) cachePrune();  // settings: /lc/
     loadTable();
     updated = e;
     retryAt = 0;
@@ -932,11 +941,9 @@ const shantyman::StationTable& table() { return stations; }
 uint32_t revision() { return rev; }
 
 String json() {
-  File f = LittleFS.open("/local.json", "r");
-  if (!f) return "{\"stations\":[]}";
-  String s = f.readString();
-  f.close();
-  return s;
+  String s;
+  settings::Read r = settings::readText("/local.json", s);
+  return r == settings::Read::Missing ? String("{\"stations\":[]}") : s;  // "" if it couldn't be read
 }
 
 void addStatus(JsonObject o) {

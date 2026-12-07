@@ -15,6 +15,7 @@
 #include "moods.h"
 #include "web.h"
 #include "netlink.h"
+#include "mem.h"
 
 namespace ha {
 
@@ -285,7 +286,8 @@ void begin() {
   mqtt.setCallback(onMessage);
   secureClient.setCACertBundle(fwupdate::caBundle(), fwupdate::caBundleLen());
   mu = xSemaphoreCreateMutex();
-  xTaskCreate(task, "ha", 8192, nullptr, 1, nullptr);
+  mem::mustStart(mu, "Home Assistant (lock)");
+  mem::mustStart(xTaskCreate(task, "ha", 8192, nullptr, 1, nullptr) == pdPASS, "Home Assistant (task)");
 }
 
 // The network side runs in its own task, so a slow or missing broker never holds up the radio.
