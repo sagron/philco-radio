@@ -14,7 +14,7 @@ loudness, written as one folder per voice for tools/audio_packs.py:
                                                                   # clips made elsewhere (the app, the connector)
   python3 tools/gen_elevenlabs.py script --clips modes            # one take's text for a whole set...
   python3 tools/gen_elevenlabs.py split --take take.mp3 --clips modes --out raw/<id>   # ...cut into clips
-then  python3 tools/audio_packs.py build --voices voices-src --out site/audio
+then  python3 tools/audio_packs.py build && python3 tools/audio_packs.py upload --to s3://<bucket>/audio ...
 
 The API key is read from ELEVENLABS_API_KEY or a file (--key-file, default ~/.elevenlabs_key) that you
 make yourself; it's never printed or written anywhere. Needs ffmpeg; nothing else beyond Python 3.

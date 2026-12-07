@@ -1734,7 +1734,8 @@ static void testPacks() {
   CHECK(!packIdOk("") && !packIdOk("_x") && !packIdOk("Sky") && !packIdOk("a/b") && !packIdOk("..") &&
         !packIdOk("abcdefghijklmnopqrstuvwxyz0123456"));  // 33 characters
   CHECK(packPathOk("voices/af_sky/am.mp3") && packPathOk("am.mp3") && packPathOk("x/wx-tornado-warning.mp3") &&
-        packPathOk("readme.txt"));
+        packPathOk("readme.txt") &&
+        packPathOk("voices/el_hostess40s/e6fbcbabea39/wx-severe-thunderstorm-warning.mp3"));  // versioned (audio_packs.py)
   CHECK(!packPathOk("/voices/am.mp3") && !packPathOk("voices/../am.mp3") && !packPathOk("voices/.hidden.mp3") &&
         !packPathOk("voices//am.mp3") && !packPathOk("voices/am.exe") && !packPathOk("voices/am") &&
         !packPathOk("voices/a m.mp3") && !packPathOk("voices\am.mp3") && !packPathOk("https://x/am.mp3") &&

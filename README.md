@@ -331,8 +331,11 @@ is checked against the size and SHA-256 in the library's catalog before it's kep
 only over https on port 443, from the library address (changeable under *Library address*; ours sits
 beside the scene packs, `AUDIO_LIBRARY_URL` in `include/config.h`). To make your own library, render
 clips with `tools/gen_announcements.py` (Kokoro) or `tools/gen_elevenlabs.py` (ElevenLabs: stock voices,
-or new ones designed from a description), build it with `tools/audio_packs.py` (its header says how),
-and put the folder on any https site. Both generators give the clips the same polish and loudness.
+or new ones designed from a description), then `tools/audio_packs.py build` and
+`tools/audio_packs.py upload --to s3://<bucket>/audio` (S3 or R2, with your own AWS CLI profile; its header
+says how), or put the built folder on any https site. Each version of a pack gets its own folder, so
+clips can be cached for good and a radio never gets a new catalog with an old clip; the catalog goes up
+last. Both generators give the clips the same polish and loudness.
 ElevenLabs voices made on its free plan are for non-commercial use and must credit it, so their names
 carry "elevenlabs.io"; a paid plan lifts both.
 
