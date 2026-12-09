@@ -73,7 +73,23 @@ static void keepTrying() {
   WiFi.begin(netcfg::ssid().c_str(), netcfg::password().c_str());
 }
 
+// The radio is on mains power: Wi-Fi power saving only costs. With it on (the framework's default)
+// the Wi-Fi chip dozes between beacons and the access point holds packets for it, so replies to
+// the radio's own requests (the WiiM, station lookups) arrive late and those requests time out.
+// Set on each connection, since a reconnect can bring the default back.
+static void noPowerSave() {
+  static bool set = false;
+  if (WiFi.status() != WL_CONNECTED) {
+    set = false;
+    return;
+  }
+  if (set) return;
+  set = true;
+  if (!WiFi.setSleep(false)) log_w("wifi: couldn't turn power saving off");
+}
+
 void loop() {
+  noPowerSave();
   if (deferred && millis() > BOOT_WINDOW_MS) {
     deferred = false;
     startPort();

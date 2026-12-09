@@ -78,7 +78,12 @@ static bool identify(const String& host, AmpCandidate& out) {
   return !out.id.isEmpty() || !out.name.isEmpty();
 }
 
+// Not found: when to look again (0: not waiting), and how long the wait after that.
+static uint32_t ampRetryAt = 0, ampRetryMs = 60000;
+
 static void useAmp(const AmpCandidate& c, const char* how) {
+  ampRetryAt = 0;
+  ampRetryMs = 60000;
   String saved = netcfg::wiimHost();
   // A host name in Settings stays (DNS will follow the amp); an IP is replaced by the new one.
   if (saved.isEmpty() || (isIp(saved) && saved != c.ip)) netcfg::setWiimHost(c.ip);
@@ -202,7 +207,14 @@ static void ensureAmp() {
   String saved = netcfg::wiimHost(), id = netcfg::wiimId();
   AmpCandidate c;
   bool sameAmp = false;
-  if (!saved.isEmpty() && identify(saved, c)) sameAmp = id.isEmpty() || c.id.isEmpty() || c.id == id;
+  // A few tries: one slow answer (just after start, a busy moment on the Wi-Fi) mustn't lose an
+  // amp that's right where we left it.
+  bool answered = false;
+  for (int i = 0; i < 3 && !saved.isEmpty() && !answered; i++) {
+    if (i) vTaskDelay(pdMS_TO_TICKS(1000));
+    answered = identify(saved, c);
+  }
+  if (answered) sameAmp = id.isEmpty() || c.id.isEmpty() || c.id == id;
   if (sameAmp) {
     useAmp(c, "saved address");
   } else {
@@ -216,7 +228,9 @@ static void ensureAmp() {
       log_event("WiiM %s at %s (%s)", pick->name.c_str(), pick->ip.c_str(), how);
       useAmp(*pick, how);
     } else {
-      log_w("WiiM not found (%u players seen)", (unsigned)found.size());
+      log_w("WiiM not found (%u players seen); looking again in %u s", (unsigned)found.size(), (unsigned)(ampRetryMs / 1000));
+      ampRetryAt = millis() + ampRetryMs;
+      ampRetryMs = std::min<uint32_t>(ampRetryMs * 2, 5 * 60 * 1000);  // 1, 2, 4, then every 5 minutes
     }
     publishCandidates(found);
   }
@@ -621,8 +635,10 @@ static void task(void*) {
     }
 
     // Amp gone quiet for 15 s (new DHCP lease, moved to another VLAN…): go and find it.
-    if (ampCheckSoon || (ampBadSince && millis() - ampBadSince > 15000 && (!lastAmpFind || millis() - lastAmpFind > 60000))) {
+    bool retryDue = ampRetryAt && (int32_t)(millis() - ampRetryAt) >= 0;
+    if (ampCheckSoon || retryDue || (ampBadSince && millis() - ampBadSince > 15000 && (!lastAmpFind || millis() - lastAmpFind > 60000))) {
       ampCheckSoon = false;
+      ampRetryAt = 0;
       lastAmpFind = millis();
       ensureAmp();
     }
