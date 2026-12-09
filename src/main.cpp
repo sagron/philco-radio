@@ -228,6 +228,7 @@ static void recoveryButton(uint32_t now) {
 void setup() {
   mem::watchFailures();  // every allocation that fails is logged, from here on
   mem::tlsInPsram();     // before any encrypted connection: the chip's own RAM stays for the Wi-Fi link
+  Serial.setRxBufferSize(4096);  // room for a whole block of a co-processor update sent over USB
   Serial.begin(115200);
   logbuf::begin();
   rollback::begin();  // a new version that keeps failing to start goes back to the previous one
@@ -288,6 +289,7 @@ void setup() {
 
 void loop() {
   uint32_t now = millis();
+  c6update::serialLoop();  // a co-processor update sent over USB (pio run -t update_c6)
 
   netlink::loop();
   bool up = netlink::up();

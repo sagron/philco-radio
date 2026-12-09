@@ -8,6 +8,9 @@
 #include <HTTPClient.h>
 #include <NetworkClientSecure.h>
 #include <esp32-hal-hosted.h>
+#include <mbedtls/sha256.h>
+
+#include <cstring>
 
 #include "fw_update.h"
 #include "c6_update.h"
@@ -97,6 +100,111 @@ void startOnce() {
   if (xTaskCreatePinnedToCore(task, "c6update", 8192, nullptr, 1, nullptr, 0) != pdPASS) {
     failedAt = millis();
     phase = 2;
+  }
+}
+
+// ---- Over the USB cable (pio run -e shantyman -t update_c6, tools/targets.py): no network
+// needed, so it also works on a board whose old co-processor can't get onto the Wi-Fi.
+//   laptop: C6UPDATE <bytes> <sha256 hex>      radio: C6> READY  (or C6> FAIL <why>)
+//   laptop: up to 1024 bytes                   radio: C6> OK <bytes so far>   … until all sent
+//   radio checks the SHA-256, then: C6> DONE (and restarts)  or  C6> FAIL <why>
+// The replies are printed straight to the serial port, whatever the log level, one line each.
+static constexpr size_t CHUNK = 1024;
+static volatile bool serialBusy = false;
+static size_t wantLen = 0;
+static char wantSha[65] = "";
+
+static void reply(const char* fmt, ...) {
+  char line[96];
+  va_list a;
+  va_start(a, fmt);
+  vsnprintf(line, sizeof line, fmt, a);
+  va_end(a);
+  Serial.printf("\nC6> %s\n", line);
+  Serial.flush();
+}
+
+static void serialTask(void*) {
+  static uint8_t buf[CHUNK];
+  mbedtls_sha256_context sha;
+  mbedtls_sha256_init(&sha);
+  mbedtls_sha256_starts(&sha, 0);
+  bool ok = false;
+  if (!hostedBeginUpdate()) reply("FAIL the co-processor won't take an update");
+  else {
+    while (Serial.available()) Serial.read();  // a repeated start line from the laptop isn't data
+    reply("READY");
+    size_t got = 0;
+    Serial.setTimeout(10000);
+    while (got < wantLen) {
+      size_t n = std::min(CHUNK, wantLen - got);
+      size_t r = Serial.readBytes(buf, n);
+      if (r != n) {
+        reply("FAIL nothing more arrived (%u of %u bytes)", (unsigned)got, (unsigned)wantLen);
+        break;
+      }
+      mbedtls_sha256_update(&sha, buf, n);
+      if (!hostedWriteUpdate(buf, n)) {
+        reply("FAIL the co-processor didn't take part of it");
+        break;
+      }
+      got += n;
+      reply("OK %u", (unsigned)got);
+    }
+    if (got == wantLen) {
+      uint8_t h[32];
+      mbedtls_sha256_finish(&sha, h);
+      char hex[65];
+      for (int i = 0; i < 32; i++) snprintf(hex + i * 2, 3, "%02x", h[i]);
+      if (strcasecmp(hex, wantSha) != 0) reply("FAIL checksum doesn't match: nothing changed");
+      else if (!hostedEndUpdate()) reply("FAIL the co-processor didn't accept it: nothing changed");
+      else {
+        hostedActivateUpdate();  // can fail harmlessly on old firmware; the restart switches over
+        ok = true;
+      }
+    }
+  }
+  mbedtls_sha256_free(&sha);
+  if (ok) {
+    reply("DONE");
+    log_event("c6: updated over USB: restarting");
+    delay(1000);
+    ESP.restart();
+  }
+  serialBusy = false;
+  vTaskDelete(nullptr);
+}
+
+void serialLoop() {
+  static char line[100];
+  static size_t len = 0;
+  if (serialBusy) return;  // the transfer task reads the port
+  while (Serial.available()) {
+    int c = Serial.read();
+    if (c == '\r') continue;
+    if (c != '\n') {
+      if (len < sizeof line - 1) line[len++] = (char)c;
+      else len = 0;  // not a command line: start again
+      continue;
+    }
+    line[len] = 0;
+    len = 0;
+    unsigned long n = 0;
+    char hex[65] = "";
+    if (sscanf(line, "C6UPDATE %lu %64s", &n, hex) != 2) continue;
+    if (n < 64 * 1024 || n > 4 * 1024 * 1024 || strlen(hex) != 64) {
+      reply("FAIL that doesn't look like co-processor firmware");
+      continue;
+    }
+    wantLen = n;
+    strlcpy(wantSha, hex, sizeof wantSha);
+    serialBusy = true;
+    log_event("c6: update over USB (%lu bytes)", n);
+    if (xTaskCreatePinnedToCore(serialTask, "c6usb", 8192, nullptr, 2, nullptr, 0) != pdPASS) {
+      serialBusy = false;
+      reply("FAIL out of memory");
+    }
+    return;
   }
 }
 
