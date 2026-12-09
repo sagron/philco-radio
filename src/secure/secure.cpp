@@ -262,7 +262,7 @@ static esp_err_t hMe(httpd_req_t* r) {
   d["recover"] = recovering();
   String out;
   serializeJson(d, out);
-  return sendJson(r, 401, out);
+  return sendJson(r, 200, out);  // not signed in is an answer, not an error (no red line in the browser)
 }
 
 static esp_err_t hToken(httpd_req_t* r) {  // older pages ask for a WebSocket token first

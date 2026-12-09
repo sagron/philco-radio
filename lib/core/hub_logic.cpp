@@ -125,7 +125,7 @@ bool plainPath(const std::string& p) {
 
 bool publicAssetPath(const std::string& p) {
   if (!plainPath(p)) return false;
-  static const char* const pages[] = {"/display.html", "/index.html", "/manifest.json", "/static.wav", nullptr};
+  static const char* const pages[] = {"/display.html", "/index.html", "/manifest.json", "/display-manifest.json", "/static.wav", nullptr};
   for (const char* const* x = pages; *x; x++)
     if (p == *x) return true;
   auto endsWith = [&](const char* e) {

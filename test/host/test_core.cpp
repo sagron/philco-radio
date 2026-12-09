@@ -1205,7 +1205,7 @@ static void testPathSafety() {
   CHECK(!requestAllowed(Role::Guest, "GET", "/api/lib/%2e%2e/backup") && requestAllowed(Role::Guest, "GET", "/api/lib/browse"));
   // Public files: the app, never the radio's data.
   for (const char* ok : {"/display.html", "/index.html", "/login.js", "/library.js", "/vis-plugins.js", "/qrcode.js",
-                         "/icon.svg", "/manifest.json", "/static.wav", "/announce/am.mp3", "/announce/custom/fm.mp3"})
+                         "/icon.svg", "/manifest.json", "/display-manifest.json", "/static.wav", "/announce/am.mp3", "/announce/custom/fm.mp3"})
     CHECK(publicAssetPath(ok));
   for (const char* no : {"/tls/key.pem", "//tls/key.pem", "/accounts.json", "/sessions.json", "/accounts.json.tmp",
                          "/stations.json", "/profiles/p0123abcd.json", "/lightscenes.json", "/local.json", "/setup.html",

@@ -165,13 +165,38 @@ static void sweep(const shantyman::Subnet& s, std::vector<String>& open) {
 static std::vector<shantyman::Subnet> searchList() {
   std::vector<shantyman::Subnet> list;
   shantyman::parseSubnets(netcfg::wiimSubnets().c_str(), list);  // checked when saved
-  list.push_back(shantyman::ownSubnet(ntohl((uint32_t)netlink::ip()), ntohl((uint32_t)netlink::mask())));
+  shantyman::Subnet own = shantyman::ownSubnet(ntohl((uint32_t)netlink::ip()), ntohl((uint32_t)netlink::mask()));
+  list.push_back(own);
+  // The amp's last known address, on another VLAN: a new DHCP lease usually stays in its /24, so
+  // search that too without it having to be listed in Settings.
+  for (const String& h : {netcfg::wiimHost(), ampHostNow}) {
+    uint32_t a;
+    if (!isIp(h) || !shantyman::parseIPv4(h.c_str(), a)) continue;
+    shantyman::Subnet s;
+    s.net = a & 0xFFFFFF00u;
+    s.prefix = 24;
+    bool have = false;
+    for (const auto& x : list) have |= a >= x.first() && a <= x.last();
+    if (!have) list.push_back(s);
+  }
   return list;
 }
 
 // Every player we can reach. stopAtId: return as soon as that uuid turns up.
 static std::vector<AmpCandidate> findAll(const String& stopAtId, const char** how) {
   std::vector<AmpCandidate> found;
+  // The amp in use (or saved) first: it's the one most likely there, and mDNS and the subnet
+  // search can both miss it (another VLAN, a router that doesn't pass mDNS answers).
+  for (const String& h : {ampHostNow, netcfg::wiimHost()}) {
+    if (h.isEmpty()) continue;
+    bool dup = false;
+    for (const auto& c : found) dup |= c.ip == h;
+    AmpCandidate c;
+    if (!dup && identify(h, c)) found.push_back(c);
+  }
+  *how = "saved address";
+  for (const auto& c : found)
+    if (!stopAtId.isEmpty() && c.id == stopAtId) return found;
   mdnsFind(found);
   *how = "found automatically (mDNS)";
   for (const auto& c : found)
@@ -615,7 +640,8 @@ static void task(void*) {
       lastPoll = millis();
       WiimStatus s;
       wiim.getStatus(s);
-      if (s.valid) ampBadSince = 0;
+      // Time without Wi-Fi doesn't count against the amp: a dropout isn't the amp gone.
+      if (s.valid || !netlink::up()) ampBadSince = 0;
       else if (!ampBadSince) ampBadSince = millis();
       // Album and artwork come from a second call, so only ask when the track changes.
       static String metaFor;
@@ -636,7 +662,9 @@ static void task(void*) {
 
     // Amp gone quiet for 15 s (new DHCP lease, moved to another VLAN…): go and find it.
     bool retryDue = ampRetryAt && (int32_t)(millis() - ampRetryAt) >= 0;
-    if (ampCheckSoon || retryDue || (ampBadSince && millis() - ampBadSince > 15000 && (!lastAmpFind || millis() - lastAmpFind > 60000))) {
+    if (!netlink::up()) {
+      // Searching now would find nothing and call the amp lost: wait for the link to come back.
+    } else if (ampCheckSoon || retryDue || (ampBadSince && millis() - ampBadSince > 15000 && (!lastAmpFind || millis() - lastAmpFind > 60000))) {
       ampCheckSoon = false;
       ampRetryAt = 0;
       lastAmpFind = millis();

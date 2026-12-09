@@ -66,6 +66,7 @@ struct Conn {
 struct Server {
   esp_tls_cfg_server_t cfg;
   uint32_t handshakeMs;
+  int maxSessions;
 };
 
 constexpr int MAX_PENDING = 16;
@@ -257,6 +258,29 @@ int sslPending(httpd_handle_t hd, int fd) {
   return esp_tls_get_bytes_avail(c->tls);
 }
 
+// Keep a slot free. When every slot is taken the server makes room by closing the connection it
+// used least recently, and that can be one whose request is waiting its turn while the server
+// sends a big file on another: the browser gets an empty answer. So when a new connection takes
+// the last free slot, close the oldest one that's truly idle (nothing waiting to be read, not a
+// screen's WebSocket, not mid-handshake) now, before the server has to choose.
+void keepSlotFree(httpd_handle_t hd, int newFd, int maxSessions) {
+  size_t n = 16;
+  int fds[16];
+  if (httpd_get_client_list(hd, &n, fds) != ESP_OK || (int)n < maxSessions) return;
+  SockDbHead* victim = nullptr;
+  for (size_t i = 0; i < n; i++) {
+    if (fds[i] == newFd || httpd_ws_get_fd_info(hd, fds[i]) == HTTPD_WS_CLIENT_WEBSOCKET) continue;
+    SockDbHead* sd = httpd_sess_get(hd, fds[i]);
+    if (!sd || sd->fd != fds[i] || sd->for_async_req || sd->free_transport_ctx != closeConn || sd->pending_len) continue;
+    Conn* c = static_cast<Conn*>(sd->transport_ctx);
+    if (!c || c->state != State::Ready || esp_tls_get_bytes_avail(c->tls) > 0) continue;
+    int waiting = 0;
+    if (lwip_ioctl(fds[i], FIONREAD, &waiting) == 0 && waiting > 0) continue;  // a request has come in
+    if (!victim || sd->lru_counter < victim->lru_counter) victim = sd;
+  }
+  if (victim) httpd_sess_trigger_close(hd, victim->fd);
+}
+
 esp_err_t sslOpen(httpd_handle_t hd, int fd) {
   Server* s = static_cast<Server*>(httpd_get_global_transport_ctx(hd));
   esp_tls_t* tls = esp_tls_init();
@@ -305,6 +329,7 @@ esp_err_t sslOpen(httpd_handle_t hd, int fd) {
     pending[nPending++] = c;
     c->listed = true;
   }
+  if (!layoutBad) keepSlotFree(hd, fd, s->maxSessions);
   helper.kick();
   return ESP_OK;
 }
@@ -332,6 +357,7 @@ esp_err_t start(httpd_handle_t* out, httpd_config_t& hc, const Config& tc) {
   Server* s = static_cast<Server*>(calloc(1, sizeof(Server)));
   if (!s) return ESP_ERR_NO_MEM;
   s->handshakeMs = tc.handshakeMs;
+  s->maxSessions = hc.max_open_sockets;
   s->cfg.servercert_buf = copyOf(tc.cert, tc.certLen);
   s->cfg.servercert_bytes = tc.certLen;
   s->cfg.serverkey_buf = copyOf(tc.key, tc.keyLen);

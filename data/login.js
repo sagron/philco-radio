@@ -181,11 +181,13 @@
       me = st === 'out' || st === 'new' || st === 'recover' ? await loginForm(st === 'recover' ? 'recover' : st === 'new') : demoMe();
     } else {
       if (location.protocol !== 'https:') return { legacy: true };
-      try { me = await api('/api/me'); }
+      let out = null;
+      try { me = await api('/api/me'); if (me.signedIn === false) out = me; }
       catch (e) {
         if (e.status === 404) return { legacy: true };
-        me = await loginForm(e.data && e.data.recover ? 'recover' : !!(e.data && e.data.setup));
+        out = e.data || {};  // older radios answer 401
       }
+      if (out) me = await loginForm(out.recover ? 'recover' : !!out.setup);
     }
     // More than one profile → "Who's listening?" each time the page opens (like Netflix).
     if (!me.guest && me.profiles && me.profiles.length > 1) await pickProfiles(true);
