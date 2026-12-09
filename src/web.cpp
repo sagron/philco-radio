@@ -1,6 +1,9 @@
 #include "web.h"
 
 #include <ArduinoJson.h>
+
+#include <algorithm>
+#include <mutex>
 #include <AsyncJson.h>
 #include <ESPAsyncWebServer.h>
 #include <LittleFS.h>
@@ -1184,12 +1187,44 @@ extern const uint8_t setupHtmlEnd[] asm("_binary_data_setup_html_end");
 // Setup-network routes. Registered first and filtered to the "Shantyman-Setup" access point,
 // so they're live whenever that network is open and invisible on your home WiFi.
 static void registerSetupRoutes() {
+  // The networks the radio can see (it only joins 2.4 GHz ones, so not always what the phone
+  // sees): each name once at its strongest, strongest first; hidden ones left out. ?rescan=1
+  // starts a new scan; "scanning" says one is still running.
   server.on("/api/scan", HTTP_GET, [](AsyncWebServerRequest* r) {
-    JsonDocument d;
-    JsonArray a = d.to<JsonArray>();
     int n = WiFi.scanComplete();
-    for (int i = 0; i < n; i++) a.add(WiFi.SSID(i));
-    if (n == WIFI_SCAN_FAILED) WiFi.scanNetworks(true);
+    if (r->hasParam("rescan") && n != WIFI_SCAN_RUNNING) {
+      WiFi.scanDelete();
+      WiFi.scanNetworks(true);
+      n = WIFI_SCAN_RUNNING;
+    } else if (n == WIFI_SCAN_FAILED) {
+      WiFi.scanNetworks(true);
+      n = WIFI_SCAN_RUNNING;
+    }
+    struct Net {
+      String ssid;
+      int rssi;
+      bool lock;
+    };
+    std::vector<Net> nets;
+    for (int i = 0; i < n && nets.size() < 40; i++) {
+      String s = WiFi.SSID(i);
+      if (s.isEmpty()) continue;
+      int rssi = WiFi.RSSI(i);
+      bool lock = WiFi.encryptionType(i) != WIFI_AUTH_OPEN;
+      auto it = std::find_if(nets.begin(), nets.end(), [&](const Net& x) { return x.ssid == s; });
+      if (it == nets.end()) nets.push_back({s, rssi, lock});
+      else if (rssi > it->rssi) it->rssi = rssi, it->lock = lock;
+    }
+    std::sort(nets.begin(), nets.end(), [](const Net& a, const Net& b) { return a.rssi > b.rssi; });
+    JsonDocument d;
+    d["scanning"] = n == WIFI_SCAN_RUNNING;
+    JsonArray a = d["nets"].to<JsonArray>();
+    for (auto& x : nets) {
+      JsonObject o = a.add<JsonObject>();
+      o["ssid"] = x.ssid;
+      o["rssi"] = x.rssi;
+      o["lock"] = x.lock;
+    }
     String out;
     serializeJson(d, out);
     r->send(200, "application/json", out);

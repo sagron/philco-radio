@@ -24,10 +24,14 @@
     <p>Connect the radio to your home Wi-Fi.</p>
     <form id="f" method="post" action="/api/setup">
       <label>Wi-Fi network</label>
-      <input name="ssid" list="nets" required autocomplete="off">
-      <datalist id="nets"></datalist>
+      <div id="nets" class="nets"><p class="small">Looking for networks…</p></div>
+      <button id="rescan" type="button" class="quiet">Look again</button>
+      <div id="other" hidden>
+        <label>Network name</label>
+        <input id="ssid" name="ssid" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32">
+      </div>
       <label>Wi-Fi password</label>
-      <input name="pass" type="password">
+      <input id="pass" name="pass" type="password" maxlength="64">
       <details><summary>More</summary>
         <label>WiiM IP address (optional: the radio finds it by itself)</label>
         <input name="wiim" inputmode="decimal" placeholder="192.168.1.50">
@@ -61,6 +65,12 @@
   .addr { font: 24px ui-monospace, monospace; background: #1e130b; border: 1px solid #5a3c26; border-radius: 10px; padding: 14px; text-align: center; word-break: break-all; user-select: all; }
   details { margin-top: 14px; font: 14px system-ui, sans-serif; color: #b49c7a; } ol { font: 14px/1.5 system-ui, sans-serif; color: #f2e6c9; padding-left: 20px; }
   button.quiet { background: none; border: 1px solid #5a3c26; color: #f2e6c9; margin-top: 10px; }
+  .nets { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+  .nets button { display: flex; justify-content: space-between; align-items: center; margin: 0; text-align: left;
+    background: #1e130b; border: 1px solid #5a3c26; color: #f2e6c9; font: 16px system-ui, sans-serif; }
+  .nets button.on { border-color: #e8a33c; background: #3a2414; }
+  .nets .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nets .sig { flex: none; margin-left: 10px; font: 13px ui-monospace, monospace; color: #b49c7a; }
 </style>
 <script>
 const $ = id => document.getElementById(id);
@@ -68,9 +78,49 @@ const show = n => ['step1', 'step2', 'step3'].forEach((id, i) => $(id).hidden = 
 // Back on the setup network after being dropped (the radio switched channels to join the home
 // Wi-Fi)? The radio kept the result: show it straight away.
 fetch('/api/setupStatus').then(r => r.json()).then(j => { if (j.state === 'connected' || j.state === 'joining') { show(2); poll(); } }).catch(() => {});
-fetch('/api/scan').then(r => r.json()).then(list => {
-  $('nets').innerHTML = list.map(n => `<option value="${n.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">`).join('');
-}).catch(() => {});
+// The networks the radio sees, strongest first. Names come from any router nearby: they go in as
+// text, never as HTML.
+const bars = rssi => rssi >= -55 ? '▂▄▆█' : rssi >= -67 ? '▂▄▆ ' : rssi >= -78 ? '▂▄  ' : '▂   ';
+function pick(btn, ssid) {
+  document.querySelectorAll('.nets button').forEach(b => b.classList.toggle('on', b === btn));
+  $('other').hidden = ssid !== null;
+  $('ssid').value = ssid ?? '';
+  (ssid === null ? $('ssid') : $('pass')).focus();
+}
+function netButton(label, sig, ssid) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  const n = document.createElement('span');
+  n.className = 'name';
+  n.textContent = label;
+  const s = document.createElement('span');
+  s.className = 'sig';
+  s.textContent = sig;
+  b.append(n, s);
+  b.onclick = () => pick(b, ssid);
+  return b;
+}
+function scan(again) {
+  fetch('/api/scan' + (again ? '?rescan=1' : '')).then(r => r.json()).then(j => {
+    const box = $('nets'), chosen = $('ssid').value;
+    box.replaceChildren();
+    for (const n of j.nets || []) {
+      const b = netButton(n.ssid, (n.lock ? '🔒 ' : '') + bars(n.rssi), n.ssid);
+      if (n.ssid === chosen && $('other').hidden) b.classList.add('on');
+      box.append(b);
+    }
+    if (!(j.nets || []).length) {
+      const p = document.createElement('p');
+      p.className = 'small';
+      p.textContent = j.scanning ? 'Looking for networks…' : 'No networks found. Move the radio nearer the router and look again, or type the name.';
+      box.append(p);
+    }
+    box.append(netButton('Other network…', '', null));
+    if (j.scanning) setTimeout(() => scan(false), 1500);
+  }).catch(() => setTimeout(() => scan(false), 3000));
+}
+scan(false);
+$('rescan').onclick = () => { $('nets').querySelector('p')?.remove(); scan(true); };
 let url = '', misses = 0, finished = false;
 $('f').onsubmit = async e => {
   e.preventDefault();
