@@ -1,4 +1,5 @@
 #include "netconfig.h"
+#include "logbuf.h"
 
 #include "config.h"
 
@@ -395,10 +396,10 @@ void startSetupPortal() {
   if (!watching) {
     watching = true;
     Network.onEvent([](arduino_event_id_t e, arduino_event_info_t info) {
-      if (e == ARDUINO_EVENT_WIFI_AP_STACONNECTED) log_i("Setup network: a phone joined");
-      else if (e == ARDUINO_EVENT_WIFI_AP_STADISCONNECTED) log_i("Setup network: a phone left");
+      if (e == ARDUINO_EVENT_WIFI_AP_STACONNECTED) log_event("Setup network: a phone joined");
+      else if (e == ARDUINO_EVENT_WIFI_AP_STADISCONNECTED) log_event("Setup network: a phone left");
       else if (e == ARDUINO_EVENT_WIFI_AP_STAIPASSIGNED)
-        log_i("Setup network: gave a phone %s", IPAddress(info.wifi_ap_staipassigned.ip.addr).toString().c_str());
+        log_event("Setup network: gave a phone %s", IPAddress(info.wifi_ap_staipassigned.ip.addr).toString().c_str());
     });
   }
   if (!saved.isEmpty()) WiFi.begin(saved.c_str(), password().c_str());
@@ -414,7 +415,7 @@ void stopSetupPortal() {
   dnsUdp.close();
   WiFi.softAPdisconnect(true);
   WiFi.mode(WIFI_STA);
-  log_i("Home network back; setup network closed");
+  log_event("Home network back; setup network closed");
 }
 
 bool inSetupPortal() { return portal; }

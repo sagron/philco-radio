@@ -1,4 +1,5 @@
 #include "settings.h"
+#include "logbuf.h"
 
 #include <LittleFS.h>
 #include <Preferences.h>
@@ -480,7 +481,7 @@ void begin() {
   }
   for (auto& s : STEPS) {
     if (s.to <= ver || s.to > VERSION) continue;
-    log_i("settings: version %u (%s)", s.to, s.what);
+    log_event("settings: version %u (%s)", s.to, s.what);
     if (s.run) s.run();
     p.putUShort("ver", s.to);
   }

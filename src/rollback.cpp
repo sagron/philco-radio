@@ -1,4 +1,5 @@
 #include "rollback.h"
+#include "logbuf.h"
 
 #include <Preferences.h>
 #include <esp_ota_ops.h>
@@ -64,7 +65,7 @@ void loop(uint32_t now, bool online) {
   p.putBool("trial", false);
   p.putUChar("starts", 0);
   p.end();
-  log_i("rollback: this version is good");
+  log_event("rollback: this version is good");
 }
 
 String notice() { return noticeText; }

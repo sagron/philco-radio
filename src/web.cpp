@@ -1,4 +1,5 @@
 #include "web.h"
+#include "logbuf.h"
 
 #include <ArduinoJson.h>
 
@@ -1272,6 +1273,7 @@ static void registerSetupRoutes() {
   server.on("/api/setup", HTTP_POST, [](AsyncWebServerRequest* r) {
     auto val = [&](const char* k) { return r->hasParam(k, true) ? r->getParam(k, true)->value() : String(); };
     if (netcfg::save(val("ssid"), val("pass"), val("wiim"), val("ui"))) {
+      log_event("Setup network: Wi-Fi saved (%s), joining it", val("ssid").c_str());
       netcfg::setFindMe(val("findMe") == "1");  // the checkbox; unticked = never reported online
       setupJoinAt = millis();
       setupDone = false;
@@ -1817,7 +1819,7 @@ void loop(uint32_t now) {
   // and only while it is up: phones only pop up a setup page that way.
   if (netcfg::inSetupPortal() && !setupListener) {
     setupListener = server.listenOn(WiFi.softAPIP());
-    log_i("Setup network: setup page at http://%s", WiFi.softAPIP().toString().c_str());
+    log_event("Setup network: setup page at http://%s", WiFi.softAPIP().toString().c_str());
   }
   else if (!netcfg::inSetupPortal() && setupListener) { setupListener->end(); delete setupListener; setupListener = nullptr; }
   WebCmd c{};

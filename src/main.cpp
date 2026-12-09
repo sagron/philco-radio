@@ -194,7 +194,7 @@ static void onWifiUp() {
   // configTime() resets TZ to UTC; the alarm needs local time.
   wake::applyTimeZone();
   secure::begin();  // HTTPS front end on 443
-  log_i("Online at http://%s.local (%s)", netcfg::hostName().c_str(), netlink::ip().toString().c_str());
+  log_event("Online at http://%s.local (%s)", netcfg::hostName().c_str(), netlink::ip().toString().c_str());
 }
 
 // Admin password recovery: within 2 minutes of power-on, hold the board's BOOT button — or press

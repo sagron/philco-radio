@@ -1,5 +1,6 @@
 #define MBEDTLS_ALLOW_PRIVATE_ACCESS  // certificate fields (subject, dates) for the info page
 #include "tls.h"
+#include "../logbuf.h"
 #include "../mem.h"
 #include "../settings.h"
 
@@ -98,7 +99,7 @@ static bool makeSelfSigned(const String& host, const String& ip) {  // caller ho
   mbedtls_pk_free(&pk);
   mbedtls_ctr_drbg_free(&drbg);
   mbedtls_entropy_free(&ent);
-  if (ok) log_i("tls: made a self-signed certificate for %s.local", host.c_str());
+  if (ok) log_event("tls: made a self-signed certificate for %s.local", host.c_str());
   return ok;
 }
 
@@ -117,7 +118,7 @@ bool ensure(const String& host, const String& ip) {
   // (an uploaded or Let's Encrypt certificate is for a domain name, so it's kept).
   bool stale = self.length() && ip.length() && ip != "0.0.0.0" && self != ip + " " + host;
   if (cert.length() && key.length() && !stale) return true;
-  if (stale) log_i("tls: the radio is now %s.local at %s: new self-signed certificate", host.c_str(), ip.c_str());
+  if (stale) log_event("tls: the radio is now %s.local at %s: new self-signed certificate", host.c_str(), ip.c_str());
   return makeSelfSigned(host, ip);
 }
 

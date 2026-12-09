@@ -3,6 +3,7 @@
 // ESP-IDF's FAT driver, built without exFAT, so cards over 32 GB (sold formatted exFAT) wouldn't open.
 // Wrapped as an Arduino fs::FS so the web server and the rest of the firmware use it like LittleFS.
 #include "sdcard.h"
+#include "logbuf.h"
 
 #include <FSImpl.h>
 #include <SdFat.h>
@@ -337,7 +338,7 @@ bool begin() {
   }
   ioErrors = 0;
   bool ok = openVolume();
-  log_i("sdcard: %llu MB card, %s", (unsigned long long)card->csd.capacity * card->csd.sector_size / 1000000,
+  log_event("sdcard: %llu MB card, %s", (unsigned long long)card->csd.capacity * card->csd.sector_size / 1000000,
         ok ? type() : "no file system");
   return ok;
 }
@@ -420,7 +421,7 @@ bool format(String& e) {
     return e = "Formatting the card failed", false;
   }
   if (!openVolume()) return e = "The card was formatted but won't open", false;
-  log_i("sdcard: formatted %s", type());
+  log_event("sdcard: formatted %s", type());
   return true;
 }
 

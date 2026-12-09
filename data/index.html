@@ -721,7 +721,14 @@
     <p class="np">What the radio is doing, for when something's wrong and the USB port is out of reach inside the cabinet.</p>
     <div class="np" id="diagStat"></div>
     <pre id="diagLog" style="max-height:320px;overflow:auto;font:11px/1.4 ui-monospace,Menlo,monospace;background:#1e130b;border:1px solid var(--line);border-radius:8px;padding:8px;white-space:pre-wrap;margin:8px 0 0"></pre>
-    <div class="row" style="margin-top:6px"><button id="diagRef">Refresh</button><button id="diagCopy">Copy</button></div>
+    <div class="row" style="margin-top:6px"><button id="diagRef">Refresh</button><button id="diagCopy">Copy</button><button id="diagSave">Download</button></div>
+    <label>How much to log</label>
+    <select id="logLevel"><option value="error">Errors only</option><option value="warn">Warnings and errors (normal)</option><option value="info">Everything (for tracking down a problem)</option></select>
+    <p class="np" style="margin-top:4px">Setting up, registering and changes to settings are always logged.</p>
+    <div class="list"><div class="item"><div>Keep the log on the SD card<small id="logSdMsg">Off</small></div><button id="logSd">Off</button></div></div>
+    <label>Most to keep on the card (MB)</label>
+    <div class="row"><input id="logSdMB" type="number" min="1" max="1024" step="1" style="flex:1"><button id="logSdSet" style="flex:0 0 auto">Save</button></div>
+    <p class="np" style="margin-top:4px">Kept in four files in /logs. When they're full the oldest is deleted, so the card never fills up. Unlike the lines above, the card's copy is still there after a restart.</p>
   </section>
 
   <section>
@@ -2762,16 +2769,39 @@ $('#devOthers').onclick = async () => {
 // ---------- diagnostics
 async function loadDiag() {
   try {
-    const d = DEMO ? { version: S.fw ? S.fw.version : 'demo', uptime: 3 * 86400 + 4000, reset: 'power on', heapFree: 214000, heapMin: 160000, psramFree: 29e6, psramSize: 32e6, rssi: -58, ssid: 'Home', ip: '192.168.1.50', chip: 'ESP32-P4',
+    const d = DEMO ? { version: S.fw ? S.fw.version : 'demo', uptime: 3 * 86400 + 4000, reset: 'power on', heapFree: 214000, heapMin: 160000, psramFree: 29e6, psramSize: 32e6, rssi: -58, ssid: 'Home', ip: '192.168.1.50', chip: 'ESP32-P4', logLevel: 'warn', sdLog: true, sdMB: 16, sdState: 'writing', sdUsed: 3.2e6,
       log: ['11-28 03:12:01 I (1203) ARDUINO: fw: up to date', '11-28 07:40:15 I (1500) ARDUINO: acme: certificate is good for 61 days', '11-28 08:02:44 I (1600) ARDUINO: radio: tuned 97.3 FM'] } : await ShantymanAuth.api('/api/diag');
     const up = d.uptime, dur = up > 86400 ? Math.floor(up / 86400) + ' d ' + Math.floor(up % 86400 / 3600) + ' h' : Math.floor(up / 3600) + ' h ' + Math.floor(up % 3600 / 60) + ' min';
     const sig = d.link === 'ethernet' ? 'Ethernet cable' : d.rssi ? (d.rssi > -60 ? 'strong' : d.rssi > -72 ? 'fair' : 'weak') + ` (${d.rssi} dBm)` : 'not connected';
     $('#diagStat').innerHTML = `${esc(d.chip || '')} · version ${esc(d.version)} · up ${dur} (last start: ${esc(d.reset)})<br>Memory free ${Math.round(d.heapFree / 1024)} KB (lowest ${Math.round(d.heapMin / 1024)} KB)${d.psramSize ? `, PSRAM ${Math.round(d.psramFree / 1048576)} of ${Math.round(d.psramSize / 1048576)} MB` : ''}<br>Wi-Fi ${esc(d.ssid || '')} ${sig}, ${esc(d.ip)}`;
     $('#diagLog').textContent = (d.log || []).join('\n') || '(no log lines yet)';
     $('#diagLog').scrollTop = 1e9;
+    showLogSettings(d);
   } catch (e) { $('#diagStat').textContent = e.message; }
 }
 $('#diagRef').onclick = loadDiag;
+// Log settings: how much to log, and the copy on the SD card.
+function showLogSettings(d) {
+  if (!d.logLevel) return;
+  $('#logLevel').value = d.logLevel;
+  $('#logSd').textContent = d.sdLog ? 'On' : 'Off'; $('#logSd').classList.toggle('on', !!d.sdLog);
+  if (document.activeElement !== $('#logSdMB')) $('#logSdMB').value = d.sdMB || 16;
+  const mb = n => (n / 1048576).toFixed(n < 10485760 ? 1 : 0);
+  $('#logSdMsg').textContent = !d.sdLog ? 'Off' : d.sdState === 'writing' ? `${mb(d.sdUsed || 0)} of ${d.sdMB} MB used` :
+    d.sdState === 'no card' ? 'Waiting for an SD card' : d.sdState === 'card error' ? "The card isn't taking it: check it under Downloads" : 'Starting…';
+}
+async function setLog(body) {
+  try { if (!DEMO) showLogSettings(await ShantymanAuth.api('/api/diag', body)); uiNote('Saved'); }
+  catch (e) { uiNote(e.message); loadDiag(); }
+}
+$('#logLevel').onchange = () => setLog({ level: $('#logLevel').value });
+$('#logSd').onclick = () => setLog({ sd: !$('#logSd').classList.contains('on') });
+$('#logSdSet').onclick = () => {
+  const v = Math.round(+$('#logSdMB').value);
+  if (!(v >= 1 && v <= 1024)) { $('#logSdMB').focus(); uiNote('Between 1 and 1024 MB'); return; }
+  setLog({ sdMB: v });
+};
+$('#diagSave').onclick = () => { if (!DEMO) location.href = '/api/diag/log'; };
 $('#diagCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#diagStat').innerText + '\n\n' + $('#diagLog').textContent); $('#diagCopy').textContent = 'Copied'; setTimeout(() => $('#diagCopy').textContent = 'Copy', 1500); } catch (e) {} };
 // ---------- Home Assistant
 let haTls = false, haShown = false;

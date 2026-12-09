@@ -1,5 +1,6 @@
 #define MBEDTLS_ALLOW_PRIVATE_ACCESS  // the account key's public point, for the JWK
 #include "../http_util.h"
+#include "../logbuf.h"
 #include "acme.h"
 
 #include <HTTPClient.h>
@@ -97,7 +98,7 @@ static void save() {
 static void setStep(const String& s) {
   Lock l;
   step = s;
-  log_i("acme: %s", s.c_str());
+  log_event("acme: %s", s.c_str());
 }
 
 // ------------------------------------------------------------------ HTTPS client
@@ -656,7 +657,7 @@ void useServiceName(const String& name) {
   cfg.on = true;
   nextAt = 0;  // get the certificate soon
   save();
-  log_i("acme: this radio's own name is %s", name.c_str());
+  log_event("acme: this radio's own name is %s", name.c_str());
 }
 String issuedFor() {
   Lock l;

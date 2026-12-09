@@ -1,4 +1,5 @@
 #include "fw_update.h"
+#include "logbuf.h"
 
 #include <HTTPClient.h>
 #include <LittleFS.h>
@@ -458,7 +459,7 @@ void loop(uint32_t now) {
       ready = available && !fwUrl.isEmpty() && latest != failedTag;
     }
     if (ready && quietTime()) {
-      log_i("fw: installing %s automatically", latest.c_str());
+      log_event("fw: installing %s automatically", latest.c_str());
       requestedInstall = true;
     }
   }

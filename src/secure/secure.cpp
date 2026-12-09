@@ -348,15 +348,57 @@ static esp_err_t hSessions(httpd_req_t* r) {
 }
 
 // Diagnostics for admins: uptime, memory, Wi-Fi, why it last restarted, and recent log lines.
+// POST {level, sd, sdMB} changes the log settings.
 static esp_err_t hDiag(httpd_req_t* r) {
   accounts::Session s;
   if (!requireAdmin(r, s)) return ESP_OK;
+  if (r->method == HTTP_POST) {
+    String body, err;
+    int st = readBody(r, body, 1024);
+    if (st) return sendErr(r, st, bodyError(st));
+    JsonDocument in;
+    if (deserializeJson(in, body)) return sendErr(r, 400, "Bad request.");
+    if (!logbuf::configure(in.as<JsonVariantConst>(), err)) return sendErr(r, 400, err.c_str());
+  }
   JsonDocument d;
   logbuf::diagJson(d.to<JsonObject>());
   logbuf::linesJson(d["log"].to<JsonArray>());
   String out;
   serializeJson(d, out);
   return sendJson(r, 200, out);
+}
+
+// The log kept on the SD card, oldest first, as one text file to save; then the lines in memory
+// that haven't reached the card yet are left out (they're on the Diagnostics page).
+static esp_err_t hDiagLog(httpd_req_t* r) {
+  accounts::Session s;
+  if (!requireAdmin(r, s)) return ESP_OK;
+  Scratch buf(4096);
+  if (!buf.ok()) return sendErr(r, 503, "The radio is short of memory just now: try again in a minute.");
+  httpd_resp_set_type(r, "text/plain; charset=utf-8");
+  httpd_resp_set_hdr(r, "Content-Disposition", "attachment; filename=\"shantyman-log.txt\"");
+  httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+  bool any = false, ok = true;
+  logbuf::eachSavedFile([&](File& f) {
+    any = true;
+    while (ok) {
+      size_t n = f.read(buf.data(), buf.size());
+      if (!n) break;
+      ok = httpd_resp_send_chunk(r, buf.chars(), n) == ESP_OK;
+    }
+    return ok;
+  });
+  if (!ok) return ESP_FAIL;
+  if (!any) {  // no card copy: the lines in memory instead
+    JsonDocument d;
+    JsonArray a = d.to<JsonArray>();
+    logbuf::linesJson(a);
+    for (JsonVariant v : a) {
+      String line = v.as<String>() + "\n";
+      if (httpd_resp_send_chunk(r, line.c_str(), line.length()) != ESP_OK) return ESP_FAIL;
+    }
+  }
+  return httpd_resp_send_chunk(r, nullptr, 0);
 }
 
 static esp_err_t hLogout(httpd_req_t* r) {
@@ -737,7 +779,7 @@ static esp_err_t hUpdate(httpd_req_t* r) {
   if (!ok) return sendErr(r, 400, "Upload failed: " + err);
   if (!fs) rollback::markPending("uploaded from a laptop");
   restartAfterUpload = true;
-  log_i("secure: %s uploaded (%u bytes), restarting", fs ? "web files" : "firmware", (unsigned)total);
+  log_event("secure: %s uploaded (%u bytes), restarting", fs ? "web files" : "firmware", (unsigned)total);
   return sendJson(r, 200, "{\"ok\":true,\"restarting\":true}");
 }
 
@@ -1174,6 +1216,8 @@ static bool start() {
   reg("/api/sessions", HTTP_GET, hSessions);
   reg("/api/sessions", HTTP_POST, hSessions);
   reg("/api/diag", HTTP_GET, hDiag);
+  reg("/api/diag", HTTP_POST, hDiag);
+  reg("/api/diag/log", HTTP_GET, hDiagLog);
   reg("/api/tls", HTTP_GET, hTls);
   reg("/api/tls", HTTP_PUT, hTls);
   reg("/api/tls", HTTP_POST, hTls);
@@ -1190,7 +1234,7 @@ static bool start() {
   }
   building = nullptr;
   MDNS.addService("https", "tcp", 443);
-  log_i("secure: HTTPS on port 443");
+  log_event("secure: HTTPS on port 443");
   return true;
 }
 

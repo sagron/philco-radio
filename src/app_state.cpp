@@ -1,4 +1,5 @@
 #include <nvs.h>
+#include "logbuf.h"
 #include <nvs_flash.h>
 #include <vector>
 #include <cstring>
@@ -100,7 +101,7 @@ static void migrateOldSettings() {
   }
   nvs_close(to);
   nvs_close(from);
-  log_i("Moved %d saved settings to the new name", n);
+  log_event("Moved %d saved settings to the new name", n);
 }
 
 static LightLook captureLook() {

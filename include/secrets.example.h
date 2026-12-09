@@ -8,4 +8,4 @@
 #define UI_PASSWORD "change-me"
 
 // WiiM Amp Pro IP address. Give it a DHCP reservation in your router.
-#define WIIM_HOST "192.168.1.50"
+#define WIIM_HOST ""  // "" = the radio finds the WiiM by itself; or its address, e.g. "192.168.1.50"

@@ -1,4 +1,5 @@
 #include "net_task.h"
+#include "logbuf.h"
 
 #include <ESPmDNS.h>
 #include <lwip/sockets.h>
@@ -212,7 +213,7 @@ static void ensureAmp() {
       if (!id.isEmpty() && f.id == id) pick = &f;
     if (!pick && id.isEmpty() && found.size() == 1) pick = &found[0];  // first setup, only one WiiM
     if (pick) {
-      log_i("WiiM %s at %s (%s)", pick->name.c_str(), pick->ip.c_str(), how);
+      log_event("WiiM %s at %s (%s)", pick->name.c_str(), pick->ip.c_str(), how);
       useAmp(*pick, how);
     } else {
       log_w("WiiM not found (%u players seen)", (unsigned)found.size());

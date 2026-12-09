@@ -1,4 +1,5 @@
 #include "http_util.h"
+#include "logbuf.h"
 #include "cloud.h"
 
 #include <HTTPClient.h>
@@ -285,7 +286,7 @@ static void doSetup() {
   lastError = "";
   reconnect = true;
   linksAt = 0;
-  log_i("cloud: set up as %s", cfg.thing.c_str());
+  log_event("cloud: set up as %s", cfg.thing.c_str());
 }
 
 static void radioCall(JsonDocument& b) {
@@ -431,7 +432,7 @@ static void work(uint32_t now) {
     setError("");
     sent = "";
     touchState(false);
-    log_i("cloud: connected as %s", c.thing.c_str());
+    log_event("cloud: connected as %s", c.thing.c_str());
   }
   mqtt.loop();
   if (online != mqtt.connected()) { online = mqtt.connected(); touchState(false); }
@@ -533,7 +534,7 @@ static void nameTick(uint32_t now) {
     JsonDocument b, r;
     String err;
     if (!radioCall("dns-name", b, r, err)) {
-      log_i("radio name: %s", err.c_str());
+      log_event("radio name: %s", err.c_str());
       return;
     }
     name = r["name"] | "";
