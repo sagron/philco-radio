@@ -46,8 +46,8 @@ std::string cleanRds(const char* s, size_t max) {
   std::string out;
   if (!s) return out;
   bool space = false;
-  for (const char* p = s; *p && out.size() < max; p++) {
-    unsigned char c = (unsigned char)*p;
+  for (size_t i = 0; i < max && s[i]; i++) {  // reads at most max characters: s needn't end in a NUL
+    unsigned char c = (unsigned char)s[i];
     if (c < 0x20 || c > 0x7e || c == '"' || c == '<' || c == '\\') c = ' ';
     if (c == ' ') { space = !out.empty(); continue; }
     if (space && out.size() + 1 < max) out += ' ';

@@ -430,6 +430,7 @@ static void testFeatures() {
   CHECK(!versionNewer("v0.1.0", "v0.1.0") && !versionNewer("v0.1.0", "v0.2.0") && !versionNewer("v0.2", "v0.2.0"));
   CHECK(versionNewer("v0.1.0", "dev") && versionNewer("v0.1.0", "dev-1a2b3c4") && !versionNewer("dev", "v0.1.0"));
   CHECK(!versionNewer("nightly", "v0.1.0") && versionNewer("v0.3.0", "v0.2.0-rc1"));
+  CHECK(!versionNewer("v88888888888888888888.0.0", "v0.1.0") && versionNewer("v999999999.0.0", "v0.1.0"));
 
   CHECK(isStreamContentType("audio/mpeg") && isStreamContentType("audio/aacp") && isStreamContentType("Audio/MPEG; charset=x"));
   CHECK(isStreamContentType("application/vnd.apple.mpegurl") && isStreamContentType("application/ogg") && isStreamContentType("audio/x-scpls"));
@@ -1132,6 +1133,11 @@ static void testTuner() {
   // RDS text
   CHECK(cleanRds("  WXRT  ", 8) == "WXRT" && cleanRds("KEXP\x01\x02 90.3", 16) == "KEXP 90.3" && cleanRds("", 8).empty() && cleanRds(nullptr, 8).empty());
   CHECK(cleanRds("ABCDEFGHIJ", 8) == "ABCDEFGH" && cleanRds("a  <b>  c", 16) == "a b> c");
+  {
+    const char blanks[8] = {' ', ' ', ' ', '', ' ', ' ', ' ', ' '};  // no NUL: stops at 8
+    const char ps[8] = {' ', 'K', 'E', 'X', 'P', ' ', ' ', ' '};
+    CHECK(cleanRds(blanks, sizeof blanks).empty() && cleanRds(ps, sizeof ps) == "KEXP");
+  }
   // Scan plans: whole band on AM/FM, broadcast segments on shortwave.
   auto fm = scanPlan(Band::FM), am = scanPlan(Band::AM), sw = scanPlan(Band::SW);
   CHECK(fm.size() == 201 && fm.front() == 88000 && fm.back() == 108000);

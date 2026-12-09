@@ -32,7 +32,8 @@ bool tunerOnStation(Band b, uint8_t rssi, uint8_t snr);
 int tunerBars(Band b, uint8_t rssi, uint8_t snr);
 
 // RDS text (an FM station's name or its scrolling text): printable characters only, spaces
-// trimmed and squeezed, at most `max` characters. Empty when nothing useful came through.
+// trimmed and squeezed, at most `max` characters. Reads no more than `max` characters of s (it may
+// be a receiver's buffer with no NUL). Empty when nothing useful came through.
 std::string cleanRds(const char* s, size_t max);
 // RDS RadioText ("Now playing: Artist - Title", "Title by Artist"…) as artist and title. False if
 // it doesn't look like a song (a station slogan, a phone number…): show it as it is then.

@@ -12,7 +12,10 @@ static bool parseVersion(const std::string& s, long out[3]) {
   for (int part = 0; part < 3; part++) {
     if (i >= s.size() || !isdigit((unsigned char)s[i])) return part > 0;
     long n = 0;
-    while (i < s.size() && isdigit((unsigned char)s[i])) n = n * 10 + (s[i++] - '0');
+    for (int digits = 0; i < s.size() && isdigit((unsigned char)s[i]); digits++) {
+      if (digits == 9) return false;  // no release has a part that long (and it would overflow)
+      n = n * 10 + (s[i++] - '0');
+    }
     out[part] = n;
     if (i < s.size() && s[i] == '.') i++;
     else return i == s.size() || s[i] == '-' || s[i] == '+';
