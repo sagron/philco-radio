@@ -62,7 +62,7 @@ uint32_t failures() { return failed; }
 void OnDemand::kick() {
   again_ = true;
   if (running_.exchange(true)) return;  // running: it sees again_ and goes round once more
-  if (xTaskCreatePinnedToCore(run, name_, stack_, this, 1, nullptr, 0) != pdPASS) {
+  if (xTaskCreatePinnedToCore(run, name_, stack_, this, priority_, nullptr, 0) != pdPASS) {
     running_ = false;  // again_ stays set: the next kick tries to make the task again
     log_e("mem: no room to start %s (%u bytes of stack); it'll try again next time", name_, (unsigned)stack_);
   }

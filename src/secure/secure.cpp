@@ -9,7 +9,7 @@
 #include <LittleFS.h>
 #include <Preferences.h>
 #include <WiFi.h>
-#include <esp_https_server.h>
+#include <esp_http_server.h>
 #include <esp_rom_crc.h>
 #include <mdns.h>
 #include <lwip/sockets.h>
@@ -24,6 +24,7 @@
 
 #include "accounts.h"
 #include "acme.h"
+#include "tls_server.h"
 #include "app_state.h"
 #include "guest_links.h"
 #include "bands.h"
@@ -1245,32 +1246,31 @@ static void reg(const char* uri, httpd_method_t m, esp_err_t (*fn)(httpd_req_t*)
 }
 
 static bool start() {
-  httpd_ssl_config_t c = HTTPD_SSL_CONFIG_DEFAULT();
+  httpd_config_t c = HTTPD_DEFAULT_CONFIG();
   const String certPem = tls::certPem(), keyPem = tls::keyPem();  // the server copies them when it starts
-  c.servercert = (const uint8_t*)certPem.c_str();
-  c.servercert_len = certPem.length() + 1;
-  c.prvtkey_pem = (const uint8_t*)keyPem.c_str();
-  c.prvtkey_len = keyPem.length() + 1;
-  c.httpd.max_uri_handlers = 40;
-  c.httpd.max_open_sockets = 8;
-  c.httpd.lru_purge_enable = true;
+  tlsserver::Config t;
+  t.cert = (const uint8_t*)certPem.c_str();
+  t.certLen = certPem.length() + 1;
+  t.key = (const uint8_t*)keyPem.c_str();
+  t.keyLen = keyPem.length() + 1;
+  // Handshakes run beside the server (tls_server.cpp), so a connection that says nothing (browsers
+  // open spare ones ahead of time) holds up no one; it's dropped after this long.
+  t.handshakeMs = 5000;
+  c.server_port = 443;
+  c.max_uri_handlers = 40;
+  c.max_open_sockets = 8;
+  c.lru_purge_enable = true;
   // A browser that vanished (a phone leaving the Wi-Fi) leaves its connection open on our side until
   // the slot is needed. Probing idle connections frees those within about 25 s, so they don't sit on
   // sockets the radio's own requests need (16 in all).
-  c.httpd.keep_alive_enable = true;
-  c.httpd.keep_alive_idle = 10;
-  c.httpd.keep_alive_interval = 5;
-  c.httpd.keep_alive_count = 3;
-  // The server does each handshake in its one task, so while it waits on a connection that says
-  // nothing (browsers open spare ones ahead of time) no one else is served: the framework's
-  // 10 s default froze first page loads for up to 10 s. The limit is checked after each read, and a
-  // read waits up to 5 s (recv_wait_timeout), so 4 s drops a silent connection after one read (about
-  // 5 s) while a real handshake on a slow link still has room. (Reads of 1 s broke real handshakes.)
-  c.tls_handshake_timeout_ms = 4000;
-  c.httpd.stack_size = 10240;  // under 3 KB used at its deepest, handshakes included; mem::checkStacks watches it
-  c.httpd.ctrl_port = 32770;
-  c.httpd.uri_match_fn = httpd_uri_match_wildcard;
-  if (httpd_ssl_start(&building, &c) != ESP_OK) {
+  c.keep_alive_enable = true;
+  c.keep_alive_idle = 10;
+  c.keep_alive_interval = 5;
+  c.keep_alive_count = 3;
+  c.stack_size = 10240;  // under 3 KB used at its deepest; mem::checkStacks watches it
+  c.ctrl_port = 32770;
+  c.uri_match_fn = httpd_uri_match_wildcard;
+  if (tlsserver::start(&building, c, t) != ESP_OK) {
     building = nullptr;
     log_e("secure: HTTPS server didn't start");
     return false;
@@ -1364,7 +1364,7 @@ static void restartWork() {  // a new certificate: restart the server with it
   xSemaphoreTake(cmu, portMAX_DELAY);
   clients.clear();
   xSemaphoreGive(cmu);
-  if (old) httpd_ssl_stop(old);
+  if (old) tlsserver::stop(old);
   tls::ensure(netcfg::hostName(), netlink::ip().toString());
   start();
 }

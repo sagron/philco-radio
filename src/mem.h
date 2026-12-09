@@ -77,7 +77,8 @@ uint32_t failures();
 //   static mem::OnDemand job("acme", 16384, renewal);   ...   job.kick();
 class OnDemand {
  public:
-  OnDemand(const char* name, uint32_t stack, void (*work)()) : name_(name), stack_(stack), work_(work) {}
+  OnDemand(const char* name, uint32_t stack, void (*work)(), UBaseType_t priority = 1)
+      : name_(name), stack_(stack), work_(work), priority_(priority) {}
   void kick();
   bool busy() const { return running_; }
 
@@ -86,6 +87,7 @@ class OnDemand {
   const char* name_;
   uint32_t stack_;
   void (*work_)();
+  UBaseType_t priority_;
   std::atomic<bool> running_{false}, again_{false};
 };
 
