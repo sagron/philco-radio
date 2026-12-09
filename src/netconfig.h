@@ -5,6 +5,7 @@
 //
 // If no WiFi is configured, or it can't connect for 45 s, the radio opens its own WiFi
 // network "Shantyman-Setup" with a setup page (captive portal).
+#include <vector>
 #include <Arduino.h>
 
 namespace netcfg {
@@ -51,6 +52,17 @@ void clearIpNotice();
 bool takeIpChanged();    // true once after a change (for "find my radio")  // true once after the setup page saved Wi-Fi (for "find my radio")
 void holdPortal(bool held);
 bool portalHeld();
-void loopSetupPortal();  // DNS for the captive portal
+void loopSetupPortal();  // the setup page's network list (scanned a channel at a time)
+
+// The Wi-Fi networks the radio has seen while the setup network is up, for the setup page: each
+// name once at its strongest, strongest first, the setup network itself and hidden ones left out.
+// `scanning` is true while a full scan ("Look again") is still running.
+struct SeenNet {
+  String ssid;
+  int rssi;
+  bool lock;
+};
+std::vector<SeenNet> seenNetworks(bool& scanning);
+void lookAgain();  // forget the list and scan every channel now
 
 }  // namespace netcfg

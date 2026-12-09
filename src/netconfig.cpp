@@ -6,7 +6,9 @@
 #include <Preferences.h>
 #include <WiFi.h>
 
+#include <algorithm>
 #include <mutex>
+#include <vector>
 #include <ESPmDNS.h>
 #include <mdns.h>
 
@@ -318,6 +320,49 @@ bool takeFreshSetup() {
   return f;
 }
 
+// ---- The setup page's network list. Scans run on the main loop only; the web server reads the
+// list under the lock. Each entry is one network name on one channel.
+static const char* AP_NAME = "Shantyman-Setup";
+static const uint32_t STEP_MS = 3000;  // between one-channel scans
+struct Seen {
+  String ssid;
+  uint8_t ch;
+  int8_t rssi;
+  bool lock;
+};
+static std::vector<Seen> seen;  // under mu
+static volatile bool fullWanted = false;
+static bool fullRunning = false, stepRunning = false;
+static uint8_t stepCh = 0, otherCh = 0;
+static uint32_t nextStep = 0, turn = 0;
+
+// Takes the finished scan's results: all of them (ch -1: a full scan, the list starts again) or
+// one channel's (its networks updated, new ones added; nothing removed, so the page never jumps).
+static void keepScan(int ch) {
+  int n = WiFi.scanComplete();
+  std::vector<Seen> got;
+  for (int i = 0; i < n && got.size() < 64; i++) {
+    String s = WiFi.SSID(i);
+    if (s.isEmpty() || s == AP_NAME) continue;  // hidden, or a setup network (this radio's or another's)
+    uint8_t c = WiFi.channel(i);
+    int8_t rssi = WiFi.RSSI(i);
+    bool lock = WiFi.encryptionType(i) != WIFI_AUTH_OPEN;
+    auto it = std::find_if(got.begin(), got.end(), [&](const Seen& x) { return x.ssid == s && x.ch == c; });
+    if (it == got.end()) got.push_back({s, c, rssi, lock});
+    else if (rssi > it->rssi) it->rssi = rssi, it->lock = lock;  // two access points, one name
+  }
+  std::lock_guard<std::mutex> l(mu);
+  if (ch < 0) {
+    seen = got;
+    return;
+  }
+  for (auto& g : got) {
+    auto it = std::find_if(seen.begin(), seen.end(), [&](const Seen& x) { return x.ssid == g.ssid && x.ch == g.ch; });
+    if (it != seen.end()) *it = g;
+    else if (seen.size() < 64) seen.push_back(g);
+  }
+}
+
 void startSetupPortal() {
   if (portal) return;
   portal = true;
@@ -333,10 +378,11 @@ void startSetupPortal() {
   if (!saved.isEmpty())  // a saved network wins (its channel is the one that matters)
     for (int i = 0; i < n; i++)
       if (WiFi.SSID(i) == saved) { ch = WiFi.channel(i); break; }
+  keepScan(-1);  // the setup page's list starts from this scan
   WiFi.scanDelete();
   // AP+STA: keep trying the saved network in the background, and allow a WiFi scan.
   WiFi.mode(WIFI_AP_STA);
-  WiFi.softAP("Shantyman-Setup", nullptr, ch);
+  WiFi.softAP(AP_NAME, nullptr, ch);
   // Phones show the setup page by themselves only if the network points them at the radio: its
   // DHCP names the radio as the DNS server, which answers every name with the radio (below), so a
   // phone's "is there internet?" check lands on the radio and is sent to the setup page.
@@ -356,7 +402,7 @@ void startSetupPortal() {
     });
   }
   if (!saved.isEmpty()) WiFi.begin(saved.c_str(), password().c_str());
-  WiFi.scanNetworks(true);  // async; results served at /api/scan
+  nextStep = millis() + STEP_MS;
   dnsUdp.onPacket(answerLookup);  // every name is the radio -> the phone shows the page
   if (!dnsUdp.listen(53)) log_e("Setup network: the name server didn't start");
   log_w("Setup network 'Shantyman-Setup' at %s, channel %d", WiFi.softAPIP().toString().c_str(), ch);
@@ -384,7 +430,57 @@ void joinFromSetup() {
 }
 
 void loopSetupPortal() {
-  // The name server answers by itself (AsyncUDP).
+  // (The name server answers by itself: AsyncUDP.)
+  if (!portal) return;
+  int16_t r = WiFi.scanComplete();
+  if (r == WIFI_SCAN_RUNNING) return;
+  if (r >= 0) keepScan(fullRunning ? -1 : stepCh);
+  if (r >= 0 || fullRunning || stepRunning) {  // finished (or failed): the next one waits its turn
+    WiFi.scanDelete();
+    fullRunning = stepRunning = false;
+    nextStep = millis() + STEP_MS;
+  }
+  if (held) return;  // joining the home network: the radio is busy with that
+  if (fullWanted) {
+    fullWanted = false;
+    fullRunning = WiFi.scanNetworks(true, false, false, 120) == WIFI_SCAN_RUNNING;
+    return;
+  }
+  if ((int32_t)(millis() - nextStep) < 0) return;
+  // One channel at a time, about a tenth of a second each, a few seconds apart: phones on the
+  // setup network don't notice. Every other turn is the setup network's own channel (no tuning
+  // away at all); the turns between work through the rest, so each network updates every ~40 s.
+  uint8_t home = WiFi.channel();
+  if (++turn % 2) stepCh = home;
+  else {
+    do otherCh = otherCh % 13 + 1;
+    while (otherCh == home);
+    stepCh = otherCh;
+  }
+  stepRunning = WiFi.scanNetworks(true, false, false, 100, stepCh) == WIFI_SCAN_RUNNING;
+  if (!stepRunning) nextStep = millis() + STEP_MS;
+}
+
+std::vector<SeenNet> seenNetworks(bool& scanning) {
+  std::vector<SeenNet> out;
+  {
+    std::lock_guard<std::mutex> l(mu);
+    scanning = fullWanted || fullRunning;
+    for (auto& s : seen) {
+      auto it = std::find_if(out.begin(), out.end(), [&](const SeenNet& x) { return x.ssid == s.ssid; });
+      if (it == out.end()) out.push_back({s.ssid, s.rssi, s.lock});
+      else if (s.rssi > it->rssi) it->rssi = s.rssi, it->lock = s.lock;  // the same name on another channel
+    }
+  }
+  std::sort(out.begin(), out.end(), [](const SeenNet& a, const SeenNet& b) { return a.rssi > b.rssi; });
+  if (out.size() > 40) out.resize(40);
+  return out;
+}
+
+void lookAgain() {
+  std::lock_guard<std::mutex> l(mu);
+  seen.clear();
+  fullWanted = true;
 }
 
 // mDNS settles name clashes by itself (a second "shantyman-den" becomes "shantyman-den-2"), so read back what it uses.

@@ -1248,36 +1248,14 @@ static bool onSetupNetwork(AsyncWebServerRequest* r) {
 // so they're live whenever that network is open and invisible on your home WiFi.
 static void registerSetupRoutes() {
   // The networks the radio can see (it only joins 2.4 GHz ones, so not always what the phone
-  // sees): each name once at its strongest, strongest first; hidden ones left out. ?rescan=1
-  // starts a new scan; "scanning" says one is still running.
+  // sees), kept by the setup network's own scanning: reading the list never scans. ?rescan=1
+  // ("Look again") starts the list afresh; "scanning" says that full scan is still running.
   server.on("/api/scan", HTTP_GET, [](AsyncWebServerRequest* r) {
-    int n = WiFi.scanComplete();
-    if (r->hasParam("rescan") && n != WIFI_SCAN_RUNNING) {
-      WiFi.scanDelete();
-      WiFi.scanNetworks(true);
-      n = WIFI_SCAN_RUNNING;
-    } else if (n == WIFI_SCAN_FAILED) {
-      WiFi.scanNetworks(true);
-      n = WIFI_SCAN_RUNNING;
-    }
-    struct Net {
-      String ssid;
-      int rssi;
-      bool lock;
-    };
-    std::vector<Net> nets;
-    for (int i = 0; i < n && nets.size() < 40; i++) {
-      String s = WiFi.SSID(i);
-      if (s.isEmpty()) continue;
-      int rssi = WiFi.RSSI(i);
-      bool lock = WiFi.encryptionType(i) != WIFI_AUTH_OPEN;
-      auto it = std::find_if(nets.begin(), nets.end(), [&](const Net& x) { return x.ssid == s; });
-      if (it == nets.end()) nets.push_back({s, rssi, lock});
-      else if (rssi > it->rssi) it->rssi = rssi, it->lock = lock;
-    }
-    std::sort(nets.begin(), nets.end(), [](const Net& a, const Net& b) { return a.rssi > b.rssi; });
+    if (r->hasParam("rescan")) netcfg::lookAgain();
+    bool scanning = false;
+    std::vector<netcfg::SeenNet> nets = netcfg::seenNetworks(scanning);
     JsonDocument d;
-    d["scanning"] = n == WIFI_SCAN_RUNNING;
+    d["scanning"] = scanning;
     JsonArray a = d["nets"].to<JsonArray>();
     for (auto& x : nets) {
       JsonObject o = a.add<JsonObject>();

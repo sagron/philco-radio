@@ -100,11 +100,12 @@ function netButton(label, sig, ssid) {
   b.onclick = () => pick(b, ssid);
   return b;
 }
-// Two ways to show a scan: 'full' builds the list afresh, strongest first (first load and "Look
-// again"); 'merge' (the scans made by themselves) only updates the signal of the networks already
-// listed and adds new ones at the end, so nothing moves under your finger.
+// Two ways to show the list: 'full' builds it afresh, strongest first (first load and "Look
+// again"); 'merge' (every few seconds) only updates the bars of the networks already listed and
+// adds new ones at the end, so nothing moves under your finger. Reading the list never makes the
+// radio scan: it scans one channel at a time by itself, gently, while this network is up.
 const listed = new Map();  // ssid -> its button
-let other = null, scanning = false, gen = 0;  // gen: a newer scan stops an older one's checking
+let other = null, busy = false, gen = 0;  // gen: a newer request stops an older one's checking
 const sigText = n => (n.lock ? '🔒 ' : '') + bars(n.rssi);
 function addNet(n) {
   const b = netButton(n.ssid, sigText(n), n.ssid);
@@ -135,21 +136,19 @@ function render(j, mode) {
   }
 }
 function scan(again, mode, g = ++gen) {
-  scanning = true;
+  busy = true;
   fetch('/api/scan' + (again ? '?rescan=1' : '')).then(r => r.json()).then(j => {
     if (g !== gen) return;
-    if (mode === 'full' || !j.scanning || !listed.size) render(j, mode);  // a merge waits for its results
-    if (j.scanning) setTimeout(() => scan(false, mode, g), 1500);
-    else scanning = false;
-  }).catch(() => { if (g === gen) setTimeout(() => scan(false, mode, g), 3000); });
+    render(j, mode);
+    if (mode === 'full' && j.scanning) setTimeout(() => scan(false, 'full', g), 1500);
+    else busy = false;
+  }).catch(() => { if (g === gen) busy = false; });
 }
 scan(false, 'full');
 $('rescan').onclick = () => scan(true, 'full');
-// While the network list is on screen, look again by itself every 20 s. (Each scan takes the
-// radio off this network's channel for a moment, so not more often than that.)
 setInterval(() => {
-  if (!scanning && !$('step1').hidden && !document.hidden) scan(true, 'merge');
-}, 20000);
+  if (!busy && !$('step1').hidden && !document.hidden) scan(false, 'merge');
+}, 3000);
 let url = '', misses = 0, finished = false;
 $('f').onsubmit = async e => {
   e.preventDefault();
