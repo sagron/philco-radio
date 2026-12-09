@@ -100,27 +100,56 @@ function netButton(label, sig, ssid) {
   b.onclick = () => pick(b, ssid);
   return b;
 }
-function scan(again) {
-  fetch('/api/scan' + (again ? '?rescan=1' : '')).then(r => r.json()).then(j => {
-    const box = $('nets'), chosen = $('ssid').value;
-    box.replaceChildren();
-    for (const n of j.nets || []) {
-      const b = netButton(n.ssid, (n.lock ? '🔒 ' : '') + bars(n.rssi), n.ssid);
-      if (n.ssid === chosen && $('other').hidden) b.classList.add('on');
-      box.append(b);
-    }
-    if (!(j.nets || []).length) {
-      const p = document.createElement('p');
-      p.className = 'small';
-      p.textContent = j.scanning ? 'Looking for networks…' : 'No networks found. Move the radio nearer the router and look again, or type the name.';
-      box.append(p);
-    }
-    box.append(netButton('Other network…', '', null));
-    if (j.scanning) setTimeout(() => scan(false), 1500);
-  }).catch(() => setTimeout(() => scan(false), 3000));
+// Two ways to show a scan: 'full' builds the list afresh, strongest first (first load and "Look
+// again"); 'merge' (the scans made by themselves) only updates the signal of the networks already
+// listed and adds new ones at the end, so nothing moves under your finger.
+const listed = new Map();  // ssid -> its button
+let other = null, scanning = false, gen = 0;  // gen: a newer scan stops an older one's checking
+const sigText = n => (n.lock ? '🔒 ' : '') + bars(n.rssi);
+function addNet(n) {
+  const b = netButton(n.ssid, sigText(n), n.ssid);
+  if (n.ssid === $('ssid').value && $('other').hidden) b.classList.add('on');
+  listed.set(n.ssid, b);
+  $('nets').insertBefore(b, other);
 }
-scan(false);
-$('rescan').onclick = () => { $('nets').querySelector('p')?.remove(); scan(true); };
+function render(j, mode) {
+  const box = $('nets'), nets = j.nets || [];
+  if (mode === 'full' || !other) {
+    box.replaceChildren();
+    listed.clear();
+    other = netButton('Other network…', '', null);
+    box.append(other);
+    if (!$('other').hidden) other.classList.add('on');
+  }
+  for (const n of nets) {
+    const b = listed.get(n.ssid);
+    if (b) b.querySelector('.sig').textContent = sigText(n);
+    else addNet(n);
+  }
+  box.querySelector('p')?.remove();
+  if (!listed.size) {
+    const p = document.createElement('p');
+    p.className = 'small';
+    p.textContent = j.scanning ? 'Looking for networks…' : 'No networks found. Move the radio nearer the router and look again, or type the name.';
+    box.insertBefore(p, other);
+  }
+}
+function scan(again, mode, g = ++gen) {
+  scanning = true;
+  fetch('/api/scan' + (again ? '?rescan=1' : '')).then(r => r.json()).then(j => {
+    if (g !== gen) return;
+    if (mode === 'full' || !j.scanning || !listed.size) render(j, mode);  // a merge waits for its results
+    if (j.scanning) setTimeout(() => scan(false, mode, g), 1500);
+    else scanning = false;
+  }).catch(() => { if (g === gen) setTimeout(() => scan(false, mode, g), 3000); });
+}
+scan(false, 'full');
+$('rescan').onclick = () => scan(true, 'full');
+// While the network list is on screen, look again by itself every 20 s. (Each scan takes the
+// radio off this network's channel for a moment, so not more often than that.)
+setInterval(() => {
+  if (!scanning && !$('step1').hidden && !document.hidden) scan(true, 'merge');
+}, 20000);
 let url = '', misses = 0, finished = false;
 $('f').onsubmit = async e => {
   e.preventDefault();
