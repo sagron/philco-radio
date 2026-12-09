@@ -25,10 +25,9 @@ static uint32_t failedAt = 0;
 static void finish(bool ok) {
   if (!ok) failedAt = millis();
   phase = ok ? 3 : 2;
-  vTaskDelete(nullptr);
 }
 
-static void task(void*) {
+static void work() {
   uint32_t ma, mi, pa;
   hostedGetSlaveVersion(&ma, &mi, &pa);
   log_event("c6: co-processor firmware %u.%u.%u", (unsigned)ma, (unsigned)mi, (unsigned)pa);
@@ -91,6 +90,10 @@ static void task(void*) {
   }
   log_w("c6: will try again in 10 minutes");
   finish(false);
+}
+static void task(void*) {
+  work();
+  vTaskDelete(nullptr);  // the work's locals are gone by now: a task that deletes itself never runs its own destructors
 }
 
 void startOnce() {

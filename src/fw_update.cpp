@@ -64,7 +64,7 @@ static void secure(WiFiClientSecure& c) {
   c.setTimeout(15);
 }
 
-static void checkTask(void*) {
+static void checkTaskWork() {
   WiFiClientSecure tls;
   secure(tls);
   HTTPClient http;
@@ -134,7 +134,10 @@ static void checkTask(void*) {
     }
   }
   done = true;
-  vTaskDelete(nullptr);
+}
+static void checkTask(void*) {
+  checkTaskWork();
+  vTaskDelete(nullptr);  // the work's locals are gone by now: a task that deletes itself never runs its own destructors
 }
 
 // Files on the filesystem that belong to you, not to the app: kept across updates of the web
@@ -325,7 +328,7 @@ static bool writeImage(const Blob& img, int kind, const uint8_t hash[32], int p0
   return err = "The written image didn't verify", false;
 }
 
-static void installTask(void*) {
+static void installTaskWork() {
   String fw, fs, fwSig, fsSig, fwDig, fsDig, fwSha, fsSha, tag, msg;
   {
     Guard g;
@@ -393,7 +396,10 @@ static void installTask(void*) {
   p.putString("bad", failedTag);
   p.end();
   done = true;
-  vTaskDelete(nullptr);
+}
+static void installTask(void*) {
+  installTaskWork();
+  vTaskDelete(nullptr);  // the work's locals are gone by now: a task that deletes itself never runs its own destructors
 }
 
 void begin() {

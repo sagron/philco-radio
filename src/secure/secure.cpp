@@ -1254,6 +1254,13 @@ static bool start() {
   c.httpd.max_uri_handlers = 40;
   c.httpd.max_open_sockets = 8;
   c.httpd.lru_purge_enable = true;
+  // A browser that vanished (a phone leaving the Wi-Fi) leaves its connection open on our side until
+  // the slot is needed. Probing idle connections frees those within about 25 s, so they don't sit on
+  // sockets the radio's own requests need (16 in all).
+  c.httpd.keep_alive_enable = true;
+  c.httpd.keep_alive_idle = 10;
+  c.httpd.keep_alive_interval = 5;
+  c.httpd.keep_alive_count = 3;
   // The server does each handshake in its one task, so while it waits on a connection that says
   // nothing (browsers open spare ones ahead of time) no one else is served: the framework's
   // 10 s default froze first page loads for up to 10 s. The limit is checked after each read, and a

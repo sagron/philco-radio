@@ -98,7 +98,7 @@ static std::vector<EibiKey> currentKeys() {
   return keys;
 }
 
-static void task(void*) {
+static void taskWork() {
   Job& j = *job;
   HTTPClient http;
   http.useHTTP10(true);  // no chunked encoding, so the body is plain lines
@@ -158,7 +158,10 @@ static void task(void*) {
     j.error = "bad URL";
   }
   finished = true;
-  vTaskDelete(nullptr);
+}
+static void task(void*) {
+  taskWork();
+  vTaskDelete(nullptr);  // the work's locals are gone by now: a task that deletes itself never runs its own destructors
 }
 
 static void start(uint32_t nowEpoch) {

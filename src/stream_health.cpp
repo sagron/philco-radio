@@ -161,7 +161,7 @@ static Health probe(const String& url) {
   return h;
 }
 
-static void task(void*) {
+static void taskWork() {
   for (size_t i = 0; i < job->size(); i++) {
     Probe& p = (*job)[i];
     progress = i;
@@ -187,7 +187,10 @@ static void task(void*) {
     vTaskDelay(pdMS_TO_TICKS(200));
   }
   finished = true;
-  vTaskDelete(nullptr);
+}
+static void task(void*) {
+  taskWork();
+  vTaskDelete(nullptr);  // the work's locals are gone by now: a task that deletes itself never runs its own destructors
 }
 
 // The stations to check (each stream once).

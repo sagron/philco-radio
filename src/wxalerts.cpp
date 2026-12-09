@@ -225,7 +225,7 @@ static String clip(const char* s, size_t n) {
   return o;
 }
 
-static void task(void*) {
+static void taskWork() {
   Got g;
   char url[160];
   snprintf(url, sizeof url, "https://api.weather.gov/alerts/active?point=%.4f,%.4f", wantLat, wantLon);
@@ -283,7 +283,10 @@ static void task(void*) {
   got = g;
   done = true;
   busy = false;
-  vTaskDelete(nullptr);
+}
+static void task(void*) {
+  taskWork();
+  vTaskDelete(nullptr);  // the work's locals are gone by now: a task that deletes itself never runs its own destructors
 }
 
 // ---------- acting on alerts

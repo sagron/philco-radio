@@ -439,12 +439,11 @@ static bool fetchTiles(Job& j) {
   return true;
 }
 
-static void task(void*) {
+static void taskWork() {
   Job& j = *job;
   if (j.needIp) ipLookup(j);
   if (j.ipOnly) {
     finished = true;
-    vTaskDelete(nullptr);
     return;
   }
   if (j.error.isEmpty() && j.needReverse) reverseName(j);
@@ -479,7 +478,10 @@ static void task(void*) {
     if (ok && j.recs.empty()) j.error = "The FCC lists no stations near " + (j.place.length() ? j.place : j.zip);
   }
   finished = true;
-  vTaskDelete(nullptr);
+}
+static void task(void*) {
+  taskWork();
+  vTaskDelete(nullptr);  // the work's locals are gone by now: a task that deletes itself never runs its own destructors
 }
 
 static bool haveLocation() { return shantyman::validCoords(lat, lon); }

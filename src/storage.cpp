@@ -29,7 +29,7 @@ void setMsg(const String& m) {
   xSemaphoreGive(msgLock);
 }
 
-void cardTask(void* arg) {
+void cardTaskWork(void* arg) {
   Job j = (Job)(uintptr_t)arg;
   String msg;
   if (j == Job::Check) {
@@ -44,7 +44,10 @@ void cardTask(void* arg) {
   setMsg(msg);
   busy = false;
   touchState(false);
-  vTaskDelete(nullptr);
+}
+void cardTask(void* arg) {
+  cardTaskWork(arg);
+  vTaskDelete(nullptr);  // the work's locals are gone by now: a task that deletes itself never runs its own destructors
 }
 
 void startCardJob(Job j) {
