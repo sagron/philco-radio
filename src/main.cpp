@@ -37,6 +37,7 @@
 #include "netconfig.h"
 #include "power.h"
 #include "radio.h"
+#include "c6_update.h"
 #include "selftest.h"
 #include "sked_update.h"
 #include "settings.h"
@@ -185,6 +186,7 @@ static void startNetwork() {
 }
 
 static void onWifiUp() {
+  c6update::startOnce();  // the Wi-Fi co-processor's firmware, if this build expects a newer one
   static bool servicesStarted = false;
   if (servicesStarted) return;
   servicesStarted = true;
