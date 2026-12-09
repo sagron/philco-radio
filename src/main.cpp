@@ -55,7 +55,7 @@
 
 // The main task runs every module's start-up, makes the HTTPS certificate on the first connection
 // and carries out the app's commands: 16 KB, not the framework's 8 KB.
-SET_LOOP_TASK_STACK_SIZE(16 * 1024);
+SET_LOOP_TASK_STACK_SIZE(12 * 1024);  // about 3 KB used at its deepest; mem::checkStacks watches it
 
 static bool everConnected = false;
 static uint32_t offlineSince = 0;
@@ -290,6 +290,7 @@ void setup() {
 
 void loop() {
   uint32_t now = millis();
+  mem::checkStacks(now);  // a task running short of stack is logged (once a minute, cheap)
   c6update::serialLoop();  // a co-processor update sent over USB (pio run -t update_c6)
 
   netlink::loop();

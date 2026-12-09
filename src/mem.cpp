@@ -59,4 +59,45 @@ void bigAllocsInPsram() { heap_caps_malloc_extmem_enable(1024); }
 
 uint32_t failures() { return failed; }
 
+void OnDemand::kick() {
+  again_ = true;
+  if (running_.exchange(true)) return;  // running: it sees again_ and goes round once more
+  if (xTaskCreatePinnedToCore(run, name_, stack_, this, 1, nullptr, 0) != pdPASS) {
+    running_ = false;  // again_ stays set: the next kick tries to make the task again
+    log_e("mem: no room to start %s (%u bytes of stack); it'll try again next time", name_, (unsigned)stack_);
+  }
+}
+
+void OnDemand::run(void* self) {
+  auto* o = static_cast<OnDemand*>(self);
+  for (;;) {
+    while (o->again_.exchange(false)) o->work_();
+    o->running_ = false;
+    // A kick between the last check and here found it still running and left the work to us.
+    if (!o->again_ || o->running_.exchange(true)) break;
+  }
+  vTaskDelete(nullptr);
+}
+
+void checkStacks(uint32_t now) {
+  static uint32_t last = 0;
+  if (now - last < 60000) return;
+  last = now;
+  static char warned[24][16];  // tasks already logged (names are at most 16 characters)
+  static int nWarned = 0;
+  UBaseType_t n = uxTaskGetNumberOfTasks() + 4;
+  auto* ts = static_cast<TaskStatus_t*>(heap_caps_malloc(n * sizeof(TaskStatus_t), MALLOC_CAP_SPIRAM));
+  if (!ts) return;
+  n = uxTaskGetSystemState(ts, n, nullptr);
+  for (UBaseType_t i = 0; i < n; i++) {
+    if (ts[i].usStackHighWaterMark >= 1536 || !strncmp(ts[i].pcTaskName, "IDLE", 4)) continue;
+    bool seen = false;
+    for (int k = 0; k < nWarned && !seen; k++) seen = !strncmp(warned[k], ts[i].pcTaskName, 15);
+    if (seen) continue;
+    if (nWarned < 24) strlcpy(warned[nWarned++], ts[i].pcTaskName, 16);
+    log_w("mem: task %s has only %u bytes of stack to spare", ts[i].pcTaskName, (unsigned)ts[i].usStackHighWaterMark);
+  }
+  heap_caps_free(ts);
+}
+
 }  // namespace mem

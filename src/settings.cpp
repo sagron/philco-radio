@@ -5,6 +5,7 @@
 #include <Preferences.h>
 #include <esp_random.h>
 #include <mbedtls/base64.h>
+#include <freertos/timers.h>
 #include <nvs.h>
 
 #include <atomic>
@@ -208,14 +209,17 @@ void syncCopy() {
   }
 }
 
-void copyTask(void*) {
-  vTaskDelay(pdMS_TO_TICKS(90 * 1000));  // after start-up has settled
-  for (;;) {
-    xSemaphoreTake(copyLock, portMAX_DELAY);
-    syncCopy();
-    xSemaphoreGive(copyLock);
-    vTaskDelay(pdMS_TO_TICKS(10 * 60 * 1000));
-  }
+// Every 10 minutes (the first 90 s after start, once things have settled), in a task made for it
+// (mem::OnDemand) rather than one sleeping in between. Two file systems deep: 8 kB of stack.
+void copyWork() {
+  xSemaphoreTake(copyLock, portMAX_DELAY);
+  syncCopy();
+  xSemaphoreGive(copyLock);
+}
+mem::OnDemand copyJob("settingsCopy", 8192, copyWork);
+void copyTimer(TimerHandle_t t) {
+  copyJob.kick();
+  xTimerChangePeriod(t, pdMS_TO_TICKS(10 * 60 * 1000), 0);  // after the first: every 10 minutes
 }
 
 // The web files were replaced without the radio's help (a USB flash, or a file system that had
@@ -489,7 +493,8 @@ void begin() {
   if (p.getString("fw", "") != FW_VERSION) p.putString("fw", FW_VERSION);
   noticeText = p.getString("notice", "");
   p.end();
-  mem::mustStart(xTaskCreate(copyTask, "settingsCopy", 8192, nullptr, 1, nullptr) == pdPASS, "settings (copy task)");  // two file systems deep
+  TimerHandle_t t = xTimerCreate("settingsCopy", pdMS_TO_TICKS(90 * 1000), pdTRUE, nullptr, copyTimer);
+  mem::mustStart(t && xTimerStart(t, 0) == pdPASS, "settings (copy timer)");
 }
 
 bool exportJson(JsonObject o) {

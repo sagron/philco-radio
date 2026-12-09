@@ -64,7 +64,6 @@ String jobId, jobName;
 std::atomic<uint32_t> jobDone{0}, jobTotal{0};
 volatile bool cancelReq = false, wantRefresh = false;
 String message;
-TaskHandle_t worker = nullptr;
 uint32_t lastTick = 0;
 
 // ---------------------------------------------------------------- helpers
@@ -436,31 +435,28 @@ void doRemove(const String& id) {
   touchState(false);
 }
 
-void workerTask(void*) {
+// The queued installs and removals, in a task that's there only while there's work (mem::OnDemand).
+void work() {
   for (;;) {
-    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
-    for (;;) {
-      if (wantRefresh) {
-        wantRefresh = false;
-        doRefresh();
-      }
-      Job j;
-      {
-        Guard g;
-        if (queue.empty()) break;
-        j = queue.front();
-        queue.pop_front();
-        cancelReq = false;
-      }
-      if (j.op == Op::Install) doInstall(j.id);
-      else doRemove(j.id);
+    if (wantRefresh) {
+      wantRefresh = false;
+      doRefresh();
     }
+    Job j;
+    {
+      Guard g;
+      if (queue.empty()) break;
+      j = queue.front();
+      queue.pop_front();
+      cancelReq = false;
+    }
+    if (j.op == Op::Install) doInstall(j.id);
+    else doRemove(j.id);
   }
 }
+mem::OnDemand worker("downloads", 10240, work);
 
-void wake() {
-  if (worker) xTaskNotifyGive(worker);
-}
+void wake() { worker.kick(); }
 
 }  // namespace
 
@@ -472,7 +468,6 @@ void begin() {
   library = shantyman::normalizeLibraryUrl(prefs.getString("lib", "").c_str()).c_str();
   prefs.end();
   if (library.isEmpty()) library = AUDIO_LIBRARY_URL;
-  if (xTaskCreatePinnedToCore(workerTask, "downloads", 10240, nullptr, 1, &worker, 0) != pdPASS) worker = nullptr;
 }
 
 void refresh() {

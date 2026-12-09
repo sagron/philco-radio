@@ -24,8 +24,8 @@ using shantyman::KnobTurn;
 
 namespace panel {
 
-// A control map is over 6 KB: always on the heap, never on a task's stack (the main task has 16 KB
-// for everything it does, the web server's 16 KB serves requests too). Null if there's no memory.
+// A control map is over 6 KB: always on the heap, never on a task's stack (the main task has 12 KB
+// for everything it does, the web server's 10 KB serves requests too). Null if there's no memory.
 static std::unique_ptr<ControlMap> defaultMap() {
   return std::unique_ptr<ControlMap>(new (std::nothrow) ControlMap(shantyman::defaultControls()));
 }

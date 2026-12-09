@@ -47,7 +47,7 @@ namespace secure {
 
 using shantyman::Role;
 
-// The server's handle. The main loop reads it to send updates while restartTask stops the server
+// The server's handle. The main loop reads it to send updates while restartWork stops the server
 // and starts a new one: whoever uses it holds srvMu from reading it until the send is queued, and
 // the restart takes it away under srvMu before stopping the old server (outside the lock, since a
 // handler still running in that server may need the lock to finish).
@@ -723,6 +723,14 @@ static std::string sha256Hex(const std::string& s) {
 // gives the image's SHA-256 (X-Image-SHA256, as tools/https_upload.py does); a body that doesn't
 // match — a dropped connection, a truncated file — is thrown away before it can be started.
 static volatile bool restartAfterUpload = false;
+// Restarting the server with a new certificate (or the radio after an upload) runs in a task made
+// just for it (mem::OnDemand), not one waiting all day.
+static void restartWork();
+static mem::OnDemand restartJob("tlsrestart", 8192, restartWork);  // it can make a new certificate
+static void wantRestart() {
+  restartWanted = true;
+  restartJob.kick();
+}
 static esp_err_t hUpdate(httpd_req_t* r) {
   accounts::Session s;
   bool admin = sessionOf(r, s) && s.role == Role::Admin;
@@ -781,6 +789,7 @@ static esp_err_t hUpdate(httpd_req_t* r) {
   if (!ok) return sendErr(r, 400, "Upload failed: " + err);
   if (!fs) rollback::markPending("uploaded from a laptop");
   restartAfterUpload = true;
+  restartJob.kick();
   log_event("secure: %s uploaded (%u bytes), restarting", fs ? "web files" : "firmware", (unsigned)total);
   return sendJson(r, 200, "{\"ok\":true,\"restarting\":true}");
 }
@@ -809,7 +818,7 @@ static esp_err_t hTls(httpd_req_t* r) {
     if (!admin) return sendErr(r, 403, "Only an admin can remove the certificate.");
     tls::removeUploaded();
     acme::forget();
-    restartWanted = true;
+    wantRestart();
     return sendJson(r, 200, "{\"ok\":true,\"restarting\":true}");
   }
   String b;
@@ -870,7 +879,7 @@ static esp_err_t hTls(httpd_req_t* r) {
   String err;
   if (!tls::install(d["cert"] | "", d["key"] | "", err)) return sendErr(r, 400, err);
   acme::forget();
-  restartWanted = true;
+  wantRestart();
   return sendJson(r, 200, "{\"ok\":true,\"restarting\":true}");
 }
 
@@ -1244,7 +1253,7 @@ static bool start() {
   c.httpd.max_uri_handlers = 40;
   c.httpd.max_open_sockets = 8;
   c.httpd.lru_purge_enable = true;
-  c.httpd.stack_size = 16384;
+  c.httpd.stack_size = 10240;  // under 3 KB used at its deepest, handshakes included; mem::checkStacks watches it
   c.httpd.ctrl_port = 32770;
   c.httpd.uri_match_fn = httpd_uri_match_wildcard;
   if (httpd_ssl_start(&building, &c) != ESP_OK) {
@@ -1297,7 +1306,7 @@ static bool start() {
   return true;
 }
 
-void reloadCertificate() { restartWanted = true; }
+void reloadCertificate() { wantRestart(); }
 
 void endGuestSessions(bool namedLinksToo) {
   accounts::endGuestSessions(namedLinksToo);  // their screens close on the next state push
@@ -1315,7 +1324,7 @@ bool restoreFrom(JsonVariantConst in) {
   if (in["acme"].is<JsonObjectConst>()) acme::importJson(in["acme"]);
   if (in["tls"]["cert"].is<const char*>()) {
     String err;
-    if (tls::install(in["tls"]["cert"] | "", in["tls"]["key"] | "", err)) restartWanted = true;
+    if (tls::install(in["tls"]["cert"] | "", in["tls"]["key"] | "", err)) wantRestart();
     else ok = false;
   }
   return ok;
@@ -1323,29 +1332,27 @@ bool restoreFrom(JsonVariantConst in) {
 
 void addAlerts(JsonArray out) { acme::addAlerts(out); }
 
-static void restartTask(void*) {  // a new certificate: restart the server with it
-  for (;;) {
-    vTaskDelay(pdMS_TO_TICKS(1000));
-    if (restartAfterUpload) {
-      vTaskDelay(pdMS_TO_TICKS(1000));  // let the answer go out
-      ESP.restart();
-    }
-    if (!restartWanted) continue;
-    restartWanted = false;
-    vTaskDelay(pdMS_TO_TICKS(500));  // let the response go out
-    httpd_handle_t old;
-    {
-      std::lock_guard<std::mutex> l(srvMu);
-      old = srv;
-      srv = nullptr;
-    }
-    xSemaphoreTake(cmu, portMAX_DELAY);
-    clients.clear();
-    xSemaphoreGive(cmu);
-    if (old) httpd_ssl_stop(old);
-    tls::ensure(netcfg::hostName(), netlink::ip().toString());
-    start();
+static void restartWork() {  // a new certificate: restart the server with it
+  vTaskDelay(pdMS_TO_TICKS(1000));
+  if (restartAfterUpload) {
+    vTaskDelay(pdMS_TO_TICKS(1000));  // let the answer go out
+    ESP.restart();
   }
+  if (!restartWanted) return;
+  restartWanted = false;
+  vTaskDelay(pdMS_TO_TICKS(500));  // let the response go out
+  httpd_handle_t old;
+  {
+    std::lock_guard<std::mutex> l(srvMu);
+    old = srv;
+    srv = nullptr;
+  }
+  xSemaphoreTake(cmu, portMAX_DELAY);
+  clients.clear();
+  xSemaphoreGive(cmu);
+  if (old) httpd_ssl_stop(old);
+  tls::ensure(netcfg::hostName(), netlink::ip().toString());
+  start();
 }
 
 void begin() {
@@ -1359,7 +1366,6 @@ void begin() {
     return;
   }
   start();
-  mem::mustStart(xTaskCreate(restartTask, "tlsrestart", 8192, nullptr, 1, nullptr) == pdPASS, "HTTPS (certificate task)");  // it can make a new certificate
   acme::begin();
 }
 

@@ -12,6 +12,7 @@
 #include <mbedtls/entropy.h>
 #include <mbedtls/pk.h>
 #include <mbedtls/x509_csr.h>
+#include <freertos/timers.h>
 #include <time.h>
 
 #include <string>
@@ -614,23 +615,28 @@ static void run(bool forced) {
   working = false;
 }
 
-static void task(void*) {
-  vTaskDelay(pdMS_TO_TICKS(60000));  // let the radio settle after boot
-  for (;;) {
-    bool on, go;
-    {
-      Lock l;
-      on = cfg.on;
-    }
-    time_t now = time(nullptr);
-    go = wantNow || (on && now > 1700000000 && now >= nextAt);
-    if (go) {
-      bool forced = wantNow;
-      wantNow = false;
-      if (on || forced) run(forced);
-    }
-    vTaskDelay(pdMS_TO_TICKS(30000));
+// A renewal runs in a task made for it (mem::OnDemand): 16 kB of stack, held only while it works.
+static void work() {
+  bool on;
+  {
+    Lock l;
+    on = cfg.on;
   }
+  bool forced = wantNow;
+  wantNow = false;
+  if (on || forced) run(forced);
+}
+static mem::OnDemand job("acme", 16384, work);
+
+// Every 30 s (the first a minute after start, to let the radio settle): is one due, or asked for?
+static void checkTimer(TimerHandle_t t) {
+  xTimerChangePeriod(t, pdMS_TO_TICKS(30000), 0);
+  if (job.busy() || xSemaphoreTake(lock(), 0) != pdTRUE) return;  // working, or busy: next time
+  bool on = cfg.on;
+  time_t next = nextAt;
+  xSemaphoreGive(lock());
+  time_t now = time(nullptr);
+  if (wantNow || (on && now > 1700000000 && now >= next)) job.kick();
 }
 
 // ------------------------------------------------------------------ public
@@ -639,7 +645,8 @@ void begin() {
   if (started) return;
   started = true;
   load();
-  mem::mustStart(xTaskCreate(task, "acme", 16384, nullptr, 1, nullptr) == pdPASS, "certificates (task)");
+  TimerHandle_t t = xTimerCreate("acme", pdMS_TO_TICKS(60000), pdTRUE, nullptr, checkTimer);
+  mem::mustStart(t && xTimerStart(t, 0) == pdPASS, "certificates (timer)");
 }
 
 void renewNow() { wantNow = true; }

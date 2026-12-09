@@ -22,6 +22,7 @@
 #include <freertos/semphr.h>
 #include <mbedtls/platform_util.h>
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <new>
@@ -68,5 +69,28 @@ void tlsInPsram();  // encrypted connections' memory in PSRAM (call before the f
 void bigAllocsInPsram();
 // Failed allocations since start, for the radio's status.
 uint32_t failures();
+
+// Work that comes now and then (a certificate renewal, a download, a settings copy) runs in its
+// own task, made when there's work and gone when it's done, so its stack isn't held in the chip's
+// own RAM all day. kick() from anywhere but an interrupt: the work runs soon, and a kick while it's
+// running gets one more run after. If the task can't be made, the next kick tries again.
+//   static mem::OnDemand job("acme", 16384, renewal);   ...   job.kick();
+class OnDemand {
+ public:
+  OnDemand(const char* name, uint32_t stack, void (*work)()) : name_(name), stack_(stack), work_(work) {}
+  void kick();
+  bool busy() const { return running_; }
+
+ private:
+  static void run(void* self);
+  const char* name_;
+  uint32_t stack_;
+  void (*work_)();
+  std::atomic<bool> running_{false}, again_{false};
+};
+
+// A stack running low (under 1.5 kB left at its deepest so far) is logged, once per task, so a stack
+// sized too small shows up before it overflows. Call now and then from the main loop.
+void checkStacks(uint32_t now);
 
 }  // namespace mem
