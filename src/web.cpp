@@ -1237,13 +1237,16 @@ static void registerSetupRoutes() {
     r->send(200, "application/json", "{\"ok\":true}");
   }).setFilter(ON_AP_FILTER);
   server.on("/setup.html", HTTP_GET, [](AsyncWebServerRequest* r) {
+    log_i("Setup network: setup page sent");
     AsyncWebServerResponse* res = r->beginResponse(200, "text/html", setupHtmlStart, (size_t)(setupHtmlEnd - setupHtmlStart) - 1);
     res->addHeader("Cache-Control", "no-store");
     r->send(res);
   }).setFilter(ON_AP_FILTER);
   // Anything else on the setup network (phones probing for internet) gets the setup page.
-  server.on("/*", HTTP_ANY, [](AsyncWebServerRequest* r) { r->redirect(setupUrl()); })
-      .setFilter(ON_AP_FILTER);
+  server.on("/*", HTTP_ANY, [](AsyncWebServerRequest* r) {
+    log_i("Setup network: %s http://%s%s -> the setup page", r->methodToString(), r->host().c_str(), r->url().c_str());
+    r->redirect(setupUrl());
+  }).setFilter(ON_AP_FILTER);
 }
 
 void enqueueCommand(const char* json, uint8_t role, const char* profiles) {
@@ -1666,7 +1669,10 @@ void begin(const char* password) {
       .setDefaultFile("display.html")
       .setAuthentication("shantyman", uiPassword.c_str());
 
-  server.onNotFound([](AsyncWebServerRequest* r) { r->send(404, "text/plain", "Not found"); });
+  server.onNotFound([](AsyncWebServerRequest* r) {
+    log_i("web: not found: %s %s (to %s)", r->methodToString(), r->url().c_str(), r->client()->localIP().toString().c_str());
+    r->send(404, "text/plain", "Not found");
+  });
   server.listenOn(IPAddress(127, 0, 0, 1));  // HTTPS front end only; port 80 stays closed
 }
 
@@ -1694,7 +1700,10 @@ void loop(uint32_t now) {
   guestTick(now);
   // The first-time setup page (Shantyman-Setup Wi-Fi) is plain http on that network's own address,
   // and only while it is up: phones only pop up a setup page that way.
-  if (netcfg::inSetupPortal() && !setupListener) setupListener = server.listenOn(WiFi.softAPIP());
+  if (netcfg::inSetupPortal() && !setupListener) {
+    setupListener = server.listenOn(WiFi.softAPIP());
+    log_i("Setup network: setup page at http://%s", WiFi.softAPIP().toString().c_str());
+  }
   else if (!netcfg::inSetupPortal() && setupListener) { setupListener->end(); delete setupListener; setupListener = nullptr; }
   WebCmd c;
   while (xQueueReceive(cmdQueue, &c, 0) == pdTRUE) handleCommand(c.json, (shantyman::Role)c.role, c.profiles);

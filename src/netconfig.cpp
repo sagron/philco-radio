@@ -2,7 +2,7 @@
 
 #include "config.h"
 
-#include <DNSServer.h>
+#include <AsyncUDP.h>
 #include <Preferences.h>
 #include <WiFi.h>
 
@@ -21,7 +21,50 @@ namespace netcfg {
 static String s_ssid, s_pass, s_wiim, s_ui, s_wiimId, s_subnets, s_host;
 static bool portal = false;
 static std::mutex mu;  // the net task updates the WiiM fields while the web server reads them
-static DNSServer dns;
+
+// The setup network's name server: every name a phone looks up is the radio, so its "is there
+// internet?" check (Android: connectivitycheck.gstatic.com) reaches the radio and is sent to the
+// setup page, which the phone then pops up, like a hotel's Wi-Fi sign-in. Each lookup is logged.
+// A query is read only within its length: anything malformed is dropped.
+static AsyncUDP dnsUdp;
+static void answerLookup(AsyncUDPPacket& p) {
+  const uint8_t* q = p.data();
+  const size_t n = p.length();
+  if (!q || n < 17 || n > 512 || (q[2] & 0x80)) return;  // header + 1-byte name + type + class; a query, not a reply
+  if (((q[4] << 8) | q[5]) != 1 || ((q[2] >> 3) & 0x0f) != 0) return;  // one question, a standard query
+  char name[96];
+  size_t i = 12, len = 0;
+  while (q[i]) {  // labels: a length byte, then that many characters
+    uint8_t l = q[i];
+    if ((l & 0xc0) || i + 1 + l >= n) return;  // no compression in a question; stays inside the packet
+    for (uint8_t k = 0; k < l && len + 2 < sizeof name; k++) {
+      char c = (char)q[i + 1 + k];
+      name[len++] = (c > 0x20 && c < 0x7f) ? c : '?';
+    }
+    i += 1 + l;
+    if (q[i] && len + 2 < sizeof name) name[len++] = '.';
+  }
+  name[len] = 0;
+  if (i + 5 > n) return;  // the name's end, then type and class
+  const uint16_t type = (q[i + 1] << 8) | q[i + 2];
+  const size_t qEnd = i + 5;
+  uint8_t out[512 + 16];
+  memcpy(out, q, qEnd);           // the header and the question, as asked
+  out[2] = 0x84 | (q[2] & 0x01);  // a reply, authoritative, recursion as asked
+  out[3] = 0x80;                  // recursion available, no error
+  out[6] = 0, out[7] = type == 1 || type == 255;  // an address answer for A (and ANY); others get none
+  out[8] = out[9] = out[10] = out[11] = 0;
+  size_t m = qEnd;
+  if (out[7]) {
+    const IPAddress ip = WiFi.softAPIP();
+    const uint8_t a[16] = {0xc0, 0x0c, 0, 1, 0, 1, 0, 0, 0, 10, 0, 4,  // the name above, A, IN, 10 s, 4 bytes
+                           ip[0], ip[1], ip[2], ip[3]};
+    memcpy(out + m, a, sizeof a);
+    m += sizeof a;
+  }
+  p.write(out, m);  // back to the phone, on the network it asked on
+  log_i("Setup network: looked up %s (type %u)", name, (unsigned)type);
+}
 
 static bool isPlaceholder(const char* v) { return !v || !*v || strncmp(v, "your-", 5) == 0; }
 
@@ -272,24 +315,34 @@ void startSetupPortal() {
   WiFi.mode(WIFI_AP_STA);
   WiFi.softAP("Shantyman-Setup", nullptr, ch);
   // Phones show the setup page by themselves only if the network points them at the radio: its
-  // DHCP names the radio as the DNS server (which answers every name with the radio, below), and
-  // hands out the page's address too (DHCP option 114, which newer phones open directly).
-  const IPAddress ap(192, 168, 4, 1);
-  if (!WiFi.softAPConfig(ap, ap, IPAddress(255, 255, 255, 0), IPAddress(192, 168, 4, 2), ap))
+  // DHCP names the radio as the DNS server, which answers every name with the radio (below), so a
+  // phone's "is there internet?" check lands on the radio and is sent to the setup page.
+  // Not a private address (192.168.x.x): Android won't show a sign-in page when its check's name
+  // comes back private, it just says "no internet". 4.3.2.1 is only ever seen on this network.
+  const IPAddress ap(4, 3, 2, 1);
+  if (!WiFi.softAPConfig(ap, ap, IPAddress(255, 255, 255, 0), IPAddress(4, 3, 2, 2), ap))
     log_e("Setup network: couldn't name the radio as its DNS server");
-#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 4, 2)
-  if (!WiFi.AP.enableDhcpCaptivePortal()) log_w("Setup network: no captive-portal address in DHCP");
-#endif
+  static bool watching = false;  // what phones do on the setup network, in the log
+  if (!watching) {
+    watching = true;
+    Network.onEvent([](arduino_event_id_t e, arduino_event_info_t info) {
+      if (e == ARDUINO_EVENT_WIFI_AP_STACONNECTED) log_i("Setup network: a phone joined");
+      else if (e == ARDUINO_EVENT_WIFI_AP_STADISCONNECTED) log_i("Setup network: a phone left");
+      else if (e == ARDUINO_EVENT_WIFI_AP_STAIPASSIGNED)
+        log_i("Setup network: gave a phone %s", IPAddress(info.wifi_ap_staipassigned.ip.addr).toString().c_str());
+    });
+  }
   if (hasWifi()) WiFi.begin(s_ssid.c_str(), s_pass.c_str());
   WiFi.scanNetworks(true);  // async; results served at /api/scan
-  dns.start(53, "*", WiFi.softAPIP());  // every name resolves to us -> phone shows the page
+  dnsUdp.onPacket(answerLookup);  // every name is the radio -> the phone shows the page
+  if (!dnsUdp.listen(53)) log_e("Setup network: the name server didn't start");
   log_w("Setup network 'Shantyman-Setup' at %s, channel %d", WiFi.softAPIP().toString().c_str(), ch);
 }
 
 void stopSetupPortal() {
   if (!portal) return;
   portal = false;
-  dns.stop();
+  dnsUdp.close();
   WiFi.softAPdisconnect(true);
   WiFi.mode(WIFI_STA);
   log_i("Home network back; setup network closed");
@@ -307,7 +360,7 @@ void joinFromSetup() {
 }
 
 void loopSetupPortal() {
-  if (portal) dns.processNextRequest();
+  // The name server answers by itself (AsyncUDP).
 }
 
 // mDNS settles name clashes by itself (a second "shantyman-den" becomes "shantyman-den-2"), so read back what it uses.
