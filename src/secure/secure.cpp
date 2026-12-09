@@ -10,6 +10,7 @@
 #include <Preferences.h>
 #include <WiFi.h>
 #include <esp_https_server.h>
+#include <esp_rom_crc.h>
 #include <lwip/sockets.h>
 #include <mbedtls/sha256.h>
 
@@ -934,9 +935,23 @@ static esp_err_t serveFile(httpd_req_t* r) {
   if (!f || f.isDirectory()) return sendErr(r, 404, "Not found.");
   Scratch buf(4096);
   if (!buf.ok()) return sendErr(r, 503, "The radio is short of memory just now: try again in a minute.");
-  httpd_resp_set_type(r, mimeOf(path));
-  httpd_resp_set_hdr(r, "Cache-Control", "no-cache");
+  // A fingerprint of the file, so the browser can keep its copy and only ask whether it changed:
+  // reading the file here takes milliseconds, sending it again over Wi-Fi takes seconds (and the
+  // server answers one request at a time). Still checked on every load, so new web files show at once.
+  uint32_t crc = 0;
   size_t n;
+  while ((n = f.read(buf.data(), buf.size())) > 0) crc = esp_rom_crc32_le(crc, buf.data(), n);
+  char etag[24];
+  snprintf(etag, sizeof etag, "\"%08lx-%lx\"", (unsigned long)crc, (unsigned long)f.size());
+  httpd_resp_set_hdr(r, "Cache-Control", "no-cache");
+  httpd_resp_set_hdr(r, "ETag", etag);
+  if (header(r, "If-None-Match") == etag) {
+    f.close();
+    httpd_resp_set_status(r, "304 Not Modified");
+    return httpd_resp_send(r, nullptr, 0);
+  }
+  f.seek(0);
+  httpd_resp_set_type(r, mimeOf(path));
   while ((n = f.read(buf.data(), buf.size())) > 0)
     if (httpd_resp_send_chunk(r, buf.chars(), n) != ESP_OK) {
       f.close();
@@ -1161,7 +1176,14 @@ static esp_err_t guarded(httpd_req_t* r) {
     if (r->method == HTTP_GET) return ESP_FAIL;
     return sendErr(r, 403, "Not from this radio's page.");
   }
-  return fn(r);
+  // The server answers one request at a time, so a slow one holds up the whole page: name it.
+  // (Uploads are slow by nature and aren't counted.)
+  uint32_t t0 = millis();
+  esp_err_t e = fn(r);
+  uint32_t ms = millis() - t0;
+  bool wsOpen = r->method == HTTP_GET && handshakeOrChange;  // a WebSocket stays open: not slow
+  if (ms > 1500 && r->content_len < 16 * 1024 && !wsOpen) log_w("web: %s took %u ms", r->uri, (unsigned)ms);
+  return e;
 }
 
 static httpd_handle_t building = nullptr;  // the server start() is setting up
