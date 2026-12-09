@@ -54,11 +54,31 @@ void begin(bool now) {
 
 bool portOn() { return started; }
 
+// The framework's own reconnecting gives up after some failures (a timeout, an access point it
+// couldn't find): with a network of several access points that happens now and then, and the
+// radio stayed off the network until restarted. So: off Wi-Fi for 30 s, try again (not while a
+// cable is in, or while the setup page is joining a network).
+static void keepTrying() {
+  static uint32_t since = 0;
+  if (wired() || WiFi.status() == WL_CONNECTED || !netcfg::hasWifi() || netcfg::portalHeld()) {
+    since = 0;
+    return;
+  }
+  uint32_t now = millis();
+  if (!since) since = now ? now : 1;
+  if (now - since < 30000) return;
+  since = now ? now : 1;
+  log_w("wifi: not connected; trying again");
+  WiFi.disconnect(false);  // the setup network, if open, stays
+  WiFi.begin(netcfg::ssid().c_str(), netcfg::password().c_str());
+}
+
 void loop() {
   if (deferred && millis() > BOOT_WINDOW_MS) {
     deferred = false;
     startPort();
   }
+  keepTrying();
   if (!changed) return;
   changed = false;
   if (ethIp) {
