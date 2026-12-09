@@ -53,6 +53,9 @@ static void* tlsCalloc(size_t n, size_t size) {
 }
 static void tlsFree(void* p) { heap_caps_free(p); }
 void tlsInPsram() { mbedtls_platform_set_calloc_free(tlsCalloc, tlsFree); }
+// Anything that must be in the chip's own RAM (DMA buffers, task stacks) asks for it by its caps,
+// so this only moves plain malloc/new. They still fall back to internal RAM if PSRAM is full.
+void bigAllocsInPsram() { heap_caps_malloc_extmem_enable(1024); }
 
 uint32_t failures() { return failed; }
 

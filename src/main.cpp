@@ -228,6 +228,7 @@ static void recoveryButton(uint32_t now) {
 void setup() {
   mem::watchFailures();  // every allocation that fails is logged, from here on
   mem::tlsInPsram();     // before any encrypted connection: the chip's own RAM stays for the Wi-Fi link
+  mem::bigAllocsInPsram();  // and the network's packet buffers with it
   Serial.setRxBufferSize(4096);  // room for a whole block of a co-processor update sent over USB
   Serial.begin(115200);
   logbuf::begin();

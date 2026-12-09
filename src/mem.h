@@ -62,6 +62,10 @@ SemaphoreHandle_t mustLock(const char* what, bool recursive = false);
 // Logs every allocation that fails, anywhere, with its size and the task that asked (from start).
 void watchFailures();
 void tlsInPsram();  // encrypted connections' memory in PSRAM (call before the first one)
+// Ordinary allocations of 1 KB and up go to PSRAM (the framework's cutoff is 4 KB). That takes the
+// network's packet buffers (about 1.5 KB each, up to 64 KB queued per connection) out of the chip's
+// own RAM, which the Wi-Fi link needs for every packet it moves. Call first thing at start.
+void bigAllocsInPsram();
 // Failed allocations since start, for the radio's status.
 uint32_t failures();
 
