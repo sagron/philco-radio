@@ -55,7 +55,8 @@ static httpd_handle_t srv = nullptr;
 static std::mutex srvMu;
 static SemaphoreHandle_t cmu;  // clients
 struct Client {
-  std::string token;  // raw session token (kept in RAM only)
+  std::string token;          // raw session token (kept in RAM only)
+  bool musicPending = false;  // a visualizer update queued for it and not sent yet
 };
 static std::map<int, Client> clients;
 static volatile bool restartWanted = false;
@@ -1073,24 +1074,49 @@ static esp_err_t hWs(httpd_req_t* r) {
 // An update queued for one screen. It runs later in the server's own task: by then that socket
 // may have closed and its number gone to someone else, so it's sent only if the socket is still a
 // WebSocket signed in with the same session.
+static void releaseMusic(int fd, const std::string& token);
 struct Out {
   httpd_handle_t h;
   int fd;
   std::string token;
   std::string data;
+  bool music = false;
 };
+// The newest visualizer numbers (under cmu). A screen's send picks them up when it actually goes
+// out, so what arrives is current, not whatever was waiting in the queue.
+static std::string latestMusic;
 static void sendWork(void* arg) {
   std::unique_ptr<Out> o((Out*)arg);
   xSemaphoreTake(cmu, portMAX_DELAY);
   auto it = clients.find(o->fd);
   bool same = it != clients.end() && it->second.token == o->token;
+  if (same && o->music) o->data = latestMusic;
   xSemaphoreGive(cmu);
-  if (!same || httpd_ws_get_fd_info(o->h, o->fd) != HTTPD_WS_CLIENT_WEBSOCKET) return;
-  httpd_ws_frame_t f = {};
-  f.type = HTTPD_WS_TYPE_TEXT;
-  f.payload = (uint8_t*)o->data.data();
-  f.len = o->data.size();
-  httpd_ws_send_frame_async(o->h, o->fd, &f);
+  if (same && httpd_ws_get_fd_info(o->h, o->fd) == HTTPD_WS_CLIENT_WEBSOCKET) {
+    httpd_ws_frame_t f = {};
+    f.type = HTTPD_WS_TYPE_TEXT;
+    f.payload = (uint8_t*)o->data.data();
+    f.len = o->data.size();
+    httpd_ws_send_frame_async(o->h, o->fd, &f);
+  }
+  if (o->music) releaseMusic(o->fd, o->token);  // sent (or the screen's gone): it can have the next one
+}
+// One visualizer send waiting per screen at most: on a slow link they'd otherwise pile up in the
+// server's one task and every page request would wait behind them. The page eases toward the newest
+// numbers it has (vis.js) and counts beats, so a skipped update loses nothing.
+static bool claimMusic(int fd, const std::string& token) {
+  xSemaphoreTake(cmu, portMAX_DELAY);
+  auto c = clients.find(fd);
+  bool ok = c != clients.end() && c->second.token == token && !c->second.musicPending;
+  if (ok) c->second.musicPending = true;
+  xSemaphoreGive(cmu);
+  return ok;
+}
+static void releaseMusic(int fd, const std::string& token) {
+  xSemaphoreTake(cmu, portMAX_DELAY);
+  auto c = clients.find(fd);
+  if (c != clients.end() && c->second.token == token) c->second.musicPending = false;
+  xSemaphoreGive(cmu);
 }
 
 // Live clients only (a closed socket is dropped here). Caller holds srvMu.
@@ -1148,15 +1174,26 @@ void broadcastMusic(const char* js) {
   std::lock_guard<std::mutex> l(srvMu);
   httpd_handle_t h = srv;
   if (!h) return;
+  xSemaphoreTake(cmu, portMAX_DELAY);
+  try {
+    latestMusic = js;
+  } catch (const std::bad_alloc&) {
+  }
+  xSemaphoreGive(cmu);
   for (auto& c : liveClients(h)) {
+    if (!claimMusic(c.first, c.second)) continue;  // one still waiting: it'll carry these numbers
     Out* o = nullptr;
     try {
-      o = new Out{h, c.first, c.second, js};
+      o = new Out{h, c.first, c.second, std::string(), true};
     } catch (const std::bad_alloc&) {
+      releaseMusic(c.first, c.second);
       log_e("secure: out of memory updating a screen; it gets the next update");
       continue;
     }
-    if (httpd_queue_work(h, sendWork, o) != ESP_OK) delete o;
+    if (httpd_queue_work(h, sendWork, o) != ESP_OK) {
+      releaseMusic(c.first, c.second);
+      delete o;
+    }
   }
 }
 
