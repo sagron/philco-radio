@@ -61,6 +61,7 @@ void mustStart(bool made, const char* what);
 SemaphoreHandle_t mustLock(const char* what, bool recursive = false);
 // Logs every allocation that fails, anywhere, with its size and the task that asked (from start).
 void watchFailures();
+void tlsInPsram();  // encrypted connections' memory in PSRAM (call before the first one)
 // Failed allocations since start, for the radio's status.
 uint32_t failures();
 

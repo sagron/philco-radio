@@ -225,6 +225,7 @@ static void recoveryButton(uint32_t now) {
 
 void setup() {
   mem::watchFailures();  // every allocation that fails is logged, from here on
+  mem::tlsInPsram();     // before any encrypted connection: the chip's own RAM stays for the Wi-Fi link
   Serial.begin(115200);
   logbuf::begin();
   rollback::begin();  // a new version that keeps failing to start goes back to the previous one

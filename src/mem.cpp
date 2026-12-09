@@ -6,6 +6,8 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
+#include <mbedtls/platform.h>
+
 #include <atomic>
 
 namespace mem {
@@ -39,6 +41,18 @@ SemaphoreHandle_t mustLock(const char* what, bool recursive) {
 }
 
 void watchFailures() { heap_caps_register_failed_alloc_callback(onFailed); }
+
+// The framework is built to keep every encrypted connection's memory (about 40 kB each: two 16 kB
+// record buffers plus the handshake) in the chip's own RAM. That RAM is small, and the Wi-Fi link
+// needs it too: when the radio comes online and several connections start at once, the link's
+// buffers ran out and its driver restarted the radio. The radio has 32 MB of PSRAM, so
+// connections live there; the chip's RAM is used only if the PSRAM is somehow full.
+static void* tlsCalloc(size_t n, size_t size) {
+  void* p = heap_caps_calloc(n, size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+  return p ? p : heap_caps_calloc(n, size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+}
+static void tlsFree(void* p) { heap_caps_free(p); }
+void tlsInPsram() { mbedtls_platform_set_calloc_free(tlsCalloc, tlsFree); }
 
 uint32_t failures() { return failed; }
 
