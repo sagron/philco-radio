@@ -1176,6 +1176,11 @@ static bool applyRestore(const String& body, String& err, bool& restart) {
 
 static String setupUrl() { return "http://" + WiFi.softAPIP().toString() + "/setup.html"; }
 
+// data/setup.html, built into the firmware (platformio.ini: board_build.embed_txtfiles), so the
+// setup network doesn't depend on the web files being on the radio. A text embed ends in a NUL.
+extern const uint8_t setupHtmlStart[] asm("_binary_data_setup_html_start");
+extern const uint8_t setupHtmlEnd[] asm("_binary_data_setup_html_end");
+
 // Setup-network routes. Registered first and filtered to the "Shantyman-Setup" access point,
 // so they're live whenever that network is open and invisible on your home WiFi.
 static void registerSetupRoutes() {
@@ -1231,7 +1236,11 @@ static void registerSetupRoutes() {
     setupDone = true;
     r->send(200, "application/json", "{\"ok\":true}");
   }).setFilter(ON_AP_FILTER);
-  server.serveStatic("/setup.html", LittleFS, "/setup.html").setFilter(ON_AP_FILTER);
+  server.on("/setup.html", HTTP_GET, [](AsyncWebServerRequest* r) {
+    AsyncWebServerResponse* res = r->beginResponse(200, "text/html", setupHtmlStart, (size_t)(setupHtmlEnd - setupHtmlStart) - 1);
+    res->addHeader("Cache-Control", "no-store");
+    r->send(res);
+  }).setFilter(ON_AP_FILTER);
   // Anything else on the setup network (phones probing for internet) gets the setup page.
   server.on("/*", HTTP_ANY, [](AsyncWebServerRequest* r) { r->redirect(setupUrl()); })
       .setFilter(ON_AP_FILTER);

@@ -271,6 +271,15 @@ void startSetupPortal() {
   // AP+STA: keep trying the saved network in the background, and allow a WiFi scan.
   WiFi.mode(WIFI_AP_STA);
   WiFi.softAP("Shantyman-Setup", nullptr, ch);
+  // Phones show the setup page by themselves only if the network points them at the radio: its
+  // DHCP names the radio as the DNS server (which answers every name with the radio, below), and
+  // hands out the page's address too (DHCP option 114, which newer phones open directly).
+  const IPAddress ap(192, 168, 4, 1);
+  if (!WiFi.softAPConfig(ap, ap, IPAddress(255, 255, 255, 0), IPAddress(192, 168, 4, 2), ap))
+    log_e("Setup network: couldn't name the radio as its DNS server");
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 4, 2)
+  if (!WiFi.AP.enableDhcpCaptivePortal()) log_w("Setup network: no captive-portal address in DHCP");
+#endif
   if (hasWifi()) WiFi.begin(s_ssid.c_str(), s_pass.c_str());
   WiFi.scanNetworks(true);  // async; results served at /api/scan
   dns.start(53, "*", WiFi.softAPIP());  // every name resolves to us -> phone shows the page
