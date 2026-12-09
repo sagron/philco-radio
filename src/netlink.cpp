@@ -20,7 +20,7 @@ constexpr uint32_t BOOT_WINDOW_MS = 131000;  // just past main.cpp's recovery wi
 void onEvent(arduino_event_id_t e) {
   switch (e) {
     case ARDUINO_EVENT_ETH_START:
-      ETH.setHostname(netcfg::hostName().c_str());
+      ETH.setHostname(netcfg::deviceName().c_str());
       break;
     case ARDUINO_EVENT_ETH_GOT_IP:
       ethIp = true;
@@ -68,9 +68,30 @@ static void keepTrying() {
   if (!since) since = now ? now : 1;
   if (now - since < 30000) return;
   since = now ? now : 1;
-  log_w("wifi: not connected; trying again");
   WiFi.disconnect(false);  // the setup network, if open, stays
-  WiFi.begin(netcfg::ssid().c_str(), netcfg::password().c_str());
+  // Look for it ourselves (about 1.5 s; only while off Wi-Fi): the log then says whether the
+  // network was heard at all, where and how strong, and we go straight to the strongest access
+  // point on its channel rather than leaving the search to the Wi-Fi chip again.
+  String want = netcfg::ssid();
+  int n = WiFi.scanNetworks(false, false, false, 120);
+  int best = -1, seen = 0;
+  for (int i = 0; i < n; i++) {
+    if (WiFi.SSID(i) != want) continue;
+    seen++;
+    if (best < 0 || WiFi.RSSI(i) > WiFi.RSSI(best)) best = i;
+  }
+  if (best >= 0) {
+    uint8_t bssid[6];
+    memcpy(bssid, WiFi.BSSID(best), 6);
+    int ch = WiFi.channel(best), rssi = WiFi.RSSI(best);
+    log_w("wifi: not connected; '%s' heard from %d access point(s), best on channel %d at %d dBm: joining it", want.c_str(), seen, ch, rssi);
+    WiFi.scanDelete();
+    WiFi.begin(want.c_str(), netcfg::password().c_str(), ch, bssid);
+  } else {
+    log_w("wifi: not connected; '%s' not heard (%d other networks were): trying again", want.c_str(), n < 0 ? 0 : n);
+    WiFi.scanDelete();
+    WiFi.begin(want.c_str(), netcfg::password().c_str());
+  }
 }
 
 // The radio is on mains power: Wi-Fi power saving only costs. With it on (the framework's default)

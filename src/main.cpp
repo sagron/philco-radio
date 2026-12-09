@@ -176,8 +176,10 @@ static void followAmp() {
 // ---------------------------------------------------------------- setup / loop
 
 static void startNetwork() {
+  // The name the router shows and its DNS answers to. Before mode(): the framework hands it to the
+  // Wi-Fi link when that starts, and a name set later isn't sent (the router saw "esp32p4-xxxxxx").
+  WiFi.setHostname(netcfg::deviceName().c_str());
   WiFi.mode(WIFI_STA);
-  WiFi.setHostname(netcfg::hostName().c_str());  // also what many routers' own DNS answers to
   WiFi.setAutoReconnect(true);
   if (netcfg::hasWifi()) WiFi.begin(netcfg::ssid().c_str(), netcfg::password().c_str());
   // The Ethernet port, used instead of Wi-Fi whenever a cable is in. It shares GPIO 35 with BOOT, so

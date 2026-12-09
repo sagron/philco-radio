@@ -203,6 +203,11 @@ String hostName() {
   if (!s_host.isEmpty()) return s_host;
   return s_fromName.isEmpty() ? String(MDNS_NAME) : s_fromName;
 }
+String deviceName() {
+  String n = hostName();
+  if (n.length()) n.setCharAt(0, toupper((unsigned char)n[0]));
+  return n;
+}
 bool hostFollowsName() {
   std::lock_guard<std::mutex> l(mu);
   return s_host.isEmpty();
@@ -370,6 +375,7 @@ void startSetupPortal() {
   // The radio has one Wi-Fi radio: when it joins the home network, the setup network has to move
   // to that network's channel, which drops the phone. So start it on the channel of the strongest
   // network around (usually the home router), and most of the time nothing has to move.
+  WiFi.setHostname(deviceName().c_str());  // before mode(): see startNetwork() in main.cpp
   WiFi.mode(WIFI_STA);
   int n = WiFi.scanNetworks(false, false);
   int ch = 1, best = -1000;
@@ -382,6 +388,7 @@ void startSetupPortal() {
   keepScan(-1);  // the setup page's list starts from this scan
   WiFi.scanDelete();
   // AP+STA: keep trying the saved network in the background, and allow a WiFi scan.
+  WiFi.setHostname(deviceName().c_str());  // before mode(): see startNetwork() in main.cpp
   WiFi.mode(WIFI_AP_STA);
   WiFi.softAP(AP_NAME, nullptr, ch);
   // Phones show the setup page by themselves only if the network points them at the radio: its
@@ -414,6 +421,7 @@ void stopSetupPortal() {
   portal = false;
   dnsUdp.close();
   WiFi.softAPdisconnect(true);
+  WiFi.setHostname(deviceName().c_str());  // before mode(): see startNetwork() in main.cpp
   WiFi.mode(WIFI_STA);
   log_event("Home network back; setup network closed");
 }
@@ -494,7 +502,11 @@ void startMdns() {
   MDNS.end();
   MDNS.begin(hostName().c_str());
   MDNS.addService("https", "tcp", 443);  // the only port the radio opens
-  WiFi.setHostname(hostName().c_str());
+  // A new name (from Settings) on the Wi-Fi link that's already running: the router gets it the next
+  // time the radio renews its address or reconnects. (WiFi.setHostname only sets the name the link
+  // starts with.)
+  WiFi.setHostname(deviceName().c_str());
+  if (WiFi.STA.started()) WiFi.STA.setHostname(deviceName().c_str());
 }
 
 }  // namespace netcfg

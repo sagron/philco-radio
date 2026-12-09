@@ -11,6 +11,7 @@
 #include <WiFi.h>
 #include <esp_https_server.h>
 #include <esp_rom_crc.h>
+#include <mdns.h>
 #include <lwip/sockets.h>
 #include <mbedtls/sha256.h>
 
@@ -1253,6 +1254,12 @@ static bool start() {
   c.httpd.max_uri_handlers = 40;
   c.httpd.max_open_sockets = 8;
   c.httpd.lru_purge_enable = true;
+  // The server does each handshake in its one task, so while it waits on a connection that says
+  // nothing (browsers open spare ones ahead of time) no one else is served: the framework's
+  // 10 s default froze first page loads for up to 10 s. The limit is checked after each read, and a
+  // read waits up to 5 s (recv_wait_timeout), so 4 s drops a silent connection after one read (about
+  // 5 s) while a real handshake on a slow link still has room. (Reads of 1 s broke real handshakes.)
+  c.tls_handshake_timeout_ms = 4000;
   c.httpd.stack_size = 10240;  // under 3 KB used at its deepest, handshakes included; mem::checkStacks watches it
   c.httpd.ctrl_port = 32770;
   c.httpd.uri_match_fn = httpd_uri_match_wildcard;
@@ -1301,7 +1308,7 @@ static bool start() {
     srv = building;  // ready: the main loop may send to it now
   }
   building = nullptr;
-  MDNS.addService("https", "tcp", 443);
+  if (!mdns_service_exists("_https", "_tcp", nullptr)) MDNS.addService("https", "tcp", 443);  // netcfg::startMdns adds it too
   log_event("secure: HTTPS on port 443");
   return true;
 }

@@ -19,6 +19,10 @@ String wiimSubnets();  // other subnets/VLANs to search, e.g. "192.168.20.0/24"
 String uiPassword();
 String hostName();     // name asked for on the network: set by hand, or the radio's name ("Den" → shantyman-den), or "shantyman"
 bool hostFollowsName();  // not set by hand
+// The name the radio gives the router (what UniFi and the like list): hostName() with a capital
+// first letter ("Shantyman", "Shantyman-den"). Name lookups ignore case, so it still answers to
+// shantyman; the .local address and the certificate keep the lowercase form.
+String deviceName();
 void setRadioName(const String& name);  // the radio's (voice) name changed
 bool takeNameChanged();  // true once when the name to answer to changed because the radio was renamed
 String liveHostName();   // what mDNS actually answers to: "shantyman-den-2" if another radio already had it
