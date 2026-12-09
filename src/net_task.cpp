@@ -641,6 +641,10 @@ bool post(JobType type, const char* s, int32_t n) {
   Job j{};
   j.type = type;
   j.n = n;
+  if (s && strlen(s) >= sizeof j.s) {  // a cut-off address would play or send the wrong thing
+    log_w("net: job %d text too long (%u), not sent", (int)type, (unsigned)strlen(s));
+    return false;
+  }
   strlcpy(j.s, s ? s : "", sizeof j.s);
   if (type == JobType::PlayUrl || type == JobType::Stop || type == JobType::SwitchMode || type == JobType::Announce) {
     playPending = false;

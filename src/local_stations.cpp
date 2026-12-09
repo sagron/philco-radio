@@ -1,3 +1,4 @@
+#include "http_util.h"
 #include "local_stations.h"
 
 #include <HTTPClient.h>
@@ -153,7 +154,7 @@ static bool getText(const String& url, String& body) {
   http.setUserAgent("ShantymanRadio/" FW_VERSION);
   if (!http.begin(tls, url)) return false;
   int code = http.GET();
-  if (code == 200) body = http.getString();
+  if (code == 200 && !httpcap::body(http, 64 * 1024, body)) code = -1;  // a location answer is under 1 kB
   http.end();
   return code == 200;
 }
@@ -206,7 +207,7 @@ static void reverseName(Job& j) {
   http.setUserAgent("ShantymanRadio/" FW_VERSION " (github.com/sagron/shantyman-radio)");
   String body;
   if (http.begin(tls, url)) {
-    if (http.GET() == 200) body = http.getString();
+    if (http.GET() != 200 || !httpcap::body(http, 64 * 1024, body)) body = "";
     http.end();
   }
   JsonDocument d;
@@ -257,8 +258,12 @@ static bool fetchFcc(Job& j, const char* base, int km, int& count) {
     http.end();
     return false;
   }
-  uint32_t lastData = millis();
+  uint32_t lastData = millis(), began = millis();
   while (http.connected() || st->available()) {
+    if (millis() - began > 10 * 60 * 1000UL) {  // a trickling server can't hold the radio's network task forever
+      j.error = "Download too slow";
+      break;
+    }
     int n = st->available();
     if (n <= 0) {
       if (millis() - lastData > 20000) break;
@@ -294,7 +299,7 @@ static bool getVerified(const String& url, String& body) {
   http.setUserAgent("ShantymanRadio/" FW_VERSION);
   if (!http.begin(tls, url)) return false;
   int code = http.GET();
-  if (code == 200) body = http.getString();
+  if (code == 200 && !httpcap::body(http, 2 * 1024 * 1024, body)) code = -1;
   http.end();
   return code == 200;
 }
@@ -392,7 +397,7 @@ static bool fetchTiles(Job& j) {
         http.setUserAgent("ShantymanRadio/" FW_VERSION);
         if (http.begin(tls, String(STATION_LIST_BASE) + "t/" + bk.c_str() + ".json")) {
           code = http.GET();
-          if (code == 200) body = http.getString();
+          if (code == 200 && !httpcap::body(http, 2 * 1024 * 1024, body)) code = -1;
           http.end();
         }
       }

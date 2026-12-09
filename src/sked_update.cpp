@@ -7,6 +7,7 @@
 
 #include <atomic>
 #include <memory>
+#include <new>
 
 #include "app_state.h"
 #include "bands.h"
@@ -115,8 +116,14 @@ static void task(void*) {
       std::string line;
       Scratch buf(512);
       if (!buf.ok()) j.error = "out of memory";
-      uint32_t lastData = millis();
+      uint32_t lastData = millis(), began = millis();
+      size_t got = 0;
+      try {
       while (buf.ok() && (http.connected() || st->available())) {
+        if (millis() - began > 10 * 60 * 1000UL || got > 16 * 1024 * 1024) {  // the real file is ~1 MB
+          j.error = "download too long";
+          break;
+        }
         int n = st->available();
         if (n <= 0) {
           if (millis() - lastData > 20000) {
@@ -129,6 +136,7 @@ static void task(void*) {
         n = st->read(buf.data(), n < (int)buf.size() ? n : (int)buf.size());
         if (n <= 0) continue;
         lastData = millis();
+        got += n;
         for (int i = 0; i < n; i++) {
           char c = buf.chars()[i];
           if (c == '\n') {
@@ -141,6 +149,9 @@ static void task(void*) {
         if (remaining > 0 && (remaining -= n) <= 0) break;
       }
       if (!line.empty()) j.col->feed(line);
+      } catch (const std::bad_alloc&) {  // the schedule outgrew the memory left: keep the old one
+        j.error = "out of memory";
+      }
     }
     http.end();
   } else {

@@ -1,3 +1,4 @@
+#include "http_util.h"
 #include "radio_browser.h"
 
 #include <ArduinoJson.h>
@@ -54,7 +55,8 @@ static int fetch(const String& path, String* urls, int max, String* firstName, b
   filter[0]["name"] = true;
   filter[0]["lastcheckok"] = true;
   filter[0]["favicon"] = true;
-  String body = http.getString();  // handles chunked responses; a few kB
+  String body;  // a few kB, chunked or not
+  if (!httpcap::body(http, 256 * 1024, body)) body = "";
   http.end();
   JsonDocument doc;
   if (deserializeJson(doc, body, DeserializationOption::Filter(filter))) return 0;

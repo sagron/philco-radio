@@ -1,3 +1,4 @@
+#include "http_util.h"
 #include "wiim_client.h"
 
 #include <ArduinoJson.h>
@@ -16,7 +17,7 @@ bool WiimClient::commandTo(const String& host, const String& cmd, String* respon
   if (!http.begin(tls, url)) return false;
   int code = http.GET();
   bool ok = code == 200;
-  if (ok && response) *response = http.getString();
+  if (ok && response && !httpcap::body(http, 32 * 1024, *response)) ok = false;  // any LAN device can answer here
   if (!ok) log_w("WiiM %s %s -> HTTP %d", host.c_str(), cmd.c_str(), code);
   http.end();
   return ok;

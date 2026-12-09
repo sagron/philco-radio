@@ -1,3 +1,4 @@
+#include "http_util.h"
 #include "web.h"
 #include "library.h"
 
@@ -7,6 +8,7 @@
 #include <WiFi.h>
 #include <WiFiUdp.h>
 
+#include <new>
 #include <vector>
 
 #include "app_state.h"
@@ -68,33 +70,6 @@ static volatile bool playUsbIfFound = false;  // USB was picked while it looked 
 
 // Reads at most `cap` bytes of a response body (a misbehaving device on the network can't make the
 // radio run out of memory). False if the body was bigger or the read failed.
-class Capped : public Stream {
- public:
-  explicit Capped(size_t cap) : cap_(cap) { s.reserve(cap < 16384 ? cap : 16384); }
-  size_t write(uint8_t c) override { return write(&c, 1); }
-  size_t write(const uint8_t* b, size_t n) override {
-    if (s.length() + n > cap_) { over = true; return 0; }
-    s.concat((const char*)b, n);
-    return n;
-  }
-  int available() override { return 0; }
-  int read() override { return -1; }
-  int peek() override { return -1; }
-  String s;
-  bool over = false;
- private:
-  size_t cap_;
-};
-static bool bodyCapped(HTTPClient& http, size_t cap, String& out) {
-  int size = http.getSize();
-  if (size > (int)cap) return false;
-  Capped c(cap);
-  int n = http.writeToStream(&c);
-  if (n < 0 || c.over) return false;
-  out = c.s;
-  return true;
-}
-
 // ------------------------------------------------------------------ DLNA
 
 // Servers added by address, for media servers on another VLAN/subnet: multicast discovery
@@ -173,7 +148,7 @@ static std::vector<Server> findServers() {
       if (loc.isEmpty()) continue;
       bool dup = false;
       for (auto& l : locations) dup |= l == loc;
-      if (!dup) locations.push_back(loc);
+      if (!dup && locations.size() < 16) locations.push_back(loc);  // a flood of answers isn't a home network
     }
     udp.stop();
   }
@@ -189,18 +164,19 @@ static std::vector<Server> findServers() {
       http.setTimeout(1500);
       if (!http.begin(url)) continue;
       String body;
-      bool ok = http.GET() == 200 && bodyCapped(http, 64 * 1024, body) && body.indexOf("ContentDirectory") >= 0;
+      bool ok = http.GET() == 200 && httpcap::body(http, 64 * 1024, body) && body.indexOf("ContentDirectory") >= 0;
       http.end();
       if (ok) { locations.push_back(url); break; }
     }
   }
   std::vector<Server> found;
   for (auto& loc : locations) {
+    if (!shantyman::libraryUrlsSafe(loc.c_str(), loc.c_str())) continue;  // http(s) only, never the radio itself
     HTTPClient http;
     http.setTimeout(3000);
     if (!http.begin(loc)) continue;
     String body;
-    if (http.GET() == 200 && bodyCapped(http, 64 * 1024, body)) {
+    if (http.GET() == 200 && httpcap::body(http, 64 * 1024, body)) {
       shantyman::MediaServer ms;
       if (shantyman::parseMediaServer(body.c_str(), loc.c_str(), ms) && shantyman::libraryUrlsSafe(loc.c_str(), ms.controlUrl)) {
         bool dup = false;
@@ -232,8 +208,14 @@ static bool browseOnce(const String& controlUrl, const String& id, uint32_t star
   http.addHeader("SOAPACTION", shantyman::BROWSE_ACTION);
   int code = http.POST(String(shantyman::browseRequest(id.c_str(), start, count).c_str()));
   String body;
-  if (code == 200 && bodyCapped(http, 768 * 1024, body)) out = shantyman::parseBrowse(body.c_str());
-  else if (code == 200) log_w("library: browse %s answer too big", id.c_str());
+  if (code == 200 && httpcap::body(http, 768 * 1024, body)) {
+    try {
+      out = shantyman::parseBrowse(body.c_str());
+    } catch (const std::bad_alloc&) {  // a page too big for the memory left: show nothing, not crash
+      out = shantyman::BrowseResult{};
+      log_w("library: browse %s: out of memory", id.c_str());
+    }
+  } else if (code == 200) log_w("library: browse %s answer too big", id.c_str());
   else log_w("library: browse %s -> HTTP %d", id.c_str(), code);
   http.end();
   return out.ok;

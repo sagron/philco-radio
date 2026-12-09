@@ -170,6 +170,7 @@ void EibiCollector::feed(const std::string& line) {
   for (size_t k = 0; k < keys_.size(); k++) {
     if (keys_[k].station != r.station) continue;
     if (!keys_[k].lang.empty() && keys_[k].lang != r.lang) continue;
+    if (rows_[k].size() >= 64) continue;  // more than any real station airs in a season: a bad file
     bool dup = false;
     for (const auto& e : rows_[k])
       if (e.khz == r.khz && e.startMin == r.startMin && e.endMin == r.endMin && e.days == r.days &&

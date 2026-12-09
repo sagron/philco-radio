@@ -1,6 +1,8 @@
 #include "upnp.h"
 
 #include <ctype.h>
+
+#include <algorithm>
 #include <stdlib.h>
 #include <string.h>
 
@@ -238,23 +240,36 @@ uint32_t parseDuration(const std::string& s) {
   int h = 0, m = 0;
   double sec = 0;
   if (sscanf(s.c_str(), "%d:%d:%lf", &h, &m, &sec) != 3) return 0;
+  if (h < 0 || h > 999 || m < 0 || m > 59 || !(sec >= 0 && sec < 61)) return 0;  // nonsense, or NaN
   return (uint32_t)((h * 3600 + m * 60) * 1000 + sec * 1000 + 0.5);
 }
 
+// A server's text is kept to a sane length: names and links longer than these are not real.
+static const size_t MAX_TEXT = 256, MAX_URL = 1024, MAX_ENTRIES = 500;
+static std::string clip(std::string s, size_t n) {
+  if (s.size() > n) s.resize(n);
+  return s;
+}
+
 static void fillEntry(const std::string& body, LibEntry& e) {
-  e.title = xmlText(body, "dc:title");
+  e.title = clip(xmlText(body, "dc:title"), MAX_TEXT);
   e.artist = xmlText(body, "upnp:artist");
   if (e.artist.empty()) e.artist = xmlText(body, "dc:creator");
   if (e.artist.empty()) e.artist = xmlText(body, "upnp:albumArtist");
-  e.album = xmlText(body, "upnp:album");
-  e.art = xmlText(body, "upnp:albumArtURI");
+  e.artist = clip(e.artist, MAX_TEXT);
+  e.album = clip(xmlText(body, "upnp:album"), MAX_TEXT);
+  e.art = clip(xmlText(body, "upnp:albumArtURI"), MAX_URL);
 }
 
 std::vector<LibEntry> parseDidl(const std::string& d) {
   std::vector<LibEntry> out;
   size_t pos = 0;
-  while (true) {
-    size_t c = findOpen(d, "container", pos), it = findOpen(d, "item", pos);
+  // The next of each kind, looked for again only once passed (a page of one kind would otherwise
+  // search to the end for the other kind on every entry).
+  size_t c = findOpen(d, "container", 0), it = findOpen(d, "item", 0);
+  while (out.size() < MAX_ENTRIES) {
+    if (c != std::string::npos && c < pos) c = findOpen(d, "container", pos);
+    if (it != std::string::npos && it < pos) it = findOpen(d, "item", pos);
     size_t p = c < it ? c : it;
     if (p == std::string::npos) break;
     bool isC = p == c;
@@ -270,9 +285,9 @@ std::vector<LibEntry> parseDidl(const std::string& d) {
 
     LibEntry en;
     en.container = isC;
-    en.id = xmlAttr(open, "id");
+    en.id = clip(xmlAttr(open, "id"), MAX_URL);
     std::string cc = xmlAttr(open, "childCount");
-    if (!cc.empty()) en.children = atoi(cc.c_str());
+    if (!cc.empty()) en.children = (int32_t)std::min<unsigned long>(strtoul(cc.c_str(), nullptr, 10), 1000000UL);
     fillEntry(body, en);
     if (!isC) {
       // The first <res> with an audio protocol (or the first at all).
@@ -290,7 +305,7 @@ std::vector<LibEntry> parseDidl(const std::string& d) {
         if (proto.find("audio") != std::string::npos) { firstUrl = url; firstDur = xmlAttr(ropen, "duration"); break; }
         r = rend;
       }
-      en.url = firstUrl;
+      en.url = firstUrl.size() <= MAX_URL ? firstUrl : std::string();  // a cut link wouldn't play
       en.durMs = parseDuration(firstDur);
       std::string cls = xmlText(body, "upnp:class");
       if (!cls.empty() && cls.find("audioItem") == std::string::npos) continue;  // skip photos, videos

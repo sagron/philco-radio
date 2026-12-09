@@ -176,6 +176,7 @@ std::shared_ptr<uint8_t> reading(const char* id, size_t& len) {
     if (!shantyman::wavSamples(unit.data(), size, start, n, fmt) || fmt.bits != 16 || fmt.channels != 1) return nullptr;
     if (rate && fmt.rate != rate) return nullptr;  // units are made together, at one rate
     rate = fmt.rate;
+    if (at + (n & ~(size_t)1) > total) return nullptr;  // a file grew since it was measured
     memcpy(out.get() + at, unit.data() + start, n & ~(size_t)1);
     at += n & ~(size_t)1;
   }
