@@ -6,6 +6,7 @@
 #include <freertos/semphr.h>
 
 #include <atomic>
+#include <mutex>
 
 #include "config.h"
 #include "si47xx.h"
@@ -31,12 +32,14 @@ static std::atomic<uint32_t> nowMs{0};
 
 static bool cmd(const uint8_t* c, size_t n, uint8_t* r = nullptr, size_t rn = 0) { return si47xx::command(WX_RX_ADDR, c, n, r, rn); }
 
-// The decoder, fed by whichever receiver is in use (the chip's ADC task or the SDR's task; only
-// one feeds at a time).
+// The decoder, fed by whichever receiver is in use (the chip's ADC task or the SDR's task). Only
+// one feeds at a time, but for a moment while the choice changes both can: the lock keeps them apart.
 static shantyman::SameDemod* demod = nullptr;
+static std::mutex demodMu;
 
 void feedAudio(Source from, const int16_t* pcm, size_t n) {
   if (from != active() || !demod) return;
+  std::lock_guard<std::mutex> l(demodMu);
   demod->push(pcm, n);
   std::string b;
   while (demod->pop(b)) {

@@ -1,3 +1,4 @@
+#include "http_util.h"
 #include "cloud.h"
 
 #include <HTTPClient.h>
@@ -207,7 +208,7 @@ static int post(const String& path, JsonDocument& body, JsonDocument& reply) {
   String b;
   serializeJson(body, b);
   int code = h.POST(b);
-  if (code > 0) out = h.getString();
+  if (code > 0 && !httpcap::body(h, 64 * 1024, out)) code = -1;  // a voice-service reply is a few kB
   h.end();
   reply.clear();
   if (out.length()) deserializeJson(reply, out);
@@ -593,11 +594,18 @@ static const char* sourceCode() {
 
 void loop(uint32_t now) {
   static uint32_t last = 0;
-  if (!cfg.on || !cfg.radio.length() || now - last < 1000) return;
+  if (now - last < 1000) return;
+  String name, room;
+  {
+    Lock l;  // the app can change these at the same moment
+    if (!cfg.on || !cfg.radio.length()) return;
+    name = cfg.name;
+    room = cfg.room;
+  }
   last = now;
   JsonDocument d;
-  d["name"] = cfg.name;
-  if (cfg.room.length()) d["room"] = cfg.room;
+  d["name"] = name;
+  if (room.length()) d["room"] = room;
   d["power"] = state.power;
   d["volume"] = state.volume;
   d["muted"] = state.muted;
@@ -646,8 +654,7 @@ void loop(uint32_t now) {
     JsonObject mine = d["mine"].to<JsonObject>();
     for (JsonPair kv : ps.as<JsonObject>()) mine[kv.key()]["scenes"] = kv.value();
     for (JsonPair kv : pm.as<JsonObject>()) mine[kv.key()]["moods"] = kv.value();
-    const String* cs = scenes::idOf(scenes::current());
-    d["scene"] = cs ? *cs : String();
+    d["scene"] = scenes::idOf(scenes::current());
   }
   // Stations Alexa and Google can tune by name or number: favorites first, then the rest of
   // the named stations, then internet radio (kept short: the shadow is limited to 8 KB).
@@ -756,6 +763,9 @@ bool configure(JsonVariantConst d, String& err) {
   if (d["on"].is<bool>()) cfg.on = d["on"];
   // A backup carries the radio's identity: restored, the radio carries on as itself.
   if (d["radio"].is<const char*>() && d["cert"].is<const char*>() && d["key"].is<const char*>()) {
+    auto fits = [&](const char* k, size_t n) { return strlen(d[k] | "") <= n; };
+    if (!fits("radio", 64) || !fits("thing", 128) || !fits("endpoint", 256) || !fits("cert", 8192) || !fits("key", 8192) || !fits("secret", 256))
+      return err = "That backup's voice settings don't look right.", false;
     cfg.radio = d["radio"].as<const char*>();
     cfg.thing = d["thing"] | "";
     cfg.endpoint = d["endpoint"] | "";

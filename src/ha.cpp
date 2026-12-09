@@ -292,7 +292,14 @@ void begin() {
 
 // The network side runs in its own task, so a slow or missing broker never holds up the radio.
 static volatile bool reconnect = false;
+static volatile bool online = false;  // set by the task; the app never touches the MQTT client
+static void setError(const String& e) {
+  xSemaphoreTake(mu, portMAX_DELAY);
+  lastError = e;
+  xSemaphoreGive(mu);
+}
 static void work(uint32_t now) {
+  online = mqtt.connected();
   Cfg c;
   xSemaphoreTake(mu, portMAX_DELAY);
   c = cfg;
@@ -321,11 +328,12 @@ static void work(uint32_t now) {
     bool ok = c.user.length() ? mqtt.connect(devId.c_str(), c.user.c_str(), c.pass.c_str(), will.c_str(), 0, true, "offline")
                               : mqtt.connect(devId.c_str(), will.c_str(), 0, true, "offline");
     if (!ok) {
-      lastError = "Can't connect to " + c.host + ":" + String(c.port) + " (MQTT state " + String(mqtt.state()) + ")";
+      setError("Can't connect to " + c.host + ":" + String(c.port) + " (MQTT state " + String(mqtt.state()) + ")");
       touchState(false);
       return;
     }
-    lastError = "";
+    setError("");
+    online = true;
     forceSend = true;
     touchState(false);
   }
@@ -396,9 +404,9 @@ void configure(JsonVariantConst d) {
   if (d["prefix"].is<const char*>() && strlen(d["prefix"].as<const char*>())) cfg.prefix = d["prefix"].as<const char*>();
   if (d["on"].is<bool>()) cfg.on = d["on"];
   save();
+  lastError = "";
   xSemaphoreGive(mu);
   reconnect = true;
-  lastError = "";
   touchState(false);
 }
 
@@ -411,9 +419,9 @@ void addStatus(JsonObject o) {
   o["passSet"] = cfg.pass.length() > 0;
   o["tls"] = cfg.tls;
   o["prefix"] = cfg.prefix;
-  xSemaphoreGive(mu);
-  o["connected"] = mqtt.connected();
   o["error"] = lastError;
+  xSemaphoreGive(mu);
+  o["connected"] = (bool)online;
   o["device"] = devId;
 }
 

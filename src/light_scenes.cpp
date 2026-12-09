@@ -564,9 +564,9 @@ void forVoice(JsonArray everyone, JsonObject byProfile) {
     x["name"] = s.name;
   }
 }
-const String* idOf(int i) {
+String idOf(int i) {  // a copy: the list can change on another task once the lock is let go
   Guard g;
-  return i >= 0 && i < (int)list.size() ? &list[i].id : nullptr;
+  return i >= 0 && i < (int)list.size() ? list[i].id : String();
 }
 
 void exportJson(JsonArray out) {

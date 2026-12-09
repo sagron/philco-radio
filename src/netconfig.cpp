@@ -81,18 +81,32 @@ void load() {
   }
   Preferences p;
   p.begin("net", true);
-  s_ssid = p.getString("ssid", isPlaceholder(WIFI_SSID) ? "" : WIFI_SSID);
-  s_pass = p.getString("pass", isPlaceholder(WIFI_SSID) ? "" : WIFI_PASSWORD);
-  s_wiim = p.getString("wiim", isPlaceholder(WIIM_HOST) ? "" : WIIM_HOST);
-  s_wiimId = p.getString("wiimId", "");
-  s_subnets = p.getString("subnets", "");
-  s_host = p.getString("host", "");  // set by hand in the app; "" = follow the radio's name
-  s_ui = p.getString("ui", UI_PASSWORD);
+  String ssid = p.getString("ssid", isPlaceholder(WIFI_SSID) ? "" : WIFI_SSID);
+  String pass = p.getString("pass", isPlaceholder(WIFI_SSID) ? "" : WIFI_PASSWORD);
+  String wiim = p.getString("wiim", isPlaceholder(WIIM_HOST) ? "" : WIIM_HOST);
+  String wiimId = p.getString("wiimId", "");
+  String subnets = p.getString("subnets", "");
+  String host = p.getString("host", "");  // set by hand in the app; "" = follow the radio's name
+  String ui = p.getString("ui", UI_PASSWORD);
   p.end();
+  std::lock_guard<std::mutex> l(mu);  // the web server saves new settings while other tasks read them
+  s_ssid = ssid;
+  s_pass = pass;
+  s_wiim = wiim;
+  s_wiimId = wiimId;
+  s_subnets = subnets;
+  s_host = host;
+  s_ui = ui;
 }
 
-String ssid() { return s_ssid; }
-String password() { return s_pass; }
+String ssid() {
+  std::lock_guard<std::mutex> l(mu);
+  return s_ssid;
+}
+String password() {
+  std::lock_guard<std::mutex> l(mu);
+  return s_pass;
+}
 String wiimHost() {
   std::lock_guard<std::mutex> l(mu);
   return s_wiim;
@@ -105,8 +119,14 @@ String wiimSubnets() {
   std::lock_guard<std::mutex> l(mu);
   return s_subnets;
 }
-String uiPassword() { return s_ui; }
-bool hasWifi() { return !s_ssid.isEmpty(); }
+String uiPassword() {
+  std::lock_guard<std::mutex> l(mu);
+  return s_ui;
+}
+bool hasWifi() {
+  std::lock_guard<std::mutex> l(mu);
+  return !s_ssid.isEmpty();
+}
 
 bool save(const String& ssid, const String& pass, const String& wiim, const String& uiPass) {
   if (ssid.isEmpty()) return false;
@@ -219,6 +239,7 @@ void clearWifi() {
   p.remove("ssid");
   p.remove("pass");
   p.end();
+  std::lock_guard<std::mutex> l(mu);
   s_ssid = "";
   s_pass = "";
 }
@@ -307,9 +328,10 @@ void startSetupPortal() {
   int ch = 1, best = -1000;
   for (int i = 0; i < n; i++)
     if (WiFi.RSSI(i) > best) best = WiFi.RSSI(i), ch = WiFi.channel(i);
-  if (hasWifi())  // a saved network wins (its channel is the one that matters)
+  String saved = ssid();
+  if (!saved.isEmpty())  // a saved network wins (its channel is the one that matters)
     for (int i = 0; i < n; i++)
-      if (WiFi.SSID(i) == s_ssid) { ch = WiFi.channel(i); break; }
+      if (WiFi.SSID(i) == saved) { ch = WiFi.channel(i); break; }
   WiFi.scanDelete();
   // AP+STA: keep trying the saved network in the background, and allow a WiFi scan.
   WiFi.mode(WIFI_AP_STA);
@@ -332,7 +354,7 @@ void startSetupPortal() {
         log_i("Setup network: gave a phone %s", IPAddress(info.wifi_ap_staipassigned.ip.addr).toString().c_str());
     });
   }
-  if (hasWifi()) WiFi.begin(s_ssid.c_str(), s_pass.c_str());
+  if (!saved.isEmpty()) WiFi.begin(saved.c_str(), password().c_str());
   WiFi.scanNetworks(true);  // async; results served at /api/scan
   dnsUdp.onPacket(answerLookup);  // every name is the radio -> the phone shows the page
   if (!dnsUdp.listen(53)) log_e("Setup network: the name server didn't start");
@@ -356,7 +378,8 @@ bool portalHeld() { return held; }
 void joinFromSetup() {
   held = true;
   WiFi.disconnect(false);
-  WiFi.begin(s_ssid.c_str(), s_pass.c_str());  // AP stays up (AP+STA)
+  String s = ssid(), pw = password();
+  WiFi.begin(s.c_str(), pw.c_str());  // AP stays up (AP+STA)
 }
 
 void loopSetupPortal() {

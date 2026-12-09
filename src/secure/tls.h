@@ -8,8 +8,8 @@ namespace tls {
 // Loads the certificate, making a self-signed one (EC P-256, valid 10 years, for <host>.local,
 // <host> and the IP) if there is none. False only if that fails.
 bool ensure(const String& host, const String& ip);
-const String& certPem();
-const String& keyPem();
+String certPem();  // copies: the certificate can be replaced from another task at any time
+String keyPem();
 
 // Replace with an uploaded certificate (PEM chain) and key. Checks they parse and match.
 // On success the server must be restarted to use it. err says why it was refused.

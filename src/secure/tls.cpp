@@ -13,17 +13,28 @@
 #include <mbedtls/x509_csr.h>
 #include <time.h>
 
+#include <mutex>
+
 namespace tls {
 
+// Set by the certificate task (renewals), the HTTPS task (uploads), a restore and restartTask, and
+// read by all of those and the main loop: under tlsMu, and handed out as copies.
 static String cert, key;
-const String& certPem() { return cert; }
-const String& keyPem() { return key; }
+static std::recursive_mutex tlsMu;
+String certPem() {
+  std::lock_guard<std::recursive_mutex> l(tlsMu);
+  return cert;
+}
+String keyPem() {
+  std::lock_guard<std::recursive_mutex> l(tlsMu);
+  return key;
+}
 
 static bool writeFile(const char* p, const String& s) {
   return settings::saveFile(p, s);  // settings: callers of writeFile()
 }
 
-static bool makeSelfSigned(const String& host, const String& ip) {
+static bool makeSelfSigned(const String& host, const String& ip) {  // caller holds tlsMu
   Scratch buf(4096);
   if (!buf.ok()) return false;
   mbedtls_pk_context pk;
@@ -94,11 +105,14 @@ static bool makeSelfSigned(const String& host, const String& ip) {
 bool ensure(const String& host, const String& ip) {
   // A certificate that's there but couldn't be read (out of memory) is never replaced: HTTPS waits
   // for the next try rather than lose an uploaded or Let's Encrypt one.
-  String self;
-  if (settings::readText("/tls/cert.pem", cert) == settings::Read::Failed ||
-      settings::readText("/tls/key.pem", key) == settings::Read::Failed ||
+  std::lock_guard<std::recursive_mutex> l(tlsMu);
+  String self, c, k;
+  if (settings::readText("/tls/cert.pem", c) == settings::Read::Failed ||
+      settings::readText("/tls/key.pem", k) == settings::Read::Failed ||
       settings::readText("/tls/self", self) == settings::Read::Failed)
     return false;
+  cert = c;
+  key = k;
   // A self-signed certificate names the radio's address; after a new DHCP address make a new one
   // (an uploaded or Let's Encrypt certificate is for a domain name, so it's kept).
   bool stale = self.length() && ip.length() && ip != "0.0.0.0" && self != ip + " " + host;
@@ -133,6 +147,7 @@ bool check(const String& chain, const String& k, String& err) {
 
 bool install(const String& chain, const String& k, String& err) {
   if (!check(chain, k, err)) return false;
+  std::lock_guard<std::recursive_mutex> l(tlsMu);
   LittleFS.mkdir("/tls");
   bool ok = writeFile("/tls/cert.pem", chain) && writeFile("/tls/key.pem", k);
   LittleFS.remove("/tls/self");
@@ -144,6 +159,7 @@ bool install(const String& chain, const String& k, String& err) {
 }
 
 bool removeUploaded() {
+  std::lock_guard<std::recursive_mutex> l(tlsMu);
   LittleFS.remove("/tls/cert.pem");
   LittleFS.remove("/tls/key.pem");
   LittleFS.remove("/tls/self");
@@ -152,10 +168,11 @@ bool removeUploaded() {
 }
 
 int daysLeft() {
+  const String pem = certPem();  // parsed from a copy: a renewal may replace it meanwhile
   mbedtls_x509_crt c;
   mbedtls_x509_crt_init(&c);
   int days = -9999;
-  if (!mbedtls_x509_crt_parse(&c, (const unsigned char*)cert.c_str(), cert.length() + 1)) {
+  if (!mbedtls_x509_crt_parse(&c, (const unsigned char*)pem.c_str(), pem.length() + 1)) {
     struct tm t = {};
     t.tm_year = c.valid_to.year - 1900;
     t.tm_mon = c.valid_to.mon - 1;
@@ -173,9 +190,10 @@ bool selfSigned() { return LittleFS.exists("/tls/self"); }
 String infoJson() {
   JsonDocument d;
   d["selfSigned"] = LittleFS.exists("/tls/self");
+  const String pem = certPem();
   mbedtls_x509_crt c;
   mbedtls_x509_crt_init(&c);
-  if (!mbedtls_x509_crt_parse(&c, (const unsigned char*)cert.c_str(), cert.length() + 1)) {
+  if (!mbedtls_x509_crt_parse(&c, (const unsigned char*)pem.c_str(), pem.length() + 1)) {
     char b[256];
     if (mbedtls_x509_dn_gets(b, sizeof b, &c.subject) > 0) d["subject"] = b;
     if (mbedtls_x509_dn_gets(b, sizeof b, &c.issuer) > 0) d["issuer"] = b;

@@ -323,8 +323,7 @@ bool applyId(const char* id, const Mine& mine, int maxVol) {
   if (cur < 0) {  // the lights before this mood (switching from one mood to another keeps the first's)
     beforeLook = captureLightLook();
     int s = scenes::current();
-    const String* sid = s >= 0 ? scenes::idOf(s) : nullptr;
-    beforeScene = sid ? *sid : String();
+    beforeScene = s >= 0 ? scenes::idOf(s) : String();
   }
   if (m.scene.length()) {
     // Its scene as its owner sees it (a profile's mood may use that profile's own scene).
@@ -533,8 +532,12 @@ void powerChanging() {
   cur = -1;
   restoreLights();  // before the on and off looks trade places, so the mood's look isn't kept
 }
-String currentId() { return cur >= 0 && cur < (int)list.size() ? list[cur].id : String(); }
+String currentId() {
+  Guard g;
+  return cur >= 0 && cur < (int)list.size() ? list[cur].id : String();
+}
 String stepId(int dir) {
+  Guard g;
   std::vector<int> ok;
   struct tm t;
   bool haveDate = getLocalTime(&t, 0);

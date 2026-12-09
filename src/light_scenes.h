@@ -19,7 +19,7 @@ void begin();
 int count();
 String name(int i);
 int current();                          // the scene in use, or -1 once a light setting changes
-const String* idOf(int i);              // its id (nullptr if none)
+String idOf(int i);                     // its id ("" if none)
 bool apply(int i);
 bool applyId(const char* id, const Mine& mine);  // only one these profiles can see
 bool ensureBuiltIn(const char* id);    // a built-in look missing from the list comes back (true if there)

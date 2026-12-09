@@ -100,7 +100,19 @@ static RadioWebServer server(80);
 static AsyncServer* setupListener = nullptr;
 static AsyncWebSocket ws("/ws");
 static AsyncWebSocket wsg("/wsg");  // guests: same state, limited commands
-static String guestSession;
+// The inner server's guest token: changed on the main loop, checked by both web tasks.
+static std::mutex guestMu;
+static String guestSession;  // under guestMu
+static String guestKey() {
+  std::lock_guard<std::mutex> l(guestMu);
+  return guestSession;
+}
+static String newToken();
+static void newGuestKey() {
+  String k = newToken();
+  std::lock_guard<std::mutex> l(guestMu);
+  guestSession = k;
+}
 static const char* announceUploadError = "";  // why the last recording upload was refused
 // State and visualizer frames go to owners and guests alike.
 String guestStateJson(const String& full) {
@@ -137,6 +149,45 @@ struct WebCmd {
 };
 static QueueHandle_t cmdQueue;
 static SemaphoreHandle_t pendingLock;
+
+// Replies built from what the main loop owns (the state, stream health, the control map) are made
+// on the main loop and handed over finished: a web request (async_tcp task) asks, waits a moment,
+// and sends that copy, so nothing is read while the main loop is changing it. Under pendingLock.
+struct Snapshot {
+  String body;
+  uint32_t at = 0;        // when it was made
+  uint32_t wantedAt = 0;  // a request is waiting for a newer one
+};
+static Snapshot snapState, snapHealth, snapControls;
+static String snapshotFor(Snapshot& s) {  // web task
+  const uint32_t asked = millis();
+  for (;;) {
+    xSemaphoreTake(pendingLock, portMAX_DELAY);
+    bool fresh = s.at && (int32_t)(s.at - asked) > -1000 && !s.body.isEmpty();
+    if (fresh || millis() - asked > 2000) {
+      String out = s.body;  // copied under the lock
+      xSemaphoreGive(pendingLock);
+      return out;
+    }
+    s.wantedAt = asked | 1;
+    xSemaphoreGive(pendingLock);
+    vTaskDelay(pdMS_TO_TICKS(20));
+  }
+}
+static void keepSnapshot(Snapshot& s, String body) {  // main loop
+  xSemaphoreTake(pendingLock, portMAX_DELAY);
+  s.body = std::move(body);
+  s.at = millis() | 1;
+  s.wantedAt = 0;
+  xSemaphoreGive(pendingLock);
+}
+static bool snapshotWanted(Snapshot& s) {  // main loop
+  xSemaphoreTake(pendingLock, portMAX_DELAY);
+  bool w = s.wantedAt != 0;
+  xSemaphoreGive(pendingLock);
+  return w;
+}
+
 static String pendingStations;
 static String pendingRestore;
 static String pendingControls;
@@ -411,7 +462,7 @@ static String stateJson() {
 // minute, codes and saved links past their time go, and so do the guests who came in with them.
 static void signOutGuests() {
   for (auto& id : guestlinks::clearCodes()) secure::endLinkSessions(id);
-  guestSession = newToken();  // the inner server's guest token
+  newGuestKey();  // the inner server's guest token
   wsg.closeAll();
   secure::endGuestSessions(false);  // anyone from an older daily code too; saved links keep theirs
   touchState();
@@ -797,7 +848,7 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
     int sw = d["sw"] | (int)state.ledSw, am = d["am"] | (int)state.ledAm, dr = d["drawer"] | (int)state.ledDrawer;
     AmbientLight next[AMB_COUNT];
     for (int a = 0; a < AMB_COUNT; a++) next[a] = state.amb[a];
-    bool zonesGiven = d["zones"].is<JsonArrayConst>(), ok = sw >= 0 && am >= 0 && dr >= 0;
+    bool zonesGiven = d["zones"].is<JsonArrayConst>(), ok = sw >= 0 && am >= 0 && dr >= 0 && sw <= LED_MAX && am <= LED_MAX && dr <= LED_MAX;
     if (zonesGiven) {
       bool keep[AMB_COUNT] = {};
       JsonArrayConst zs = d["zones"];
@@ -987,7 +1038,7 @@ static void onWsEvent(AsyncWebSocket*, AsyncWebSocketClient* client, AwsEventTyp
     AwsFrameInfo* info = (AwsFrameInfo*)arg;
     if (info->final && info->index == 0 && info->len == len && info->opcode == WS_TEXT &&
         len < sizeof(WebCmd::json)) {
-      WebCmd c;
+      WebCmd c{};
       memcpy(c.json, data, len);
       c.json[len] = 0;
       c.role = (uint8_t)shantyman::Role::Admin;  // the password-protected socket
@@ -1004,7 +1055,7 @@ static void onGuestEvent(AsyncWebSocket*, AsyncWebSocketClient* client, AwsEvent
   } else if (type == WS_EVT_DATA) {
     AwsFrameInfo* info = (AwsFrameInfo*)arg;
     if (info->final && info->index == 0 && info->len == len && info->opcode == WS_TEXT && len < sizeof(WebCmd::json)) {
-      WebCmd c;
+      WebCmd c{};
       memcpy(c.json, data, len);
       c.json[len] = 0;
       c.role = (uint8_t)shantyman::Role::Guest;
@@ -1068,7 +1119,8 @@ static bool applyRestoreV1(JsonDocument& d) {
       for (int m = 0; m < 7; m++)
         for (int k = 0; k < 2; k++) state.ledColor[m][k] = st["ledColor"][m][k] | state.ledColor[m][k];
     if (st["drawerBright"].is<int>()) state.drawerBright = constrain((int)st["drawerBright"], 10, 255);
-    if (st["ledSw"].is<int>() && st["ledAm"].is<int>() && st["ledDrawer"].is<int>()) {
+    auto count = [&](const char* k) { int v = st[k] | -1; return v >= 0 && v <= LED_MAX; };  // each one sane
+    if (count("ledSw") && count("ledAm") && count("ledDrawer")) {
       AmbientLight next[AMB_COUNT];
       int total = (int)st["ledSw"] + (int)st["ledAm"] + (int)st["ledDrawer"];
       if (st["zones"].is<JsonArrayConst>()) {
@@ -1077,7 +1129,8 @@ static bool applyRestoreV1(JsonDocument& d) {
           if (a >= 0) next[a].fromSetup(z);
         }
       } else {  // a backup from before light zones: the back-wall and floor glows
-        int back = (st["ledBackL"] | 0) + (st["ledBack"] | 0) + (st["ledBackR"] | 0), floor = st["ledFloor"] | 0;
+        auto part = [&](const char* k) { return constrain((int)(st[k] | 0), 0, LED_MAX); };
+        int back = part("ledBackL") + part("ledBack") + part("ledBackR"), floor = part("ledFloor");
         if (back) { next[AMB_BACK].used = true; next[AMB_BACK].leds = back; strcpy(next[AMB_BACK].name, "Back-wall glow"); }
         if (floor) { next[AMB_FLOOR].used = true; next[AMB_FLOOR].leds = floor; strcpy(next[AMB_FLOOR].name, "Floor glow"); }
       }
@@ -1184,6 +1237,13 @@ static String setupUrl() { return "http://" + WiFi.softAPIP().toString() + "/set
 extern const uint8_t setupHtmlStart[] asm("_binary_data_setup_html_start");
 extern const uint8_t setupHtmlEnd[] asm("_binary_data_setup_html_end");
 
+// Only requests that came in on the setup network's own address, while it's up. (The library's
+// ON_AP_FILTER only checks "not the home-network address", which the HTTPS front end's requests on
+// 127.0.0.1 pass too: they'd all be sent to the setup page, and the setup routes would answer them.)
+static bool onSetupNetwork(AsyncWebServerRequest* r) {
+  return netcfg::inSetupPortal() && r->client() && r->client()->localIP() == WiFi.softAPIP();
+}
+
 // Setup-network routes. Registered first and filtered to the "Shantyman-Setup" access point,
 // so they're live whenever that network is open and invisible on your home WiFi.
 static void registerSetupRoutes() {
@@ -1228,7 +1288,7 @@ static void registerSetupRoutes() {
     String out;
     serializeJson(d, out);
     r->send(200, "application/json", out);
-  }).setFilter(ON_AP_FILTER);
+  }).setFilter(onSetupNetwork);
   // Save joins the home Wi-Fi straight away with the setup network still up, so the page can
   // show the radio's real address (no relying on .local names); then the radio restarts.
   server.on("/api/setup", HTTP_POST, [](AsyncWebServerRequest* r) {
@@ -1242,7 +1302,7 @@ static void registerSetupRoutes() {
     } else {
       r->send(400, "application/json", "{\"ok\":false,\"error\":\"Pick your Wi-Fi network.\"}");
     }
-  }).setFilter(ON_AP_FILTER);
+  }).setFilter(onSetupNetwork);
   server.on("/api/setupStatus", HTTP_GET, [](AsyncWebServerRequest* r) {
     JsonDocument d;
     wl_status_t st = WiFi.status();
@@ -1266,35 +1326,35 @@ static void registerSetupRoutes() {
     String out;
     serializeJson(d, out);
     r->send(200, "application/json", out);
-  }).setFilter(ON_AP_FILTER);
+  }).setFilter(onSetupNetwork);
   server.on("/api/setupDone", HTTP_POST, [](AsyncWebServerRequest* r) {  // the phone has the address
     setupDone = true;
     r->send(200, "application/json", "{\"ok\":true}");
-  }).setFilter(ON_AP_FILTER);
+  }).setFilter(onSetupNetwork);
   server.on("/setup.html", HTTP_GET, [](AsyncWebServerRequest* r) {
     log_i("Setup network: setup page sent");
     AsyncWebServerResponse* res = r->beginResponse(200, "text/html", setupHtmlStart, (size_t)(setupHtmlEnd - setupHtmlStart) - 1);
     res->addHeader("Cache-Control", "no-store");
     r->send(res);
-  }).setFilter(ON_AP_FILTER);
+  }).setFilter(onSetupNetwork);
   // Anything else on the setup network (phones probing for internet) gets the setup page.
   server.on("/*", HTTP_ANY, [](AsyncWebServerRequest* r) {
     log_i("Setup network: %s http://%s%s -> the setup page", r->methodToString(), r->host().c_str(), r->url().c_str());
     r->redirect(setupUrl());
-  }).setFilter(ON_AP_FILTER);
+  }).setFilter(onSetupNetwork);
 }
 
 void enqueueCommand(const char* json, uint8_t role, const char* profiles) {
   size_t n = strlen(json);
   if (n >= sizeof(WebCmd::json)) return;
-  WebCmd c;
+  WebCmd c{};
   memcpy(c.json, json, n + 1);
   c.role = role;
   strlcpy(c.profiles, profiles ? profiles : "", sizeof c.profiles);
   xQueueSend(cmdQueue, &c, 0);
 }
 String password() { return uiPassword; }
-String guestToken() { return guestSession; }
+String guestToken() { return guestKey(); }
 
 void begin(const char* password) {
   cmdQueue = xQueueCreate(16, sizeof(WebCmd));
@@ -1304,7 +1364,7 @@ void begin(const char* password) {
   registerSetupRoutes();
   uiPassword = password;
   sessionToken = newToken();
-  guestSession = newToken();
+  newGuestKey();
 
   // The WebSocket can't do HTTP basic auth reliably on phones, so the page fetches a
   // session token (behind basic auth) and passes it as ?t= when opening the socket.
@@ -1317,7 +1377,7 @@ void begin(const char* password) {
   // Guests: /guest?k=<code> (the QR code) opens the display page; it trades the code for a
   // session on /wsg, where only everyday commands work. No password, and no app to install.
   wsg.handleHandshake([](AsyncWebServerRequest* r) {
-    return state.guestOn && r->hasParam("t") && r->getParam("t")->value() == guestSession;
+    return state.guestOn && r->hasParam("t") && r->getParam("t")->value() == guestKey();
   });
   wsg.onEvent(onGuestEvent);
   server.addHandler(&wsg);
@@ -1326,11 +1386,11 @@ void begin(const char* password) {
     if (!state.guestOn) return r->send(403, "application/json", "{\"error\":\"off\"}");
     if (!state.guestOpen && (k.isEmpty() || guestlinks::match(k.c_str()).isEmpty()))
       return r->send(403, "application/json", "{\"error\":\"code\"}");
-    r->send(200, "application/json", "{\"token\":\"" + guestSession + "\"}");
+    r->send(200, "application/json", "{\"token\":\"" + guestKey() + "\"}");
   });
   // The saved station lists, read-only, for a guest page's station picker.
   server.on("/api/guest/stations", HTTP_GET, [](AsyncWebServerRequest* r) {
-    if (!state.guestOn || !r->hasParam("t") || r->getParam("t")->value() != guestSession) return r->send(403);
+    if (!state.guestOn || !r->hasParam("t") || r->getParam("t")->value() != guestKey()) return r->send(403);
     String s = radio::stationsJson();
     if (s.isEmpty()) return r->send(503, "text/plain", "The radio is short of memory just now: try again in a minute.");
     r->send(200, "application/json", s);
@@ -1350,7 +1410,7 @@ void begin(const char* password) {
   // Owners (password) or guest pages (?t=<guest session>) only, so a phone on the guest network
   // can't play things once guest access is off.
   auto libOk = [](AsyncWebServerRequest* r) {
-    if (state.guestOn && r->hasParam("t") && r->getParam("t")->value() == guestSession) return true;
+    if (state.guestOn && r->hasParam("t") && r->getParam("t")->value() == guestKey()) return true;
     if (r->authenticate("shantyman", uiPassword.c_str())) return true;
     r->requestAuthentication();
     return false;
@@ -1409,7 +1469,9 @@ void begin(const char* password) {
   }).setAuthentication("shantyman", uiPassword.c_str());
 
   server.on("/api/state", HTTP_GET, [](AsyncWebServerRequest* r) {
-    r->send(200, "application/json", stateJson());
+    String js = snapshotFor(snapState);
+    if (js.isEmpty()) return r->send(503, "application/json", "{\"error\":\"The radio is busy. Try again.\"}");
+    r->send(200, "application/json", js);
   }).setAuthentication("shantyman", uiPassword.c_str());
 
   server.on("/api/stations", HTTP_GET, [](AsyncWebServerRequest* r) {
@@ -1433,7 +1495,9 @@ void begin(const char* password) {
   server.addHandler(saveHandler);
 
   server.on("/api/health", HTTP_GET, [](AsyncWebServerRequest* r) {
-    r->send(200, "application/json", streams::json());
+    String js = snapshotFor(snapHealth);
+    if (js.isEmpty()) return r->send(503, "application/json", "{\"error\":\"The radio is busy. Try again.\"}");
+    r->send(200, "application/json", js);
   }).setAuthentication("shantyman", uiPassword.c_str());
   server.on("/api/local", HTTP_GET, [](AsyncWebServerRequest* r) {
     String s = local::json();
@@ -1488,11 +1552,9 @@ void begin(const char* password) {
 
   // Front-panel control map (too big for a WebSocket command).
   server.on("/api/controls", HTTP_GET, [](AsyncWebServerRequest* r) {
-    JsonDocument d;
-    panel::toJson(d.to<JsonObject>());
-    String out;
-    serializeJson(d, out);
-    r->send(200, "application/json", out);
+    String js = snapshotFor(snapControls);
+    if (js.isEmpty()) return r->send(503, "application/json", "{\"error\":\"The radio is busy. Try again.\"}");
+    r->send(200, "application/json", js);
   }).setAuthentication("shantyman", uiPassword.c_str());
   // Alexa and Google through AWS: settings (admin; the certificate and key are too big for a
   // WebSocket command).
@@ -1740,7 +1802,7 @@ void loop(uint32_t now) {
     log_i("Setup network: setup page at http://%s", WiFi.softAPIP().toString().c_str());
   }
   else if (!netcfg::inSetupPortal() && setupListener) { setupListener->end(); delete setupListener; setupListener = nullptr; }
-  WebCmd c;
+  WebCmd c{};
   while (xQueueReceive(cmdQueue, &c, 0) == pdTRUE) handleCommand(c.json, (shantyman::Role)c.role, c.profiles);
 
   String stationsBody;
@@ -1833,7 +1895,18 @@ void loop(uint32_t now) {
       String js = stateJson();
       sendAll(js);
       secure::broadcastState(js);
+      keepSnapshot(snapState, js);
     }
+  }
+  // Replies a web request is waiting for (see Snapshot).
+  if (snapshotWanted(snapState)) keepSnapshot(snapState, stateJson());
+  if (snapshotWanted(snapHealth)) keepSnapshot(snapHealth, streams::json());
+  if (snapshotWanted(snapControls)) {
+    JsonDocument d;
+    panel::toJson(d.to<JsonObject>());
+    String out;
+    serializeJson(d, out);
+    keepSnapshot(snapControls, std::move(out));
   }
   // Visualizer frames for a now-playing display, ~20 a second while one has asked lately.
   static uint32_t lastMusic = 0;

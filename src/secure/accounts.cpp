@@ -72,7 +72,8 @@ static std::string sha256Hex(const std::string& s) {
 }
 static std::string hashPassword(const std::string& pw, const std::string& salt) {
   uint8_t out[32];
-  mbedtls_pkcs5_pbkdf2_hmac_ext(MBEDTLS_MD_SHA256, (const unsigned char*)pw.data(), pw.size(),
+  // Passwords are 128 characters at most (validPassword); anything longer is cut, not hashed whole.
+  mbedtls_pkcs5_pbkdf2_hmac_ext(MBEDTLS_MD_SHA256, (const unsigned char*)pw.data(), pw.size() < 129 ? pw.size() : 129,
                                 (const unsigned char*)salt.data(), salt.size(), ROUNDS, sizeof out, out);
   return shantyman::toHex(out, sizeof out);
 }
@@ -478,7 +479,7 @@ static bool pinOkLocked(const std::string& id, const std::string& pin, std::stri
   PinTries& t = pinTries[id];
   if (t.until && (int32_t)(t.until - millis()) > 0) return err = "Too many wrong PINs for " + p->second.name + ". Try again in a few minutes.", false;
   if (pin.empty()) return err = "Enter the PIN for " + p->second.name + ".", false;
-  if (hashPassword(pin, p->second.pinSalt) != p->second.pinHash) {
+  if (!shantyman::sameSecret(hashPassword(pin, p->second.pinSalt), p->second.pinHash)) {
     if (++t.fails >= 5) t.fails = 0, t.until = millis() + 5UL * 60 * 1000;
     return err = "That PIN isn't right.", false;
   }

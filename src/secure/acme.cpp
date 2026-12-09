@@ -1,4 +1,5 @@
 #define MBEDTLS_ALLOW_PRIVATE_ACCESS  // the account key's public point, for the JWK
+#include "../http_util.h"
 #include "acme.h"
 
 #include <HTTPClient.h>
@@ -125,7 +126,7 @@ static Resp request(const char* method, const String& url, const String& body = 
   for (auto& kv : hdrs) h.addHeader(kv.first, kv.second);
   r.code = h.sendRequest(method, (uint8_t*)body.c_str(), body.length());
   if (r.code > 0) {
-    r.body = h.getString();
+    if (!httpcap::body(h, 64 * 1024, r.body)) r.code = -1, r.body = "The reply was too big.";  // a certificate chain is under 16 kB
     r.nonce = h.header("Replay-Nonce");
     r.location = h.header("Location");
   } else r.body = HTTPClient::errorToString(r.code);
@@ -201,10 +202,10 @@ struct Account {
         return false;
       }
     }
-    mbedtls_ecp_keypair* kp = mbedtls_pk_ec(pk);
+    mbedtls_ecp_keypair* kp = mbedtls_pk_get_type(&pk) == MBEDTLS_PK_ECKEY ? mbedtls_pk_ec(pk) : nullptr;  // an RSA file has none
     uint8_t pt[65];
     size_t n = 0;
-    if (mbedtls_ecp_point_write_binary(&kp->grp, &kp->Q, MBEDTLS_ECP_PF_UNCOMPRESSED, &n, pt, sizeof pt) || n != 65) {
+    if (!kp || mbedtls_ecp_point_write_binary(&kp->grp, &kp->Q, MBEDTLS_ECP_PF_UNCOMPRESSED, &n, pt, sizeof pt) || n != 65) {
       err = "The account key isn't P-256.";
       return false;
     }
@@ -306,14 +307,14 @@ struct Acme {
 // ------------------------------------------------------------------ challenge record writers
 static const char* CF_API = "https://api.cloudflare.com/client/v4";
 
-static Resp cf(const char* method, const String& path, const String& body = "") {
+static Resp cf(const Cfg& c, const char* method, const String& path, const String& body = "") {
   return request(method, String(CF_API) + path, body, body.length() ? "application/json" : nullptr,
-                 {{"Authorization", "Bearer " + cfg.cfToken}});
+                 {{"Authorization", "Bearer " + c.cfToken}});
 }
 
-static bool cfZone(const String& name, String& zoneId, String& zoneName, String& err) {
+static bool cfZone(const Cfg& c, const String& name, String& zoneId, String& zoneName, String& err) {
   for (auto& cand : shantyman::zoneCandidates(name.c_str())) {
-    Resp r = cf("GET", String("/zones?name=") + cand.c_str());
+    Resp r = cf(c, "GET", String("/zones?name=") + cand.c_str());
     JsonDocument d;
     if (r.code == 200 && !deserializeJson(d, r.body) && d["result"][0]["id"].is<const char*>()) {
       zoneId = d["result"][0]["id"].as<const char*>();
@@ -329,47 +330,47 @@ static bool cfZone(const String& name, String& zoneId, String& zoneName, String&
   return false;
 }
 
-static String cfWriteName() { return cfg.writeName.length() ? cfg.writeName : String(shantyman::challengeName(cfg.domain.c_str()).c_str()); }
+static String cfWriteName(const Cfg& c) { return c.writeName.length() ? c.writeName : String(shantyman::challengeName(c.domain.c_str()).c_str()); }
 
 struct Written {
   String zone, id;
 };
 
-static void cfRemoveTxt(const String& zone, const String& name) {
-  Resp r = cf("GET", "/zones/" + zone + "/dns_records?type=TXT&name=" + name);
+static void cfRemoveTxt(const Cfg& c, const String& zone, const String& name) {
+  Resp r = cf(c, "GET", "/zones/" + zone + "/dns_records?type=TXT&name=" + name);
   JsonDocument d;
   if (r.code != 200 || deserializeJson(d, r.body)) return;
-  for (JsonVariant rec : d["result"].as<JsonArray>()) cf("DELETE", "/zones/" + zone + "/dns_records/" + (rec["id"] | ""));
+  for (JsonVariant rec : d["result"].as<JsonArray>()) cf(c, "DELETE", "/zones/" + zone + "/dns_records/" + (rec["id"] | ""));
 }
 
-static bool writeTxt(const String& value, Written& w, String& err) {
-  if (cfg.provider == "shantyman") {  // the voice service writes it, for this radio's own name only
+static bool writeTxt(const Cfg& c, const String& value, Written& w, String& err) {
+  if (c.provider == "shantyman") {  // the voice service writes it, for this radio's own name only
     JsonDocument b, r;
     b["value"] = value;
     if (!cloud::radioCall("dns-txt", b, r, err)) return false;
     w.zone = "shantyman";
     return true;
   }
-  if (cfg.provider == "acmedns") {
-    if (!cfg.adUser.length() || !cfg.adKey.length() || !cfg.adSub.length()) {
+  if (c.provider == "acmedns") {
+    if (!c.adUser.length() || !c.adKey.length() || !c.adSub.length()) {
       err = "Register with acme-dns first.";
       return false;
     }
     JsonDocument b;
-    b["subdomain"] = cfg.adSub;
+    b["subdomain"] = c.adSub;
     b["txt"] = value;
     String body;
     serializeJson(b, body);
-    Resp r = request("POST", cfg.adServer + "/update", body, "application/json", {{"X-Api-User", cfg.adUser}, {"X-Api-Key", cfg.adKey}});
+    Resp r = request("POST", c.adServer + "/update", body, "application/json", {{"X-Api-User", c.adUser}, {"X-Api-Key", c.adKey}});
     if (r.code != 200) {
       err = "acme-dns update failed (" + why(r) + ").";
       return false;
     }
     return true;
   }
-  String name = cfWriteName(), zoneName;
-  if (!cfZone(name, w.zone, zoneName, err)) return false;
-  cfRemoveTxt(w.zone, name);  // leftovers from an interrupted attempt
+  String name = cfWriteName(c), zoneName;
+  if (!cfZone(c, name, w.zone, zoneName, err)) return false;
+  cfRemoveTxt(c, w.zone, name);  // leftovers from an interrupted attempt
   JsonDocument b;
   b["type"] = "TXT";
   b["name"] = name;
@@ -378,7 +379,7 @@ static bool writeTxt(const String& value, Written& w, String& err) {
   b["comment"] = "Shantyman radio certificate check; removed automatically";
   String body;
   serializeJson(b, body);
-  Resp r = cf("POST", "/zones/" + w.zone + "/dns_records", body);
+  Resp r = cf(c, "POST", "/zones/" + w.zone + "/dns_records", body);
   JsonDocument d;
   if (r.code != 200 || deserializeJson(d, r.body) || !(d["success"] | false)) {
     err = "Cloudflare didn't add the record (" + why(r) + ").";
@@ -388,14 +389,14 @@ static bool writeTxt(const String& value, Written& w, String& err) {
   return true;
 }
 
-static void removeTxt(const Written& w) {
+static void removeTxt(const Cfg& c, const Written& w) {
   if (w.zone == "shantyman") {
     JsonDocument b, r;
     String err;
     cloud::radioCall("dns-untxt", b, r, err);
     return;
   }
-  if (cfg.provider == "cloudflare" && w.zone.length() && w.id.length()) cf("DELETE", "/zones/" + w.zone + "/dns_records/" + w.id);
+  if (c.provider == "cloudflare" && w.zone.length() && w.id.length()) cf(c, "DELETE", "/zones/" + w.zone + "/dns_records/" + w.id);
 }
 
 // Wait until public DNS shows the value (follows CNAMEs), so Let's Encrypt sees it too.
@@ -491,7 +492,7 @@ static bool attempt(String& err) {
             : c.provider == "shantyman" ? "Asking the Shantyman service to write the check record"
                                         : "Writing the check record in Cloudflare");
     Written w;
-    if (!writeTxt(value, w, err)) return false;
+    if (!writeTxt(c, value, w, err)) return false;
     setStep("Waiting for DNS to show the check record");
     String lookName = shantyman::challengeName(c.domain.c_str()).c_str();
     if (!visible(lookName, value, 120000))
@@ -510,7 +511,7 @@ static bool attempt(String& err) {
           if (ch["error"]["detail"].is<const char*>()) detail = ch["error"]["detail"].as<const char*>();
       }
     }
-    removeTxt(w);
+    removeTxt(c, w);
     if (status != "valid") {
       err = "The DNS check didn't pass" + (detail.length() ? ": " + detail : String(" (") + status + ")") +
             (c.provider == "acmedns" ? ". Is the CNAME in place?" : ".");
@@ -744,7 +745,11 @@ bool configure(JsonVariantConst d, String& err) {
 }
 
 bool registerAcmeDns(const String& server, String& out, String& err) {
-  String srv = server.length() ? server : cfg.adServer;
+  String srv = server;
+  if (!srv.length()) {
+    Lock l;
+    srv = cfg.adServer;
+  }
   while (srv.endsWith("/")) srv.remove(srv.length() - 1);
   if (!srv.startsWith("https://")) {
     err = "The acme-dns server must be an https:// address.";
@@ -800,7 +805,7 @@ bool test(String& msg) {
     return false;
   }
   String id, zone, err, write = c.writeName.length() ? c.writeName : look;
-  if (!cfZone(write, id, zone, err)) {
+  if (!cfZone(c, write, id, zone, err)) {
     msg = err;
     return false;
   }
@@ -809,21 +814,31 @@ bool test(String& msg) {
   return true;
 }
 
+// A backup is data: the same checks as configure(), so a restored file can't point the radio's
+// DNS logins at a plain-http server or put odd characters into the Cloudflare URLs.
 void importJson(JsonVariantConst d) {
+  Cfg n;
+  n.on = d["on"] | false;
+  n.staging = d["staging"] | false;
+  n.domain = d["domain"] | "";
+  n.email = d["email"] | "";
+  n.provider = d["provider"] | "cloudflare";
+  n.cfToken = d["cfToken"] | "";
+  n.writeName = d["writeName"] | "";
+  n.adServer = d["adServer"] | "https://auth.acme-dns.io";
+  n.adUser = d["adUser"] | "";
+  n.adKey = d["adKey"] | "";
+  n.adSub = d["adSub"] | "";
+  n.adFull = d["adFull"] | "";
+  n.issued = d["issued"] | "";
+  if (n.provider != "cloudflare" && n.provider != "acmedns" && n.provider != "shantyman") n.provider = "cloudflare";
+  if (!n.adServer.startsWith("https://")) n.adServer = "https://auth.acme-dns.io";
+  if (n.domain.length() && !shantyman::validCertDomain(n.domain.c_str())) n.domain = "", n.on = false;
+  if (n.writeName.length() && !shantyman::validCertDomain(n.writeName.c_str())) n.writeName = "";
+  if (n.issued.length() && !shantyman::validCertDomain(n.issued.c_str())) n.issued = "";
+  if (!n.domain.length()) n.on = false;
   Lock l;
-  cfg.on = d["on"] | false;
-  cfg.staging = d["staging"] | false;
-  cfg.domain = d["domain"] | "";
-  cfg.email = d["email"] | "";
-  cfg.provider = d["provider"] | "cloudflare";
-  cfg.cfToken = d["cfToken"] | "";
-  cfg.writeName = d["writeName"] | "";
-  cfg.adServer = d["adServer"] | "https://auth.acme-dns.io";
-  cfg.adUser = d["adUser"] | "";
-  cfg.adKey = d["adKey"] | "";
-  cfg.adSub = d["adSub"] | "";
-  cfg.adFull = d["adFull"] | "";
-  cfg.issued = d["issued"] | "";
+  cfg = n;
   nextAt = 0;
   save();
 }

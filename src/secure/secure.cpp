@@ -13,6 +13,9 @@
 #include <lwip/sockets.h>
 #include <mbedtls/sha256.h>
 
+#include <memory>
+#include <mutex>
+
 #include <map>
 #include <string>
 #include <vector>
@@ -42,7 +45,12 @@ namespace secure {
 
 using shantyman::Role;
 
+// The server's handle. The main loop reads it to send updates while restartTask stops the server
+// and starts a new one: whoever uses it holds srvMu from reading it until the send is queued, and
+// the restart takes it away under srvMu before stopping the old server (outside the lock, since a
+// handler still running in that server may need the lock to finish).
 static httpd_handle_t srv = nullptr;
+static std::mutex srvMu;
 static SemaphoreHandle_t cmu;  // clients
 struct Client {
   std::string token;  // raw session token (kept in RAM only)
@@ -50,8 +58,12 @@ struct Client {
 static std::map<int, Client> clients;
 static volatile bool restartWanted = false;
 
-bool running() { return srv != nullptr; }
+bool running() {
+  std::lock_guard<std::mutex> l(srvMu);
+  return srv != nullptr;
+}
 size_t clientCount() {
+  std::lock_guard<std::mutex> l(srvMu);
   if (!srv) return 0;
   xSemaphoreTake(cmu, portMAX_DELAY);
   size_t n = clients.size();
@@ -144,10 +156,10 @@ static std::string clientIp(httpd_req_t* r) {
   struct sockaddr_in6 a;
   socklen_t len = sizeof a;
   if (getpeername(fd, (struct sockaddr*)&a, &len) != 0) return "?";
-  char buf[48];
-  if (a.sin6_family == AF_INET) inet_ntop(AF_INET, &((struct sockaddr_in*)&a)->sin_addr, buf, sizeof buf);
-  else inet_ntop(AF_INET6, &a.sin6_addr, buf, sizeof buf);
-  return buf;
+  char buf[48] = "?";
+  const char* ok = a.sin6_family == AF_INET ? inet_ntop(AF_INET, &((struct sockaddr_in*)&a)->sin_addr, buf, sizeof buf)
+                                            : inet_ntop(AF_INET6, &a.sin6_addr, buf, sizeof buf);
+  return ok ? buf : "?";
 }
 
 static std::string tokenOf(httpd_req_t* r) { return shantyman::cookieValue(header(r, "Cookie"), "__Host-psess"); }
@@ -996,27 +1008,36 @@ static esp_err_t hWs(httpd_req_t* r) {
   return ESP_OK;
 }
 
+// An update queued for one screen. It runs later in the server's own task: by then that socket
+// may have closed and its number gone to someone else, so it's sent only if the socket is still a
+// WebSocket signed in with the same session.
 struct Out {
+  httpd_handle_t h;
   int fd;
+  std::string token;
   std::string data;
 };
 static void sendWork(void* arg) {
-  Out* o = (Out*)arg;
+  std::unique_ptr<Out> o((Out*)arg);
+  xSemaphoreTake(cmu, portMAX_DELAY);
+  auto it = clients.find(o->fd);
+  bool same = it != clients.end() && it->second.token == o->token;
+  xSemaphoreGive(cmu);
+  if (!same || httpd_ws_get_fd_info(o->h, o->fd) != HTTPD_WS_CLIENT_WEBSOCKET) return;
   httpd_ws_frame_t f = {};
   f.type = HTTPD_WS_TYPE_TEXT;
   f.payload = (uint8_t*)o->data.data();
   f.len = o->data.size();
-  httpd_ws_send_frame_async(srv, o->fd, &f);
-  delete o;
+  httpd_ws_send_frame_async(o->h, o->fd, &f);
 }
 
-// Live clients only (a closed socket is dropped here).
-static std::vector<std::pair<int, std::string>> liveClients() {
+// Live clients only (a closed socket is dropped here). Caller holds srvMu.
+static std::vector<std::pair<int, std::string>> liveClients(httpd_handle_t h) {
   std::vector<std::pair<int, std::string>> v;
   xSemaphoreTake(cmu, portMAX_DELAY);
   try {
     for (auto it = clients.begin(); it != clients.end();) {
-      if (httpd_ws_get_fd_info(srv, it->first) != HTTPD_WS_CLIENT_WEBSOCKET) {
+      if (httpd_ws_get_fd_info(h, it->first) != HTTPD_WS_CLIENT_WEBSOCKET) {
         it = clients.erase(it);
         continue;
       }
@@ -1031,15 +1052,17 @@ static std::vector<std::pair<int, std::string>> liveClients() {
 }
 
 void broadcastState(const String& js) {
-  if (!srv || js.length() < 2) return;
+  std::lock_guard<std::mutex> l(srvMu);
+  httpd_handle_t h = srv;
+  if (!h || js.length() < 2) return;
   std::map<std::string, String> cache;  // one personal part per signed-in screen setup
   String guestJs;                        // guests get a trimmed copy (made once, if any are connected)
-  for (auto& c : liveClients()) {
+  for (auto& c : liveClients(h)) {
     // Out of memory for one screen's update: it gets the next one (no lock is held here).
     try {
       accounts::Session s;
       if (!accounts::session(c.second, s) || (s.account.empty() && !state.guestOn)) {
-        httpd_sess_trigger_close(srv, c.first);
+        httpd_sess_trigger_close(h, c.first);
         continue;
       }
       std::string key = s.account + "|";
@@ -1051,8 +1074,8 @@ void broadcastState(const String& js) {
         base = &guestJs;
       }
       if (base->length() < 2) continue;
-      Out* o = new Out{c.first, std::string(base->c_str(), base->length() - 1) + ",\"my\":" + cache[key].c_str() + "}"};
-      if (httpd_queue_work(srv, sendWork, o) != ESP_OK) delete o;
+      Out* o = new Out{h, c.first, c.second, std::string(base->c_str(), base->length() - 1) + ",\"my\":" + cache[key].c_str() + "}"};
+      if (httpd_queue_work(h, sendWork, o) != ESP_OK) delete o;
     } catch (const std::bad_alloc&) {
       log_e("secure: out of memory updating a screen; it gets the next update");
     }
@@ -1060,16 +1083,18 @@ void broadcastState(const String& js) {
 }
 
 void broadcastMusic(const char* js) {
-  if (!srv) return;
-  for (auto& c : liveClients()) {
+  std::lock_guard<std::mutex> l(srvMu);
+  httpd_handle_t h = srv;
+  if (!h) return;
+  for (auto& c : liveClients(h)) {
     Out* o = nullptr;
     try {
-      o = new Out{c.first, js};
+      o = new Out{h, c.first, c.second, js};
     } catch (const std::bad_alloc&) {
       log_e("secure: out of memory updating a screen; it gets the next update");
       continue;
     }
-    if (httpd_queue_work(srv, sendWork, o) != ESP_OK) delete o;
+    if (httpd_queue_work(h, sendWork, o) != ESP_OK) delete o;
   }
 }
 
@@ -1092,6 +1117,7 @@ static esp_err_t guarded(httpd_req_t* r) {
   return fn(r);
 }
 
+static httpd_handle_t building = nullptr;  // the server start() is setting up
 static void reg(const char* uri, httpd_method_t m, esp_err_t (*fn)(httpd_req_t*), bool ws = false) {
   httpd_uri_t u = {};
   u.uri = uri;
@@ -1099,23 +1125,24 @@ static void reg(const char* uri, httpd_method_t m, esp_err_t (*fn)(httpd_req_t*)
   u.handler = guarded;
   u.user_ctx = (void*)fn;
   u.is_websocket = ws;
-  httpd_register_uri_handler(srv, &u);
+  httpd_register_uri_handler(building, &u);
 }
 
 static bool start() {
   httpd_ssl_config_t c = HTTPD_SSL_CONFIG_DEFAULT();
-  c.servercert = (const uint8_t*)tls::certPem().c_str();
-  c.servercert_len = tls::certPem().length() + 1;
-  c.prvtkey_pem = (const uint8_t*)tls::keyPem().c_str();
-  c.prvtkey_len = tls::keyPem().length() + 1;
+  const String certPem = tls::certPem(), keyPem = tls::keyPem();  // the server copies them when it starts
+  c.servercert = (const uint8_t*)certPem.c_str();
+  c.servercert_len = certPem.length() + 1;
+  c.prvtkey_pem = (const uint8_t*)keyPem.c_str();
+  c.prvtkey_len = keyPem.length() + 1;
   c.httpd.max_uri_handlers = 40;
   c.httpd.max_open_sockets = 8;
   c.httpd.lru_purge_enable = true;
   c.httpd.stack_size = 16384;
   c.httpd.ctrl_port = 32770;
   c.httpd.uri_match_fn = httpd_uri_match_wildcard;
-  if (httpd_ssl_start(&srv, &c) != ESP_OK) {
-    srv = nullptr;
+  if (httpd_ssl_start(&building, &c) != ESP_OK) {
+    building = nullptr;
     log_e("secure: HTTPS server didn't start");
     return false;
   }
@@ -1152,6 +1179,11 @@ static bool start() {
   reg("/*", HTTP_POST, hAny);
   reg("/*", HTTP_PUT, hAny);
   reg("/*", HTTP_DELETE, hAny);
+  {
+    std::lock_guard<std::mutex> l(srvMu);
+    srv = building;  // ready: the main loop may send to it now
+  }
+  building = nullptr;
   MDNS.addService("https", "tcp", 443);
   log_i("secure: HTTPS on port 443");
   return true;
@@ -1193,11 +1225,16 @@ static void restartTask(void*) {  // a new certificate: restart the server with 
     if (!restartWanted) continue;
     restartWanted = false;
     vTaskDelay(pdMS_TO_TICKS(500));  // let the response go out
-    if (srv) httpd_ssl_stop(srv);
-    srv = nullptr;
+    httpd_handle_t old;
+    {
+      std::lock_guard<std::mutex> l(srvMu);
+      old = srv;
+      srv = nullptr;
+    }
     xSemaphoreTake(cmu, portMAX_DELAY);
     clients.clear();
     xSemaphoreGive(cmu);
+    if (old) httpd_ssl_stop(old);
     tls::ensure(netcfg::hostName(), netlink::ip().toString());
     start();
   }
