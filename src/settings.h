@@ -54,6 +54,10 @@ void eachKeptFile(const std::function<void(const String& path)>& fn);
 // While the web files are replaced: the radio's own copy waits (it reads the same files).
 void holdCopy();
 void releaseCopy();
+// While an update replaces the web files the file system is taken away for a moment: saves,
+// uploads and file requests are refused until it's back (they'd use a file system that's gone).
+void pauseFiles(bool paused);
+bool filesPaused();
 
 // The backup file: "settingsVersion", "nvs" {namespace: {key: [type, value]}}, and the files:
 // "json" {path: value}, "text" {path: "..."}, "b64" {path: "..."}. False if any of it couldn't be

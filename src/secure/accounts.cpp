@@ -523,17 +523,18 @@ bool setActiveProfiles(const std::string& tok, const std::vector<std::string>& i
   Account* a = find(it->second.account);
   if (!a) return err = "Guests don't have profiles.", false;
   std::vector<std::string> ok;
-  for (auto& id : ids)
-    for (auto& mine : a->profiles)
-      if (mine == id) {
-        // A PIN-protected profile needs its PIN to be picked, unless this screen already has it.
-        bool already = std::find(it->second.profiles.begin(), it->second.profiles.end(), id) != it->second.profiles.end();
-        auto pin = pins.find(id);
-        if (!already && !pinOkLocked(id, pin == pins.end() ? "" : pin->second, err)) return false;
-        ok.push_back(id);
-      }
-  if (ok.empty()) return err = "Pick one of your profiles.", false;
-  ok.resize(1);  // one profile per screen (sharing moods and looks covers listening together)
+  // One profile per screen (sharing moods and looks covers listening together): the first of
+  // the list that's one of yours, so at most one PIN is tried per request.
+  for (size_t i = 0; i < ids.size() && ok.empty(); i++) {
+    const std::string& id = ids[i];
+    if (std::find(a->profiles.begin(), a->profiles.end(), id) == a->profiles.end()) continue;
+    // A PIN-protected profile needs its PIN to be picked, unless this screen already has it.
+    bool already = std::find(it->second.profiles.begin(), it->second.profiles.end(), id) != it->second.profiles.end();
+    auto pin = pins.find(id);
+    if (!already && !pinOkLocked(id, pin == pins.end() ? "" : pin->second, err)) return false;
+    ok.push_back(id);
+  }
+  if (ok.empty()) return err = "Pick one of your profiles.", false;  // one profile per screen (sharing moods and looks covers listening together)
   it->second.profiles = ok;
   saveSessions();
   return true;

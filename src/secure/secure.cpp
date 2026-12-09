@@ -36,6 +36,7 @@
 #include "logbuf.h"
 #include "rollback.h"
 #include "netconfig.h"
+#include "settings.h"
 #include "tls.h"
 #include "web.h"
 #include "../netlink.h"
@@ -886,6 +887,7 @@ static esp_err_t serveFile(httpd_req_t* r) {
   // Only the app's own files, by a strict allowlist: the filesystem also holds the radio's
   // data (certificate key, accounts, sessions), and it treats "//x" or "/./x" as "/x".
   if (!shantyman::publicAssetPath(path)) return sendErr(r, 404, "Not found.");
+  if (settings::filesPaused()) return sendErr(r, 503, "The radio is updating its web files: try again in a minute.");
   File f = LittleFS.open(path.c_str(), "r");
   if (!f || f.isDirectory()) return sendErr(r, 404, "Not found.");
   Scratch buf(4096);
@@ -925,7 +927,10 @@ static esp_err_t proxyPublic(httpd_req_t* r) {
   while (http.connected() && (left > 0 || left == -1)) {
     size_t n = in->available();
     if (!n) { if (millis() - idle > 5000) break; delay(2); continue; }
-    n = in->readBytes(buf.data(), n > buf.size() ? buf.size() : n);
+    if (n > buf.size()) n = buf.size();
+    if (left > 0 && n > (size_t)left) n = left;  // never past the length the radio announced
+    n = in->readBytes(buf.data(), n);
+    if (!n) continue;
     idle = millis();
     if (httpd_resp_send_chunk(r, buf.chars(), n) != ESP_OK) { http.end(); return ESP_FAIL; }
     if (left > 0) left -= n;

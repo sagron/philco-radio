@@ -460,7 +460,10 @@ static void task(void*) {
         j.country = "US";
       }
     }
-    if (j.lat == 0 && j.lon == 0) j.error = "ZIP code " + j.zip + " not found";
+    if (!shantyman::validCoords(j.lat, j.lon)) {
+      j.lat = j.lon = 0;
+      j.error = "ZIP code " + j.zip + " not found";
+    }
   }
   if (j.resolveOnly) {
     // location found; no station search

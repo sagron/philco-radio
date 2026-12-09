@@ -22,6 +22,10 @@ class DialMap {
   void setPoints(Band band, std::vector<CalPoint> points);  // sorted by kHz internally
   const std::vector<CalPoint>& points(Band band) const;
 
+  // A saved table that makes sense: 2 to 32 points, both kHz and steps rising, steps within the
+  // pointer's travel. (One that doesn't is left out and the band keeps its defaults.)
+  static bool validPoints(std::vector<CalPoint> points, long travelSteps);
+
   long khzToSteps(Band band, uint32_t khz) const;
   uint32_t stepsToKhz(Band band, long steps) const;
 

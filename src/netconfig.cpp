@@ -30,6 +30,7 @@ static AsyncUDP dnsUdp;
 static void answerLookup(AsyncUDPPacket& p) {
   const uint8_t* q = p.data();
   const size_t n = p.length();
+  if (p.localIP() != WiFi.softAPIP()) return;  // only phones on the setup network, never the home network
   if (!q || n < 17 || n > 512 || (q[2] & 0x80)) return;  // header + 1-byte name + type + class; a query, not a reply
   if (((q[4] << 8) | q[5]) != 1 || ((q[2] >> 3) & 0x0f) != 0) return;  // one question, a standard query
   char name[96];

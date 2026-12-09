@@ -1673,6 +1673,15 @@ void begin(const char* password) {
         String id = r->hasParam("id") ? r->getParam("id")->value() : "";
         if (!announce::validId(id.c_str())) return;
         String path = "/announce/custom/" + id + ".mp3";
+        if (settings::filesPaused()) {  // the web files are being replaced: nothing can be written now
+          announceUploadError = "The radio is updating just now — try again in a minute.";
+          if (owner == r) {  // let go of the file before the file system goes away
+            if (f) f.close();
+            failed = true;
+            owner = nullptr;
+          }
+          return;
+        }
         if (index == 0) {
           if (owner && owner != r && millis() - lastChunk > 30000) {
             if (f) f.close();
@@ -1680,6 +1689,14 @@ void begin(const char* password) {
           }
           if (owner && owner != r) { announceUploadError = "Another recording is uploading — try again in a moment."; return; }
           owner = r;
+          // A phone that goes away mid-upload frees the slot at once (and its request's address
+          // can't be mistaken for a later upload's).
+          r->onDisconnect([r, path]() {
+            if (owner != r) return;
+            owner = nullptr;
+            if (f) f.close();
+            LittleFS.remove(path + ".tmp");
+          });
           tooBig = false;
           announceUploadError = "That file is over 400 kB.";
           size_t freeNow = LittleFS.totalBytes() - LittleFS.usedBytes();
@@ -1722,8 +1739,26 @@ void begin(const char* password) {
       [](AsyncWebServerRequest* r, const String&, size_t index, uint8_t* data, size_t len, bool final) {
         static File f;
         static bool bad = false;  // too big, no room, or a write that didn't go in
+        static AsyncWebServerRequest* owner = nullptr;  // one upload at a time: the file is shared
+        static uint32_t lastChunk = 0;
         constexpr size_t MAX_JS = 256 * 1024, KEEP_FREE = 512 * 1024;
+        if (settings::filesPaused()) {  // the web files are being replaced: nothing can be written now
+          if (owner == r) {  // let go of the file before the file system goes away
+            if (f) f.close();
+            bad = true;
+            owner = nullptr;
+          }
+          return;
+        }
         if (index == 0) {
+          if (owner && owner != r && millis() - lastChunk < 30000) return;  // another one is going
+          owner = r;
+          r->onDisconnect([r]() {
+            if (owner != r) return;
+            owner = nullptr;
+            if (f) f.close();
+            LittleFS.remove("/vis-custom.js.tmp");
+          });
           size_t freeNow = LittleFS.totalBytes() - LittleFS.usedBytes();
           size_t replacing = LittleFS.exists("/vis-custom.js") ? LittleFS.open("/vis-custom.js").size() : 0;
           bad = freeNow + replacing < MAX_JS + KEEP_FREE;
@@ -1731,9 +1766,12 @@ void begin(const char* password) {
           if (!bad) f = LittleFS.open("/vis-custom.js.tmp", "w");
           bad |= !f;
         }
+        if (owner != r) return;
+        lastChunk = millis();
         if (index + len > MAX_JS) bad = true;
         if (f && !bad && f.write(data, len) != len) bad = true;
         if (final) {
+          owner = nullptr;
           if (f) f.close();
           if (!bad && index + len > 0 && LittleFS.rename("/vis-custom.js.tmp", "/vis-custom.js")) {
             if (!r->_tempObject) r->_tempObject = malloc(1);
@@ -1760,10 +1798,12 @@ void begin(const char* password) {
     r->send(202, "application/json", "{\"ok\":true}");
   }).setAuthentication("shantyman", uiPassword.c_str());
 
+  auto filesHere = [](AsyncWebServerRequest*) { return !settings::filesPaused(); };  // not mid-update
   // The WiiM fetches the static clip itself, so it must be reachable without a password.
-  server.serveStatic("/static.wav", LittleFS, "/static.wav");
+  server.serveStatic("/static.wav", LittleFS, "/static.wav").setFilter(filesHere);
   server.serveStatic("/", LittleFS, "/")
       .setDefaultFile("display.html")
+      .setFilter(filesHere)
       .setAuthentication("shantyman", uiPassword.c_str());
 
   server.onNotFound([](AsyncWebServerRequest* r) {

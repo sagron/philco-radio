@@ -129,11 +129,13 @@ static void applyLook(const LightLook& l) {
   memcpy(state.ledFxAmt, l.amt, sizeof l.amt);
   memcpy(state.ledFxSpeed, l.spd, sizeof l.spd);
   for (auto& f : state.ledFx) if (f >= (uint8_t)shantyman::LightFx::Count) f = 0;
+  for (auto& v : state.ledFxAmt) v = min<uint8_t>(v, 100);
+  for (auto& v : state.ledFxSpeed) v = min<uint8_t>(v, 100);
   for (int a = 0; a < AMB_COUNT; a++) {  // the look only: each zone's setup stays
     AmbientLight& L = state.amb[a];
     const auto& z = l.amb[a];
     L.on = z.on; L.bright = z.bright < 5 ? 5 : z.bright; L.color = z.color;
-    L.fx = z.fx < (uint8_t)shantyman::LightFx::Count ? z.fx : 0; L.amt = z.amt; L.spd = z.spd;
+    L.fx = z.fx < (uint8_t)shantyman::LightFx::Count ? z.fx : 0; L.amt = min<uint8_t>(z.amt, 100); L.spd = min<uint8_t>(z.spd, 100);
   }
 }
 void lookToJson(const LightLook& l, JsonObject o) {
@@ -203,6 +205,8 @@ bool lightsShowFor(bool on) {
   return true;
 }
 
+static int8_t validPin(int8_t p) { return p >= 0 && p < SOC_GPIO_PIN_COUNT ? p : -1; }  // -1 = none
+
 void stateLoad() {
   migrateOldSettings();
   prefs.begin("shantyman", true);
@@ -219,18 +223,19 @@ void stateLoad() {
     size_t n = prefs.getBytes(key, buf, sizeof buf) / sizeof(uint32_t);
     state.favorites[b].assign(buf, buf + n);
   }
-  state.volume = prefs.getInt("vol", 25);
-  state.treble = prefs.getChar("treble", 0);
-  state.bass = prefs.getChar("bass", 0);
+  // Saved values are checked like the app's: a damaged or old store can't put them out of range.
+  state.volume = constrain(prefs.getInt("vol", 25), 0, 100);
+  state.treble = constrain((int)prefs.getChar("treble", 0), -10, 10);
+  state.bass = constrain((int)prefs.getChar("bass", 0), -10, 10);
   state.subOn = prefs.getBool("sub", true);
   state.profile = prefs.getUChar("profile", 0);
   state.brightness = prefs.getUChar("bright", 180);
   state.drawerLight = prefs.getBool("drwLight", true);
   state.drawerBright = prefs.getUChar("drwBright", 160);
   state.tunerBands = prefs.getUChar("tunerBands", 0x07) & 0x07;
-  state.ledSw = prefs.getUShort("ledSw", LED_SW_COUNT);
-  state.ledAm = prefs.getUShort("ledAm", LED_AM_COUNT);
-  state.ledDrawer = prefs.getUShort("ledDrw", LED_DRAWER_COUNT);
+  state.ledSw = min<uint16_t>(prefs.getUShort("ledSw", LED_SW_COUNT), LED_MAX);
+  state.ledAm = min<uint16_t>(prefs.getUShort("ledAm", LED_AM_COUNT), LED_MAX);
+  state.ledDrawer = min<uint16_t>(prefs.getUShort("ledDrw", LED_DRAWER_COUNT), LED_MAX);
   uint8_t oldRev = prefs.getUChar("ledRev", 0);
   state.ledRev = oldRev & 0x07;
   for (int a = 0; a < AMB_COUNT; a++) {  // keys: backOn, backAlw, ... / flrOn, ... / z2On, ...
@@ -242,11 +247,11 @@ void stateLoad() {
     if (prefs.isKey(k)) {
       L.used = prefs.getBool(k, false);
       snprintf(k, sizeof k, "%sNm", p); prefs.getString(k, L.name, sizeof L.name);
-      snprintf(k, sizeof k, "%sN", p); L.leds = prefs.getUShort(k, 0);
+      snprintf(k, sizeof k, "%sN", p); L.leds = min<uint16_t>(prefs.getUShort(k, 0), LED_MAX);
       snprintf(k, sizeof k, "%sRev", p); L.rev = prefs.getBool(k, false);
       snprintf(k, sizeof k, "%sOut", p); L.out = (AmbOut)(prefs.getUChar(k, 0) & 1);
-      snprintf(k, sizeof k, "%sPin", p); L.pin = prefs.getChar(k, -1);
-      snprintf(k, sizeof k, "%sDPin", p); L.dataPin = L.out == AmbOut::Strip ? prefs.getChar(k, -1) : -1;
+      snprintf(k, sizeof k, "%sPin", p); L.pin = validPin(prefs.getChar(k, -1));
+      snprintf(k, sizeof k, "%sDPin", p); L.dataPin = L.out == AmbOut::Strip ? validPin(prefs.getChar(k, -1)) : -1;
       snprintf(k, sizeof k, "%sRgb", p); L.rgb = L.dataPin >= 0 && prefs.getBool(k, false);
     } else if (a == AMB_BACK || a == AMB_FLOOR) {  // from the first builds' fixed back-wall and floor glows
       int n = a == AMB_FLOOR ? prefs.getUShort("ledFloor", LED_FLOOR_COUNT)
@@ -264,8 +269,9 @@ void stateLoad() {
     snprintf(k, sizeof k, "%sCol", p); L.color = prefs.getUInt(k, 0x2A0A00FF);
     snprintf(k, sizeof k, "%sFx", p); L.fx = prefs.getUChar(k, 0);
     if (L.fx >= (uint8_t)shantyman::LightFx::Count) L.fx = 0;
-    snprintf(k, sizeof k, "%sAmt", p); L.amt = prefs.getUChar(k, 60);
-    snprintf(k, sizeof k, "%sSpd", p); L.spd = prefs.getUChar(k, 50);
+    if (L.fx >= (uint8_t)shantyman::LightFx::Count) L.fx = 0;
+    snprintf(k, sizeof k, "%sAmt", p); L.amt = min<uint8_t>(prefs.getUChar(k, 60), 100);
+    snprintf(k, sizeof k, "%sSpd", p); L.spd = min<uint8_t>(prefs.getUChar(k, 50), 100);
   }
   memcpy(state.ledColor, LED_COLOR_DEFAULTS, sizeof(state.ledColor));
   if (prefs.getBytesLength("ledFx") == sizeof(state.ledFx)) prefs.getBytes("ledFx", state.ledFx, sizeof(state.ledFx));
@@ -273,6 +279,11 @@ void stateLoad() {
     prefs.getBytes("ledFxAmt", state.ledFxAmt, sizeof(state.ledFxAmt));
   if (prefs.getBytesLength("ledFxSpd") == sizeof(state.ledFxSpeed))
     prefs.getBytes("ledFxSpd", state.ledFxSpeed, sizeof(state.ledFxSpeed));
+  for (int m = 0; m < 7; m++) {
+    if (state.ledFx[m] >= (uint8_t)shantyman::LightFx::Count) state.ledFx[m] = 0;
+    state.ledFxAmt[m] = min<uint8_t>(state.ledFxAmt[m], 100);
+    state.ledFxSpeed[m] = min<uint8_t>(state.ledFxSpeed[m], 100);
+  }
   for (auto& f : state.ledFx) if (f >= (uint8_t)shantyman::LightFx::Count) f = 0;
   if (prefs.getBytesLength("ledColor") == sizeof(state.ledColor))
     prefs.getBytes("ledColor", state.ledColor, sizeof(state.ledColor));
@@ -348,8 +359,8 @@ void stateLoad() {
   state.alarmDays = prefs.getUChar("alDays", 0x3E) & 0x7F;
   state.alarmBand = prefs.getUChar("alBand", 2) % BAND_COUNT;
   state.alarmKhz = prefs.getUInt("alKhz", 0);
-  state.alarmVolume = prefs.getUChar("alVol", 20);
-  state.alarmRampSec = prefs.getUShort("alRamp", 60);
+  state.alarmVolume = constrain((int)prefs.getUChar("alVol", 20), 1, 100);
+  state.alarmRampSec = min<uint16_t>(prefs.getUShort("alRamp", 60), 600);
   prefs.end();
 }
 

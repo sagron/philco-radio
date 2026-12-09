@@ -357,9 +357,12 @@ static void installTask(void*) {
       ok = false;
       msg = "Not enough memory to keep your files safe while the web files are replaced: nothing was changed. Restart the radio and try again";
     } else {
+      settings::pauseFiles(true);
+      delay(1000);  // requests already reading or writing a file finish first
       LittleFS.end();
       ok = writeImage(fsImg, U_SPIFFS, fsHash, 50, 20, msg);
       LittleFS.begin(true);
+      settings::pauseFiles(false);
       if (!restoreUserData(kept)) log_e("fwupdate: some of your files couldn't be put back: restore a backup if anything's missing");
       if (!ok) msg = "Web files update failed: " + msg;
     }

@@ -9,7 +9,7 @@
 namespace shantyman {
 
 bool validCoords(double lat, double lon) {
-  if (std::isnan(lat) || std::isnan(lon)) return false;
+  if (!std::isfinite(lat) || !std::isfinite(lon)) return false;
   if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return false;
   return !(std::fabs(lat) < 1e-6 && std::fabs(lon) < 1e-6);
 }

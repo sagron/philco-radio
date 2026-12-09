@@ -20,6 +20,16 @@ void DialMap::setPoints(Band band, std::vector<CalPoint> pts) {
   cal_[static_cast<int>(band)] = std::move(pts);
 }
 
+bool DialMap::validPoints(std::vector<CalPoint> pts, long travel) {
+  if (pts.size() < 2 || pts.size() > 32) return false;
+  std::sort(pts.begin(), pts.end(), [](const CalPoint& a, const CalPoint& b) { return a.khz < b.khz; });
+  for (size_t i = 0; i < pts.size(); i++) {
+    if (pts[i].steps < 0 || pts[i].steps > travel) return false;
+    if (i && (pts[i].khz <= pts[i - 1].khz || pts[i].steps <= pts[i - 1].steps)) return false;
+  }
+  return true;
+}
+
 const std::vector<CalPoint>& DialMap::points(Band band) const {
   return cal_[static_cast<int>(band)];
 }
@@ -51,6 +61,7 @@ uint32_t DialMap::stepsToKhz(Band band, long steps) const {
     if (steps <= p[i].steps) {
       const CalPoint& a = p[i - 1];
       const CalPoint& b = p[i];
+      if (b.steps <= a.steps) return a.khz;  // two points at one position (a table being made)
       double t = double(steps - a.steps) / double(b.steps - a.steps);
       return a.khz + (uint32_t)((b.khz - a.khz) * t + 0.5);
     }

@@ -133,6 +133,16 @@ static void testDialMap() {
     uint32_t back = m.stepsToKhz(Band::AM, m.khzToSteps(Band::AM, f));
     CHECK(back + 1 >= f && back <= f + 1);
   }
+  // saved tables are checked before use; two points at one position don't divide by zero
+  CHECK(DialMap::validPoints({{1700, 5600}, {550, 250}, {1000, 3300}}, 6000));
+  CHECK(!DialMap::validPoints({{550, 250}}, 6000));                         // one point
+  CHECK(!DialMap::validPoints({{550, 250}, {1000, 250}}, 6000));            // steps not rising
+  CHECK(!DialMap::validPoints({{550, 3000}, {1000, 250}}, 6000));           // steps falling
+  CHECK(!DialMap::validPoints({{550, 250}, {550, 900}}, 6000));             // same kHz twice
+  CHECK(!DialMap::validPoints({{550, -5}, {1000, 900}}, 6000));             // off the dial
+  CHECK(!DialMap::validPoints({{550, 250}, {1000, 9000}}, 6000));           // past the travel
+  m.setPoints(Band::AM, {{550, 1000}, {1000, 1000}, {1700, 5000}});
+  CHECK(m.stepsToKhz(Band::AM, 1000) == 550);
 }
 
 static void testTapHold() {

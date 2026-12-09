@@ -130,9 +130,13 @@ void loadCalibration() {
   if (!settings::loadJson("/calibration.json", doc)) {
     for (int b = 0; b < shantyman::BAND_COUNT; b++) {
       JsonArray arr = doc[shantyman::BANDS[b].name];
-      if (arr.isNull() || arr.size() < 2) continue;
+      if (arr.isNull() || arr.size() < 2 || arr.size() > 32) continue;
       std::vector<CalPoint> pts;
       for (JsonArray p : arr) pts.push_back({p[0].as<uint32_t>(), p[1].as<long>()});
+      if (!DialMap::validPoints(pts, DIAL_TRAVEL_STEPS)) {
+        log_w("dial: the saved %s calibration doesn't make sense; using the defaults", shantyman::BANDS[b].name);
+        continue;
+      }
       calibration.setPoints(static_cast<Band>(b), pts);
     }
   }

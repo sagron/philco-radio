@@ -1,6 +1,7 @@
 #include "logbuf.h"
 
 #include <WiFi.h>
+#include <esp_cpu.h>
 #include <esp_log.h>
 #include <esp_system.h>
 #include <time.h>
@@ -38,13 +39,23 @@ void add(const char* line) {
   xSemaphoreGive(mu);
 }
 
-static int hook(const char* fmt, va_list args) {
+// The copy for the app's log view needs about 1.5 kB of the logging task's stack (the line, its
+// formatting, the time stamp): a task short of that just logs to serial, not overflows.
+static void __attribute__((noinline)) keepLine(const char* fmt, va_list args) {
   char line[256];
   va_list copy;
   va_copy(copy, args);
   vsnprintf(line, sizeof line, fmt, copy);
   va_end(copy);
   add(line);
+}
+
+static int hook(const char* fmt, va_list args) {
+  if (!xPortInIsrContext()) {
+    // Room left on this task's stack right now (it grows down toward its start).
+    uintptr_t sp = (uintptr_t)esp_cpu_get_sp(), base = (uintptr_t)pxTaskGetStackStart(nullptr);
+    if (sp > base && sp - base > 2048) keepLine(fmt, args);
+  }
   return serialOut ? serialOut(fmt, args) : vprintf(fmt, args);
 }
 

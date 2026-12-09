@@ -1,7 +1,10 @@
 #include "local_fcc.h"
+#include "location.h"
 
 #include <ctype.h>
 #include <math.h>
+
+#include <cmath>
 #include <stdlib.h>
 
 #include <algorithm>
@@ -43,7 +46,7 @@ bool parseFccLine(const std::string& line, FccRecord& out) {
   const std::string& fq = f[i + 1];
   char* end;
   double v = strtod(fq.c_str(), &end);
-  if (end == fq.c_str()) return false;
+  if (end == fq.c_str() || !std::isfinite(v) || v <= 0 || v > 1e6) return false;  // before rounding to a whole kHz
   std::string unit = trim(end);
   if (unit == "MHz") {
     r.band = Band::FM;
@@ -70,7 +73,7 @@ bool parseFccLine(const std::string& line, FccRecord& out) {
     } else if (x.size() > 2 && x.compare(x.size() - 2, 2, "kW") == 0) {
       // FM lists horizontal and vertical power ("-" or "0." when one isn't used): keep the larger.
       float kw = (float)atof(x.c_str());
-      if (kw > r.kw) r.kw = kw;
+      if (std::isfinite(kw) && kw > r.kw && kw < 1e4f) r.kw = kw;
     } else if (!r.hasPos && (x == "N" || x == "S") && k + 7 < f.size() && (f[k + 4] == "W" || f[k + 4] == "E") &&
                isNumber(f[k + 1]) && isNumber(f[k + 2]) && isNumber(f[k + 3]) && isNumber(f[k + 5]) &&
                isNumber(f[k + 6]) && isNumber(f[k + 7])) {
@@ -82,7 +85,7 @@ bool parseFccLine(const std::string& line, FccRecord& out) {
       k += 7;
     }
   }
-  if (!r.hasPos) return false;
+  if (!r.hasPos || !validCoords(r.lat, r.lon)) return false;
   out = r;
   return true;
 }
@@ -115,7 +118,7 @@ bool parseListLine(const std::string& line, FccRecord& out) {
   if (end == f[6].c_str()) return false;
   double lo = strtod(f[7].c_str(), &end);
   if (end == f[7].c_str()) return false;
-  if (la < -90 || la > 90 || lo < -180 || lo > 180 || (la == 0 && lo == 0)) return false;
+  if (!validCoords(la, lo)) return false;  // also refuses NaN, which slips past < and >
   if (f[2].empty() && f[3].empty()) return false;
   out = FccRecord();
   out.band = band;
@@ -128,6 +131,7 @@ bool parseListLine(const std::string& line, FccRecord& out) {
   out.lon = lo;
   out.hasPos = true;
   out.kw = (float)strtod(f[8].c_str(), nullptr);
+  if (!std::isfinite(out.kw) || out.kw < 0 || out.kw > 1e4f) out.kw = 0;
   out.status = "LIC";
   out.service = band == Band::FM ? "FM" : "AM";
   out.hours = f[9] == "Daytime" ? "Daytime" : "Unlimited";

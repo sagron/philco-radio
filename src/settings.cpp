@@ -6,6 +6,7 @@
 #include <mbedtls/base64.h>
 #include <nvs.h>
 
+#include <atomic>
 #include <memory>
 #include <mutex>
 #include <set>
@@ -115,7 +116,13 @@ bool isUnloaded(const char* path) {
   return false;
 }
 
+static std::atomic<bool> paused{false};
+
 bool maySave(const char* path) {
+  if (paused) {
+    log_w("settings: %s not saved: the web files are being replaced just now", path);
+    return false;
+  }
   if (!isUnloaded(path)) return true;
   log_e("settings: %s not saved: it couldn't be read for lack of memory, so saving now would lose what's in it "
         "(restart the radio)", path);
@@ -368,6 +375,9 @@ bool isText(const uint8_t* b, size_t n) {
 }
 
 }  // namespace
+
+void pauseFiles(bool p) { paused = p; }
+bool filesPaused() { return paused; }
 
 void eachKeptFile(const std::function<void(const String& path)>& fn) {
   forFiles([](Keep k) { return k != Keep::Drop; }, fn);
