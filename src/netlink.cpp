@@ -7,6 +7,7 @@
 
 #include <atomic>
 
+#include "logbuf.h"
 #include "net_task.h"
 #include "netconfig.h"
 
@@ -94,6 +95,7 @@ static void keepTrying() {
     WiFi.begin(want.c_str(), netcfg::password().c_str(), ch, bssid);
   } else {
     log_w("wifi: not connected; '%s' not heard (%d other networks were): trying again", want.c_str(), n < 0 ? 0 : n);
+    for (int i = 0; i < n && i < 8; i++) log_w("wifi:   heard '%s' on channel %d at %d dBm", WiFi.SSID(i).c_str(), WiFi.channel(i), WiFi.RSSI(i));
     WiFi.scanDelete();
     WiFi.begin(want.c_str(), netcfg::password().c_str());
   }
@@ -163,6 +165,37 @@ static void checkRouter() {
 // the Wi-Fi chip dozes between beacons and the access point holds packets for it, so replies to
 // the radio's own requests (the WiiM, station lookups) arrive late and those requests time out.
 // Set on each connection, since a reconnect can bring the default back.
+// What the link was like: on joining, every 5 minutes, and the last reading before it dropped, so
+// the log says whether a drop came after the signal faded or with a good signal (the access point
+// went away, changed channel or restarted).
+static void linkLog() {
+  static bool was = false;
+  static int lastRssi = 0, lastCh = 0;
+  static uint32_t lastSample = 0, lastLog = 0, since = 0;
+  bool on = !wired() && WiFi.status() == WL_CONNECTED;
+  uint32_t now = millis();
+  if (on && !was) {
+    lastRssi = WiFi.RSSI();
+    lastCh = WiFi.channel();
+    since = lastSample = lastLog = now;
+    log_event("wifi: joined '%s' via %s on channel %d at %d dBm", WiFi.SSID().c_str(), WiFi.BSSIDstr().c_str(), lastCh, lastRssi);
+  } else if (on) {
+    if (now - lastSample >= 5000) {
+      lastSample = now;
+      int r = WiFi.RSSI();
+      if (r) lastRssi = r;
+      lastCh = WiFi.channel();
+    }
+    if (now - lastLog >= 300000) {
+      lastLog = now;
+      log_i("wifi: channel %d at %d dBm", lastCh, lastRssi);
+    }
+  } else if (was && !wired()) {
+    log_event("wifi: dropped after %u s; last reading channel %d at %d dBm", (unsigned)((now - since) / 1000), lastCh, lastRssi);
+  }
+  was = on;
+}
+
 static void noPowerSave() {
   static bool set = false;
   if (WiFi.status() != WL_CONNECTED) {
@@ -182,6 +215,7 @@ void loop() {
   }
   keepTrying();
   checkRouter();
+  linkLog();
   if (!changed) return;
   changed = false;
   if (ethIp) {
