@@ -62,18 +62,28 @@ bool portOn() { return started; }
 
 // The framework's own reconnecting gives up after some failures (a timeout, an access point it
 // couldn't find): with a network of several access points that happens now and then, and the
-// radio stayed off the network until restarted. So: off Wi-Fi for 30 s, try again (not while a
+// radio stayed off the network until restarted. So: off Wi-Fi for 3 s, then every 30 s, try again (not while a
 // cable is in, or while the setup page is joining a network).
 static void keepTrying() {
   static uint32_t since = 0;
+  static bool dropped = false;  // was on Wi-Fi: a drop, not a start that's still joining
   if (wired() || WiFi.status() == WL_CONNECTED || !netcfg::hasWifi() || netcfg::portalHeld()) {
+    dropped = WiFi.status() == WL_CONNECTED;
     since = 0;
     return;
   }
+  // After a drop the first try comes at 3 s: the Wi-Fi chip's own reconnecting kept saying "no
+  // access point" for half a minute while our own search found one at once (two access points of
+  // about the same strength, the radio moving between them). Then every 30 s.
+  static bool tried = false;
   uint32_t now = millis();
-  if (!since) since = now ? now : 1;
-  if (now - since < 30000) return;
+  if (!since) {
+    since = now ? now : 1;
+    tried = false;
+  }
+  if (now - since < (tried || !dropped ? 30000u : 3000u)) return;
   since = now ? now : 1;
+  tried = true;
   WiFi.disconnect(false);  // the setup network, if open, stays
   // Look for it ourselves (about 1.5 s; only while off Wi-Fi): the log then says whether the
   // network was heard at all, where and how strong, and we go straight to the strongest access
