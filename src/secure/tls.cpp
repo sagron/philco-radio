@@ -6,6 +6,7 @@
 
 #include <ArduinoJson.h>
 #include <LittleFS.h>
+#include <Preferences.h>
 #include <mbedtls/ctr_drbg.h>
 #include <mbedtls/ecp.h>
 #include <mbedtls/entropy.h>
@@ -33,6 +34,38 @@ String keyPem() {
 
 static bool writeFile(const char* p, const String& s) {
   return settings::saveFile(p, s);  // settings: callers of writeFile()
+}
+
+// A copy of the certificate, key and self-signed note in NVS: uploading the web files over USB
+// rewrites the whole file system, and a new certificate each time means every browser has to
+// accept the radio again. ensure() puts the files back from here when they've gone.
+static String keptCopy(Preferences& p, const char* k) {
+  size_t n = p.getBytesLength(k);
+  String out;
+  if (!n) return out;
+  Scratch b(n + 1);
+  if (!b.ok()) return out;
+  p.getBytes(k, b.data(), n);
+  b.data()[n] = 0;
+  out = b.chars();
+  return out;
+}
+static void keepCopy(const String& c, const String& k, const String& self) {  // caller holds tlsMu
+  Preferences p;
+  if (!p.begin("tls", false)) return;
+  if (keptCopy(p, "cert") == c && keptCopy(p, "key") == k && keptCopy(p, "self") == self) {
+    p.end();
+    return;
+  }
+  p.clear();
+  bool ok = !c.length() || (p.putBytes("cert", c.c_str(), c.length()) == c.length() &&
+                            p.putBytes("key", k.c_str(), k.length()) == k.length() &&
+                            (!self.length() || p.putBytes("self", self.c_str(), self.length()) == self.length()));
+  if (!ok) {
+    p.clear();  // half a copy is worse than none
+    log_w("tls: no room to keep a copy of the certificate (a USB upload of the web files will make a new one)");
+  }
+  p.end();
 }
 
 static bool makeSelfSigned(const String& host, const String& ip) {  // caller holds tlsMu
@@ -94,6 +127,7 @@ static bool makeSelfSigned(const String& host, const String& ip) {  // caller ho
     LittleFS.mkdir("/tls");
     ok = writeFile("/tls/cert.pem", cert) && writeFile("/tls/key.pem", key);
     writeFile("/tls/self", ip + " " + host);  // made for this address and name: a new one of either makes a new one
+    if (ok) keepCopy(cert, key, ip + " " + host);
   } while (false);
   mbedtls_x509write_crt_free(&crt);
   mbedtls_pk_free(&pk);
@@ -112,6 +146,23 @@ bool ensure(const String& host, const String& ip) {
       settings::readText("/tls/key.pem", k) == settings::Read::Failed ||
       settings::readText("/tls/self", self) == settings::Read::Failed)
     return false;
+  if (!c.length() && !k.length() && !self.length()) {
+    // No certificate files (the web files were uploaded over USB): put back the kept copy.
+    Preferences p;
+    if (p.begin("tls", true)) {
+      c = keptCopy(p, "cert");
+      k = keptCopy(p, "key");
+      self = keptCopy(p, "self");
+      p.end();
+    }
+    if (c.length() && k.length()) {
+      LittleFS.mkdir("/tls");
+      if (writeFile("/tls/cert.pem", c) && writeFile("/tls/key.pem", k) && (!self.length() || writeFile("/tls/self", self)))
+        log_event("tls: certificate files were missing: put back the kept copy");
+    }
+  } else if (c.length() && k.length()) {
+    keepCopy(c, k, self);  // also brings the copy up to date after a restore from a backup
+  }
   cert = c;
   key = k;
   // A self-signed certificate names the radio's address; after a new DHCP address make a new one
@@ -155,6 +206,7 @@ bool install(const String& chain, const String& k, String& err) {
   if (ok) {
     cert = chain;
     key = k;
+    keepCopy(chain, k, "");
   } else err = "Couldn't save it.";
   return ok;
 }
@@ -165,6 +217,7 @@ bool removeUploaded() {
   LittleFS.remove("/tls/key.pem");
   LittleFS.remove("/tls/self");
   cert = key = "";
+  keepCopy("", "", "");  // or the next start would put it back
   return true;
 }
 

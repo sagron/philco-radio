@@ -185,6 +185,20 @@ static std::vector<shantyman::Subnet> searchList() {
 // Every player we can reach. stopAtId: return as soon as that uuid turns up.
 static std::vector<AmpCandidate> findAll(const String& stopAtId, const char** how) {
   std::vector<AmpCandidate> found;
+  // The amp that's playing now is listed even if it's slow to answer this once: its last status
+  // came back, so it's there.
+  {
+    AmpCandidate now;
+    bool live;
+    {
+      Guard g;
+      live = status.valid && ampHostNow.length();
+      now.ip = ampHostNow;
+      now.name = ampNameNow;
+    }
+    now.id = netcfg::wiimId();
+    if (live) found.push_back(now);
+  }
   // The amp in use (or saved) first: it's the one most likely there, and mDNS and the subnet
   // search can both miss it (another VLAN, a router that doesn't pass mDNS answers).
   for (const String& h : {ampHostNow, netcfg::wiimHost()}) {
@@ -544,8 +558,19 @@ static void runJob(const Job& j) {
     case JobType::AmpFind: {
       ampBusyN = true;
       ampSeqN++;
+      // Off Wi-Fi the search finds nothing: wait (up to a minute) for the link, and search again
+      // if it dropped part way through.
+      auto waitLink = [] {
+        for (int i = 0; i < 60 && !netlink::up(); i++) vTaskDelay(pdMS_TO_TICKS(1000));
+        return netlink::up();
+      };
       const char* how = "";
-      publishCandidates(findAll("", &how));
+      std::vector<AmpCandidate> found;
+      for (int tries = 0; tries < 2 && waitLink(); tries++) {
+        found = findAll("", &how);
+        if (netlink::up()) break;
+      }
+      publishCandidates(found);
       ampBusyN = false;
       ampSeqN++;
       break;

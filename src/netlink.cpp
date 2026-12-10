@@ -2,7 +2,12 @@
 
 #include <ETH.h>
 #include <WiFi.h>
+#include <lwip/inet.h>
+#include <ping/ping_sock.h>
 
+#include <atomic>
+
+#include "net_task.h"
 #include "netconfig.h"
 
 // Waveshare ESP32-P4-WIFI6-DEV-KIT: IP101GR PHY on the P4's own Ethernet (RMII), PHY address 1,
@@ -94,6 +99,66 @@ static void keepTrying() {
   }
 }
 
+// Joined, but nothing gets through: the radio and the access point disagree about the connection
+// (seen after an access point restarts or changes channel), and the framework still says
+// "connected", so nothing above would ever try again. Every 30 s, ping the router; when it hasn't
+// answered three times running and the Internet check is failing too (a router that ignores pings
+// but passes traffic is left alone), join again.
+namespace {
+esp_ping_handle_t pingH = nullptr;
+std::atomic<int> pingReplies{0};
+std::atomic<bool> pingEnded{false};
+void onPingReply(esp_ping_handle_t, void*) { pingReplies++; }
+void onPingEnd(esp_ping_handle_t, void*) { pingEnded = true; }
+}  // namespace
+static void checkRouter() {
+  static uint32_t last = 0;
+  static int misses = 0;
+  if (wired() || WiFi.status() != WL_CONNECTED) {
+    misses = 0;
+    last = millis();  // a new connection gets its first 30 s in peace
+    if (pingH && pingEnded) {
+      esp_ping_delete_session(pingH);
+      pingH = nullptr;
+    }
+    return;
+  }
+  if (pingH) {
+    if (!pingEnded) return;
+    esp_ping_delete_session(pingH);
+    pingH = nullptr;
+    misses = pingReplies ? 0 : misses + 1;
+    if (misses >= 3 && !net::internetOk()) {
+      log_w("wifi: joined, but not even the router (%s) answers: joining again", WiFi.gatewayIP().toString().c_str());
+      misses = 0;
+      WiFi.disconnect(false);
+      WiFi.begin(netcfg::ssid().c_str(), netcfg::password().c_str());
+    }
+    return;
+  }
+  if (millis() - last < 30000) return;
+  last = millis();
+  IPAddress gw = WiFi.gatewayIP();
+  if ((uint32_t)gw == 0) return;
+  esp_ping_config_t cfg = ESP_PING_DEFAULT_CONFIG();
+  cfg.target_addr.type = IPADDR_TYPE_V4;
+  cfg.target_addr.u_addr.ip4.addr = (uint32_t)gw;
+  cfg.count = 3;
+  cfg.interval_ms = 300;
+  cfg.timeout_ms = 1000;
+  cfg.task_stack_size = 3072;
+  esp_ping_callbacks_t cb = {};
+  cb.on_ping_success = onPingReply;
+  cb.on_ping_end = onPingEnd;
+  pingReplies = 0;
+  pingEnded = false;
+  if (esp_ping_new_session(&cfg, &cb, &pingH) != ESP_OK) {
+    pingH = nullptr;
+    return;
+  }
+  esp_ping_start(pingH);
+}
+
 // The radio is on mains power: Wi-Fi power saving only costs. With it on (the framework's default)
 // the Wi-Fi chip dozes between beacons and the access point holds packets for it, so replies to
 // the radio's own requests (the WiiM, station lookups) arrive late and those requests time out.
@@ -116,6 +181,7 @@ void loop() {
     startPort();
   }
   keepTrying();
+  checkRouter();
   if (!changed) return;
   changed = false;
   if (ethIp) {
