@@ -214,7 +214,7 @@ bool stepAll() {
     } else {
       char ip[16];
       peerOf(c->fd, ip, sizeof ip);
-      if (waiting) log_i("tls: dropped a connection from %s that didn't finish its handshake in %u ms", ip, (unsigned)c->limitMs);
+      if (waiting) log_w("tls: dropped a connection from %s that didn't finish its handshake in %u ms", ip, (unsigned)c->limitMs);
       else log_w("tls: handshake with %s failed (-0x%04x)", ip, (unsigned)-ret);
       c->state = State::Failed;
     }
@@ -284,7 +284,14 @@ void keepSlotFree(httpd_handle_t hd, int newFd, int maxSessions) {
     if (lwip_ioctl(fds[i], FIONREAD, &waiting) == 0 && waiting > 0) continue;  // a request has come in
     if (!victim || sd->lru_counter < victim->lru_counter) victim = sd;
   }
-  if (victim) httpd_sess_trigger_close(hd, victim->fd);
+  if (victim) {
+    char ip[16];
+    peerOf(victim->fd, ip, sizeof ip);
+    log_w("tls: all %d connections in use: closed an idle one from %s", maxSessions, ip);
+    httpd_sess_trigger_close(hd, victim->fd);
+  } else {
+    log_w("tls: all %d connections in use and none idle: the server will close its least recently used", maxSessions);
+  }
 }
 
 esp_err_t sslOpen(httpd_handle_t hd, int fd) {
