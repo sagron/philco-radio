@@ -130,7 +130,9 @@ struct ControlMap {
   int8_t irPin = -1;
   uint8_t irCount = 0;
   std::string irCode[MAX_IR], irName[MAX_IR];
-  Binding irTap[MAX_IR];
+  // A button with a hold action acts when it's let go (a tap) or once held long enough (the hold);
+  // one without acts the moment it's pressed, and volume and stations step while it's held.
+  Binding irTap[MAX_IR], irHold[MAX_IR];
 };
 // The remote button with this code (-1 if it hasn't been learned).
 int irButton(const ControlMap& m, const std::string& code);

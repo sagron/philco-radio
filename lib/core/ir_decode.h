@@ -35,9 +35,19 @@ bool irCodeValid(const std::string& code);
 struct IrPresses {
   std::string last;
   uint32_t lastSeen = 0, pressedAt = 0, firedAt = 0;
-  enum Kind { Nothing, Press, Repeat };
+  // Press: act now. Repeat: a stepping button still held. Tap / Hold: for a button with a hold
+  // action, let go before holdMs, or held to holdMs (once per press).
+  enum Kind { Nothing, Press, Repeat, Tap, Hold };
+  // holdMs 0: the button has no hold action (Press at once, Repeat while held if it steps). Else
+  // nothing happens on the press itself: Hold once it has lasted holdMs, or Tap from tick() when
+  // it's let go before that. A remote says nothing when a button is let go, so "let go" is no frame
+  // for gapMs (remotes repeat every 100-110 ms while a button is down).
   Kind feed(const IrResult& r, uint32_t nowMs, bool steps, uint32_t delayMs = 450, uint32_t repeatMs = 150,
-            uint32_t gapMs = 200);
+            uint32_t gapMs = 200, uint32_t holdMs = 0);
+  // Call often, frames or not: Tap once a hold-able button has been let go before its hold.
+  Kind tick(uint32_t nowMs, uint32_t gapMs = 200);
+  bool pendingTap = false;  // a hold-able button is down and its hold hasn't fired
+  uint32_t holdMs = 0;      // the current press's
 };
 
 }  // namespace shantyman

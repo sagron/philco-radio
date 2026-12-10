@@ -66,9 +66,24 @@ static void say(const char* type, const std::string& code) {
   web::broadcast(js);
 }
 
+// What the remote's button `code` does now (in this mood), and how long its hold takes (0: none).
+static int buttonFor(const std::string& code, const shantyman::Binding** tap, const shantyman::Binding** hold) {
+  const shantyman::ControlMap& m = panel::map();
+  int idx = shantyman::irButton(m, code);
+  std::string mood = moods::currentId().c_str();
+  *tap = &shantyman::tapFor(m, 'r', idx, mood);
+  *hold = &shantyman::holdFor(m, 'r', idx, mood);
+  return idx;
+}
+
 void poll(uint32_t now, bool act) {
   if (learning && (int32_t)(now - learnUntil) > 0) { learning = false; say("irLearnEnd", ""); }
   if (irPin < 0) return;
+  // A button with a hold action, let go before its hold: its tap.
+  if (act && !learning && presses.tick(now) == shantyman::IrPresses::Tap) {
+    const shantyman::Binding *tap, *hold;
+    if (buttonFor(presses.last, &tap, &hold) >= 0) panel::run(*tap);
+  }
   uint16_t frame[CAP];
   int n = 0;
   portENTER_CRITICAL(&mux);
@@ -83,18 +98,21 @@ void poll(uint32_t now, bool act) {
   shantyman::IrResult r = shantyman::irDecode(frame, n);
   if (!r.code.empty()) lastSeen = r.code;
   if (!act) return;
-  const shantyman::ControlMap& m = panel::map();
   std::string code = r.repeat ? presses.last : r.code;
-  int idx = shantyman::irButton(m, code);
-  std::string mood = moods::currentId().c_str();
-  const shantyman::Binding& b = shantyman::tapFor(m, 'r', idx, mood);
-  auto kind = presses.feed(r, now, idx >= 0 && shantyman::actionSteps(b.action));
+  const shantyman::Binding *tap, *hold;
+  int idx = buttonFor(code, &tap, &hold);
+  // While learning, every button acts on its press (that's when it's reported).
+  bool holdable = !learning && idx >= 0 && hold->action != shantyman::Action::None;
+  uint32_t holdMs = holdable ? shantyman::holdMsFor(hold->action) : 0;
+  auto kind = presses.feed(r, now, idx >= 0 && shantyman::actionSteps(tap->action), 450, 150, 200, holdMs);
   if (kind == shantyman::IrPresses::Nothing) return;
   if (learning) {
     if (kind == shantyman::IrPresses::Press) { learning = false; say("irCode", code); }
     return;
   }
-  if (idx >= 0) panel::run(b);
+  if (idx < 0) return;
+  if (kind == shantyman::IrPresses::Hold) panel::run(*hold);
+  else panel::run(*tap);  // Press or Repeat
 }
 
 }  // namespace ir

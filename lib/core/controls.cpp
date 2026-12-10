@@ -106,6 +106,7 @@ const Binding& holdFor(const ControlMap& m, char target, int idx, const std::str
   if (target == 'k' && idx >= 0 && idx < MAX_KEYS) return m.keyHold[idx];
   if (target == 'n' && idx >= 0 && idx < KNOBS) return m.knob[idx].hold;
   if (target == 't' && idx >= 0 && idx < MAX_TOUCH) return m.touchHold[idx];
+  if (target == 'r' && idx >= 0 && idx < MAX_IR) return m.irHold[idx];
   return NONE_BINDING;
 }
 int irButton(const ControlMap& m, const std::string& code) {

@@ -114,7 +114,7 @@ bool irCodeValid(const std::string& c) {
 }
 
 IrPresses::Kind IrPresses::feed(const IrResult& r, uint32_t now, bool steps, uint32_t delayMs, uint32_t repeatMs,
-                                uint32_t gapMs) {
+                                uint32_t gapMs, uint32_t holdMsIn) {
   bool held = !last.empty() && now - lastSeen <= gapMs;
   if (r.repeat) {  // NEC: the last button is still down
     if (!held) return Nothing;
@@ -126,13 +126,28 @@ IrPresses::Kind IrPresses::feed(const IrResult& r, uint32_t now, bool steps, uin
   } else {  // a new press
     last = r.code;
     lastSeen = pressedAt = firedAt = now;
-    return Press;
+    holdMs = holdMsIn;
+    pendingTap = holdMs > 0;
+    return holdMs ? Nothing : Press;
+  }
+  if (holdMs) {  // a hold-able button: only its hold, once
+    if (pendingTap && now - pressedAt >= holdMs) {
+      pendingTap = false;
+      return Hold;
+    }
+    return Nothing;
   }
   if (steps && now - pressedAt >= delayMs && now - firedAt >= repeatMs) {
     firedAt = now;
     return Repeat;
   }
   return Nothing;
+}
+
+IrPresses::Kind IrPresses::tick(uint32_t now, uint32_t gapMs) {
+  if (!pendingTap || now - lastSeen <= gapMs) return Nothing;
+  pendingTap = false;
+  return Tap;
 }
 
 }  // namespace shantyman

@@ -1119,6 +1119,28 @@ static void testIr() {
   CHECK(q.feed(press, 2000, false) == IrPresses::Press);  // let go, pressed again
   IrPresses z;
   CHECK(z.feed(held, 0, true) == IrPresses::Nothing);  // a repeat with no press before it
+
+  // A button with a hold action: a short press is a tap once it's let go; a long one is a hold
+  // (once), and no tap after it.
+  IrPresses h;
+  CHECK(h.feed(press, 0, false, 450, 150, 200, 1500) == IrPresses::Nothing);
+  CHECK(h.tick(100) == IrPresses::Nothing);                 // still down (no frame for under 200 ms)
+  CHECK(h.feed(held, 108, false, 450, 150, 200, 1500) == IrPresses::Nothing);
+  CHECK(h.tick(250) == IrPresses::Nothing);
+  CHECK(h.tick(400) == IrPresses::Tap);                     // let go: the tap
+  CHECK(h.tick(500) == IrPresses::Nothing);                 // only once
+  int holds = 0, taps = 0;
+  CHECK(h.feed(press, 1000, true, 450, 150, 200, 1500) == IrPresses::Nothing);
+  for (uint32_t u = 1108; u < 3200; u += 108) {             // held for 2.2 s
+    auto k = h.feed(held, u, true, 450, 150, 200, 1500);
+    holds += k == IrPresses::Hold;
+    CHECK(k != IrPresses::Repeat);                          // a hold-able button doesn't step
+    taps += h.tick(u + 50) == IrPresses::Tap;
+  }
+  for (uint32_t u = 3200; u < 4000; u += 50) taps += h.tick(u) == IrPresses::Tap;
+  CHECK(holds == 1 && taps == 0);
+  CHECK(h.feed(press, 5000, false) == IrPresses::Press);    // no hold action: acts at once again
+  CHECK(h.tick(6000) == IrPresses::Nothing);
 }
 
 static void testTuner() {

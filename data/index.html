@@ -546,10 +546,10 @@
     <select id="ctlTouchCount"></select>
     <div class="list" id="ctlTouchList"></div>
     <label style="margin-top:12px">Remote control (infrared)</label>
-    <p class="np" style="margin-top:0">Any remote works: a spare TV remote or a cheap universal one. Fit an IR receiver module (TSOP38238, VS1838B and the like: 3.3 V, ground, and its output to a free controller pin), enter that pin and save, then teach it buttons one at a time. Volume and station buttons repeat while held.</p>
+    <p class="np" style="margin-top:0">Any remote works: a spare TV remote or a cheap universal one. Fit an IR receiver module (TSOP38238, VS1838B and the like: 3.3 V, ground, and its output to a free controller pin), enter that pin and save, then teach it buttons one at a time. Volume and station buttons repeat while held. A button with a Hold action does its Press action when you let go, and its Hold action when held (1.5 s; 3 s for Bluetooth pairing).</p>
     <div class="row" style="flex-wrap:nowrap"><span class="np" style="width:110px">Receiver pin</span><input id="ctlIrPin" type="number" min="0" max="54" placeholder="none fitted" style="flex:1"></div>
     <div class="list" id="ctlIrList"></div>
-    <div class="row"><button id="ctlIrLearn">Learn a button</button></div>
+    <div class="row"><button id="ctlIrLearn">Learn a button</button><button id="ctlIrApple">Set up an Apple Remote</button></div>
     <div class="np" id="ctlIrMsg" aria-live="polite"></div>
     <label style="margin-top:12px">In a mood, do something else</label>
     <p class="np" style="margin-top:0">For example, the volume knob sets the lights' brightness while the Party mood is on.</p>
@@ -2299,6 +2299,7 @@ function renderControls() {
   $('#ctlIrList').innerHTML = c.ir.map((b, i) => `<div class="item" style="display:block">
     <div class="row" style="flex-wrap:nowrap">${nameBox('ir', i).replace('width:100%;margin-bottom:4px', 'flex:1')}<button data-irdel="${i}" title="Forget this button">✕</button></div>
     <div class="row" style="flex-wrap:nowrap;margin-top:4px"><span class="np" style="width:38px">Press</span>${actSelect(`ir.${i}.tap`, b.tap)}</div>
+    <div class="row" style="flex-wrap:nowrap;margin-top:4px"><span class="np" style="width:38px">Hold</span>${actSelect(`ir.${i}.hold`, b.hold || 'none')}</div>
     <div class="np" style="margin-top:2px">Code ${esc(b.code)}</div></div>`).join('') || '<div class="np">No buttons learned yet.</div>';
   $$('[data-irdel]').forEach(el => el.onclick = () => { const i = +el.dataset.irdel; c.ir.splice(i, 1);
     c.overrides = c.overrides.filter(o => o.target !== 'r' || o.idx !== i).map(o => (o.target === 'r' && o.idx > i ? { ...o, idx: o.idx - 1 } : o)); renderControls(); dirty(); });
@@ -2342,21 +2343,69 @@ function renderControls() {
 // The remote: learning asks the radio to report the next button it sees.
 let ctlIrSaved = null;  // the receiver pin the radio is using (learning needs it saved)
 $('#ctlIrPin').onchange = () => { const v = $('#ctlIrPin').value; if (v === '' || isNaN(+v)) delete controls.irPin; else controls.irPin = +v; $('#ctlMsg').textContent = 'Not saved yet.'; };
-$('#ctlIrLearn').onclick = () => {
-  if (controls.irPin === undefined) { $('#ctlIrMsg').textContent = 'Enter the receiver\'s pin and save first.'; return; }
-  if (!DEMO && controls.irPin !== ctlIrSaved) { $('#ctlIrMsg').textContent = 'Save first, so the radio listens on pin ' + controls.irPin + '.'; return; }
-  if (controls.ir.length >= 24) { $('#ctlIrMsg').textContent = '24 buttons at most; forget one first.'; return; }
-  $('#ctlIrMsg').textContent = 'Point the remote at the receiver and press the button…';
-  $('#ctlIrLearn').disabled = true;
+// The Apple Remote (aluminium, A1294): each one adds its own pairing number to every code, so its
+// buttons are learned in turn, with names and actions filled in. Change any of them afterwards.
+const APPLE_REMOTE = [
+  { name: 'Up', tap: 'volUp', hold: 'none', ask: 'the top of the ring (up)' },
+  { name: 'Down', tap: 'volDown', hold: 'none', ask: 'the bottom of the ring (down)' },
+  { name: 'Left', tap: 'prevStation', hold: 'prevMood', ask: 'the left of the ring' },
+  { name: 'Right', tap: 'nextStation', hold: 'nextMood', ask: 'the right of the ring' },
+  { name: 'Centre', tap: 'bands', hold: 'favorite', ask: 'the centre button' },
+  { name: 'Menu', tap: 'nextMood', hold: 'pair', ask: 'Menu' },
+  { name: 'Play/Pause', tap: 'playPause', hold: 'power', ask: 'Play/Pause' },
+];
+let irGuide = null;  // {list, step} while a guided setup is learning
+function irReady() {
+  if (controls.irPin === undefined) { $('#ctlIrMsg').textContent = 'Enter the receiver\'s pin and save first.'; return false; }
+  if (!DEMO && controls.irPin !== ctlIrSaved) { $('#ctlIrMsg').textContent = 'Save first, so the radio listens on pin ' + controls.irPin + '.'; return false; }
+  return true;
+}
+function irListen(prompt) {
+  $('#ctlIrMsg').textContent = prompt;
+  $('#ctlIrLearn').disabled = $('#ctlIrApple').disabled = true;
   if (DEMO) setTimeout(() => onIr({ type: 'irCode', code: 'N' + Math.floor(Math.random() * 0xffffffff).toString(16).toUpperCase().padStart(8, '0') }), 1200);
   else send({ cmd: 'irLearn', on: true });
+}
+function irGuideNext() {
+  const g = irGuide, b = g.list[g.step];
+  irListen(`Apple Remote, ${g.step + 1} of ${g.list.length}: point it at the radio and press ${b.ask}…`);
+}
+$('#ctlIrLearn').onclick = () => {
+  if (!irReady()) return;
+  if (controls.ir.length >= 24) { $('#ctlIrMsg').textContent = '24 buttons at most; forget one first.'; return; }
+  irGuide = null;
+  irListen('Point the remote at the receiver and press the button…');
+};
+$('#ctlIrApple').onclick = () => {
+  if (!irReady()) return;
+  const left = APPLE_REMOTE.filter(b => !controls.ir.some(x => x.name === b.name));
+  if (!left.length) { $('#ctlIrMsg').textContent = 'All seven Apple Remote buttons are already set up.'; return; }
+  if (controls.ir.length + left.length > 24) { $('#ctlIrMsg').textContent = `That needs ${left.length} free buttons (24 at most); forget some first.`; return; }
+  irGuide = { list: left, step: 0 };
+  irGuideNext();
 };
 function onIr(m) {
-  $('#ctlIrLearn').disabled = false;
-  if (m.type === 'irLearnEnd') { $('#ctlIrMsg').textContent = m.error || 'No button seen. Try again, pointing the remote straight at the receiver.'; return; }
+  $('#ctlIrLearn').disabled = $('#ctlIrApple').disabled = false;
+  if (m.type === 'irLearnEnd') {
+    $('#ctlIrMsg').textContent = m.error || (irGuide ? 'No button seen, so the setup stopped. Press Set up an Apple Remote to carry on where it left off.' : 'No button seen. Try again, pointing the remote straight at the receiver.');
+    irGuide = null; return;
+  }
   if (!controls) return;
   const i = controls.ir.findIndex(b => b.code === m.code);
-  if (i >= 0) { $('#ctlIrMsg').textContent = `That button is already learned as ${ctlName('ir', i)}.`; return; }
+  if (i >= 0) {
+    $('#ctlIrMsg').textContent = `That button is already learned as ${ctlName('ir', i)}.`;
+    if (irGuide) setTimeout(irGuideNext, 1500);  // ask again for the same button
+    return;
+  }
+  if (irGuide) {
+    const g = irGuide, b = g.list[g.step];
+    controls.ir.push({ code: m.code, name: b.name, tap: b.tap, hold: b.hold });
+    renderControls(); $('#ctlMsg').textContent = 'Not saved yet.';
+    if (++g.step < g.list.length) { irGuideNext(); return; }
+    irGuide = null;
+    $('#ctlIrMsg').textContent = 'Apple Remote set up. Change any button if you like, then Save.';
+    return;
+  }
   controls.ir.push({ code: m.code, tap: 'none' }); renderControls();
   $('#ctlIrMsg').textContent = 'Got it. Name it, choose what it does, then Save.'; $('#ctlMsg').textContent = 'Not saved yet.';
   const names = $$('#ctlIrList [data-cname]'); if (names.length) names[names.length - 1].focus();
@@ -2385,7 +2434,7 @@ $('#ctlOriginal').onclick = () => {
   $('#ctlLayoutNote').textContent = 'As Shantyman built it: key 1 Radio ⇄ Phono (hold for Bluetooth); keys 2–6 are station presets — tune a station, then hold a key 1.5 s to store it there. Knobs as labelled on the set: upper left off-on-tone (turn all the way down and one more click to switch off, turn up to switch on; push also toggles power), lower left volume, upper right band selector (AM → SW → FM; push = Internet stations), lower right tuning.';
   $('#ctlMsg').textContent = 'Original layout loaded — tap Save to use it.'; };
 $('#ctlSave').onclick = async () => {
-  const bad = [...controls.keys.slice(0, controls.keyCount).flatMap(k => [k.tap, k.hold]), ...controls.knobs.flatMap(k => [k.tap, k.hold]), ...controls.touch.flatMap(t => [t.tap, t.hold]), ...controls.ir.map(b => b.tap)].find(a => /^station:[A-Z]+:$/.test(a));
+  const bad = [...controls.keys.slice(0, controls.keyCount).flatMap(k => [k.tap, k.hold]), ...controls.knobs.flatMap(k => [k.tap, k.hold]), ...controls.touch.flatMap(t => [t.tap, t.hold]), ...controls.ir.flatMap(b => [b.tap, b.hold || 'none'])].find(a => /^station:[A-Z]+:$/.test(a));
   const gpioNoPin = controls.keys.slice(0, controls.keyCount).some(k => k.src === 'gpio' && k.pin === undefined) || controls.knobs.some(k => (k.type === 'pot' && k.a === undefined) || (k.push === 'gpio' && k.pushPin === undefined));
   if (gpioNoPin) { $('#ctlMsg').textContent = 'Enter the pin for each control wired to a controller pin or slider.'; return; }
   // Pins: none of the board's own, none a light uses, and no pin for two controls.

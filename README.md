@@ -293,23 +293,25 @@ New wiring restarts the radio (pins are set up at start-up; pins in use elsewher
 
 **Infrared remote**: any remote (a spare TV remote, a cheap universal one) through an IR receiver
 module (TSOP38238, VS1838B: 3.3 V, ground, output to a free pin). Enter the pin, save, then tap
-Learn a button and press it on the remote; give it a name and an action. Up to 24 buttons; volume
-and station buttons repeat while held; buttons can change per mood like other controls. NEC,
+Learn a button and press it on the remote; give it a name, a Press action and, if you like, a Hold
+action. Up to 24 buttons. A button with a Hold action does its Press action when let go and its Hold
+action once held (1.5 s; 3 s for Bluetooth pairing, 10 s for restart); one without acts the moment
+it's pressed, and volume and station buttons repeat while held. Buttons can change per mood like
+other controls. NEC,
 Samsung, Sony and Philips RC5 remotes are decoded exactly (`lib/core/ir_decode.h`); others are
 recognised by their timing pattern.
 
-**Planned: the radio's own remote.** Infrared, because the radio already speaks it: no pairing,
+**The radio's own remote.** Infrared, because the radio already speaks it: no pairing,
 it answers at once, batteries last years, and the receiver hides behind the grille cloth (IR passes
 through speaker cloth; check the spot on the bench). In two steps:
 
 1. **Now: the Apple Remote** (the aluminium one, A1294; used, about $10–20). Seven buttons, a
    metal body that suits the cabinet, and NEC codes the radio decodes. Starting layout: up/down =
    volume, left/right = previous/next station, centre = next band (AM → SW → FM), Menu = next
-   mood, Play/Pause = play/pause. It needs two firmware additions: **hold actions** for remote
-   buttons, as keys and knobs have (hold Play/Pause = power, hold centre = favorite, hold
-   left/right = previous/next mood, hold Menu = Bluetooth pairing),
-   and **"This is an Apple Remote"** in Setup → Controls, which fills in the layout above without
-   learning each button. Per-mood changes then make it a different remote in each mood (at a party,
+   mood, Play/Pause = play/pause; held: Play/Pause = power, centre = favorite, left/right =
+   previous/next mood, Menu = Bluetooth pairing. Setup → Controls → **Set up an Apple Remote** asks
+   for its seven buttons in turn and fills that in (each Apple Remote adds its own pairing number
+   to its codes, so they can't be built in). Per-mood changes then make it a different remote in each mood (at a party,
    up/down set the lights' brightness).
 2. **Later: a Shantyman remote** built to match the cabinet (walnut or cast resin, keys like the
    front panel's: AM, SW, FM, Phono, Bluetooth, Mood, volume). Inside, a small low-power chip sends

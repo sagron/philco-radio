@@ -371,6 +371,7 @@ void toJson(JsonObject o) {
     x["code"] = cm.irCode[i];
     if (!cm.irName[i].empty()) x["name"] = cm.irName[i];
     x["tap"] = shantyman::formatBinding(cm.irTap[i]);
+    if (cm.irHold[i].action != shantyman::Action::None) x["hold"] = shantyman::formatBinding(cm.irHold[i]);
   }
   JsonArray ov = o["overrides"].to<JsonArray>();
   for (int v = 0; v < cm.overrideCount && v < shantyman::MAX_OVERRIDES; v++) {
@@ -457,6 +458,7 @@ static bool parse(JsonVariantConst v, ControlMap& out) {
     if (!shantyman::irCodeValid(out.irCode[i])) return false;
     out.irName[i] = cleanName(x["name"] | "", 16);
     if (!shantyman::parseBinding((const char*)(x["tap"] | "none"), out.irTap[i])) return false;
+    if (!shantyman::parseBinding((const char*)(x["hold"] | "none"), out.irHold[i])) return false;
     out.irCount++;
   }
   out.overrideCount = 0;
