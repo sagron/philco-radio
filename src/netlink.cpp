@@ -35,6 +35,12 @@ void rememberAp(const uint8_t* b) {
   memcpy(knownAp[0], b, 6);
   if (knownApN < 4) knownApN++;
 }
+// The access point that last dropped the radio, and when: for 15 minutes another one that's heard
+// is joined in its place (one access point's 2.4 GHz radio was seen going off the air for minutes
+// at a time, again and again, while the other stayed up).
+uint8_t droppedBy[6];
+uint32_t droppedAt = 0;
+bool recentlyDropped(const uint8_t* b) { return droppedAt && b && millis() - droppedAt < 15 * 60000 && !memcmp(droppedBy, b, 6); }
 bool isKnownAp(const uint8_t* b) {
   for (int i = 0; i < knownApN; i++)
     if (b && !memcmp(knownAp[i], b, 6)) return true;
@@ -112,7 +118,9 @@ static void keepTrying() {
   for (int i = 0; i < n; i++) {
     if (WiFi.SSID(i) != want && !(WiFi.SSID(i).isEmpty() && isKnownAp(WiFi.BSSID(i)))) continue;
     seen++;
-    if (best < 0 || WiFi.RSSI(i) > WiFi.RSSI(best)) best = i;
+    // Strongest, but not the one that just dropped us if there's another.
+    bool iBad = recentlyDropped(WiFi.BSSID(i)), bestBad = best >= 0 && recentlyDropped(WiFi.BSSID(best));
+    if (best < 0 || (bestBad && !iBad) || (iBad == bestBad && WiFi.RSSI(i) > WiFi.RSSI(best))) best = i;
   }
   if (best >= 0) {
     uint8_t bssid[6];
@@ -201,6 +209,7 @@ static void checkRouter() {
 static void linkLog() {
   static bool was = false;
   static int lastRssi = 0, lastCh = 0;
+  static uint8_t ap[6];
   static uint32_t lastSample = 0, lastLog = 0, since = 0;
   bool on = !wired() && WiFi.status() == WL_CONNECTED;
   uint32_t now = millis();
@@ -209,6 +218,7 @@ static void linkLog() {
     lastCh = WiFi.channel();
     since = lastSample = lastLog = now;
     rememberAp(WiFi.BSSID());
+    if (const uint8_t* b = WiFi.BSSID()) memcpy(ap, b, 6);
     log_event("wifi: joined '%s' via %s on channel %d at %d dBm", WiFi.SSID().c_str(), WiFi.BSSIDstr().c_str(), lastCh, lastRssi);
   } else if (on) {
     if (now - lastSample >= 5000) {
@@ -222,6 +232,8 @@ static void linkLog() {
       log_i("wifi: channel %d at %d dBm", lastCh, lastRssi);
     }
   } else if (was && !wired()) {
+    memcpy(droppedBy, ap, 6);
+    droppedAt = now ? now : 1;
     log_event("wifi: dropped after %u s; last reading channel %d at %d dBm", (unsigned)((now - since) / 1000), lastCh, lastRssi);
   }
   was = on;
