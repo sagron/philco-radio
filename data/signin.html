@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#140c07">
+<title>Shantyman — Sign in</title>
+<!--
+  What the radio sends instead of its pages to a browser that isn't signed in (secure.cpp's
+  serveFile), at the address that was asked for. Signing in here reloads it, and the radio then
+  sends the page itself: nothing of the app shows before that.
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #140c07; color: #f2e6c9;
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  noscript { display: block; padding: 24px; }
+</style>
+</head>
+<body>
+<noscript>Sign-in needs JavaScript turned on in this browser.</noscript>
+<script src="press.js"></script>
+<script src="login.js"></script>
+<script>
+  ShantymanAuth.signIn().then(me => { if (me && !me.legacy) location.reload(); });
+</script>
+</body>
+</html>

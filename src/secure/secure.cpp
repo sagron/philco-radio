@@ -939,9 +939,22 @@ static const char* mimeOf(const std::string& p) {
 static esp_err_t serveFile(httpd_req_t* r) {
   std::string path = shantyman::pathOnly(r->uri);
   if (path == "/") path = "/display.html";  // one page for every screen; it loads index.html into its panel
+  if (!shantyman::publicAssetPath(path)) return sendErr(r, 404, "Not found.");
+  // The app's pages only to a signed-in browser (or a guest's): anyone else gets the sign-in page
+  // at the same address, so nothing of the app shows before signing in. Signing in reloads it.
+  // (Everything the pages show comes over the API and the live connection, which check too; this
+  // is so a stranger sees a sign-in page, not an empty radio.) ?demo is the preview with made-up data.
+  bool signin = false;
+  if (path == "/display.html" || path == "/index.html") {
+    accounts::Session s;
+    bool demo = shantyman::queryHasKey(r->uri, "demo");
+    if (!demo && !sessionOf(r, s)) {
+      path = "/signin.html";
+      signin = true;
+    }
+  }
   // Only the app's own files, by a strict allowlist: the filesystem also holds the radio's
   // data (certificate key, accounts, sessions), and it treats "//x" or "/./x" as "/x".
-  if (!shantyman::publicAssetPath(path)) return sendErr(r, 404, "Not found.");
   if (settings::filesPaused()) return sendErr(r, 503, "The radio is updating its web files: try again in a minute.");
   File f = LittleFS.open(path.c_str(), "r");
   if (!f || f.isDirectory()) return sendErr(r, 404, "Not found.");
@@ -955,9 +968,10 @@ static esp_err_t serveFile(httpd_req_t* r) {
   while ((n = f.read(buf.data(), buf.size())) > 0) crc = esp_rom_crc32_le(crc, buf.data(), n);
   char etag[24];
   snprintf(etag, sizeof etag, "\"%08lx-%lx\"", (unsigned long)crc, (unsigned long)f.size());
-  httpd_resp_set_hdr(r, "Cache-Control", "no-cache");
-  httpd_resp_set_hdr(r, "ETag", etag);
-  if (header(r, "If-None-Match") == etag) {
+  // The sign-in page stands in for another page: never kept, so the real page shows once signed in.
+  httpd_resp_set_hdr(r, "Cache-Control", signin ? "no-store" : "no-cache");
+  if (!signin) httpd_resp_set_hdr(r, "ETag", etag);
+  if (!signin && header(r, "If-None-Match") == etag) {
     f.close();
     httpd_resp_set_status(r, "304 Not Modified");
     return httpd_resp_send(r, nullptr, 0);

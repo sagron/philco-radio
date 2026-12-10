@@ -70,6 +70,19 @@ std::string pathOnly(const std::string& uri) {
   return q == std::string::npos ? uri : uri.substr(0, q);
 }
 
+bool queryHasKey(const std::string& uri, const char* key) {
+  size_t q = uri.find('?');
+  if (q == std::string::npos) return false;
+  size_t n = strlen(key), i = q + 1;
+  while (i <= uri.size()) {
+    size_t e = uri.find('&', i);
+    if (e == std::string::npos) e = uri.size();
+    if (e - i >= n && uri.compare(i, n, key) == 0 && (i + n == e || uri[i + n] == '=')) return true;
+    i = e + 1;
+  }
+  return false;
+}
+
 std::string queryParam(const std::string& uri, const char* key) {
   size_t q = uri.find('?');
   if (q == std::string::npos) return "";

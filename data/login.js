@@ -5,8 +5,8 @@
 //                                password-prompt way on port 80 keeps working).
 //   ShantymanAuth.openMenu()      → "Who's listening?": switch profile, manage, sign out.
 //   ShantymanAuth.onChange(fn)    → called with the new "me" after profiles change.
-//   await ShantymanAuth.recheck() → the radio no longer knows this screen (signed out elsewhere, or
-//                                its sign-ins were cleared): ask again, showing the sign-in form.
+//   await ShantymanAuth.signIn()  → the sign-in form only (signin.html): signed in, or the form until
+//                                they are; no profile picking (the page asks that once it loads).
 // Like Netflix: an account signs in once per device and owns several profiles; each time the page
 // opens it asks "Who's listening?", and the name chip switches profile. One profile per screen:
 // sharing moods and looks covers listening together.
@@ -177,6 +177,7 @@
 
   let checking = null;   // the page and its All controls panel both ask; one sign-in serves both
   function check() { return checking || (checking = doCheck()); }
+  let signInOnly = false;
   async function doCheck() {
     if (demo) {
       const st = dget().state;
@@ -190,6 +191,7 @@
         out = e.data || {};  // older radios answer 401
       }
       if (out) me = await loginForm(out.recover ? 'recover' : !!out.setup);
+      if (signInOnly) return me;
     }
     // More than one profile → "Who's listening?" each time the page opens (like Netflix).
     if (!me.guest && me.profiles && me.profiles.length > 1) await pickProfiles(true);
@@ -391,7 +393,7 @@
     findBack,
     init(o) { demo = !!(o && o.demo); },
     check, me: () => me, label,
-    recheck() { checking = null; me = null; return check(); },
+    signIn() { signInOnly = true; return check(); },
     openMenu() { if (me && !me.legacy && !me.guest) pickProfiles(false); },
     onChange(fn) { listeners.push(fn); },
     api,

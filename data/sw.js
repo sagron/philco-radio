@@ -13,7 +13,8 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET' || u.origin !== location.origin) return;                 // scenes, weather etc.: the browser's own way
   if (/^\/(api|ws|auth|login|logout|guest|setup)/.test(u.pathname) || u.pathname.endsWith('.wav')) return;
   e.respondWith(fetch(r).then(res => {
-    if (res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(SHELL).then(c => c.put(r, copy)); }
+    // Not the sign-in page the radio sends in a page's place (it says no-store): keep the real page.
+    if (res.ok && res.type === 'basic' && !/no-store/.test(res.headers.get('Cache-Control') || '')) { const copy = res.clone(); caches.open(SHELL).then(c => c.put(r, copy)); }
     return res;
   }).catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || Response.error())));
 });

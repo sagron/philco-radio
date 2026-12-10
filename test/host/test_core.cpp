@@ -1233,6 +1233,8 @@ static void testPathSafety() {
                          "/stations.json", "/profiles/p0123abcd.json", "/lightscenes.json", "/local.json", "/setup.html",
                          "/announce/custom/../../tls/key.pem", "/announce/x/y.mp3", "/.js", "/a.b.js", "/tls", "/"})
     CHECK(!publicAssetPath(no));
+  CHECK(queryHasKey("/?demo", "demo") && queryHasKey("/x?demo=1", "demo") && queryHasKey("/?a=1&demo", "demo"));
+  CHECK(!queryHasKey("/", "demo") && !queryHasKey("/?demos", "demo") && !queryHasKey("/?x=demo", "demo") && !queryHasKey("/demo", "demo"));
   CHECK(validProfileId("p0123abcd") && !validProfileId("p0123ABCD") && !validProfileId("../x") && !validProfileId("p0123abc"));
   CHECK(validPin("1234") && validPin("12345678") && !validPin("123") && !validPin("123456789") && !validPin("12a4") && !validPin(""));
   CHECK(validHexColor("#e8a33c") && validHexColor("#E8A33C") && !validHexColor("#\"><svg") && !validHexColor("red") &&

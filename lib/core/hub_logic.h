@@ -30,6 +30,8 @@ bool sameSecret(const std::string& a, const std::string& b);
 std::string pathOnly(const std::string& uri);
 // Value of a query parameter (undecoded except %XX and +), "" if absent.
 std::string queryParam(const std::string& uri, const char* key);
+// Is the parameter there at all ("?demo", "?demo=1", "?x=1&demo")?
+bool queryHasKey(const std::string& uri, const char* key);
 
 // A request path that means exactly what it says: starts with '/', and has no '%' escapes,
 // "//", "/." segments, backslashes or control characters. Paths that fail are refused before

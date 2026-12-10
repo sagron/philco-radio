@@ -1854,11 +1854,8 @@ async function connect() {
       if (!mounting) mountRemote();
       let tr = await fetch('/api/token');
       // Signed in when the page opened, but the radio has forgotten it (signed out on another
-      // screen, or its sign-ins were cleared): show the sign-in form again.
-      if (tr.status === 401 && authMe && !authMe.legacy && window.ShantymanAuth) {
-        authMe = await ShantymanAuth.recheck(); renderWho(); await pullPrefs();
-        tr = await fetch('/api/token');
-      }
+      // screen, or its sign-ins were cleared): reload, and the radio sends its sign-in page.
+      if (tr.status === 401 && authMe && !authMe.legacy && !GUEST) { location.reload(); return; }
       t = (await tr.json()).token;
     }
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${path}?t=${t}`);
