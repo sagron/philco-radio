@@ -57,6 +57,7 @@ struct Conn {
   int fd;
   uint32_t started;
   uint32_t limitMs;
+  uint32_t lastIo;  // last read or write once secure (or when it was handed back)
   State state;
   bool fresh;      // not stepped yet: its hello may already be waiting
   bool wantWrite;  // mbedTLS last wanted to send (the socket's buffer was full)
@@ -146,6 +147,7 @@ void handBackWork(void* arg) {
   Conn* c = static_cast<Conn*>(sd->transport_ctx);
   if (c->state == State::Done) {
     c->state = State::Ready;
+    c->lastIo = millis();
     sd->for_async_req = false;  // the server reads it from its next round on
     // Freshly secured, its request on the way: when every slot is taken the server closes the
     // connection used least recently, which would otherwise be this one, unused so far.
@@ -243,12 +245,14 @@ int handshakeInPlace(Conn* c) {
 int sslRecv(httpd_handle_t hd, int fd, char* buf, size_t len, int flags) {
   Conn* c = static_cast<Conn*>(httpd_sess_get_transport_ctx(hd, fd));
   if (!c || c->state != State::Ready) return HTTPD_SOCK_ERR_FAIL;
+  c->lastIo = millis();
   return esp_tls_conn_read(c->tls, buf, len);
 }
 
 int sslSend(httpd_handle_t hd, int fd, const char* buf, size_t len, int flags) {
   Conn* c = static_cast<Conn*>(httpd_sess_get_transport_ctx(hd, fd));
   if (!c || c->state != State::Ready) return HTTPD_SOCK_ERR_FAIL;
+  c->lastIo = millis();
   return esp_tls_conn_write(c->tls, buf, len);
 }
 
@@ -262,7 +266,7 @@ int sslPending(httpd_handle_t hd, int fd) {
 // used least recently, and that can be one whose request is waiting its turn while the server
 // sends a big file on another: the browser gets an empty answer. So when a new connection takes
 // the last free slot, close the oldest one that's truly idle (nothing waiting to be read, not a
-// screen's WebSocket, not mid-handshake) now, before the server has to choose.
+// screen's WebSocket, not mid-handshake, quiet for 2 s) now, before the server has to choose.
 void keepSlotFree(httpd_handle_t hd, int newFd, int maxSessions) {
   size_t n = 16;
   int fds[16];
@@ -274,6 +278,8 @@ void keepSlotFree(httpd_handle_t hd, int newFd, int maxSessions) {
     if (!sd || sd->fd != fds[i] || sd->for_async_req || sd->free_transport_ctx != closeConn || sd->pending_len) continue;
     Conn* c = static_cast<Conn*>(sd->transport_ctx);
     if (!c || c->state != State::Ready || esp_tls_get_bytes_avail(c->tls) > 0) continue;
+    // Quiet for a while: one just secured (its request on the way) or just answered isn't idle.
+    if (millis() - c->lastIo < 2000) continue;
     int waiting = 0;
     if (lwip_ioctl(fds[i], FIONREAD, &waiting) == 0 && waiting > 0) continue;  // a request has come in
     if (!victim || sd->lru_counter < victim->lru_counter) victim = sd;

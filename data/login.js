@@ -5,8 +5,9 @@
 //                                password-prompt way on port 80 keeps working).
 //   ShantymanAuth.openMenu()      → "Who's listening?": switch profile, manage, sign out.
 //   ShantymanAuth.onChange(fn)    → called with the new "me" after profiles change.
-//   await ShantymanAuth.signIn()  → the sign-in form only (signin.html): signed in, or the form until
-//                                they are; no profile picking (the page asks that once it loads).
+//   await ShantymanAuth.signIn()  → signin.html: the sign-in form, then "Who's listening?" as a page
+//                                of its own; the radio's page then opens without asking again.
+//   ShantymanAuth.reveal()        → show the page (hidden until check() is done, or for a guest).
 // Like Netflix: an account signs in once per device and owns several profiles; each time the page
 // opens it asks "Who's listening?", and the name chip switches profile. One profile per screen:
 // sharing moods and looks covers listening together.
@@ -176,8 +177,11 @@
   }
 
   let checking = null;   // the page and its All controls panel both ask; one sign-in serves both
-  function check() { return checking || (checking = doCheck()); }
+  // The page is hidden until this is done (html.pa-wait, set in the page's head): then shown.
+  const reveal = () => document.documentElement.classList.remove('pa-wait');
+  function check() { return checking || (checking = doCheck().finally(reveal)); }
   let signInOnly = false;
+  const PICKED = 'shantymanPicked';  // this tab chose its profile on the sign-in page
   async function doCheck() {
     if (demo) {
       const st = dget().state;
@@ -191,10 +195,15 @@
         out = e.data || {};  // older radios answer 401
       }
       if (out) me = await loginForm(out.recover ? 'recover' : !!out.setup);
-      if (signInOnly) return me;
     }
     // More than one profile → "Who's listening?" each time the page opens (like Netflix).
-    if (!me.guest && me.profiles && me.profiles.length > 1) await pickProfiles(true);
+    // Asked on the sign-in page (nothing behind it), so not again as the radio opens just after.
+    let picked = false;
+    try { picked = sessionStorage.getItem(PICKED) === '1'; sessionStorage.removeItem(PICKED); } catch (e) {}
+    if (!me.guest && me.profiles && me.profiles.length > 1 && !picked) {
+      await pickProfiles(true);
+      if (signInOnly) try { sessionStorage.setItem(PICKED, '1'); } catch (e) {}
+    }
     return me;
   }
 
@@ -394,6 +403,7 @@
     init(o) { demo = !!(o && o.demo); },
     check, me: () => me, label,
     signIn() { signInOnly = true; return check(); },
+    reveal,
     openMenu() { if (me && !me.legacy && !me.guest) pickProfiles(false); },
     onChange(fn) { listeners.push(fn); },
     api,

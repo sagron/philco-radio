@@ -2,6 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Nothing of the page shows until sign-in and "Who's listening?" are done (login.js reveals it),
+     so the profile picker is a page of its own, not a sheet over the radio. 8 s at most. -->
+<style>html.pa-wait body > *:not(#pauth) { visibility: hidden !important; }</style>
+<script>document.documentElement.classList.add('pa-wait'); setTimeout(() => document.documentElement.classList.remove('pa-wait'), 8000);</script>
 <script>/* Saved settings from before the rename to Shantyman: copied once. */try{for(const k of Object.keys(localStorage))if(k.startsWith('philco')){const n='shantyman'+k.slice(6);if(localStorage.getItem(n)===null)localStorage.setItem(n,localStorage.getItem(k));localStorage.removeItem(k)}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2a1a10">
