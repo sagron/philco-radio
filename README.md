@@ -298,6 +298,28 @@ and station buttons repeat while held; buttons can change per mood like other co
 Samsung, Sony and Philips RC5 remotes are decoded exactly (`lib/core/ir_decode.h`); others are
 recognised by their timing pattern.
 
+**Planned: the radio's own remote.** Infrared, because the radio already speaks it: no pairing,
+it answers at once, batteries last years, and the receiver hides behind the grille cloth (IR passes
+through speaker cloth; check the spot on the bench). In two steps:
+
+1. **Now: the Apple Remote** (the aluminium one, A1294; used, about $10–20). Seven buttons, a
+   metal body that suits the cabinet, and NEC codes the radio decodes. Starting layout: up/down =
+   volume, left/right = previous/next station, centre = next band (AM → SW → FM), Menu = next
+   mood, Play/Pause = play/pause. It needs two firmware additions: **hold actions** for remote
+   buttons, as keys and knobs have (hold Play/Pause = power, hold centre = favorite, hold
+   left/right = previous/next mood, hold Menu = Bluetooth pairing),
+   and **"This is an Apple Remote"** in Setup → Controls, which fills in the layout above without
+   learning each button. Per-mood changes then make it a different remote in each mood (at a party,
+   up/down set the lights' brightness).
+2. **Later: a Shantyman remote** built to match the cabinet (walnut or cast resin, keys like the
+   front panel's: AM, SW, FM, Phono, Bluetooth, Mood, volume). Inside, a small low-power chip sends
+   NEC codes through an IR LED, so the radio learns it like any other remote and needs no new code.
+   Its keys can follow the control layout (Modern or Original 1946).
+
+A Bluetooth remote was ruled out for now: Bluetooth goes through the Wi-Fi co-processor, which is
+already the radio's least reliable part. A Wi-Fi remote was ruled out too: waking up and joining
+the network takes seconds per press.
+
 Setup → **Controls** sets what each pushbutton ("key", up to 8, numbered left to right on MCP
 pins 0–7) does on a tap and on a hold, and what each knob does when turned, pushed and held
 (`lib/core/controls.cpp`, saved as `/controls.json`, included in backups). The default suits
