@@ -71,10 +71,14 @@ static bool identify(const String& host, AmpCandidate& out) {
   String st;
   if (!WiimClient::commandTo(host, "getStatusEx", &st)) return false;
   JsonDocument d;
-  if (deserializeJson(d, st)) return false;  // something else answering on 443 (a printer, the router…)
+  if (deserializeJson(d, st)) {  // something else answering on 443 (a printer, the router…)
+    log_i("WiiM search: %s answers, but not as a player (%u bytes: %.40s)", host.c_str(), (unsigned)st.length(), st.c_str());
+    return false;
+  }
   out.ip = host;
   out.id = (const char*)(d["uuid"] | (const char*)(d["MAC"] | ""));
   out.name = (const char*)(d["DeviceName"] | (const char*)(d["ssid"] | ""));
+  if (out.id.isEmpty() && out.name.isEmpty()) log_i("WiiM search: %s answers with no name or id", host.c_str());
   return !out.id.isEmpty() || !out.name.isEmpty();
 }
 
@@ -219,6 +223,7 @@ static std::vector<AmpCandidate> findAll(const String& stopAtId, const char** ho
   for (const auto& s : searchList()) {
     std::vector<String> open;
     sweep(s, open);
+    log_i("WiiM search: %s/%d: %u answering on 443", shantyman::formatIPv4(s.net).c_str(), s.prefix, (unsigned)open.size());
     for (const auto& ip : open) {
       bool dup = false;
       for (const auto& c : found) dup |= c.ip == ip;
@@ -570,6 +575,8 @@ static void runJob(const Job& j) {
         found = findAll("", &how);
         if (netlink::up()) break;
       }
+      log_event("WiiM search (Settings): %u player(s)%s", (unsigned)found.size(), netlink::up() ? "" : ", off the network");
+      for (const auto& c : found) log_event("WiiM search:   %s at %s", c.name.c_str(), c.ip.c_str());
       publishCandidates(found);
       ampBusyN = false;
       ampSeqN++;

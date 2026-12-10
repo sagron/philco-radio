@@ -23,6 +23,24 @@ volatile bool changed = false;  // something happened on Ethernet: sort out Wi-F
 bool started = false, deferred = false;
 constexpr uint32_t BOOT_WINDOW_MS = 131000;  // just past main.cpp's recovery window (130 s)
 
+// Access points the radio has joined since it started. A network that hides its name sends beacons
+// with a blank one, so a search can't tell it's ours by name; by one of these addresses it can.
+uint8_t knownAp[4][6];
+int knownApN = 0;
+void rememberAp(const uint8_t* b) {
+  if (!b) return;
+  for (int i = 0; i < knownApN; i++)
+    if (!memcmp(knownAp[i], b, 6)) return;
+  memmove(knownAp[1], knownAp[0], 6 * 3);  // newest first; the oldest of four goes
+  memcpy(knownAp[0], b, 6);
+  if (knownApN < 4) knownApN++;
+}
+bool isKnownAp(const uint8_t* b) {
+  for (int i = 0; i < knownApN; i++)
+    if (b && !memcmp(knownAp[i], b, 6)) return true;
+  return false;
+}
+
 void onEvent(arduino_event_id_t e) {
   switch (e) {
     case ARDUINO_EVENT_ETH_START:
@@ -89,10 +107,10 @@ static void keepTrying() {
   // network was heard at all, where and how strong, and we go straight to the strongest access
   // point on its channel rather than leaving the search to the Wi-Fi chip again.
   String want = netcfg::ssid();
-  int n = WiFi.scanNetworks(false, false, false, 120);
+  int n = WiFi.scanNetworks(false, true, false, 120);  // hidden ones too
   int best = -1, seen = 0;
   for (int i = 0; i < n; i++) {
-    if (WiFi.SSID(i) != want) continue;
+    if (WiFi.SSID(i) != want && !(WiFi.SSID(i).isEmpty() && isKnownAp(WiFi.BSSID(i)))) continue;
     seen++;
     if (best < 0 || WiFi.RSSI(i) > WiFi.RSSI(best)) best = i;
   }
@@ -100,12 +118,14 @@ static void keepTrying() {
     uint8_t bssid[6];
     memcpy(bssid, WiFi.BSSID(best), 6);
     int ch = WiFi.channel(best), rssi = WiFi.RSSI(best);
-    log_w("wifi: not connected; '%s' heard from %d access point(s), best on channel %d at %d dBm: joining it", want.c_str(), seen, ch, rssi);
+    log_w("wifi: not connected; '%s' heard from %d access point(s), best %s on channel %d at %d dBm%s: joining it", want.c_str(), seen,
+          WiFi.BSSIDstr(best).c_str(), ch, rssi, WiFi.SSID(best).isEmpty() ? " (name hidden)" : "");
     WiFi.scanDelete();
     WiFi.begin(want.c_str(), netcfg::password().c_str(), ch, bssid);
   } else {
     log_w("wifi: not connected; '%s' not heard (%d other networks were): trying again", want.c_str(), n < 0 ? 0 : n);
-    for (int i = 0; i < n && i < 8; i++) log_w("wifi:   heard '%s' on channel %d at %d dBm", WiFi.SSID(i).c_str(), WiFi.channel(i), WiFi.RSSI(i));
+    for (int i = 0; i < n && i < 8; i++)
+      log_w("wifi:   heard '%s' (%s) on channel %d at %d dBm", WiFi.SSID(i).c_str(), WiFi.BSSIDstr(i).c_str(), WiFi.channel(i), WiFi.RSSI(i));
     WiFi.scanDelete();
     WiFi.begin(want.c_str(), netcfg::password().c_str());
   }
@@ -188,6 +208,7 @@ static void linkLog() {
     lastRssi = WiFi.RSSI();
     lastCh = WiFi.channel();
     since = lastSample = lastLog = now;
+    rememberAp(WiFi.BSSID());
     log_event("wifi: joined '%s' via %s on channel %d at %d dBm", WiFi.SSID().c_str(), WiFi.BSSIDstr().c_str(), lastCh, lastRssi);
   } else if (on) {
     if (now - lastSample >= 5000) {

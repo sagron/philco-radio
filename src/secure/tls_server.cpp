@@ -215,7 +215,7 @@ bool stepAll() {
       char ip[16];
       peerOf(c->fd, ip, sizeof ip);
       if (waiting) log_i("tls: dropped a connection from %s that didn't finish its handshake in %u ms", ip, (unsigned)c->limitMs);
-      else log_i("tls: handshake with %s failed (-0x%04x)", ip, (unsigned)-ret);
+      else log_w("tls: handshake with %s failed (-0x%04x)", ip, (unsigned)-ret);
       c->state = State::Failed;
     }
     pending[i] = pending[--nPending];
