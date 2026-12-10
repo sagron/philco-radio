@@ -112,10 +112,11 @@ static void mdnsFind(std::vector<AmpCandidate>& out) {
   }
 }
 
-// Which hosts in `s` accept a TCP connection on 443? Non-blocking connects, a few at a time
-// (the socket pool is small), ~200 ms each round: about 7 s for a /24.
+// Which hosts in `s` accept a TCP connection on 443? Non-blocking connects, a few at a time, ~200 ms
+// each round: about 17 s for a /24. Three at a time, not six: the whole radio has 16 sockets, the
+// web server holds up to 10 of them, and six more at once left a phone's page loads with none.
 static void sweep(const shantyman::Subnet& s, std::vector<String>& open) {
-  constexpr int BATCH = 6;
+  constexpr int BATCH = 3;
   uint32_t self = (uint32_t)netlink::ip();  // network byte order
   for (uint32_t a = s.first(); a <= s.last() && a >= s.first();) {
     int fds[BATCH];
@@ -124,7 +125,14 @@ static void sweep(const shantyman::Subnet& s, std::vector<String>& open) {
     for (; n < BATCH && a <= s.last() && a >= s.first(); a++) {
       if (htonl(a) == self) continue;
       int fd = socket(AF_INET, SOCK_STREAM, 0);
-      if (fd < 0) break;
+      if (fd < 0) {
+        static uint32_t said = 0;
+        if (millis() - said > 10000) {
+          said = millis();
+          log_w("WiiM search: no socket free (the radio's 16 are all in use): waiting");
+        }
+        break;
+      }
       fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) | O_NONBLOCK);
       sockaddr_in sa{};
       sa.sin_family = AF_INET;

@@ -160,7 +160,8 @@ static void keepTrying() {
         p.end();
       }
     }
-    if (lastCh && !recentlyDropped(last)) {
+    // Even if it's the one that just dropped us: nothing else was heard to try instead.
+    if (lastCh) {
       char b[18];
       snprintf(b, sizeof b, "%02X:%02X:%02X:%02X:%02X:%02X", last[0], last[1], last[2], last[3], last[4], last[5]);
       log_w("wifi: not connected; '%s' not heard (%d other networks were): trying %s on channel %d, where it last stayed",
