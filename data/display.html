@@ -1852,7 +1852,14 @@ async function connect() {
       if (!authMe && window.ShantymanAuth) { authMe = await ShantymanAuth.check(); renderWho(); await pullPrefs(); }
       authReady(authMe || { legacy: true });
       if (!mounting) mountRemote();
-      t = (await (await fetch('/api/token')).json()).token;
+      let tr = await fetch('/api/token');
+      // Signed in when the page opened, but the radio has forgotten it (signed out on another
+      // screen, or its sign-ins were cleared): show the sign-in form again.
+      if (tr.status === 401 && authMe && !authMe.legacy && window.ShantymanAuth) {
+        authMe = await ShantymanAuth.recheck(); renderWho(); await pullPrefs();
+        tr = await fetch('/api/token');
+      }
+      t = (await tr.json()).token;
     }
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${path}?t=${t}`);
     ws.onopen = () => { send({ cmd: 'musicWanted' }); if (remoteOpen) remoteOpen(); };

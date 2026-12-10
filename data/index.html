@@ -1304,7 +1304,15 @@ async function connect() {
     if (window.SHANTYMAN_HOST) { authMe = await SHANTYMAN_HOST.auth(); renderWho(); ws = SHANTYMAN_HOST.socket(); }
     else {
       if (!authMe && window.ShantymanAuth) { authMe = await ShantymanAuth.check(); if (markLimited()) return; renderWho(); }
-      const t = (await (await fetch('/api/token')).json()).token;
+      let tr = await fetch('/api/token');
+      // Signed in when the page opened, but the radio has forgotten it (signed out on another
+      // screen, or its sign-ins were cleared): show the sign-in form again rather than a page with
+      // nothing in it.
+      if (tr.status === 401 && authMe && !authMe.legacy && window.ShantymanAuth) {
+        authMe = await ShantymanAuth.recheck(); if (markLimited()) return; renderWho();
+        tr = await fetch('/api/token');
+      }
+      const t = (await tr.json()).token;
       ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?t=${t}`);
     }
     ws.onopen = () => { $('#conn').textContent = 'connected'; $('#conn').className = 'pill ok'; };

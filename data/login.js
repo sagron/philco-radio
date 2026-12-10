@@ -5,6 +5,8 @@
 //                                password-prompt way on port 80 keeps working).
 //   ShantymanAuth.openMenu()      → "Who's listening?": switch profile, manage, sign out.
 //   ShantymanAuth.onChange(fn)    → called with the new "me" after profiles change.
+//   await ShantymanAuth.recheck() → the radio no longer knows this screen (signed out elsewhere, or
+//                                its sign-ins were cleared): ask again, showing the sign-in form.
 // Like Netflix: an account signs in once per device and owns several profiles; each time the page
 // opens it asks "Who's listening?", and the name chip switches profile. One profile per screen:
 // sharing moods and looks covers listening together.
@@ -389,6 +391,7 @@
     findBack,
     init(o) { demo = !!(o && o.demo); },
     check, me: () => me, label,
+    recheck() { checking = null; me = null; return check(); },
     openMenu() { if (me && !me.legacy && !me.guest) pickProfiles(false); },
     onChange(fn) { listeners.push(fn); },
     api,
