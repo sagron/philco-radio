@@ -432,6 +432,15 @@
       <div class="np" id="acctMsg"></div>
       <h2 style="margin-top:18px">HTTPS certificate</h2>
       <div class="np" id="tlsInfo">…</div>
+      <div id="trustBox" hidden style="margin-top:8px">
+        <div class="list"><div class="item"><div>Trust this radio<small>Install the radio's certificate once on each phone or computer: no more warnings, and phones that won't keep a live connection to the radio can. It keeps working when the radio makes a new certificate.</small></div><a href="/radio.crt" download="shantyman-radio.crt"><button>Download</button></a></div></div>
+        <details style="margin-top:6px"><summary class="np">How to install it</summary>
+          <p class="np"><b>Android:</b> download it, then in Settings search for "certificate", open <i>Install a certificate</i> → <i>CA certificate</i> and pick shantyman-radio.crt. Android warns that it can see your traffic: it only applies to sites using a certificate the radio made.</p>
+          <p class="np"><b>iPhone or iPad:</b> download it in Safari and allow it, then install it in Settings → General → VPN &amp; Device Management, and turn it on in Settings → General → About → Certificate Trust Settings.</p>
+          <p class="np"><b>Windows:</b> open the file → Install certificate → Current user → put it in <i>Trusted Root Certification Authorities</i>. <b>Mac:</b> open it, then in Keychain Access set it to <i>Always Trust</i>.</p>
+          <p class="np">Then close the browser completely and open the radio again.</p>
+        </details>
+      </div>
       <details id="acBox" style="margin-top:6px"><summary class="np">Automatic certificate (Let's Encrypt)</summary>
         <p class="np">A real certificate for a name on your own domain (no browser warnings), renewed by the radio about 30 days before it expires. Nothing on the internet connects to the radio: it proves the name with a DNS record. Point the name at the radio's fixed IP in Cloudflare (DNS only, not proxied) or in your router's local DNS.</p>
         <div class="np" id="acStat"></div>
@@ -904,7 +913,46 @@ const RANGE = { AM: [550, 1700, 10], SW: [9300, 15500, 5], FM: [88000, 108000, 1
 const fmtF = (b, k) => b === 'FM' ? (k / 1000).toFixed(1) + '<small> MHz</small>'
                      : b === 'SW' ? (k / 1000).toFixed(2) + '<small> MHz</small>' : k + '<small> kHz</small>';
 const lastSent = {};  // the last of each command, to send again once a password is confirmed
-const send = o => { if (o && o.cmd) lastSent[o.cmd] = o; return ws && ws.readyState === 1 && ws.send(JSON.stringify(o)); };
+const send = o => {
+  if (o && o.cmd) lastSent[o.cmd] = o;
+  if (ws && ws.readyState === 1) return ws.send(JSON.stringify(o));
+  if (DEMO || !o || !o.cmd || o.cmd === 'musicWanted') return false;
+  return sendByRequest(o);
+};
+// The live connection is down (some phone browsers refuse the radio's certificate for it, even
+// after "proceed anyway"): send the press as an ordinary request, and say so if that fails too.
+// A risky one asks for the password first (the fetch wrapper below).
+async function sendByRequest(o) {
+  try {
+    const r = await fetch('/api/cmd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(o) });
+    if (r.status === 401) { location.reload(); return false; }
+    if (r.ok) { refreshSoon(); return true; }
+    const j = await r.json().catch(() => ({}));
+    if (!j.confirm) uiTell(j.error || 'The radio didn\'t take that.');
+  } catch (e) { uiTell('Couldn\'t reach the radio. Check that it\'s on and on the same network.'); }
+  return false;
+}
+// While the live connection is down the state comes every few seconds instead. Inside the
+// now-playing page, that page does it (and passes the state on); on its own, this page does.
+let pollT = 0, onMsg = null;
+function startPolling() { if (!pollT) pollT = setTimeout(pollState, 1500); }
+function stopPolling() { clearTimeout(pollT); pollT = 0; }
+async function pollState() {
+  pollT = 0;
+  if (ws && ws.readyState === 1) return;
+  pollT = setTimeout(pollState, 3000);
+  if (document.hidden || !onMsg) return;
+  try {
+    const r = await fetch('/api/state', { credentials: 'same-origin' });
+    if (!r.ok) return;
+    onMsg({ data: await r.text() });
+    $('#conn').textContent = 'not live'; $('#conn').className = 'pill';
+  } catch (e) {}
+}
+function refreshSoon() {
+  if (window.SHANTYMAN_HOST && SHANTYMAN_HOST.refresh) return SHANTYMAN_HOST.refresh();
+  if (pollT) { clearTimeout(pollT); pollT = setTimeout(pollState, 400); }
+}
 // In-page replacements for confirm(), prompt() and alert(); each returns a promise.
 // Inside the now-playing page's Settings the remote's styles only apply under #premote, so they go there.
 const uiHost = () => document.getElementById('premote') || document.body;
@@ -1315,9 +1363,14 @@ async function connect() {
       const t = (await tr.json()).token;
       ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?t=${t}`);
     }
-    ws.onopen = () => { $('#conn').textContent = 'connected'; $('#conn').className = 'pill ok'; };
-    ws.onclose = () => { $('#conn').textContent = 'offline'; $('#conn').className = 'pill bad'; if (window.ShantymanAuth) ShantymanAuth.findBack.down(); setTimeout(connect, 2000); };
-    ws.onmessage = e => {
+    ws.onopen = () => { $('#conn').textContent = 'connected'; $('#conn').className = 'pill ok'; stopPolling(); };
+    ws.onclose = () => {
+      $('#conn').textContent = 'offline'; $('#conn').className = 'pill bad';
+      if (window.ShantymanAuth) ShantymanAuth.findBack.down();
+      if (!window.SHANTYMAN_HOST) startPolling();
+      setTimeout(connect, 2000);
+    };
+    ws.onmessage = onMsg = e => {
       const m = JSON.parse(e.data);
       if (m.type === 'state') {
         if (window.ShantymanAuth) ShantymanAuth.findBack.up(m);
@@ -2604,7 +2657,8 @@ async function loadTls() {
   try {
     const t = DEMO ? { selfSigned: !(window.demoAc && demoAc.issued), subject: window.demoAc && demoAc.issued ? 'CN=' + demoAc.issued : 'CN=shantyman.local', issuer: "C=US, O=Let's Encrypt, CN=R12",
       expires: window.demoAc && demoAc.issued ? new Date(Date.now() + 89 * 864e5).toISOString().slice(0, 10) : '2036-01-01', acme: window.demoAc || (window.demoAc = { ...DEMO_AC, acmeDns: { ...DEMO_AC.acmeDns } }) } : await ShantymanAuth.api('/api/tls');
-    $('#tlsInfo').textContent = (t.selfSigned ? 'Self-signed (made by the radio) — browsers warn until each device trusts it. ' : 'Certificate for ' + (t.subject || '').replace(/^CN=/, '') + ', issued by ' + ((t.issuer || '?').match(/O=([^,]+)/) || [, t.issuer])[1] + '. ') + 'Expires ' + (t.expires || '?') + '.';
+    $('#trustBox').hidden = !(t.selfSigned && (t.authority || DEMO));
+    $('#tlsInfo').textContent = (t.selfSigned ? 'Made by the radio' + (t.authority ? ` (signed by its own authority, “${t.authority}”)` : '') + ': browsers warn until each device trusts it. ' : 'Certificate for ' + (t.subject || '').replace(/^CN=/, '') + ', issued by ' + ((t.issuer || '?').match(/O=([^,]+)/) || [, t.issuer])[1] + '. ') + 'Expires ' + (t.expires || '?') + '.';
     if (t.acme) renderAc(t.acme);
   } catch (e) { $('#tlsInfo').textContent = e.message; }
 }

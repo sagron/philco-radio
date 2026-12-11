@@ -18,6 +18,9 @@ String guestToken();
 // passcode, the radio's location and address, alerts, firmware, voice and Home Assistant
 // settings, the amp's network details).
 String guestStateJson(const String& full);
+// The full state as the live connection sends it, made on the main loop (any task may call this;
+// it waits up to 2 s for a fresh copy). Empty if the radio is too busy.
+String stateSnapshot();
 // Address the WiiM uses to fetch files from this radio (static clip, announcements, the
 // library queue): https://<ip><path> (port 443 only).
 String selfUrl(const String& path);

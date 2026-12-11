@@ -571,6 +571,7 @@ static void runJob(const Job& j) {
     case JobType::AmpFind: {
       ampBusyN = true;
       ampSeqN++;
+      log_event("WiiM search (Settings): searching");
       // Off Wi-Fi the search finds nothing: wait (up to a minute) for the link, and search again
       // if it dropped part way through.
       auto waitLink = [] {

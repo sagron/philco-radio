@@ -1022,8 +1022,61 @@ static esp_err_t proxyPublic(httpd_req_t* r) {
   return httpd_resp_send_chunk(r, nullptr, 0);
 }
 
+static void handleWsCommand(const accounts::Session& s, const std::string& text);
+
+// A button press sent as an ordinary request, for a screen whose live connection won't open (some
+// phone browsers refuse the radio's certificate for it even after "proceed anyway"). The same
+// checks as the live connection: signed in, allowed for the role, the password for risky ones.
+static esp_err_t hCmd(httpd_req_t* r) {
+  accounts::Session s;
+  std::string tok;
+  if (!sessionOf(r, s, &tok)) return sendJson(r, 401, "{\"login\":true}");
+  if (s.account.empty() && !state.guestOn) return sendErr(r, 403, "Guest access is turned off.");
+  if (shantyman::crossSiteApiRequest(header(r, "Sec-Fetch-Site"), header(r, "Sec-Fetch-Mode")))
+    return sendErr(r, 403, "Not from this radio's page.");
+  String body;
+  if (int bad = readBody(r, body, 1024)) return sendErr(r, bad, bodyError(bad));
+  JsonDocument d;
+  if (deserializeJson(d, body)) return sendErr(r, 400, "Bad request.");
+  const char* c = d["cmd"] | "";
+  if (s.role == Role::Admin && shantyman::commandNeedsConfirm(c) && !confirmed(tok)) return askConfirm(r);
+  handleWsCommand(s, std::string(body.c_str(), body.length()));
+  return sendJson(r, 200, "{\"ok\":true}");
+}
+
+// The state the live connection would push, for the same screens: fetched every few seconds while
+// it's down. Guests get the trimmed copy; signed-in screens get their profiles' part too.
+static esp_err_t hState(httpd_req_t* r) {
+  accounts::Session s;
+  if (!sessionOf(r, s)) return sendJson(r, 401, "{\"login\":true}");
+  if (s.account.empty() && !state.guestOn) return sendErr(r, 403, "Guest access is turned off.");
+  String js = web::stateSnapshot();
+  if (s.account.empty()) js = web::guestStateJson(js);
+  if (js.length() < 2) return sendErr(r, 503, "The radio is busy. Try again.");
+  String my = accounts::personalJson(s);
+  js.remove(js.length() - 1);
+  js += ",\"my\":";
+  js += my.length() ? my : String("{}");
+  js += "}";
+  return sendJson(r, 200, js);
+}
+
+// The radio's own certificate authority, for a phone to install (Settings: "Trust this radio").
+// No sign-in: it's needed before the phone trusts the radio, and it holds nothing secret.
+static esp_err_t hCaCert(httpd_req_t* r) {
+  std::string der = tls::caDer();
+  if (der.empty()) return sendErr(r, 404, "The radio uses an uploaded certificate: there's nothing to install.");
+  httpd_resp_set_type(r, "application/x-x509-ca-cert");
+  httpd_resp_set_hdr(r, "Content-Disposition", "attachment; filename=\"shantyman-radio.crt\"");
+  httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+  return httpd_resp_send(r, der.data(), der.size());
+}
+
 static esp_err_t hAny(httpd_req_t* r) {
   std::string path = shantyman::pathOnly(r->uri);
+  if (path == "/api/cmd" && r->method == HTTP_POST) return hCmd(r);
+  if (path == "/api/state" && r->method == HTTP_GET) return hState(r);
+  if (path == "/radio.crt" && r->method == HTTP_GET) return hCaCert(r);
   if (r->method == HTTP_GET && (path == "/api/lib/queue.m3u" || path.rfind("/announce/", 0) == 0)) return proxyPublic(r);
   if (path.rfind("/api/", 0) == 0) return proxyApi(r);
   if (r->method != HTTP_GET) return sendErr(r, 404, "Not found.");

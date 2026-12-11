@@ -189,6 +189,8 @@ static bool snapshotWanted(Snapshot& s) {  // main loop
   return w;
 }
 
+String stateSnapshot() { return snapshotFor(snapState); }
+
 static String pendingStations;
 static String pendingRestore;
 static String pendingControls;
@@ -549,7 +551,10 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   int limit = 60;
   if (role == shantyman::Role::Limited && !mine.empty()) accounts::profileLimited(mine[0], &limit);
   const int maxVol = guest ? state.guestMaxVol : role == shantyman::Role::Limited ? limit : 100;
-  if (!shantyman::commandAllowed(role, c)) return;
+  if (!shantyman::commandAllowed(role, c)) {
+    log_w("web: '%s' isn't allowed for a %s screen: ignored", c, shantyman::roleName(role));
+    return;
+  }
   // Someone's using the radio: one powered up for a weather alert stays on. Picking anything else
   // ends the weather radio stream.
   if (strcmp(c, "wxSilence")) wxalerts::userActed();
@@ -656,7 +661,10 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
     netcfg::setWiimHost(host);  // empty = find it automatically
     if (!host.isEmpty()) net::setHost(host.c_str());
     else net::post(net::JobType::AmpFind);
-  } else if (!strcmp(c, "ampFind")) net::post(net::JobType::AmpFind);
+  } else if (!strcmp(c, "ampFind")) {
+    bool queued = net::post(net::JobType::AmpFind);
+    log_event("WiiM search (Settings): asked for%s", queued ? "" : ", but the network queue is full");
+  }
   else if (!strcmp(c, "setHostName")) {
     // New name on the network: mDNS answers to it right away; the router learns it on the next reconnect.
     if (netcfg::setHostName(d["name"] | "")) {

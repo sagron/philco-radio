@@ -844,7 +844,35 @@ const ICON = { PHONO: '◉', BT: 'ᛒ', USB: '⌁', NET: '♫', INTERNET: '◎',
 function send(o) {
   if (DEMO) { demoCmd(o); if (demoRemote) demoRemote(o); return; }
   if (ws && ws.readyState === 1) ws.send(JSON.stringify(o));
+  else if (!GUEST && o && o.cmd && o.cmd !== 'musicWanted') sendByRequest(o);
 }
+// The live connection is down (some phone browsers refuse the radio's certificate for it, even
+// after "proceed anyway"): a press goes as an ordinary request, and the state comes every few
+// seconds instead, for this page and the Settings panel inside it. Visualizer frames need the
+// live connection.
+let notLive = false, pollT = 0;
+async function sendByRequest(o) {
+  try {
+    const r = await fetch('/api/cmd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(o) });
+    if (r.status === 401) { location.reload(); return; }
+    if (r.ok) refreshState();
+  } catch (e) {}
+}
+function startPolling() { if (!pollT && !GUEST && !DEMO) pollT = setTimeout(pollState, 1500); }
+function stopPolling() { clearTimeout(pollT); pollT = 0; if (notLive) { notLive = false; if (S) render(); } }
+async function pollState() {
+  pollT = 0;
+  if (ws && ws.readyState === 1) return;
+  pollT = setTimeout(pollState, 3000);
+  if (document.hidden) return;
+  try {
+    const r = await fetch('/api/state', { credentials: 'same-origin' });
+    if (!r.ok) return;
+    notLive = true;
+    onMsg({ data: await r.text() });
+  } catch (e) {}
+}
+function refreshState() { if (pollT) { clearTimeout(pollT); pollT = setTimeout(pollState, 400); } }
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // ---------- place bar: the picked place (whose local stations play), its weather and local time
@@ -985,7 +1013,8 @@ function render() {
   const castFrom = S.cast && S.cast.from;  // music sent straight to the WiiM: "Google Cast", "AirPlay"…
   $('#srcChip').textContent = S.wxPlaying ? 'Weather radio' : S.source === 'RADIO' ? 'Radio · ' + (S.band || 'FM') : castFrom || SRC[S.source] || S.source;
   $('#srcMenu [data-wx]').hidden = !S.wxStream;
-  const w = S.pairing ? 'Bluetooth pairing…' : !S.netOk ? 'Amp not reachable' : S.noInternet ? 'No internet' : '';
+  const w = S.pairing ? 'Bluetooth pairing…' : !S.netOk ? 'Amp not reachable' : S.noInternet ? 'No internet'
+    : notLive ? 'Not connected live: updates every few seconds' : '';
   $('#warn').textContent = w; $('#warn').style.display = w ? '' : 'none';
 
   let title = np.title || '', artist = np.artist || '', album = np.album || '', line = '';
@@ -1753,6 +1782,7 @@ function mountRemote() {
         auth: () => authWait,
         socket: () => { setTimeout(() => { if (ws && ws.readyState === 1 && remoteOpen) remoteOpen(); if (lastState && remoteMsg) remoteMsg({ data: lastState }); }, 0); return remoteSock; },
         demoLink: f => { demoRemote = f; },
+        refresh: () => refreshState(),
         demoState: fromRemoteDemo,
       };
       new Function(code)();
@@ -1864,16 +1894,23 @@ async function connect() {
       t = (await tr.json()).token;
     }
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${path}?t=${t}`);
-    ws.onopen = () => { send({ cmd: 'musicWanted' }); if (remoteOpen) remoteOpen(); };
-    ws.onclose = () => { $('#warn').textContent = 'Reconnecting to the radio…'; $('#warn').style.display = ''; if (window.ShantymanAuth) ShantymanAuth.findBack.down(); setTimeout(connect, 2000); };
-    ws.onmessage = e => {
-      if (remoteMsg) remoteMsg(e);
-      const m = JSON.parse(e.data);
-      if (m.type === 'state') { lastState = e.data; if (window.ShantymanAuth) ShantymanAuth.findBack.up(m); }
-      if (m.type === 'state') { if (m.my && m.my.fav) m.favorites = m.my.fav[m.band] || []; S = m; npAt = performance.now(); loadVisCustom(m.visCustom); render(); }
-      else if (m.type === 'music') M = m;
+    ws.onopen = () => { stopPolling(); send({ cmd: 'musicWanted' }); if (remoteOpen) remoteOpen(); };
+    ws.onclose = () => {
+      if (!notLive) { $('#warn').textContent = 'Reconnecting to the radio…'; $('#warn').style.display = ''; }
+      if (window.ShantymanAuth) ShantymanAuth.findBack.down();
+      startPolling();
+      setTimeout(connect, 2000);
     };
+    ws.onmessage = onMsg;
   } catch (e) { setTimeout(connect, 3000); }
+}
+// A message from the radio: over the live connection, or a state fetched while it's down.
+function onMsg(e) {
+  if (remoteMsg) remoteMsg(e);
+  const m = JSON.parse(e.data);
+  if (m.type === 'state') { lastState = e.data; if (window.ShantymanAuth) ShantymanAuth.findBack.up(m); }
+  if (m.type === 'state') { if (m.my && m.my.fav) m.favorites = m.my.fav[m.band] || []; S = m; npAt = performance.now(); loadVisCustom(m.visCustom); render(); }
+  else if (m.type === 'music') M = m;
 }
 // Your own effects (vis-custom.js), loaded only once the radio says there is one; a new upload is
 // picked up when the page next reloads.
