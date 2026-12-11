@@ -3,6 +3,7 @@
 #include <ETH.h>
 #include <Preferences.h>
 #include <WiFi.h>
+#include <esp_wifi.h>
 #include <lwip/inet.h>
 #include <ping/ping_sock.h>
 
@@ -307,6 +308,19 @@ static void noPowerSave() {
   if (set) return;
   set = true;
   if (!WiFi.setSleep(false)) log_w("wifi: couldn't turn power saving off");
+  // Which Wi-Fi standard the access point agreed to, and how loud the radio may transmit.
+  wifi_phy_mode_t phy = WIFI_PHY_MODE_LR;
+  int8_t txq = 0;
+  bool known = esp_wifi_sta_get_negotiated_phymode(&phy) == ESP_OK;
+  esp_wifi_get_max_tx_power(&txq);
+  const char* mode = !known                     ? "unknown"
+                     : phy == WIFI_PHY_MODE_11B  ? "802.11b"
+                     : phy == WIFI_PHY_MODE_11G  ? "802.11g"
+                     : phy == WIFI_PHY_MODE_HT20 ? "Wi-Fi 4, 20 MHz"
+                     : phy == WIFI_PHY_MODE_HT40 ? "Wi-Fi 4, 40 MHz"
+                     : phy == WIFI_PHY_MODE_HE20 ? "Wi-Fi 6, 20 MHz"
+                                                 : "other";
+  log_event("wifi: link is %s; transmit power up to %.1f dBm", mode, txq / 4.0);
 }
 
 void loop() {
