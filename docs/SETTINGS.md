@@ -34,8 +34,8 @@ update and missing from backups. The check stops that from happening (see "Addin
 | Going back to an older version (automatic, or an older build) | Kept | Kept | Kept |
 | `pio run -t erase` | Gone | Gone, the copy too | Gone |
 
-After a USB `uploadfs` the app says the files were put back. The copy can be up to 10 minutes old,
-and a radio that has run for less than 90 seconds since it was set up has no copy yet: restore a
+After a USB `uploadfs` the app says the files were put back. The copy follows a change within
+20 seconds (signing in included), so a change made in the last 20 seconds can be missing, and a radio that has run for less than 90 seconds since it was set up has no copy yet: restore a
 backup then.
 
 **Never move the `nvs`, `spiffs` or `extras` partitions** in `partitions_32mb.csv`. Moving or
@@ -45,8 +45,8 @@ anyway: only a USB flash can.
 
 ## The radio's own copy
 
-90 seconds after it starts, and every 10 minutes after that, the radio copies every Backup and
-Carry file into `/settings` on its extras partition, and removes from the copy what's gone from the
+90 seconds after it starts, every 10 minutes after that, and 20 seconds after a Backup or Carry file
+is saved, the radio copies every Backup and Carry file into `/settings` on its extras partition, and removes from the copy what's gone from the
 web files. A file is skipped if copying it would leave less than 256 KB for downloads. Updates and
 USB flashes never touch the extras partition.
 

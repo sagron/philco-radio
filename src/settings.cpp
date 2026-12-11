@@ -395,6 +395,15 @@ void releaseCopy() {
   if (copyLock) xSemaphoreGive(copyLock);
 }
 
+// A kept file changed: bring the radio's own copy up to date within 20 s, not at the next 10-minute
+// round, so web files uploaded over USB soon after (say, just after signing in) don't lose it.
+// Started by the first change and not pushed back by later ones, so busy saving can't hold it off.
+TimerHandle_t soonTimer = nullptr;
+void soonTimerFired(TimerHandle_t) { copyJob.kick(); }
+void copySoon(const char* path) {
+  if (soonTimer && pathKeep(path) != Keep::Drop && !xTimerIsTimerActive(soonTimer)) xTimerStart(soonTimer, 0);
+}
+
 bool saveJson(const char* path, const JsonDocument& doc) {
   if (doc.overflowed()) {
     log_e("settings: %s not saved: the radio ran out of memory while making it", path);
@@ -405,14 +414,14 @@ bool saveJson(const char* path, const JsonDocument& doc) {
 
 bool saveJson(const char* path, JsonVariantConst v) {
   if (!maySave(path)) return false;
-  if (writeJsonWhole(path, v)) return true;
+  if (writeJsonWhole(path, v)) return copySoon(path), true;
   log_e("settings: %s couldn't be written (is the file system full?)", path);
   return false;
 }
 
 bool saveFile(const char* path, const uint8_t* data, size_t n) {
   if (!maySave(path)) return false;
-  if (writeWhole(LittleFS, path, data, n)) return true;
+  if (writeWhole(LittleFS, path, data, n)) return copySoon(path), true;
   log_e("settings: %s couldn't be written (is the file system full?)", path);
   return false;
 }
@@ -495,6 +504,8 @@ void begin() {
   p.end();
   TimerHandle_t t = xTimerCreate("settingsCopy", pdMS_TO_TICKS(90 * 1000), pdTRUE, nullptr, copyTimer);
   mem::mustStart(t && xTimerStart(t, 0) == pdPASS, "settings (copy timer)");
+  soonTimer = xTimerCreate("settingsSoon", pdMS_TO_TICKS(20 * 1000), pdFALSE, nullptr, soonTimerFired);  // started by a save
+  mem::mustStart(soonTimer, "settings (copy soon timer)");
 }
 
 bool exportJson(JsonObject o) {

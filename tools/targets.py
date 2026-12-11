@@ -2,10 +2,14 @@
 #
 #   pio run -e shantyman -t upload            firmware only: every setting is kept
 #   pio run -e shantyman -t uploadfs          the web files. Over USB this rewrites the whole
-#                                             partition, so the settings files in it go (accounts,
-#                                             stations, certificates, calibration); Wi-Fi and the
-#                                             other saved settings stay. (Updates from the app or
-#                                             env shantyman-ota keep the files.)
+#                                             partition, settings files too (accounts, sign-ins,
+#                                             stations, certificates, calibration), but the radio
+#                                             keeps its own copy of them in its downloads space and
+#                                             puts them back when it starts. The copy follows each
+#                                             change within 20 s, so wait that long after a change
+#                                             before uploading. Wi-Fi and the other saved settings
+#                                             aren't in the partition and stay. (Updates from the
+#                                             app or env shantyman-ota keep the files directly.)
 #   pio run -e shantyman -t reset_settings    back to new, for testing: erases the saved settings
 #                                             and the settings files, then puts the web files back.
 #                                             The radio opens its setup network. Firmware and
