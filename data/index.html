@@ -1444,7 +1444,7 @@ function render() {
   if (!dragging.tune) t.value = khzShown;
   if (!$('#freq input')) $('#freq').innerHTML = radio ? fmtF(S.band, khzShown) : ({ PHONO: 'Phono', BT: 'Bluetooth', USB: 'USB ☰', NET: 'Library ☰', INTERNET: 'Internet ☰', TV: 'TV' }[S.source] || '');
   const air = radio && S.tuner && S.tuner.air;  // Stage 2: playing over the air
-  $('#station').textContent = radio ? (S.onStation ? (S.station || (air ? 'On air' : '')) : '· · · static · · ·') : S.source === 'INTERNET' ? (S.station || '') : '';
+  $('#station').textContent = radio ? (S.onStation && khzShown === S.khz ? (S.station || (air ? 'On air' : '')) : '· · · static · · ·') : S.source === 'INTERNET' ? (S.station || '') : '';
   if (air) $('#station').textContent += `  ${'▂▄▆█'.slice(0, S.tuner.bars || 0) || '·'}${S.tuner.stereo ? ' stereo' : ''}`;
   renderQuickNet();
   renderTuner();
@@ -3501,10 +3501,20 @@ function renderScale() {
     ...(S.local && S.local.auto ? localData.stations.filter(x => x.band === S.band).map(x => x.khz) : [])])];
   $('#scale').innerHTML = dots.map(k => `<i style="left:${pos(k)}" title="${k}"></i>`).join('') + marks.map(k => `<span style="left:${pos(k)}">${lbl(k)}</span>`).join('');
 }
-// Tuning moves on the page at once and goes to the radio once you stop (a fraction of a second),
-// so a slow link never makes the dial lag. Until the radio reports the new frequency, the page
-// keeps showing yours.
+// Tuning moves on the page at once, so a slow link never makes the dial lag.
 var tuneWant = null, tuneBand = '', tuneT = 0, tuneHold = 0;
+// Sends while you tune, about six a second (only the newest frequency) and the last one when you
+// stop: the radio cuts to static that follows the pointer and locks on once the dial rests, like a
+// real set. Until the radio reports the new frequency, the page keeps showing yours.
+var tuneSentAt = 0;
+function tuneQueue() {
+  if (tuneT) return;  // one is already due; it takes the newest frequency
+  tuneT = setTimeout(() => { tuneT = 0; tuneSentAt = Date.now(); tuneHold = tuneSentAt + 5000; send({ cmd: 'tune', khz: tuneWant }); },
+    Math.max(0, 160 - (Date.now() - tuneSentAt)));
+}
+// Held, the steps come faster the longer it's held, but every frequency shows on the way.
+const holdDelay = n => n < 3 ? 250 : n < 15 ? 90 : 45;
+
 function tuneShown() {
   if (tuneWant === null) return S.khz;
   if (tuneBand !== S.band || (S.khz === tuneWant && !tuneT) || Date.now() > tuneHold) { tuneWant = null; return S.khz; }
@@ -3514,14 +3524,13 @@ function tuneLocal(khz) {
   const [lo, hi] = RANGE[S.band];
   tuneWant = Math.max(lo, Math.min(hi, Math.round(khz))); tuneBand = S.band; tuneHold = Date.now() + 5000;
   if (!dragging.tune) $('#tune').value = tuneWant;
-  if (!$('#freq input') && S.source === 'RADIO') $('#freq').innerHTML = fmtF(S.band, tuneWant);
-  clearTimeout(tuneT);
-  tuneT = setTimeout(() => { tuneT = 0; tuneHold = Date.now() + 5000; send({ cmd: 'tune', khz: tuneWant }); }, 350);
+  if (!$('#freq input') && S.source === 'RADIO') { $('#freq').innerHTML = fmtF(S.band, tuneWant); $('#station').textContent = '· · · static · · ·'; }
+  tuneQueue();
 }
-// One step per tap; hold to keep tuning (like turning the knob), faster the longer it's held.
+// One step per tap; hold to keep tuning (like turning the knob).
 function stepper(id, dir) {
   const b = $(id); let t = null, n = 0;
-  const go = () => { tuneLocal(tuneShown() + dir * RANGE[S.band][2] * (n < 12 ? 1 : 5)); n++; t = setTimeout(go, n < 4 ? 250 : 80); };
+  const go = () => { tuneLocal(tuneShown() + dir * RANGE[S.band][2]); t = setTimeout(go, holdDelay(n++)); };
   const stop = () => { clearTimeout(t); t = null; };
   b.addEventListener('pointerdown', e => { e.preventDefault(); n = 0; go(); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
