@@ -77,10 +77,16 @@ constexpr int PIN_WX_RESET = 2;
 constexpr int PIN_WX_AUDIO = 23;
 constexpr int PIN_WX_ROUTE = 26;
 // The Si4743 has no crystal oscillator: it runs from a clock on its RCLK pin, or not at all. The
-// P4 makes it: a 32.000 kHz square wave (its 40 MHz crystal ÷ 1250, a whole number, so no jitter)
-// on PIN_WX_CLOCK, through 33 Ω to RCLK, started before the chip leaves reset. The chip takes
-// 31.130-34.406 kHz and is told the exact figure (REFCLK_FREQ). GPIO 36 is a boot strap pin with
-// a pull-up on the board: fine for this, as the RCLK input never pulls it low (header pin 23).
+// P4 makes it: a 2 MHz square wave (its 40 MHz crystal ÷ 20, a whole number, so no jitter) on
+// PIN_WX_CLOCK, through 33 Ω to RCLK, started before the chip leaves reset. The chip divides it
+// down (REFCLK_PRESCALE, ÷64) to its 31.130-34.406 kHz reference, 31 250 Hz, and is told that
+// figure (REFCLK_FREQ). Why not a 32 kHz clock: a square wave's odd harmonics are spurs. At
+// 32.000 kHz the 5075th lands exactly on 162.400 MHz (weather channel 1), others fall within a few
+// kHz of 162.475 and 162.525, and they repeat every 64 kHz across the AM band beside the Si4732's
+// loop. At 2 MHz the nearest is 400 kHz from any weather channel, none falls in the longwave or AM
+// bands, and the FM ones (90, 94 ... 106 MHz) fall between US channels. GPIO 36 is a boot strap
+// pin with a pull-up on the board: fine for this, as the RCLK input never pulls it low (header
+// pin 23).
 // The SDR build's DAC already has 36 (and 24-25, the only other free pins), so that build has no
 // clock and no Si4743: it's the fallback for a radio without one.
 #if defined(SHANTYMAN_SDR) && SHANTYMAN_SDR
@@ -88,7 +94,12 @@ constexpr int PIN_WX_CLOCK = -1;
 #else
 constexpr int PIN_WX_CLOCK = 36;
 #endif
-constexpr uint32_t WX_CLOCK_HZ = 32000;
+constexpr uint32_t WX_CLOCK_HZ = 2000000;
+constexpr uint16_t WX_CLOCK_PRESCALE = 64;
+static_assert(20000000 % WX_CLOCK_HZ == 0, "the clock must divide the 40 MHz crystal by a whole number (at 1-bit duty)");
+static_assert(WX_CLOCK_HZ % WX_CLOCK_PRESCALE == 0 && WX_CLOCK_HZ / WX_CLOCK_PRESCALE >= 31130 &&
+                  WX_CLOCK_HZ / WX_CLOCK_PRESCALE <= 34406 && WX_CLOCK_PRESCALE <= 4095,
+              "the Si4743 needs a whole-number 31 130-34 406 Hz reference after its prescaler");
 // The USB SDR weather receiver (env shantyman-sdr): the dongle on the P4's high-speed USB host
 // port, its audio out of a PCM5102A I2S DAC (its line out to the audio switch's weather input).
 // VERIFY these three on the header; -1 = no DAC (alerts still decode; the live broadcast falls

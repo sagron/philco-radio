@@ -102,7 +102,7 @@ static bool startAudio() {
 }
 
 // The chip's reference clock (config.h, PIN_WX_CLOCK): a square wave from the LED PWM timer, which
-// the Arduino core runs from the 40 MHz crystal, so 32 kHz at 1 bit is a divider of exactly 625.
+// the Arduino core runs from the 40 MHz crystal, so 2 MHz at 1 bit is a divider of exactly 10.
 static bool clockOn = false;
 
 static bool startClock() {
@@ -155,8 +155,10 @@ static bool chipBegin() {
     log_w("wx watch: Si47%02u at 0x%02X has no weather band", r[1], WX_RX_ADDR);
     return chipGiveUp();
   }
-  // Its clock, before any tuning: REFCLK_FREQ (Hz) and REFCLK_PRESCALE (÷1, from the RCLK pin)
-  if (!si47xx::setProperty(WX_RX_ADDR, 0x0201, (uint16_t)WX_CLOCK_HZ) || !si47xx::setProperty(WX_RX_ADDR, 0x0202, 1)) {
+  // Its clock, before any tuning: REFCLK_FREQ (Hz, after the prescaler) and REFCLK_PRESCALE (from
+  // the RCLK pin: bit 12 clear)
+  if (!si47xx::setProperty(WX_RX_ADDR, 0x0201, (uint16_t)(WX_CLOCK_HZ / WX_CLOCK_PRESCALE)) ||
+      !si47xx::setProperty(WX_RX_ADDR, 0x0202, WX_CLOCK_PRESCALE)) {
     log_w("wx watch: the receiver didn't take its clock setting");
     return chipGiveUp();
   }

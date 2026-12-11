@@ -104,7 +104,7 @@ GND straight from the converter's output, with the 1000 µF capacitor across the
 | 2 | Weather receiver (Si4743) RESET | With a 10 kΩ pull-down: it stays off the bus until the Si4732 is found |
 | 23 | Weather receiver audio in (ADC) | Si4743 LOUT → 1 µF → GPIO 23, with 100 kΩ to 3.3 V and 100 kΩ to GND (mid-supply bias) |
 | 26 | Audio switch select | Low: the Si4732 to the input relay; high: the weather receiver (the live broadcast) |
-| 36 | Weather receiver (Si4743) clock | Header pin 23 → 33 Ω → Si4743 RCLK (pin 11). The chip has no crystal oscillator and won't start without it: the P4 sends 32.000 kHz from its own crystal. Keep the wire short, run it with a ground wire, away from the AM loop. 36 is a boot strap pin with a pull-up on the board; the RCLK input doesn't pull it low, so it's fine |
+| 36 | Weather receiver (Si4743) clock | Header pin 23 → 33 Ω → Si4743 RCLK (pin 11). The chip has no crystal oscillator and won't start without it: the P4 sends 2 MHz from its own crystal (the chip divides it by 64; a 32 kHz clock would put a spur right on 162.400 MHz and birdies across the AM band). Keep the wire short, run it with a ground wire, away from the AM loop. 36 is a boot strap pin with a pull-up on the board; the RCLK input doesn't pull it low, so it's fine |
 | 24 / 25 / 36 | Optional SDR build only: PCM5102A BCK / LRCK / DIN | Header pins 28 / 27 / 23. That build has no Si4743 (36 is the DAC's there, not the clock's). The DAC's input doesn't pull 36 low either. Leave 24 and 25 free otherwise |
 | 35 | BOOT button (on the board) | Admin password recovery; shares the pin with Ethernet TXD1 (see the README's *Ethernet*) |
 | IR receiver | Any free GPIO | Pick it in the app: **Setup → Controls → Remote control** |
@@ -257,7 +257,7 @@ Leave a 5-pin JST-XH header near the electronics board, wired now:
 `3V3, GND, SDA (GPIO 7), SCL (GPIO 8), RST (GPIO 47)`. Also run a spare shielded RCA cable from the
 board area to the WiiM, and leave GPIO 48 free for the radio/turntable input relay. The weather
 receiver (Si4743, SEN low → I2C 0x11; the Si4732's SEN high → 0x63) shares the I2C header and needs
-GPIO 2 (reset), 23 (audio), 26 (the audio switch) and 36 (its 32 kHz clock); see the pin table.
+GPIO 2 (reset), 23 (audio), 26 (the audio switch) and 36 (its 2 MHz clock); see the pin table.
 
 ## Bench bring-up order
 

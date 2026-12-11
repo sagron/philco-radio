@@ -1114,9 +1114,10 @@ The radio checks the **National Weather Service** every two minutes for alerts a
 - **Weather receiver (the custom board)**: the main receiver stays the Si4732 (an active part:
   AM, FM, shortwave, longwave, RDS) and a second chip, an Si4743, stays on the weather channel all
   the time (I2C 0x11, SEN low; the Si4732 at 0x63, SEN high; reset on `PIN_WX_RESET`, held low by
-  a pull-down until the main one is found). It has no crystal oscillator, so the P4 clocks it: 32.000 kHz
-  on `PIN_WX_CLOCK` (GPIO 36), started before it leaves reset, its exact rate set with REFCLK_FREQ
-  (the chip takes 31.130–34.406 kHz). Its audio goes to an ADC pin (`PIN_WX_AUDIO`, through a
+  a pull-down until the main one is found). It has no crystal oscillator, so the P4 clocks it: 2 MHz
+  on `PIN_WX_CLOCK` (GPIO 36), started before it leaves reset, divided by 64 in the chip
+  (REFCLK_PRESCALE) to a 31 250 Hz reference (REFCLK_FREQ). Not 32 kHz: that clock's harmonics put a
+  spur exactly on 162.400 MHz and birdies every 64 kHz across the AM band. Its audio goes to an ADC pin (`PIN_WX_AUDIO`, through a
   coupling capacitor and a mid-supply bias) and the radio decodes the station's SAME data itself
   (`lib/core/same_decoder`: 520.83 baud AFSK, three copies voted on) — the Si4707, the only chip
   that did this, is obsolete. An analog switch (`PIN_WX_ROUTE`) puts the weather receiver's audio on
