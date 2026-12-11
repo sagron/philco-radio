@@ -1066,7 +1066,12 @@ static esp_err_t hState(httpd_req_t* r) {
 static esp_err_t hCaCert(httpd_req_t* r) {
   std::string der = tls::caDer();
   if (der.empty()) return sendErr(r, 404, "The radio uses an uploaded certificate: there's nothing to install.");
-  httpd_resp_set_type(r, "application/x-x509-ca-cert");
+  // Android: a plain file, so Chrome saves it to Downloads for Settings to install (labelled a CA
+  // certificate, Chrome hands it to Android, which refuses it: "This certificate from null must be
+  // installed in Settings"). Everyone else, including iPhones, needs the label to be offered the install.
+  char ua[160] = "";
+  httpd_req_get_hdr_value_str(r, "User-Agent", ua, sizeof ua);
+  httpd_resp_set_type(r, strstr(ua, "Android") ? "application/octet-stream" : "application/x-x509-ca-cert");
   httpd_resp_set_hdr(r, "Content-Disposition", "attachment; filename=\"shantyman-radio.crt\"");
   httpd_resp_set_hdr(r, "Cache-Control", "no-store");
   return httpd_resp_send(r, der.data(), der.size());
