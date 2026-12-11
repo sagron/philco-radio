@@ -49,11 +49,11 @@ static bool drawerWasOpen = false;
 static bool reserved(int p) {
   const int used[] = {PIN_I2C_SDA, PIN_I2C_SCL, PIN_MCP_INT, PIN_STEP, PIN_DIR, PIN_STEPPER_EN, PIN_LED_DATA, PIN_I2S_MCLK,
                       PIN_I2S_BCK, PIN_I2S_LRCK, PIN_I2S_DIN, PIN_IOT_RELAY, PIN_SUB_RELAY, PIN_SI4732_RESET, PIN_INPUT_RELAY,
-                      PIN_WX_RESET, PIN_WX_AUDIO, PIN_WX_ROUTE};
+                      PIN_WX_RESET, PIN_WX_AUDIO, PIN_WX_ROUTE, PIN_WX_CLOCK};
   for (int u : used) if (u == p) return true;
   if ((p >= 14 && p <= 19) || p == 54) return true;  // the onboard Wi-Fi chip (ESP32-C6) link
   if (p <= 1 || (p >= 9 && p <= 13) || p == 53) return true;  // the RTC crystal; the onboard codec and its amp
-  if (p >= 36 && p <= 45) return true;  // 36 a boot strap pin (the SDR's DAC); USB serial; the SD card and its power
+  if (p >= 36 && p <= 45) return true;  // 36 a boot strap pin (the Si4743's clock, or the SDR's DAC); USB serial; the SD card and its power
 #if defined(SHANTYMAN_SDR) && SHANTYMAN_SDR
   if (p == PIN_WX_DAC_BCK || p == PIN_WX_DAC_WS || p == PIN_WX_DAC_DOUT) return true;  // the SDR's DAC
 #endif

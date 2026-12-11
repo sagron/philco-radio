@@ -101,37 +101,69 @@ static bool startAudio() {
   return xTaskCreatePinnedToCore(task, "wxwatch", 6144, nullptr, 2, nullptr, 0) == pdPASS;
 }
 
+// The chip's reference clock (config.h, PIN_WX_CLOCK): a square wave from the LED PWM timer, which
+// the Arduino core runs from the 40 MHz crystal, so 32 kHz at 1 bit is a divider of exactly 625.
+static bool clockOn = false;
+
+static bool startClock() {
+  if (clockOn) return true;
+  if (PIN_WX_CLOCK < 0) return false;
+  bool attached = ledcAttach(PIN_WX_CLOCK, WX_CLOCK_HZ, 1);
+  if (!attached || !ledcWrite(PIN_WX_CLOCK, 1)) {  // 1 of 2: half duty
+    log_w("wx watch: no %u Hz clock on GPIO %d for the receiver", (unsigned)WX_CLOCK_HZ, PIN_WX_CLOCK);
+    if (attached) ledcDetach(PIN_WX_CLOCK);
+    return false;
+  }
+  clockOn = true;
+  log_i("wx watch: receiver clock %u Hz on GPIO %d", (unsigned)ledcReadFreq(PIN_WX_CLOCK), PIN_WX_CLOCK);
+  return true;
+}
+
+static void stopClock() {
+  if (!clockOn) return;
+  ledcDetach(PIN_WX_CLOCK);
+  clockOn = false;
+}
+
+// Back in reset, its clock stopped (no receiver, or not one that works here).
+static bool chipGiveUp() {
+  digitalWrite(PIN_WX_RESET, LOW);
+  stopClock();
+  return false;
+}
+
 static bool chipBegin() {
-  if (PIN_WX_RESET < 0 || PIN_WX_AUDIO < 0) return false;
+  if (PIN_WX_RESET < 0 || PIN_WX_AUDIO < 0 || PIN_WX_CLOCK < 0) return false;
   if (tuner::fitted() && tuner::address() == WX_RX_ADDR) {
     log_w("wx watch: the main receiver answered at 0x%02X: its SEN pin should be high", WX_RX_ADDR);
     return false;
   }
   pinMode(PIN_WX_RESET, OUTPUT);
   digitalWrite(PIN_WX_RESET, LOW);
+  if (!startClock()) return false;  // running before the chip leaves reset
   delay(10);
   digitalWrite(PIN_WX_RESET, HIGH);
   delay(10);
-  uint8_t up[] = {0x01, 0x13, 0x05};  // POWER_UP: crystal, weather band receiver; analog audio out
+  uint8_t up[] = {0x01, 0x03, 0x05};  // POWER_UP: clock on RCLK (no crystal), weather band receiver; analog audio out
   if (!cmd(up, sizeof up)) {
     log_i("wx watch: no second receiver");
-    digitalWrite(PIN_WX_RESET, LOW);
-    return false;
+    return chipGiveUp();
   }
-  delay(500);  // the crystal settles
+  delay(10);
   uint8_t rv[] = {0x10}, r[9] = {0};  // GET_REV
   if (!cmd(rv, sizeof rv, r, sizeof r) || !si47xx::weatherBandPart(r[1])) {
     log_w("wx watch: Si47%02u at 0x%02X has no weather band", r[1], WX_RX_ADDR);
-    digitalWrite(PIN_WX_RESET, LOW);
-    return false;
+    return chipGiveUp();
+  }
+  // Its clock, before any tuning: REFCLK_FREQ (Hz) and REFCLK_PRESCALE (÷1, from the RCLK pin)
+  if (!si47xx::setProperty(WX_RX_ADDR, 0x0201, (uint16_t)WX_CLOCK_HZ) || !si47xx::setProperty(WX_RX_ADDR, 0x0202, 1)) {
+    log_w("wx watch: the receiver didn't take its clock setting");
+    return chipGiveUp();
   }
   // RX_VOLUME: the main receiver's line level, as it also feeds the WiiM (plenty for the ADC)
   si47xx::setProperty(WX_RX_ADDR, 0x4000, TUNER_VOLUME);
   si47xx::setProperty(WX_RX_ADDR, 0x4001, 0);   // RX_HARD_MUTE: off
-  if (!startAudio()) {
-    digitalWrite(PIN_WX_RESET, LOW);
-    return false;
-  }
+  if (!startAudio()) return chipGiveUp();
   chipOk = true;
   log_i("wx watch: Si47%02u at 0x%02X watching the weather band", r[1], WX_RX_ADDR);
   return true;

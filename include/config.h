@@ -76,6 +76,19 @@ constexpr uint8_t TUNER_VOLUME = 58;
 constexpr int PIN_WX_RESET = 2;
 constexpr int PIN_WX_AUDIO = 23;
 constexpr int PIN_WX_ROUTE = 26;
+// The Si4743 has no crystal oscillator: it runs from a clock on its RCLK pin, or not at all. The
+// P4 makes it: a 32.000 kHz square wave (its 40 MHz crystal ÷ 1250, a whole number, so no jitter)
+// on PIN_WX_CLOCK, through 33 Ω to RCLK, started before the chip leaves reset. The chip takes
+// 31.130-34.406 kHz and is told the exact figure (REFCLK_FREQ). GPIO 36 is a boot strap pin with
+// a pull-up on the board: fine for this, as the RCLK input never pulls it low (header pin 23).
+// The SDR build's DAC already has 36 (and 24-25, the only other free pins), so that build has no
+// clock and no Si4743: it's the fallback for a radio without one.
+#if defined(SHANTYMAN_SDR) && SHANTYMAN_SDR
+constexpr int PIN_WX_CLOCK = -1;
+#else
+constexpr int PIN_WX_CLOCK = 36;
+#endif
+constexpr uint32_t WX_CLOCK_HZ = 32000;
 // The USB SDR weather receiver (env shantyman-sdr): the dongle on the P4's high-speed USB host
 // port, its audio out of a PCM5102A I2S DAC (its line out to the audio switch's weather input).
 // VERIFY these three on the header; -1 = no DAC (alerts still decode; the live broadcast falls

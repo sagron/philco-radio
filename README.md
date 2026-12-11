@@ -1114,7 +1114,9 @@ The radio checks the **National Weather Service** every two minutes for alerts a
 - **Weather receiver (the custom board)**: the main receiver stays the Si4732 (an active part:
   AM, FM, shortwave, longwave, RDS) and a second chip, an Si4743, stays on the weather channel all
   the time (I2C 0x11, SEN low; the Si4732 at 0x63, SEN high; reset on `PIN_WX_RESET`, held low by
-  a pull-down until the main one is found). Its audio goes to an ADC pin (`PIN_WX_AUDIO`, through a
+  a pull-down until the main one is found). It has no crystal oscillator, so the P4 clocks it: 32.000 kHz
+  on `PIN_WX_CLOCK` (GPIO 36), started before it leaves reset, its exact rate set with REFCLK_FREQ
+  (the chip takes 31.130–34.406 kHz). Its audio goes to an ADC pin (`PIN_WX_AUDIO`, through a
   coupling capacitor and a mid-supply bias) and the radio decodes the station's SAME data itself
   (`lib/core/same_decoder`: 520.83 baud AFSK, three copies voted on) — the Si4707, the only chip
   that did this, is obsolete. An analog switch (`PIN_WX_ROUTE`) puts the weather receiver's audio on
@@ -1142,8 +1144,9 @@ The radio checks the **National Weather Service** every two minutes for alerts a
   that into 16 kHz audio (channel filter, FM discriminator), and the same SAME decoder and a 1050 Hz
   tone detector run on it. For the live broadcast its audio goes out of a PCM5102A I2S DAC
   (`PIN_WX_DAC_*`) into the audio switch; without the DAC, alerts still decode and *Weather radio*
-  uses the stream address. Setup → Weather alerts → *Weather receiver*: Automatic (the SDR when
-  it's streaming, else the chip), USB SDR, or Si4743 chip, with what each is doing. **Licence:** the
+  uses the stream address. This build has no Si4743: the DAC takes GPIO 36, the chip's clock pin,
+  so it's for a radio without one. Setup → Weather alerts → *Weather receiver*: Automatic (the SDR
+  when it's streaming, else the chip), USB SDR, or Si4743 chip, with what each is doing. **Licence:** the
   driver is AGPL-3.0-only (commercial licences from its author), so it's only in the
   `shantyman-sdr` build; a firmware built with it that's shared carries the AGPL's terms. Bench
   checks: a multi-day soak (the driver hasn't had one yet), CPU load with everything else running,
