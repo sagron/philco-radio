@@ -851,12 +851,21 @@ function send(o) {
 // seconds instead, for this page and the Settings panel inside it. Visualizer frames need the
 // live connection.
 let notLive = false, pollT = 0;
+// A setting that slides (tuning, volume) sends only its latest value: while one is on its way,
+// newer ones replace each other and the last goes when it lands. Other presses go at once.
+const LATEST_ONLY = new Set(['tune', 'volume', 'treble', 'bass', 'balance', 'brightness', 'drawerBright', 'subCross', 'subDelay']);
+const inFlight = {};
 async function sendByRequest(o) {
+  const latest = LATEST_ONLY.has(o.cmd);
+  if (latest && inFlight[o.cmd]) { inFlight[o.cmd].next = o; return; }
+  const slot = latest ? (inFlight[o.cmd] = {}) : null;
   try {
-    const r = await fetch('/api/cmd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(o) });
+    const r = await fetch('/api/cmd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(o),
+      signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
     if (r.status === 401) { location.reload(); return; }
     if (r.ok) refreshState();
   } catch (e) {}
+  finally { if (slot) { delete inFlight[o.cmd]; if (slot.next) sendByRequest(slot.next); } }
 }
 function startPolling() { if (!pollT && !GUEST && !DEMO) pollT = setTimeout(pollState, 1500); }
 function stopPolling() { clearTimeout(pollT); pollT = 0; if (notLive) { notLive = false; if (S) render(); } }
@@ -988,6 +997,7 @@ function applyHome() {
 
 // ---------- now playing
 function fmtFreq(s) {
+  if (s === S) s = { band: S.band, khz: tuneShown() };
   if (s.band === 'FM') return [(s.khz / 1000).toFixed(1), 'MHz FM'];
   if (s.band === 'SW') return [(s.khz / 1000).toFixed(2), 'MHz Shortwave'];
   return [String(s.khz), 'kHz AM'];
@@ -1022,7 +1032,8 @@ function render() {
   else if (radio) {
     const [f, u] = fmtFreq(S);
     line = `${f} ${u}` + (np.genre ? ` · ${np.genre}` : '');  // FM RDS programme type
-    if (!title) { title = S.onStation && S.station ? S.station : 'Between stations'; artist = S.onStation ? '' : 'Turn the dial'; }
+    if (tuneShown() !== S.khz) { title = 'Tuning…'; artist = ''; album = ''; }
+    else if (!title) { title = S.onStation && S.station ? S.station : 'Between stations'; artist = S.onStation ? '' : 'Turn the dial'; }
     else if (S.station) album = S.station;
   } else {
     line = castFrom ? `Playing from ${castFrom}` : SRC[S.source] || '';
@@ -1300,11 +1311,28 @@ if (window.ShantymanLibrary) ShantymanLibrary.init({ demo: DEMO, send: o => send
 $('#trans').onclick = e => e.stopPropagation();  // playback buttons aren't a tap on the track info  // don't count as a tap on the artwork (show/hide controls)
 $('#sDn').onclick = e => { e.stopPropagation(); send({ cmd: 'next', dir: -1 }); };
 $('#sUp').onclick = e => { e.stopPropagation(); send({ cmd: 'next', dir: 1 }); };
-// Tune steps; hold to keep stepping.
+// Tune steps; hold to keep stepping, faster the longer it's held. The frequency moves on the page at
+// once and goes to the radio once you stop, so a slow link never makes tuning lag; until the radio
+// reports the new frequency, the page keeps showing yours.
+var TUNE_RANGE = { AM: [550, 1700, 10], SW: [9300, 15500, 5], FM: [88000, 108000, 100] };
+var tuneWant = null, tuneBand = '', tuneT = 0, tuneHold = 0;
+function tuneShown() {
+  if (tuneWant === null || !S) return S ? S.khz : 0;
+  if (tuneBand !== S.band || (S.khz === tuneWant && !tuneT) || Date.now() > tuneHold) { tuneWant = null; return S.khz; }
+  return tuneWant;
+}
+function tuneBy(steps) {
+  const r = TUNE_RANGE[S && S.band]; if (!r) return;
+  if (DEMO) { send({ cmd: 'step', dir: Math.sign(steps) }); return; }
+  tuneWant = Math.max(r[0], Math.min(r[1], tuneShown() + steps * r[2])); tuneBand = S.band; tuneHold = Date.now() + 5000;
+  render();
+  clearTimeout(tuneT);
+  tuneT = setTimeout(() => { tuneT = 0; tuneHold = Date.now() + 5000; send({ cmd: 'tune', khz: tuneWant }); }, 350);
+}
 for (const [id, dir] of [['#tDn', -1], ['#tUp', 1]]) {
-  let rep = 0;
-  const stop = () => { clearInterval(rep); rep = 0; };
-  $(id).onpointerdown = e => { e.preventDefault(); send({ cmd: 'step', dir }); stop(); rep = setTimeout(() => { rep = setInterval(() => send({ cmd: 'step', dir }), 120); }, 400); };
+  let rep = 0, n = 0;
+  const stop = () => { clearTimeout(rep); clearInterval(rep); rep = 0; };
+  $(id).onpointerdown = e => { e.preventDefault(); stop(); n = 0; tuneBy(dir); rep = setTimeout(() => { rep = setInterval(() => tuneBy(dir * (++n < 15 ? 1 : 5)), 100); }, 400); };
   $(id).onpointerup = $(id).onpointerleave = $(id).onpointercancel = stop;
 }
 

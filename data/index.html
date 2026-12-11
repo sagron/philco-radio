@@ -922,9 +922,21 @@ const send = o => {
 // The live connection is down (some phone browsers refuse the radio's certificate for it, even
 // after "proceed anyway"): send the press as an ordinary request, and say so if that fails too.
 // A risky one asks for the password first (the fetch wrapper below).
+// A setting that slides (tuning, volume, tone) sends only its latest value: while one is on its
+// way, newer ones replace each other and the last goes when it lands. Other presses go at once.
+const LATEST_ONLY = new Set(['tune', 'volume', 'treble', 'bass', 'balance', 'brightness', 'drawerBright', 'subCross', 'subDelay']);
+const inFlight = {};
 async function sendByRequest(o) {
+  if (!LATEST_ONLY.has(o.cmd)) return requestOnce(o);
+  if (inFlight[o.cmd]) { inFlight[o.cmd].next = o; return true; }
+  const slot = inFlight[o.cmd] = {};
+  try { return await requestOnce(o); }
+  finally { delete inFlight[o.cmd]; if (slot.next) sendByRequest(slot.next); }
+}
+async function requestOnce(o) {
   try {
-    const r = await fetch('/api/cmd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(o) });
+    const r = await fetch('/api/cmd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(o),
+      signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
     if (r.status === 401) { location.reload(); return false; }
     if (r.ok) { refreshSoon(); return true; }
     const j = await r.json().catch(() => ({}));
@@ -1428,8 +1440,9 @@ function render() {
   $('#trackRow').style.display = ['BT', 'USB', 'NET', 'INTERNET'].includes(S.source) ? 'flex' : 'none';
   const [lo, hi, step] = RANGE[S.band];
   const t = $('#tune'); t.min = lo; t.max = hi; t.step = step;
-  if (!dragging.tune) t.value = S.khz;
-  if (!$('#freq input')) $('#freq').innerHTML = radio ? fmtF(S.band, S.khz) : ({ PHONO: 'Phono', BT: 'Bluetooth', USB: 'USB ☰', NET: 'Library ☰', INTERNET: 'Internet ☰', TV: 'TV' }[S.source] || '');
+  const khzShown = tuneShown();
+  if (!dragging.tune) t.value = khzShown;
+  if (!$('#freq input')) $('#freq').innerHTML = radio ? fmtF(S.band, khzShown) : ({ PHONO: 'Phono', BT: 'Bluetooth', USB: 'USB ☰', NET: 'Library ☰', INTERNET: 'Internet ☰', TV: 'TV' }[S.source] || '');
   const air = radio && S.tuner && S.tuner.air;  // Stage 2: playing over the air
   $('#station').textContent = radio ? (S.onStation ? (S.station || (air ? 'On air' : '')) : '· · · static · · ·') : S.source === 'INTERNET' ? (S.station || '') : '';
   if (air) $('#station').textContent += `  ${'▂▄▆█'.slice(0, S.tuner.bars || 0) || '·'}${S.tuner.stereo ? ' stereo' : ''}`;
@@ -1525,7 +1538,7 @@ window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
 showTab(location.hash.slice(1));
 $('#mute').onclick = () => send({ cmd: 'mute', on: !S.muted });
 slider('#vol', v => send({ cmd: 'volume', value: v }));
-slider('#tune', v => send({ cmd: 'tune', khz: v }));
+slider('#tune', v => tuneLocal(v));
 slider('#treble', v => send({ cmd: 'treble', value: v }));
 slider('#bass', v => send({ cmd: 'bass', value: v }));
 slider('#bright', v => send({ cmd: 'brightness', value: v }));
@@ -3488,14 +3501,31 @@ function renderScale() {
     ...(S.local && S.local.auto ? localData.stations.filter(x => x.band === S.band).map(x => x.khz) : [])])];
   $('#scale').innerHTML = dots.map(k => `<i style="left:${pos(k)}" title="${k}"></i>`).join('') + marks.map(k => `<span style="left:${pos(k)}">${lbl(k)}</span>`).join('');
 }
-// One step per tap; hold to keep tuning (like turning the knob).
+// Tuning moves on the page at once and goes to the radio once you stop (a fraction of a second),
+// so a slow link never makes the dial lag. Until the radio reports the new frequency, the page
+// keeps showing yours.
+var tuneWant = null, tuneBand = '', tuneT = 0, tuneHold = 0;
+function tuneShown() {
+  if (tuneWant === null) return S.khz;
+  if (tuneBand !== S.band || (S.khz === tuneWant && !tuneT) || Date.now() > tuneHold) { tuneWant = null; return S.khz; }
+  return tuneWant;
+}
+function tuneLocal(khz) {
+  const [lo, hi] = RANGE[S.band];
+  tuneWant = Math.max(lo, Math.min(hi, Math.round(khz))); tuneBand = S.band; tuneHold = Date.now() + 5000;
+  if (!dragging.tune) $('#tune').value = tuneWant;
+  if (!$('#freq input') && S.source === 'RADIO') $('#freq').innerHTML = fmtF(S.band, tuneWant);
+  clearTimeout(tuneT);
+  tuneT = setTimeout(() => { tuneT = 0; tuneHold = Date.now() + 5000; send({ cmd: 'tune', khz: tuneWant }); }, 350);
+}
+// One step per tap; hold to keep tuning (like turning the knob), faster the longer it's held.
 function stepper(id, dir) {
   const b = $(id); let t = null, n = 0;
-  const go = () => { send({ cmd: 'step', dir }); n++; t = setTimeout(go, n < 4 ? 250 : 90); };
+  const go = () => { tuneLocal(tuneShown() + dir * RANGE[S.band][2] * (n < 12 ? 1 : 5)); n++; t = setTimeout(go, n < 4 ? 250 : 80); };
   const stop = () => { clearTimeout(t); t = null; };
   b.addEventListener('pointerdown', e => { e.preventDefault(); n = 0; go(); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
-  b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); send({ cmd: 'step', dir }); } });
+  b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tuneLocal(tuneShown() + dir * RANGE[S.band][2]); } });
 }
 stepper('#tuneDown', -1); stepper('#tuneUp', 1);
 // Tap the frequency to type one (kHz for AM/SW, MHz for FM).
@@ -3582,7 +3612,7 @@ $('#skedNow').onclick = () => send({ cmd: 'skedNow' });
 $('#saveWiim').onclick = () => send({ cmd: 'setWiim', host: $('#wiimHost').value.trim() });
 
 // ---------- Settings: finding the amp (DHCP, other VLANs)
-let ampPicking = false;
+let ampPicking = false, ampChosen = '';
 // Same rules as lib/core/subnets.cpp: a.b.c.d or a.b.c.d/22..32, separated by commas/spaces.
 function subnetsOk(t) {
   return t.split(/[,; \n]+/).filter(Boolean).every(x => {
@@ -3596,11 +3626,13 @@ function renderAmp() {
   $('#ampFind').disabled = !!S.ampBusy;
   if (!ampPicking) { $('#ampList').hidden = true; return; }
   const list = S.amps || [];
+  if (ampChosen && ampChosen === S.ampHost) { uiNote(`Saved: the radio uses the WiiM at ${ampChosen}`); ampChosen = ''; }
+  const btn = a => a.ip === S.ampHost ? '<button disabled>✓ In use</button>' : a.ip === ampChosen ? '<button disabled>Saving…</button>' : `<button data-amp="${list.indexOf(a)}">Use</button>`;
   $('#ampList').hidden = false;
   $('#ampList').innerHTML = S.ampBusy ? '<div class="np">Searching this network and the subnets in Settings… (up to a minute)</div>' : list.length
-    ? list.map((a, i) => `<div class="item"><div>${esc(a.name || 'LinkPlay player')}<small>${esc(a.ip)}${a.mine ? ' · this radio\'s amp' : ''}</small></div><button data-amp="${i}" ${a.ip === S.ampHost ? 'disabled' : ''}>${a.ip === S.ampHost ? 'In use' : 'Use'}</button></div>`).join('')
+    ? list.map((a, i) => `<div class="item"><div>${esc(a.name || 'LinkPlay player')}<small>${esc(a.ip)}${a.ip === S.ampHost ? ' · <b>in use, saved</b>' : a.mine ? ' · this radio\'s amp' : ''}</small></div>${btn(a)}</div>`).join('')
     : '<div class="np">No WiiM found. If it\'s on another VLAN, add that subnet under "Address and other networks".</div>';
-  $$('[data-amp]').forEach(b => b.onclick = () => { send({ cmd: 'setWiim', host: list[+b.dataset.amp].ip }); ampPicking = false; renderAmp(); });
+  $$('[data-amp]').forEach(b => b.onclick = () => { ampChosen = list[+b.dataset.amp].ip; send({ cmd: 'setWiim', host: ampChosen }); renderAmp(); });
 }
 $('#ampFind').onclick = () => { ampPicking = true; send({ cmd: 'ampFind' }); renderAmp(); };
 $('#saveNets').onclick = () => {
