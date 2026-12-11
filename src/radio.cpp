@@ -168,6 +168,8 @@ String stationsJson() {
 
 void begin() { loadStations(); }
 
+static void playStatic();
+
 static void markTuned() {
   tuner::stopScan();  // turning the knob ends a scan
   if (onAir) tuner::tune(state.band, state.currentKhz());  // real radio answers the knob at once
@@ -273,7 +275,8 @@ void nextStation(int dir) {
     lastTuneAt = millis() - TUNE_SETTLE_MS;  // straight there, no settle wait
     return;
   }
-  seekTarget = target;  // sweep there (seekTick)
+  seekTarget = target;  // sweep there (seekTick), in static as the dial leaves the station
+  if (!onAir) playStatic();  // over the air the receiver makes its own static
   seekDir = dir > 0 ? 1 : -1;
   seekStride = (steps + SEEK_MAX_TICKS - 1) / SEEK_MAX_TICKS;
   seekAt = millis() - SEEK_TICK_MS;
