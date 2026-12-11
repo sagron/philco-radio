@@ -13,6 +13,7 @@
 #include <mbedtls/pk.h>
 #include <mbedtls/x509_crt.h>
 #include <mbedtls/x509_csr.h>
+#include <mbedtls/oid.h>
 #include <time.h>
 
 #include <mutex>
@@ -68,14 +69,125 @@ static void keepCopy(const String& c, const String& k, const String& self) {  //
   p.end();
 }
 
+// The radio's own certificate authority: made once, kept in NVS (namespace "tlsca", which USB
+// uploads and "remove certificate" leave alone) and never changed. It signs the radio's page
+// certificate. Installing it on a phone (Settings: "Trust this radio") makes every page
+// certificate the radio makes from then on trusted there, with no warnings; it also covers the
+// live connection, which some phone browsers refuse even after "proceed anyway".
+static String caCert, caKey, caName;  // under tlsMu
+
+static const char* MARK = " ca";  // the self-signed note ends with this once the authority signs it
+
+// "YYYYMMDDhhmmss" for t.
+static String stamp(time_t t) {
+  struct tm g;
+  gmtime_r(&t, &g);
+  char b[16];
+  snprintf(b, sizeof b, "%04d%02d%02d%02d%02d%02d", g.tm_year + 1900, g.tm_mon + 1, g.tm_mday, g.tm_hour, g.tm_min, g.tm_sec);
+  return b;
+}
+
+// Now, or (before the clock is set) the day the firmware was built: never later than now.
+static time_t notBefore() {
+  time_t now = time(nullptr);
+  if (now > 1700000000) return now - 86400;  // a day early, for clocks a little behind
+  static const char* const mon = "JanFebMarAprMayJunJulAugSepOctNovDec";
+  char m[4] = {};
+  int d = 1, y = 2026;
+  sscanf(__DATE__, "%3s %d %d", m, &d, &y);
+  struct tm t = {};
+  t.tm_year = y - 1900;
+  t.tm_mon = (int)((strstr(mon, m) ? strstr(mon, m) - mon : 0) / 3);
+  t.tm_mday = d;
+  return mktime(&t);
+}
+
+static bool newKey(mbedtls_pk_context& pk, mbedtls_ctr_drbg_context& drbg) {
+  return !mbedtls_pk_setup(&pk, mbedtls_pk_info_from_type(MBEDTLS_PK_ECKEY)) &&
+         !mbedtls_ecp_gen_key(MBEDTLS_ECP_DP_SECP256R1, mbedtls_pk_ec(pk), mbedtls_ctr_drbg_random, &drbg);
+}
+
+static bool serial(mbedtls_x509write_cert& crt, mbedtls_ctr_drbg_context& drbg) {
+  unsigned char b[8];
+  mbedtls_ctr_drbg_random(&drbg, b, sizeof b);
+  b[0] = (b[0] & 0x7f) | 0x01;  // positive, and not all zeros
+  return !mbedtls_x509write_crt_set_serial_raw(&crt, b, sizeof b);
+}
+
+static bool loadCa() {  // caller holds tlsMu
+  if (caCert.length() && caKey.length() && caName.length()) return true;
+  Preferences p;
+  if (p.begin("tlsca", true)) {
+    caCert = keptCopy(p, "cert");
+    caKey = keptCopy(p, "key");
+    caName = keptCopy(p, "name");
+    p.end();
+  }
+  return caCert.length() && caKey.length() && caName.length();
+}
+
+static bool ensureCa(mbedtls_ctr_drbg_context& drbg, Scratch& buf) {  // caller holds tlsMu
+  if (loadCa()) return true;
+  mbedtls_pk_context pk;
+  mbedtls_x509write_cert crt;
+  mbedtls_pk_init(&pk);
+  mbedtls_x509write_crt_init(&crt);
+  bool ok = false;
+  do {
+    if (!newKey(pk, drbg)) break;
+    // Its own name, so two radios' authorities are told apart in a phone's list of trusted ones.
+    unsigned char id[2];
+    mbedtls_ctr_drbg_random(&drbg, id, sizeof id);
+    char name[64];
+    snprintf(name, sizeof name, "CN=Shantyman radio %02X%02X,O=Shantyman radio", id[0], id[1]);
+    mbedtls_x509write_crt_set_version(&crt, MBEDTLS_X509_CRT_VERSION_3);
+    mbedtls_x509write_crt_set_md_alg(&crt, MBEDTLS_MD_SHA256);
+    mbedtls_x509write_crt_set_subject_key(&crt, &pk);
+    mbedtls_x509write_crt_set_issuer_key(&crt, &pk);
+    if (mbedtls_x509write_crt_set_subject_name(&crt, name) || mbedtls_x509write_crt_set_issuer_name(&crt, name)) break;
+    if (!serial(crt, drbg)) break;
+    if (mbedtls_x509write_crt_set_validity(&crt, "20260101000000", "20460101000000")) break;
+    if (mbedtls_x509write_crt_set_basic_constraints(&crt, 1, 0)) break;  // signs page certificates, nothing below them
+    if (mbedtls_x509write_crt_set_key_usage(&crt, MBEDTLS_X509_KU_KEY_CERT_SIGN | MBEDTLS_X509_KU_CRL_SIGN)) break;
+    if (mbedtls_x509write_crt_set_subject_key_identifier(&crt)) break;
+    memset(buf.data(), 0, buf.size());
+    if (mbedtls_x509write_crt_pem(&crt, buf.data(), buf.size(), mbedtls_ctr_drbg_random, &drbg)) break;
+    String c = buf.chars();
+    memset(buf.data(), 0, buf.size());
+    if (mbedtls_pk_write_key_pem(&pk, buf.data(), buf.size())) break;
+    String k = buf.chars();
+    Preferences p;
+    if (!p.begin("tlsca", false)) break;
+    ok = p.putBytes("cert", c.c_str(), c.length()) == c.length() && p.putBytes("key", k.c_str(), k.length()) == k.length() &&
+         p.putBytes("name", name, strlen(name)) == strlen(name);
+    if (!ok) p.clear();
+    p.end();
+    if (!ok) {
+      log_w("tls: no room to keep the radio's certificate authority");
+      break;
+    }
+    caCert = c;
+    caKey = k;
+    caName = name;
+    log_event("tls: made the radio's own certificate authority (%.*s)", (int)(strchr(name, ',') - name - 3), name + 3);
+  } while (false);
+  mbedtls_x509write_crt_free(&crt);
+  mbedtls_pk_free(&pk);
+  return ok;
+}
+
+// A page certificate for <host>.local, <host> and the IP, signed by the radio's authority. 800
+// days: Apple devices refuse longer ones, even from an authority you've installed. ensure() makes
+// a new one before it runs out, and whenever the address or name changes.
 static bool makeSelfSigned(const String& host, const String& ip) {  // caller holds tlsMu
   Scratch buf(4096);
   if (!buf.ok()) return false;
-  mbedtls_pk_context pk;
+  mbedtls_pk_context pk, ca;
   mbedtls_entropy_context ent;
   mbedtls_ctr_drbg_context drbg;
   mbedtls_x509write_cert crt;
   mbedtls_pk_init(&pk);
+  mbedtls_pk_init(&ca);
   mbedtls_entropy_init(&ent);
   mbedtls_ctr_drbg_init(&drbg);
   mbedtls_x509write_crt_init(&crt);
@@ -83,21 +195,27 @@ static bool makeSelfSigned(const String& host, const String& ip) {  // caller ho
   do {
     const char* pers = "shantyman-hub";
     if (mbedtls_ctr_drbg_seed(&drbg, mbedtls_entropy_func, &ent, (const unsigned char*)pers, strlen(pers))) break;
-    if (mbedtls_pk_setup(&pk, mbedtls_pk_info_from_type(MBEDTLS_PK_ECKEY))) break;
-    if (mbedtls_ecp_gen_key(MBEDTLS_ECP_DP_SECP256R1, mbedtls_pk_ec(pk), mbedtls_ctr_drbg_random, &drbg)) break;
+    if (!ensureCa(drbg, buf)) break;
+    if (mbedtls_pk_parse_key(&ca, (const unsigned char*)caKey.c_str(), caKey.length() + 1, nullptr, 0, mbedtls_ctr_drbg_random, &drbg)) break;
+    if (!newKey(pk, drbg)) break;
     String subject = "CN=" + host + ".local,O=Shantyman radio";
     mbedtls_x509write_crt_set_version(&crt, MBEDTLS_X509_CRT_VERSION_3);
     mbedtls_x509write_crt_set_md_alg(&crt, MBEDTLS_MD_SHA256);
     mbedtls_x509write_crt_set_subject_key(&crt, &pk);
-    mbedtls_x509write_crt_set_issuer_key(&crt, &pk);
+    mbedtls_x509write_crt_set_issuer_key(&crt, &ca);
     if (mbedtls_x509write_crt_set_subject_name(&crt, subject.c_str())) break;
-    if (mbedtls_x509write_crt_set_issuer_name(&crt, subject.c_str())) break;
-    unsigned char serial[8];
-    mbedtls_ctr_drbg_random(&drbg, serial, sizeof serial);
-    serial[0] &= 0x7f;
-    if (mbedtls_x509write_crt_set_serial_raw(&crt, serial, sizeof serial)) break;
-    if (mbedtls_x509write_crt_set_validity(&crt, "20260101000000", "20360101000000")) break;
-    mbedtls_x509write_crt_set_basic_constraints(&crt, 0, -1);
+    if (mbedtls_x509write_crt_set_issuer_name(&crt, caName.c_str())) break;
+    if (!serial(crt, drbg)) break;
+    time_t from = notBefore();
+    if (mbedtls_x509write_crt_set_validity(&crt, stamp(from).c_str(), stamp(from + 800L * 86400).c_str())) break;
+    if (mbedtls_x509write_crt_set_basic_constraints(&crt, 0, -1)) break;
+    if (mbedtls_x509write_crt_set_key_usage(&crt, MBEDTLS_X509_KU_DIGITAL_SIGNATURE)) break;
+    mbedtls_asn1_sequence eku{};
+    eku.buf.tag = MBEDTLS_ASN1_OID;
+    eku.buf.p = (unsigned char*)MBEDTLS_OID_SERVER_AUTH;
+    eku.buf.len = MBEDTLS_OID_SIZE(MBEDTLS_OID_SERVER_AUTH);
+    if (mbedtls_x509write_crt_set_ext_key_usage(&crt, &eku)) break;
+    if (mbedtls_x509write_crt_set_subject_key_identifier(&crt) || mbedtls_x509write_crt_set_authority_key_identifier(&crt)) break;
     // Names the certificate is for: <host>.local, <host>, and the IP.
     String dns1 = host + ".local", dns2 = host;
     mbedtls_x509_san_list n1{}, n2{}, n3{};
@@ -120,20 +238,22 @@ static bool makeSelfSigned(const String& host, const String& ip) {  // caller ho
     if (mbedtls_x509write_crt_set_subject_alternative_name(&crt, &n1)) break;
     memset(buf.data(), 0, buf.size());
     if (mbedtls_x509write_crt_pem(&crt, buf.data(), buf.size(), mbedtls_ctr_drbg_random, &drbg)) break;
-    cert = buf.chars();
+    cert = String(buf.chars()) + caCert;  // the chain: the page certificate, then the authority
     memset(buf.data(), 0, buf.size());
     if (mbedtls_pk_write_key_pem(&pk, buf.data(), buf.size())) break;
     key = buf.chars();
+    String self = ip + " " + host + MARK;  // made for this address and name: a new one of either makes a new one
     LittleFS.mkdir("/tls");
     ok = writeFile("/tls/cert.pem", cert) && writeFile("/tls/key.pem", key);
-    writeFile("/tls/self", ip + " " + host);  // made for this address and name: a new one of either makes a new one
-    if (ok) keepCopy(cert, key, ip + " " + host);
+    writeFile("/tls/self", self);
+    if (ok) keepCopy(cert, key, self);
   } while (false);
   mbedtls_x509write_crt_free(&crt);
   mbedtls_pk_free(&pk);
+  mbedtls_pk_free(&ca);
   mbedtls_ctr_drbg_free(&drbg);
   mbedtls_entropy_free(&ent);
-  if (ok) log_event("tls: made a self-signed certificate for %s.local", host.c_str());
+  if (ok) log_event("tls: made a certificate for %s.local, signed by the radio's own authority", host.c_str());
   return ok;
 }
 
@@ -167,9 +287,18 @@ bool ensure(const String& host, const String& ip) {
   key = k;
   // A self-signed certificate names the radio's address; after a new DHCP address make a new one
   // (an uploaded or Let's Encrypt certificate is for a domain name, so it's kept).
-  bool stale = self.length() && ip.length() && ip != "0.0.0.0" && self != ip + " " + host;
-  if (cert.length() && key.length() && !stale) return true;
-  if (stale) log_event("tls: the radio is now %s.local at %s: new self-signed certificate", host.c_str(), ip.c_str());
+  // One made before the radio had its own authority is replaced too (once), and one with under 30
+  // days left.
+  bool ipKnown = ip.length() && ip != "0.0.0.0";
+  bool stale = self.length() && ipKnown && self != ip + " " + host + MARK;
+  int left = self.length() && cert.length() ? daysLeft() : -9999;
+  bool expiring = left != -9999 && left < 30;
+  if (cert.length() && key.length() && !stale && !expiring) {
+    if (self.length()) loadCa();  // for the "Trust this radio" download
+    return true;
+  }
+  if (stale) log_event("tls: the radio is now %s.local at %s: new certificate", host.c_str(), ip.c_str());
+  else if (expiring) log_event("tls: the certificate has %d days left: new one", left);
   return makeSelfSigned(host, ip);
 }
 
@@ -241,9 +370,28 @@ int daysLeft() {
 
 bool selfSigned() { return LittleFS.exists("/tls/self"); }
 
+std::string caDer() {
+  String pem;
+  {
+    std::lock_guard<std::recursive_mutex> l(tlsMu);
+    if (!LittleFS.exists("/tls/self") || !caCert.length()) return "";
+    pem = caCert;
+  }
+  mbedtls_x509_crt c;
+  mbedtls_x509_crt_init(&c);
+  std::string out;
+  if (!mbedtls_x509_crt_parse(&c, (const unsigned char*)pem.c_str(), pem.length() + 1)) out.assign((const char*)c.raw.p, c.raw.len);
+  mbedtls_x509_crt_free(&c);
+  return out;
+}
+
 String infoJson() {
   JsonDocument d;
   d["selfSigned"] = LittleFS.exists("/tls/self");
+  {
+    std::lock_guard<std::recursive_mutex> l(tlsMu);
+    if (d["selfSigned"] && caName.length()) d["authority"] = caName.substring(3, caName.indexOf(','));  // "Shantyman radio 1A2B"
+  }
   const String pem = certPem();
   mbedtls_x509_crt c;
   mbedtls_x509_crt_init(&c);

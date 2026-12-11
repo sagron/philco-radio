@@ -3,6 +3,8 @@
 // name on your domain), or a self-signed one made on first boot. Kept in LittleFS under /tls.
 #include <Arduino.h>
 
+#include <string>
+
 namespace tls {
 
 // Loads the certificate, making a self-signed one (EC P-256, valid 10 years, for <host>.local,
@@ -23,5 +25,8 @@ String infoJson();
 // Days until the certificate expires (negative once it has); -9999 if there is none.
 int daysLeft();
 bool selfSigned();
+// The radio's own certificate authority (DER), for phones to install so they trust the radio's
+// certificates. Empty while the radio uses an uploaded certificate, or before it has made one.
+std::string caDer();
 
 }  // namespace tls
