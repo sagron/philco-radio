@@ -41,12 +41,12 @@ static bool writeFile(const char* p, const String& s) {
 // rewrites the whole file system, and a new certificate each time means every browser has to
 // accept the radio again. ensure() puts the files back from here when they've gone.
 static String keptCopy(Preferences& p, const char* k) {
-  size_t n = p.getBytesLength(k);
+  size_t n = p.getBytesLength(k);  // settings: "tls" cert, key and self (keepCopy below)
   String out;
   if (!n) return out;
   Scratch b(n + 1);
   if (!b.ok()) return out;
-  p.getBytes(k, b.data(), n);
+  p.getBytes(k, b.data(), n);  // settings: "tls" cert, key and self
   b.data()[n] = 0;
   out = b.chars();
   return out;
