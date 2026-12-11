@@ -104,7 +104,9 @@
 #pauth .pa-wide h2 { font-size: 32px; }
 #pauth .pa-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin: 18px 0 6px; }
 #pauth .pa-tile { width: 112px; height: auto; border-radius: 0; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; position: relative;
-  background: none; border: 0; color: inherit; padding: 0; font: inherit; }
+  background: none; border: 0; color: inherit; padding: 0; font: inherit;
+  /* a tap goes in: phones don't select the name or offer to copy it */
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 #pauth .pa-tile .pa-av { width: 96px; height: 96px; border-radius: 22px; display: flex; align-items: center; justify-content: center;
   font: 700 42px Georgia, serif; color: #241509; border: 3px solid transparent; transition: transform .12s, border-color .12s; }
 #pauth .pa-tile:hover .pa-av, #pauth .pa-tile:focus-visible .pa-av { transform: scale(1.05); border-color: var(--cream, #f2e6c9); }
