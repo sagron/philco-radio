@@ -182,8 +182,9 @@
   // The page is hidden until this is done (html.pa-wait, set in the page's head): then shown.
   const reveal = () => document.documentElement.classList.remove('pa-wait');
   function check() { return checking || (checking = doCheck().finally(reveal)); }
-  let signInOnly = false;
-  const PICKED = 'shantymanPicked';  // this tab chose its profile on the sign-in page
+  // This tab has asked "Who's listening?" for this account: reloading it (or going on from the
+  // sign-in page to the radio) doesn't ask again. Closing the tab, signing out or another account does.
+  const ASKED = 'shantymanAsked';
   async function doCheck() {
     if (demo) {
       const st = dget().state;
@@ -198,13 +199,13 @@
       }
       if (out) me = await loginForm(out.recover ? 'recover' : !!out.setup);
     }
-    // More than one profile → "Who's listening?" each time the page opens (like Netflix).
-    // Asked on the sign-in page (nothing behind it), so not again as the radio opens just after.
-    let picked = false;
-    try { picked = sessionStorage.getItem(PICKED) === '1'; sessionStorage.removeItem(PICKED); } catch (e) {}
-    if (!me.guest && me.profiles && me.profiles.length > 1 && !picked) {
+    // More than one profile → "Who's listening?" when the page is first opened (like Netflix);
+    // switching later is a tap on the name chip.
+    let asked = false;
+    try { asked = !!me.account && sessionStorage.getItem(ASKED) === me.account; } catch (e) {}
+    if (!me.guest && me.profiles && me.profiles.length > 1 && !asked) {
       await pickProfiles(true);
-      if (signInOnly) try { sessionStorage.setItem(PICKED, '1'); } catch (e) {}
+      try { if (me.account) sessionStorage.setItem(ASKED, me.account); } catch (e) {}
     }
     return me;
   }
@@ -306,7 +307,7 @@
         on('[data-add]', () => { editing = 'new'; col = null; draw(); setTimeout(() => $('.pa-name', root).focus(), 30); });
         on('[data-manage]', () => { mode = 'manage'; draw(); });
         on('[data-close]', () => { close(); resolve(me); });
-        on('[data-out]', async () => { try { await api('/api/logout', {}); } catch (x) {} try { localStorage.removeItem(lastKey()); } catch (x) {} location.reload(); });
+        on('[data-out]', async () => { try { await api('/api/logout', {}); } catch (x) {} try { localStorage.removeItem(lastKey()); sessionStorage.removeItem(ASKED); } catch (x) {} location.reload(); });
         on('[data-done]', () => {
           mode = 'pick'; draw();
         });
@@ -404,7 +405,7 @@
     findBack,
     init(o) { demo = !!(o && o.demo); },
     check, me: () => me, label,
-    signIn() { signInOnly = true; return check(); },
+    signIn() { return check(); },
     reveal,
     openMenu() { if (me && !me.legacy && !me.guest) pickProfiles(false); },
     onChange(fn) { listeners.push(fn); },
