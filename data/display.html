@@ -1000,7 +1000,7 @@ function applyHome() {
 
 // ---------- now playing
 function fmtFreq(s) {
-  if (s === S) s = { band: S.band, khz: tuneShown() };
+  if (s === S) s = { band: S.band, khz: glideTo(tuneShown()) };
   if (s.band === 'FM') return [(s.khz / 1000).toFixed(1), 'MHz FM'];
   if (s.band === 'SW') return [(s.khz / 1000).toFixed(2), 'MHz Shortwave'];
   return [String(s.khz), 'kHz AM'];
@@ -1330,7 +1330,7 @@ var tuneMovedAt = 0, tuneSeenKhz = null, tuneQuietT = 0;
 function tuneLabel() {  // 'moving', 'on' or 'none'
   const now = Date.now();
   if (S.khz !== tuneSeenKhz) { if (tuneSeenKhz !== null) tuneMovedAt = now; tuneSeenKhz = S.khz; }
-  if (tuneShown() !== S.khz) return 'moving';
+  if (tuneShown() !== S.khz || gliding()) return 'moving';
   if (S.onStation) return 'on';
   const left = tuneMovedAt + 1500 - now;
   if (left <= 0) return 'none';
@@ -1343,6 +1343,31 @@ function setFading(el, text) {
   const was = el.textContent.trim();
   el.textContent = text;
   if (!was && text.trim()) { el.classList.remove('fadein'); void el.offsetWidth; el.classList.add('fadein'); }
+}
+// The number glides to a new frequency a step at a time (25 ms a step, bigger steps on a long way)
+// instead of jumping, as a dial's pointer would: a seek or a preset from the radio arrives at most
+// 10 times a second. Your own tuning shows at once.
+var glideKhz = null, glideBand = '', glideT = 0;
+function glideTo(target) {
+  const st = (TUNE_RANGE[S.band] || [0, 0, 1])[2];
+  if (glideKhz === null || glideBand !== S.band || tuneWant !== null || Math.abs(target - glideKhz) / st > 120) { glideKhz = target; glideBand = S.band; return target; }
+  if (glideKhz !== target && !glideT) glideT = setTimeout(glideStep, 25);
+  return glideKhz;
+}
+function glideStep() {
+  glideT = 0;
+  if (!S || glideBand !== S.band) return;
+  const target = tuneShown(), st = (TUNE_RANGE[S.band] || [0, 0, 1])[2], steps = Math.round(Math.abs(target - glideKhz) / st);
+  const stride = Math.max(1, Math.ceil(steps / 20));
+  glideKhz = steps <= stride ? target : glideKhz + Math.sign(target - glideKhz) * stride * st;
+  if (glideKhz !== target) { paintGlide(); glideT = setTimeout(glideStep, 25); } else render();
+}
+function gliding() { return glideKhz !== null && glideBand === S.band && glideKhz !== tuneShown(); }
+function paintGlide() {
+  if (S.source !== 'RADIO' || S.wxPlaying) return;
+  const [f, u] = fmtFreq({ band: S.band, khz: glideKhz }), el = $('#ph .freq');
+  if (el) el.textContent = f;
+  $('#src').textContent = `${f} ${u}`;
 }
 var tuneSentAt = 0, tuneExpire = 0;
 function tuneQueue() {

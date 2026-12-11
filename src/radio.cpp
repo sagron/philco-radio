@@ -182,7 +182,43 @@ static void markTuned() {
   touchState();
 }
 
+// Seeking (next/previous station) sweeps the pointer there instead of jumping, as a radio's dial
+// would: one step every 25 ms, more per tick on a long way so it takes at most 1.5 s. The screens
+// glide the number the same way. Any other tuning stops it.
+constexpr uint32_t SEEK_TICK_MS = 25, SEEK_MAX_TICKS = 60;
+static uint32_t seekTarget = 0, seekAt = 0, seekStride = 1;
+static int seekDir = 0;
+
+// How far k is from cur going dir, round the band's ends (the whole band if they're the same).
+static uint32_t aheadKhz(uint32_t cur, uint32_t k, int dir) {
+  const auto& b = shantyman::bandInfo(state.band);
+  uint32_t span = b.maxKhz - b.minKhz + b.stepKhz;
+  uint32_t d = dir > 0 ? (k >= cur ? k - cur : k + span - cur) : (k <= cur ? cur - k : cur + span - k);
+  return d % span == 0 ? span : d % span;
+}
+
+static void seekTick(uint32_t now) {
+  if (!seekTarget) return;
+  if (state.source != Source::Radio) { seekTarget = 0; return; }
+  if (now - seekAt < SEEK_TICK_MS) return;
+  seekAt = now;
+  const auto& b = shantyman::bandInfo(state.band);
+  uint32_t cur = state.currentKhz(), move = seekStride * b.stepKhz;
+  if (aheadKhz(cur, seekTarget, seekDir) <= move) {  // there: lock on at once
+    uint32_t t = seekTarget;
+    tuneTo(t);
+    lastTuneAt = now - TUNE_SETTLE_MS;
+    return;
+  }
+  long k = (long)cur + seekDir * (long)move;
+  if (k > (long)b.maxKhz) k = b.minKhz + (k - b.maxKhz - b.stepKhz);  // round the end of the dial
+  if (k < (long)b.minKhz) k = b.maxKhz - (b.minKhz - k - b.stepKhz);
+  state.khz[static_cast<int>(state.band)] = (uint32_t)k;
+  markTuned();
+}
+
 void selectBand(Band band) {
+  seekTarget = 0;
   if (state.source != Source::Radio || state.band != band) announce::mode(announce::idForBand(static_cast<int>(band)));
   state.source = Source::Radio;
   state.band = band;
@@ -191,6 +227,7 @@ void selectBand(Band band) {
 }
 
 void tuneBy(int detents) {
+  seekTarget = 0;
   // Spin faster = bigger steps.
   uint32_t now = millis();
   int mult = (now - lastDetentAt < 60) ? 5 : 1;
@@ -201,6 +238,7 @@ void tuneBy(int detents) {
 }
 
 void tuneTo(uint32_t khz) {
+  seekTarget = 0;
   state.khz[static_cast<int>(state.band)] = shantyman::clampToBand(state.band, khz);
   markTuned();
 }
@@ -229,8 +267,16 @@ void nextStation(int dir) {
       if (h.khz != cur && (!target || ahead(h.khz) < ahead(target))) target = h.khz;
   }
   if (!target) return;
-  tuneTo(target);
-  lastTuneAt = millis() - TUNE_SETTLE_MS;  // jump straight there, no settle wait
+  uint32_t steps = aheadKhz(state.currentKhz(), target, dir) / shantyman::bandInfo(state.band).stepKhz;
+  if (steps <= 1) {
+    tuneTo(target);
+    lastTuneAt = millis() - TUNE_SETTLE_MS;  // straight there, no settle wait
+    return;
+  }
+  seekTarget = target;  // sweep there (seekTick)
+  seekDir = dir > 0 ? 1 : -1;
+  seekStride = (steps + SEEK_MAX_TICKS - 1) / SEEK_MAX_TICKS;
+  seekAt = millis() - SEEK_TICK_MS;
 }
 
 void scan(Band b) { tuner::startScan(b, state.band, state.currentKhz()); }
@@ -397,6 +443,7 @@ void resume() {
 }
 
 void update(uint32_t now) {
+  seekTick(now);
   // Internet down (WiFi fine): the WiiM can still play the static clip from this radio.
   bool inetDown = !net::internetOk();
   if (inetDown != state.noInternet) {
