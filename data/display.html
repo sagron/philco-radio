@@ -170,6 +170,9 @@
   #src { min-height: 1.3em; font-size: 2.2vmin; letter-spacing: .3em; color: var(--amber); text-transform: uppercase; margin-bottom: 1.5vmin; }
   #title { font-family: Georgia, "Times New Roman", serif; font-size: clamp(28px, 7vmin, 96px); line-height: 1.05; margin: 0;
     display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  #artist.quiet { opacity: .4; font-style: italic; }
+  .fadein { animation: fadein .8s ease; }
+  @keyframes fadein { from { opacity: 0; } }
   #artist { min-height: 1.25em; font-size: clamp(18px, 4vmin, 52px); color: var(--cream); opacity: .85; margin-top: 1.5vmin; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* Track progress, for sources that play tracks (Bluetooth, USB, library). Tap to seek. */
   #prog { display: flex; visibility: hidden; align-items: center; gap: 1.5vmin; margin-top: 2.5vmin; max-width: 70vmin; font-size: clamp(12px, 2.2vmin, 28px);
@@ -1027,22 +1030,25 @@ function render() {
     : notLive ? 'Not connected live: updates every few seconds' : '';
   $('#warn').textContent = w; $('#warn').style.display = w ? '' : 'none';
 
-  let title = np.title || '', artist = np.artist || '', album = np.album || '', line = '';
+  let title = np.title || '', artist = np.artist || '', album = np.album || '', line = '', quietLine = false;
   if (S.wxPlaying) { line = 'Weather radio'; title = S.wxKhz ? `NOAA Weather Radio · ${(S.wxKhz / 1000).toFixed(3)} MHz` : 'NOAA Weather Radio'; artist = ''; album = ''; }
   else if (radio) {
     const [f, u] = fmtFreq(S);
     line = `${f} ${u}` + (np.genre ? ` · ${np.genre}` : '');  // FM RDS programme type
-    if (tuneShown() !== S.khz) { title = 'Between stations'; artist = ''; album = ''; }
-    else if (!title) { title = S.onStation && S.station ? S.station : 'Between stations'; artist = S.onStation ? '' : 'Turn the dial'; }
+    const lbl = tuneLabel();
+    if (lbl !== 'on') { title = ''; artist = lbl === 'none' ? 'no station' : ''; album = ''; }  // the song from before isn't playing
+    else if (!title) title = S.station || '';
     else if (S.station) album = S.station;
+    quietLine = lbl === 'none';
   } else {
     line = castFrom ? `Playing from ${castFrom}` : SRC[S.source] || '';
     if (S.source === 'INTERNET' && S.station) album = album || S.station;
     if (!title) title = S.source === 'TV' ? 'TV' : S.source === 'PHONO' ? 'Record player' : S.source === 'BT' ? (S.pairing ? 'Waiting for a phone…' : 'Bluetooth') : 'Nothing playing';
   }
   $('#src').textContent = line;
-  $('#title').textContent = title;
-  $('#artist').textContent = artist;
+  setFading($('#title'), title || '\u00a0');  // keeps its line while empty
+  setFading($('#artist'), artist);
+  $('#artist').classList.toggle('quiet', quietLine);
   $('#album').textContent = album;
 
   const art = np.art || '';
@@ -1318,10 +1324,32 @@ var tuneWant = null, tuneBand = '', tuneT = 0, tuneHold = 0;
 // Sends while you tune, about six a second (only the newest frequency) and the last one when you
 // stop: the radio cuts to static that follows the pointer and locks on once the dial rests, like a
 // real set. Until the radio reports the new frequency, the page keeps showing yours.
-var tuneSentAt = 0;
+// What a radio shows: while the dial moves, only the frequency; the station's name once it locks
+// on; "no station" (dim) once it has rested a moment with nothing there.
+var tuneMovedAt = 0, tuneSeenKhz = null, tuneQuietT = 0;
+function tuneLabel() {  // 'moving', 'on' or 'none'
+  const now = Date.now();
+  if (S.khz !== tuneSeenKhz) { if (tuneSeenKhz !== null) tuneMovedAt = now; tuneSeenKhz = S.khz; }
+  if (tuneShown() !== S.khz) return 'moving';
+  if (S.onStation) return 'on';
+  const left = tuneMovedAt + 1500 - now;
+  if (left <= 0) return 'none';
+  clearTimeout(tuneQuietT); tuneQuietT = setTimeout(() => { if (S && S.band) render(); }, left + 50);
+  return 'moving';
+}
+// A station's name fades in when it appears, as on a radio that has just locked on.
+function setFading(el, text) {
+  if (el.textContent === text) return;
+  const was = el.textContent.trim();
+  el.textContent = text;
+  if (!was && text.trim()) { el.classList.remove('fadein'); void el.offsetWidth; el.classList.add('fadein'); }
+}
+var tuneSentAt = 0, tuneExpire = 0;
 function tuneQueue() {
   if (tuneT) return;  // one is already due; it takes the newest frequency
-  tuneT = setTimeout(() => { tuneT = 0; tuneSentAt = Date.now(); tuneHold = tuneSentAt + 5000; send({ cmd: 'tune', khz: tuneWant }); },
+  tuneT = setTimeout(() => { tuneT = 0; tuneSentAt = Date.now(); tuneHold = tuneSentAt + 5000; send({ cmd: 'tune', khz: tuneWant });
+    // If the radio never reports it (a lost request), show what the radio says once the wait is over.
+    clearTimeout(tuneExpire); tuneExpire = setTimeout(() => { if (S && S.band) render(); }, 5100); },
     Math.max(0, 160 - (Date.now() - tuneSentAt)));
 }
 // Held, the steps come faster the longer it's held, but every frequency shows on the way.
@@ -1335,7 +1363,7 @@ function tuneShown() {
 function tuneBy(steps) {
   const r = TUNE_RANGE[S && S.band]; if (!r) return;
   if (DEMO) { send({ cmd: 'step', dir: Math.sign(steps) }); return; }
-  tuneWant = Math.max(r[0], Math.min(r[1], tuneShown() + steps * r[2])); tuneBand = S.band; tuneHold = Date.now() + 5000;
+  tuneWant = Math.max(r[0], Math.min(r[1], tuneShown() + steps * r[2])); tuneBand = S.band; tuneMovedAt = Date.now(); tuneHold = tuneMovedAt + 5000;
   render();
   tuneQueue();
 }

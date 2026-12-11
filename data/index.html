@@ -47,6 +47,9 @@
   .scale i { position: absolute; top: 0; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--muted); opacity: .7; }
   .freq small { font-size: 18px; color: var(--muted); }
   .station { min-height: 24px; font-style: italic; }
+  .station.quiet { opacity: .45; }
+  .fadein { animation: fadein .8s ease; }
+  @keyframes fadein { from { opacity: 0; } }
   .np { font: 13px system-ui, sans-serif; color: var(--muted); min-height: 18px; }
   .err { color: var(--bad); font: 13px system-ui, sans-serif; }
   label { font: 13px system-ui, sans-serif; color: var(--muted); display: block; margin: 8px 0 2px; }
@@ -1444,7 +1447,9 @@ function render() {
   if (!dragging.tune) t.value = khzShown;
   if (!$('#freq input')) $('#freq').innerHTML = radio ? fmtF(S.band, khzShown) : ({ PHONO: 'Phono', BT: 'Bluetooth', USB: 'USB ☰', NET: 'Library ☰', INTERNET: 'Internet ☰', TV: 'TV' }[S.source] || '');
   const air = radio && S.tuner && S.tuner.air;  // Stage 2: playing over the air
-  $('#station').textContent = radio ? (S.onStation && khzShown === S.khz ? (S.station || (air ? 'On air' : '')) : '· · · static · · ·') : S.source === 'INTERNET' ? (S.station || '') : '';
+  const lbl = radio ? tuneLabel() : '';
+  setFading($('#station'), radio ? (lbl === 'on' ? (S.station || (air ? 'On air' : '')) : lbl === 'none' ? 'no station' : '') : S.source === 'INTERNET' ? (S.station || '') : '');
+  $('#station').classList.toggle('quiet', lbl === 'none');
   if (air) $('#station').textContent += `  ${'▂▄▆█'.slice(0, S.tuner.bars || 0) || '·'}${S.tuner.stereo ? ' stereo' : ''}`;
   renderQuickNet();
   renderTuner();
@@ -3506,10 +3511,32 @@ var tuneWant = null, tuneBand = '', tuneT = 0, tuneHold = 0;
 // Sends while you tune, about six a second (only the newest frequency) and the last one when you
 // stop: the radio cuts to static that follows the pointer and locks on once the dial rests, like a
 // real set. Until the radio reports the new frequency, the page keeps showing yours.
-var tuneSentAt = 0;
+// What a radio shows: while the dial moves, only the frequency; the station's name once it locks
+// on; "no station" (dim) once it has rested a moment with nothing there.
+var tuneMovedAt = 0, tuneSeenKhz = null, tuneQuietT = 0;
+function tuneLabel() {  // 'moving', 'on' or 'none'
+  const now = Date.now();
+  if (S.khz !== tuneSeenKhz) { if (tuneSeenKhz !== null) tuneMovedAt = now; tuneSeenKhz = S.khz; }
+  if (tuneShown() !== S.khz) return 'moving';
+  if (S.onStation) return 'on';
+  const left = tuneMovedAt + 1500 - now;
+  if (left <= 0) return 'none';
+  clearTimeout(tuneQuietT); tuneQuietT = setTimeout(() => { if (S && S.band) render(); }, left + 50);
+  return 'moving';
+}
+// A station's name fades in when it appears, as on a radio that has just locked on.
+function setFading(el, text) {
+  if (el.textContent === text) return;
+  const was = el.textContent.trim();
+  el.textContent = text;
+  if (!was && text.trim()) { el.classList.remove('fadein'); void el.offsetWidth; el.classList.add('fadein'); }
+}
+var tuneSentAt = 0, tuneExpire = 0;
 function tuneQueue() {
   if (tuneT) return;  // one is already due; it takes the newest frequency
-  tuneT = setTimeout(() => { tuneT = 0; tuneSentAt = Date.now(); tuneHold = tuneSentAt + 5000; send({ cmd: 'tune', khz: tuneWant }); },
+  tuneT = setTimeout(() => { tuneT = 0; tuneSentAt = Date.now(); tuneHold = tuneSentAt + 5000; send({ cmd: 'tune', khz: tuneWant });
+    // If the radio never reports it (a lost request), show what the radio says once the wait is over.
+    clearTimeout(tuneExpire); tuneExpire = setTimeout(() => { if (S && S.band) render(); }, 5100); },
     Math.max(0, 160 - (Date.now() - tuneSentAt)));
 }
 // Held, the steps come faster the longer it's held, but every frequency shows on the way.
@@ -3522,9 +3549,9 @@ function tuneShown() {
 }
 function tuneLocal(khz) {
   const [lo, hi] = RANGE[S.band];
-  tuneWant = Math.max(lo, Math.min(hi, Math.round(khz))); tuneBand = S.band; tuneHold = Date.now() + 5000;
+  tuneWant = Math.max(lo, Math.min(hi, Math.round(khz))); tuneBand = S.band; tuneMovedAt = Date.now(); tuneHold = tuneMovedAt + 5000;
   if (!dragging.tune) $('#tune').value = tuneWant;
-  if (!$('#freq input') && S.source === 'RADIO') { $('#freq').innerHTML = fmtF(S.band, tuneWant); $('#station').textContent = '· · · static · · ·'; }
+  if (!$('#freq input') && S.source === 'RADIO') { $('#freq').innerHTML = fmtF(S.band, tuneWant); $('#station').textContent = ''; $('#station').classList.remove('quiet'); }
   tuneQueue();
 }
 // One step per tap; hold to keep tuning (like turning the knob).
