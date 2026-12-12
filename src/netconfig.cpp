@@ -243,6 +243,16 @@ void setWiimSubnets(const String& list) {
   s_subnets = list;
 }
 
+void saveWifi(const String& ssid, const String& pass) {
+  if (ssid.isEmpty()) return;
+  Preferences p;
+  if (!p.begin("net", false)) return;
+  p.putString("ssid", ssid);
+  p.putString("pass", pass);
+  p.end();
+  load();
+}
+
 void clearWifi() {
   Preferences p;
   p.begin("net", false);

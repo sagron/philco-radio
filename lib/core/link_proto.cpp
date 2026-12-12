@@ -74,7 +74,7 @@ bool commandAllowed(Role r, const char* cmd) {
   static const char* const playOk[] = {"power", "volume", "mute", "source", "tune", "step", "next", "track", "playPause",
                                        "playInternet", "seek", "musicWanted", "profile", "sleep", "lightScene", "mood", "endMood",
                                        "weatherRadio", "wxSilence", "outageLight", nullptr};  // anyone can silence a weather alert, or light the room in a power cut
-  static const char* const adminOnly[] = {"wifiReset", "wifi6", "apPref", "setWiim", "ampFind", "setHostName", "setSubnets", "guest",
+  static const char* const adminOnly[] = {"wifiReset", "wifiScan", "wifiJoin", "wifi6", "apPref", "setWiim", "ampFind", "setHostName", "setSubnets", "guest",
                                           "guestNewKey", "fwCheck", "fwInstall", "fwAuto", "fwChannel", "controlsReset", "knobZero", "test", "irLearn",
                                           "setTz", "setZip", "setLocation", "locationAuto", "moodsReset", "lightScenesReset", "wxConfig", "wxTest", "mainsConfig",
                                           "haConfig", "haLinks", "haDevices", "haTest", "alertDismiss", "castConfig", "wiimName",
@@ -117,7 +117,7 @@ bool requestAllowed(Role r, const char* method, const char* path) {
 bool commandNeedsConfirm(const char* cmd) {
   // Forget the Wi-Fi (the radio drops off the network), install firmware, send everything to a
   // Home Assistant server, erase the SD card.
-  static const char* const risky[] = {"wifiReset", "fwInstall", "haConfig", "haLinks", "sdFormat", nullptr};
+  static const char* const risky[] = {"wifiReset", "wifiJoin", "fwInstall", "haConfig", "haLinks", "sdFormat", nullptr};
   return cmd && inList(cmd, risky);
 }
 

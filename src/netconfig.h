@@ -33,6 +33,8 @@ void setWiimHost(const String& host);
 void setWiimId(const String& id);
 void setWiimSubnets(const String& list);
 bool setHostName(const String& name);  // letters, digits and '-', 1-32 long; false if not valid
+// A network joined from the app (it has already worked): saved without the setup's other parts.
+void saveWifi(const String& ssid, const String& pass);
 void clearWifi();  // next boot opens the setup network
 
 bool hasWifi();

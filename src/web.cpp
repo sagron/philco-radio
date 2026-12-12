@@ -120,7 +120,7 @@ static const char* announceUploadError = "";  // why the last recording upload w
 String guestStateJson(const String& full) {
   JsonDocument d;
   if (deserializeJson(d, full)) return "{}";
-  for (const char* k : {"ha", "haLinks", "cloud", "alerts", "fw", "ip", "host", "local", "zip", "wiimHost", "wiimSubnets", "amps", "wifi6", "wifiMode", "aps",
+  for (const char* k : {"ha", "haLinks", "cloud", "alerts", "fw", "ip", "host", "local", "zip", "wiimHost", "wiimSubnets", "amps", "wifi6", "wifiMode", "aps", "wifiSsid", "wifiNets", "wifiJoin",
                         "ampHost", "ampHow", "test", "alarm", "announce", "rooms", "sked", "streams", "wxCfg", "mainsCfg", "dl"})
     d.remove(k);
   if (d["guest"].is<JsonObject>()) d["guest"].remove("key");
@@ -261,6 +261,7 @@ static String stateJson() {
   d["wifi6"] = netlink::wifi6();
   d["wifiMode"] = netlink::linkMode();
   netlink::apsJson(d["aps"].to<JsonArray>());
+  netlink::wifiJson(d.as<JsonObject>());
   JsonObject g = d["guest"].to<JsonObject>();
   g["on"] = state.guestOn;
   g["open"] = state.guestOpen;
@@ -843,6 +844,8 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   else if (!strcmp(c, "wifiReset")) pendingWifiReset = true;
   else if (!strcmp(c, "wifi6")) netlink::setWifi6(d["on"] | false);
   else if (!strcmp(c, "apPref")) netlink::setPreferredAp(d["id"] | "");
+  else if (!strcmp(c, "wifiScan")) netlink::findNetworks();
+  else if (!strcmp(c, "wifiJoin")) netlink::joinNetwork(String(d["ssid"] | ""), String(d["pass"] | ""));
   else if (!strcmp(c, "tunerScan")) {  // {band}: look for stations the receiver picks up
     shantyman::Band b;
     if (tuner::fitted() && shantyman::bandFromName(d["band"] | "", b)) radio::scan(b);
@@ -1910,6 +1913,11 @@ void loop(uint32_t now) {
   static uint32_t lastRooms = 0;  // multiroom scan results arrive from the network task
   if (net::roomsSeq() != lastRooms) {
     lastRooms = net::roomsSeq();
+    touchState(false);
+  }
+  static uint32_t lastNet = 0;  // the app's network list, or a network being tried
+  if (netlink::seq() != lastNet) {
+    lastNet = netlink::seq();
     touchState(false);
   }
   static uint32_t lastAmp = 0;

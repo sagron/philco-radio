@@ -27,6 +27,14 @@ const char* linkMode();  // what the current Wi-Fi link agreed to: "Wi-Fi 4", "W
 bool setPreferredAp(const char* id);
 // The network's access points the radio knows: id, channel, last signal, in use, preferred.
 void apsJson(JsonArray out);
+// Another network, from the app: findNetworks() searches in the background; joinNetwork() tries one
+// (up to 30 s) and keeps it only if it joins, otherwise goes back to the one it was on. wifiJson()
+// adds the saved network's name, the list and how the attempt went to the app's state; seq() moves
+// when any of that changes.
+void findNetworks();
+bool joinNetwork(const String& ssid, const String& pass);
+void wifiJson(JsonObject state);
+uint32_t seq();
 bool portOn();      // the Ethernet port is running (GPIO 35 is Ethernet's, not BOOT's)
 bool up();          // on the home network, either way
 bool wired();       // on it through Ethernet

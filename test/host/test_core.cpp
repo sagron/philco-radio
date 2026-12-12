@@ -1012,6 +1012,8 @@ static void testLinkProto() {
   CHECK(!commandAllowed(Role::Member, "alertDismiss") && commandAllowed(Role::Admin, "alertDismiss"));
   CHECK(commandAllowed(Role::Member, "favorite") && !commandAllowed(Role::Member, "wifiReset"));
   CHECK(commandAllowed(Role::Admin, "wifiReset"));
+  CHECK(commandAllowed(Role::Admin, "wifiJoin") && !commandAllowed(Role::Member, "wifiJoin") && !commandAllowed(Role::Member, "wifiScan"));
+  CHECK(!commandAllowed(Role::Guest, "wifiJoin") && !commandAllowed(Role::Limited, "wifiScan"));
   CHECK(requestAllowed(Role::Guest, "GET", "/api/lib/browse") && !requestAllowed(Role::Guest, "GET", "/api/stations"));
   CHECK(!requestAllowed(Role::Guest, "POST", "/api/lib/play"));
   CHECK(requestAllowed(Role::Member, "POST", "/api/stations") && !requestAllowed(Role::Member, "GET", "/api/backup"));
@@ -1300,6 +1302,7 @@ static void testPathSafety() {
   // Members can't reach admin paths by encoding or doubling slashes.
   CHECK(!requestAllowed(Role::Member, "GET", "/api/backup"));
   // Risky admin actions ask for the password again; everyday ones and looking don't.
+  CHECK(commandNeedsConfirm("wifiJoin") && !commandNeedsConfirm("wifiScan"));
   CHECK(commandNeedsConfirm("wifiReset") && commandNeedsConfirm("fwInstall") && commandNeedsConfirm("haConfig") && commandNeedsConfirm("haLinks"));
   CHECK(!commandNeedsConfirm("volume") && !commandNeedsConfirm("fwCheck") && !commandNeedsConfirm("") && !commandNeedsConfirm(nullptr));
   CHECK(requestNeedsConfirm("POST", "/api/restore") && requestNeedsConfirm("DELETE", "/api/viscustom") && requestNeedsConfirm("PUT", "/api/tls"));

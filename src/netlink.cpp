@@ -7,7 +7,9 @@
 #include <lwip/inet.h>
 #include <ping/ping_sock.h>
 
+#include <algorithm>
 #include <atomic>
+#include <vector>
 #include <utility>
 
 #include "logbuf.h"
@@ -89,12 +91,22 @@ void noteAp(const uint8_t* b, int ch, int rssi) {
 uint8_t droppedBy[6];
 uint32_t droppedAt = 0;
 bool recentlyDropped(const uint8_t* b) { return droppedAt && b && millis() - droppedAt < 15 * 60000 && !memcmp(droppedBy, b, 6); }
+// Every disconnect, and why (for saying why a network chosen in the app didn't take the radio).
+std::atomic<uint32_t> discN{0};
+std::atomic<uint8_t> discWhy{0};
+// Moving to another network from the app (switchNetwork() below). While it's trying, the radio's own
+// reconnecting, roaming and router check stay out of the way.
+enum class Sw : uint8_t { Idle, Trying, Joined, Failed };
+Sw sw = Sw::Idle;
+bool netsRunning = false;  // the app's network list is being searched for
 // Any access point that drops or refuses the radio goes on that list, with the address Wi-Fi gives
 // with the disconnect: after "lock to access point" in UniFi, the other access points refuse it
 // (AUTH_FAIL), and the strongest one heard was always one of those.
 void onWifiEvent(arduino_event_id_t e, arduino_event_info_t info) {
   if (e != ARDUINO_EVENT_WIFI_STA_DISCONNECTED) return;
   const auto& d = info.wifi_sta_disconnected;
+  discWhy = d.reason;
+  discN++;
   static const uint8_t none[6] = {};
   // Not our own leaving (8), and not "no access point found" / "leaving" (no access point to name).
   if (d.reason == 8 || d.reason == 36 || d.reason == 201 || !memcmp(d.bssid, none, 6)) return;
@@ -234,7 +246,11 @@ static void keepTrying() {
   static bool dropped = false;  // was on Wi-Fi: a drop, not a start that's still joining
   static bool everUp = false;
   static int fallback = 0;      // which remembered access point to aim at next, strongest first
-  if (wired() || WiFi.status() == WL_CONNECTED || !netcfg::hasWifi() || netcfg::portalHeld()) {
+  if (sw == Sw::Trying || netsRunning) {
+    since = 0;
+    return;
+  }
+  if (wired() ||WiFi.status() == WL_CONNECTED || !netcfg::hasWifi() || netcfg::portalHeld()) {
     dropped = WiFi.status() == WL_CONNECTED;
     if (dropped) {
       everUp = true;
@@ -336,7 +352,7 @@ void onPingEnd(esp_ping_handle_t, void*) { pingEnded = true; }
 static void checkRouter() {
   static uint32_t last = 0;
   static int misses = 0;
-  if (wired() || WiFi.status() != WL_CONNECTED) {
+  if (wired() || WiFi.status() != WL_CONNECTED || sw == Sw::Trying) {
     misses = 0;
     last = millis();  // a new connection gets its first 30 s in peace
     if (pingH && pingEnded) {
@@ -451,7 +467,7 @@ static void roam() {
   static uint32_t weakSince = 0, lastLook = 0;
   static bool looking = false;
   uint32_t now = millis();
-  if (wired() || WiFi.status() != WL_CONNECTED || netcfg::portalHeld()) {
+  if (wired() || WiFi.status() != WL_CONNECTED || netcfg::portalHeld() || sw == Sw::Trying) {
     weakSince = 0;
     if (looking && WiFi.scanComplete() != WIFI_SCAN_RUNNING) {
       WiFi.scanDelete();
@@ -505,6 +521,7 @@ static void roam() {
     log_i("wifi: signal weak (%d dBm), but no access point of '%s' is clearly stronger", curRssi, want.c_str());
     return;
   }
+  if (netsRunning) return;  // the app's search has the Wi-Fi radio (and the results) for now
   bool away = hasPref() && !isPref(WiFi.BSSID());
   if (away && (prefLook || !lastLook || now - lastLook >= BACK_EVERY_MS)) {
     prefLook = false;
@@ -526,6 +543,201 @@ static void roam() {
   if (now - weakSince < WEAK_FOR_MS || (lastLook && now - lastLook < EVERY_MS)) return;
   lastLook = now ? now : 1;
   if (WiFi.scanNetworks(true, true, false, LISTEN_MS) == WIFI_SCAN_RUNNING) looking = true;
+}
+
+// ---- Another network, chosen in the app. The radio tries it while the app waits and keeps it only if
+// it joins; if not, it goes back to the network it was on and says why. So a mistyped password can't
+// strand it (the setup network is still there for a radio that's on no network at all).
+namespace {
+struct Net {
+  String ssid;
+  int8_t rssi;
+  bool lock;
+};
+std::vector<Net> nets;   // what the last search heard, strongest first
+bool netsWanted = false;
+uint32_t netsAt = 0;     // when that search finished
+String swSsid, swPass, swOld, swOldPass, swError, swIp;
+uint32_t swAt = 0, swTryAt = 0, swDisc = 0;
+int swTries = 0;
+std::atomic<uint32_t> seqN{0};
+constexpr uint32_t SWITCH_MS = 30000;  // how long the new network gets
+constexpr uint32_t NETS_KEPT_MS = 300000;
+}  // namespace
+
+uint32_t seq() { return seqN; }
+
+void findNetworks() {
+  netsWanted = true;
+  if (sw != Sw::Trying) sw = Sw::Idle;  // the last attempt's outcome has been seen
+  seqN++;
+}
+
+bool joinNetwork(const String& ssid, const String& pass) {
+  if (ssid.isEmpty() || ssid.length() > 32 || pass.length() > 64 || (pass.length() && pass.length() < 8)) return false;
+  if (sw == Sw::Trying || netcfg::portalHeld() || netcfg::inSetupPortal()) return false;
+  swSsid = ssid;
+  swPass = pass;
+  swError = swIp = "";
+  swAt = 0;
+  sw = Sw::Trying;
+  seqN++;
+  return true;
+}
+
+static void forgetAps() {  // a different network: the old one's access points and preferred one go
+  apsN = 0;
+  prefOn = 0;
+  droppedAt = 0;
+  Preferences p;
+  if (p.begin("net", false)) {
+    p.remove("aps");
+    p.remove("apB");
+    p.remove("apC");
+    p.remove("apPref");
+    p.end();
+  }
+}
+
+static const char* whyNot(uint8_t r) {
+  switch (r) {
+    case WIFI_REASON_NO_AP_FOUND:
+    case WIFI_REASON_NO_AP_FOUND_W_COMPATIBLE_SECURITY:
+    case WIFI_REASON_NO_AP_FOUND_IN_AUTHMODE_THRESHOLD:
+    case WIFI_REASON_NO_AP_FOUND_IN_RSSI_THRESHOLD:
+      return "The radio can't hear that network. It joins 2.4 GHz networks only: check the name, and that it's in range.";
+    case WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT:
+    case WIFI_REASON_HANDSHAKE_TIMEOUT:
+    case WIFI_REASON_AUTH_FAIL:
+    case WIFI_REASON_MIC_FAILURE:
+      return "The network turned the password down: check it and try again.";
+    default:
+      return "The network didn't take the radio. Try again, or check the network's settings.";
+  }
+}
+
+static void switchNetwork() {
+  if (sw != Sw::Trying) return;
+  uint32_t now = millis();
+  if (!swAt) {
+    if (WiFi.scanComplete() == WIFI_SCAN_RUNNING) return;  // a search lets go of the radio first
+    WiFi.scanDelete();
+    swAt = swTryAt = now ? now : 1;
+    swOld = netcfg::ssid();
+    swOldPass = netcfg::password();
+    swTries = 1;
+    discWhy = 0;
+    log_event("wifi: trying '%s' (chosen in the app); back to '%s' if it doesn't join", swSsid.c_str(), swOld.c_str());
+    WiFi.setAutoReconnect(false);
+    WiFi.disconnect(false);
+    delay(200);
+    swDisc = discN;
+    WiFi.begin(swSsid.c_str(), swPass.c_str());
+    return;
+  }
+  if (WiFi.status() == WL_CONNECTED && (uint32_t)WiFi.localIP() != 0 && WiFi.SSID() == swSsid) {
+    bool other = swSsid != swOld;
+    netcfg::saveWifi(swSsid, swPass);
+    if (other) {
+      forgetAps();
+      noteAp(WiFi.BSSID(), WiFi.channel(), WiFi.RSSI());
+    }
+    swIp = WiFi.localIP().toString();
+    log_event("wifi: now on '%s' at %s%s", swSsid.c_str(), swIp.c_str(), other ? "" : " (new password)");
+    swPass = swOldPass = "";
+    sw = Sw::Joined;
+    if (wired()) WiFi.disconnect(false);  // Ethernet still comes first; the new network is saved for when it's out
+    else WiFi.setAutoReconnect(true);
+    seqN++;
+    return;
+  }
+  // Refused: once more (an access point that's busy or roaming its clients turns a first try down),
+  // then give up early when it's clearly the password or the network isn't there.
+  if (discN != swDisc && discWhy != WIFI_REASON_ASSOC_LEAVE && now - swTryAt > 1000) {
+    uint8_t r = discWhy;
+    bool sure = r == WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT || r == WIFI_REASON_HANDSHAKE_TIMEOUT || r == WIFI_REASON_AUTH_FAIL || r == WIFI_REASON_NO_AP_FOUND;
+    if (!(sure && swTries >= 2) && now - swAt < SWITCH_MS - 5000) {
+      swTries++;
+      swTryAt = now;
+      swDisc = discN;
+      WiFi.begin(swSsid.c_str(), swPass.c_str());
+      return;
+    }
+  } else if (now - swAt < SWITCH_MS) {
+    return;
+  }
+  uint8_t r = discWhy;
+  swError = r ? whyNot(r) : "It didn't join in time. Check the password, and that the network is in range.";
+  log_w("wifi: '%s' didn't join after %d tries (last reason %d): back to '%s'", swSsid.c_str(), swTries, r, swOld.c_str());
+  swPass = swOldPass = "";
+  sw = Sw::Failed;
+  WiFi.disconnect(false);
+  delay(100);
+  if (!wired() && netcfg::hasWifi()) {
+    WiFi.begin(netcfg::ssid().c_str(), netcfg::password().c_str());
+    WiFi.setAutoReconnect(true);
+  }
+  seqN++;
+}
+
+// The networks around for the app's list: one background search (short pauses, like roaming's).
+static void listNetworks() {
+  if (netsRunning) {
+    int n = WiFi.scanComplete();
+    if (n == WIFI_SCAN_RUNNING) return;
+    netsRunning = false;
+    nets.clear();
+    for (int i = 0; i < n; i++) {
+      String s = WiFi.SSID(i);
+      if (s.isEmpty() || s == "Shantyman-Setup") continue;
+      int8_t rssi = WiFi.RSSI(i);
+      bool lock = WiFi.encryptionType(i) != WIFI_AUTH_OPEN;
+      auto it = std::find_if(nets.begin(), nets.end(), [&](const Net& x) { return x.ssid == s; });
+      if (it == nets.end()) nets.push_back({s, rssi, lock});
+      else if (rssi > it->rssi) it->rssi = rssi, it->lock = lock;
+    }
+    std::sort(nets.begin(), nets.end(), [](const Net& a, const Net& b) { return a.rssi > b.rssi; });
+    if (nets.size() > 30) nets.resize(30);
+    if (n >= 0) WiFi.scanDelete();
+    netsAt = millis() ? millis() : 1;
+    seqN++;
+    return;
+  }
+  if (netsAt && millis() - netsAt > NETS_KEPT_MS) {  // not in every state message for ever
+    netsAt = 0;
+    nets.clear();
+    nets.shrink_to_fit();
+    seqN++;
+  }
+  if (!netsWanted || sw == Sw::Trying || netcfg::inSetupPortal() || WiFi.scanComplete() == WIFI_SCAN_RUNNING) return;
+  netsWanted = false;
+  netsRunning = WiFi.scanNetworks(true, false, false, 120) == WIFI_SCAN_RUNNING;
+  if (!netsRunning) {
+    netsAt = millis() ? millis() : 1;  // couldn't search: an empty list rather than "searching" for ever
+    seqN++;
+  }
+}
+
+void wifiJson(JsonObject d) {
+  d["wifiSsid"] = netcfg::ssid();
+  if (netsAt || netsRunning || netsWanted) {
+    JsonObject o = d["wifiNets"].to<JsonObject>();
+    o["scanning"] = netsRunning || netsWanted;
+    JsonArray a = o["list"].to<JsonArray>();
+    for (auto& n : nets) {
+      JsonObject x = a.add<JsonObject>();
+      x["ssid"] = n.ssid;
+      x["rssi"] = n.rssi;
+      if (!n.lock) x["open"] = true;
+    }
+  }
+  if (sw != Sw::Idle) {
+    JsonObject j = d["wifiJoin"].to<JsonObject>();
+    j["state"] = sw == Sw::Trying ? "trying" : sw == Sw::Joined ? "joined" : "failed";
+    j["ssid"] = swSsid;
+    if (sw == Sw::Failed) j["error"] = swError;
+    if (sw == Sw::Joined) j["ip"] = swIp;
+  }
 }
 
 static void noPowerSave() {
@@ -563,7 +775,7 @@ void loop() {
     Network.onEvent(onWifiEvent);
   }
   noPowerSave();
-  if (rejoin) {
+  if (rejoin && sw != Sw::Trying) {
     rejoin = false;
     prepareWifi();
     if (!wired() && netcfg::hasWifi() && !netcfg::portalHeld()) {
@@ -579,6 +791,8 @@ void loop() {
   checkRouter();
   linkLog();
   roam();
+  listNetworks();
+  switchNetwork();
   if (!changed) return;
   changed = false;
   if (ethIp) {

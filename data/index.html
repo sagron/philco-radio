@@ -902,7 +902,18 @@
     <div class="np" id="hostMsg">Leave it empty to follow the radio's name (a radio called "Den" is shantyman-den.local). Letters, numbers and dashes. If another device already uses the name, the radio adds -2. The QR codes use the address, which works everywhere.</div>
     <div class="list" style="margin-top:8px"><div class="item"><div>Wi-Fi 6<small id="wifi6Msg">Off</small></div><button id="wifi6">Off</button></div></div>
     <div class="list" style="margin-top:8px"><div class="item"><div>Preferred access point<small id="apPrefMsg">None: the radio joins the strongest it hears.</small></div><select id="apPref" style="flex:0 0 auto;max-width:55%"></select></div></div>
-    <div class="row" style="margin-top:10px"><button id="wifiReset">Change WiFi network…</button></div>
+    <div class="list" style="margin-top:8px"><div class="item"><div>Wi-Fi network<small id="wifiNow">—</small></div><button id="wifiChange">Change…</button></div></div>
+    <div id="wifiBox" hidden>
+      <label>Network</label>
+      <div class="row"><select id="wifiPick" style="flex:1;min-width:0"></select><button id="wifiLook" style="flex:0 0 auto">Look again</button></div>
+      <input id="wifiOther" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Network name" maxlength="32" style="margin-top:6px" hidden>
+      <label>Password</label>
+      <div class="row"><input id="wifiPass" type="password" autocomplete="new-password" maxlength="64" style="flex:1"><button id="wifiShow" style="flex:0 0 auto">Show</button></div>
+      <div class="row" style="margin-top:8px"><button id="wifiJoin">Join</button><button id="wifiCancel">Cancel</button></div>
+      <div class="np">The radio tries the network for up to 30 seconds and keeps it only if it joins. If it doesn't, the radio goes back to the network it's on and says why. It joins 2.4 GHz networks only.</div>
+      <div class="np" style="margin-top:8px">If the radio is on no network at all, it can restart into its own "Shantyman-Setup" Wi-Fi instead, for setting it up from a phone.</div>
+      <div class="row"><button id="wifiReset">Use the setup network…</button></div>
+    </div>
   </section>
 
   <section>
@@ -1137,7 +1148,7 @@ function startDemo() {
       receiver: 0, rxNow: 'USB SDR', rxChip: true, rxSdrBuilt: true, rxSdr: 'RTL-SDR Blog V4', rxDb: -31 },
     mains: { out: false, pct: 100, left: 790, w: 3.1, meter: true, lamp: true },
     mainsCfg: { fitted: true, wh: 40, light: 2, level: 20, locator: true, amp: false, meter: true, mcp: true, speaker: true, wx: true, radio: true, dial: true, glow: true } };
-  S = { ...wxDemo, type: 'state', power: true, source: 'RADIO', band: 'FM', khz: 97300, volume: 30, muted: false, volStep: 1, ip: '192.168.1.50', host: 'shantyman.local', hostAuto: true, wifi6: false, wifiMode: 'Wi-Fi 4, 20 MHz', aps: [{ id: '9E:2A:6F:2C:CF:FA', ch: 6, rssi: -62, now: true }, { id: '9A:2A:6F:26:D4:4B', ch: 11, rssi: -69 }], guest: { on: true, open: false, maxVol: 70, count: 0, hours: 24 }, treble: -2, bass: 2, sub: true,
+  S = { ...wxDemo, type: 'state', power: true, source: 'RADIO', band: 'FM', khz: 97300, volume: 30, muted: false, volStep: 1, ip: '192.168.1.50', host: 'shantyman.local', hostAuto: true, wifi6: false, wifiMode: 'Wi-Fi 4, 20 MHz', wifiSsid: 'Home', aps: [{ id: '9E:2A:6F:2C:CF:FA', ch: 6, rssi: -62, now: true }, { id: '9A:2A:6F:26:D4:4B', ch: 11, rssi: -69 }], guest: { on: true, open: false, maxVol: 70, count: 0, hours: 24 }, treble: -2, bass: 2, sub: true,
         profile: 0, profileModified: false, profiles: profiles.map(p => p[0]), brightness: 180, onStation: false, station: '', nowPlaying: '',
         streamError: false, netOk: true, pairing: false, dialHomed: true, sleepMin: 0, sleepSet: 0, dialPos: 6000, wiimHost: '', ampHost: '192.168.1.50', ampName: 'WiiM Amp Pro', ampHow: 'found automatically (mDNS)', ampBusy: false, wiimSubnets: '', amps: [], internetIdx: 0, favorites: [], stRev: 0,
         sked: { auto: true, season: 'b26', checked: Math.round(Date.now() / 1000) - 3 * 3600, status: 'Schedule b26: 1 broadcaster updated, 1 no longer listed', running: false },
@@ -1263,6 +1274,8 @@ function startDemo() {
     else if (c === 'setWiim') { S.wiimHost = m.host; if (m.host) { S.ampHost = m.host; S.ampHow = 'set by you'; } }
     else if (c === 'setSubnets') S.wiimSubnets = m.list;
     else if (c === 'apPref') (S.aps || []).forEach(a => { a.pref = a.id === m.id; });
+    else if (c === 'wifiScan') { S.wifiJoin = null; S.wifiNets = { scanning: false, list: [{ ssid: 'Home', rssi: -58 }, { ssid: 'Home-Guest', rssi: -61 }, { ssid: 'Neighbours', rssi: -80 }, { ssid: 'Cafe', rssi: -86, open: true }] }; }
+    else if (c === 'wifiJoin') { S.wifiJoin = m.pass && m.pass.length >= 8 ? { state: 'joined', ssid: m.ssid, ip: '192.168.1.50' } : { state: 'failed', ssid: m.ssid, error: 'The network turned the password down: check it and try again.' }; if (S.wifiJoin.state === 'joined') S.wifiSsid = m.ssid; }
     else if (c === 'wifi6') { S.wifi6 = !!m.on; S.wifiMode = m.on ? 'Wi-Fi 6, 20 MHz' : 'Wi-Fi 4, 20 MHz'; }
     else if (c === 'setHostName') { S.hostAuto = !m.name; S.host = (m.name || 'shantyman').toLowerCase().replace(/\.local$/, '') + '.local'; }
     else if (c === 'ampFind') { S.ampBusy = true; setTimeout(() => { S.ampBusy = false; S.amps = [{ ip: '192.168.1.50', name: 'WiiM Amp Pro', mine: true },
@@ -1583,6 +1596,7 @@ function render() {
   if (document.activeElement !== $('#hostName')) $('#hostName').value = S.hostAuto ? '' : (S.host || '').replace(/\.local$/, '');
   $('#hostNow').textContent = S.host || 'shantyman.local';
   drawApPref();
+  drawWifi();
   $('#wifi6').textContent = S.wifi6 ? 'On' : 'Off'; $('#wifi6').classList.toggle('on', !!S.wifi6);
   $('#wifi6Msg').textContent = (S.wifi6 ? 'On. Turn it off if the radio keeps dropping off Wi-Fi.' : 'Off: the radio joins as Wi-Fi 4, which has been steadier.') +
     (S.link === 'ethernet' ? '' : S.wifiMode ? ` Now: ${S.wifiMode}.` : '');
@@ -3072,6 +3086,46 @@ function drawApPref() {
     (p.now ? 'On it now. ' : now ? 'Not on it now: the radio goes back when it hears it. ' : '') +
     'The radio stays on it, and uses another only while it can\'t be reached.';
 }
+// Another Wi-Fi network, from here: the radio tries it, and keeps it only if it joins.
+const WIFI_OTHER = '\u0001other';
+function drawWifi() {
+  const j = S.wifiJoin, n = S.wifiNets, was = S.wifiSsid || '';
+  $('#wifiNow').textContent = !j ? (was || 'None saved') + (S.link === 'ethernet' ? ' (not in use: Ethernet is)' : '') :
+    j.state === 'trying' ? `Trying "${j.ssid}"… The radio is off Wi-Fi for up to 30 seconds; this page reconnects by itself.` :
+    j.state === 'joined' ? `On "${j.ssid}"${j.ip ? ' at ' + j.ip : ''}.` :
+    `Didn't join "${j.ssid}". ${j.error || ''} It's back on "${was}".`;
+  $('#wifiJoin').disabled = !!(j && j.state === 'trying');
+  if (!n) return;
+  $('#wifiLook').disabled = !!n.scanning;
+  const el = $('#wifiPick');
+  if (document.activeElement === el) return;
+  const keep = el.value, list = n.list || [];
+  el.innerHTML = (n.scanning ? '<option value="">Looking…</option>' : '') +
+    list.map(x => `<option value="${esc(x.ssid)}">${esc(x.ssid)} · ${x.rssi} dBm${x.open ? ' · open' : ''}${x.ssid === was ? ' · in use' : ''}</option>`).join('') +
+    `<option value="${WIFI_OTHER}">Another network (hidden)…</option>`;
+  el.value = [...el.options].some(o => o.value === keep) && keep ? keep : list.some(x => x.ssid === was) ? was : el.options[0].value;
+  $('#wifiOther').hidden = el.value !== WIFI_OTHER;
+}
+$('#wifiChange').onclick = () => {
+  const box = $('#wifiBox'); box.hidden = !box.hidden;
+  if (!box.hidden) send({ cmd: 'wifiScan' });
+};
+$('#wifiLook').onclick = () => send({ cmd: 'wifiScan' });
+$('#wifiCancel').onclick = () => { $('#wifiBox').hidden = true; $('#wifiPass').value = ''; };
+$('#wifiPick').onchange = () => { $('#wifiOther').hidden = $('#wifiPick').value !== WIFI_OTHER; };
+$('#wifiShow').onclick = () => { const p = $('#wifiPass'); p.type = p.type === 'password' ? 'text' : 'password'; $('#wifiShow').textContent = p.type === 'password' ? 'Show' : 'Hide'; };
+$('#wifiJoin').onclick = async () => {
+  const other = $('#wifiPick').value === WIFI_OTHER, ssid = other ? $('#wifiOther').value : $('#wifiPick').value, pass = $('#wifiPass').value;
+  const was = S.wifiSsid || '';
+  if (!ssid.trim()) { uiNote('Pick a network'); return; }
+  if (pass && pass.length < 8) { uiNote('Wi-Fi passwords are at least 8 characters'); return; }
+  const q = ssid === was ? `The radio joins "${ssid}" again with this password, and keeps it only if it works.`
+    : `The radio leaves "${was}" to try "${ssid}". If it joins, it stays there, likely at a new address: this device needs to be on "${ssid}" to reach it. If it doesn't, it's back on "${was}" within 30 seconds.`;
+  if (!await uiAsk(q, 'Join', true)) return;
+  send({ cmd: 'wifiJoin', ssid, pass });
+  $('#wifiPass').value = ''; $('#wifiPass').type = 'password'; $('#wifiShow').textContent = 'Show';
+  $('#wifiBox').hidden = true;
+};
 $('#apPref').onchange = () => send({ cmd: 'apPref', id: $('#apPref').value });
 $('#wifi6').onclick = () => send({ cmd: 'wifi6', on: !S.wifi6 });
 $('#logSd').onclick = () => setLog({ sd: !$('#logSd').classList.contains('on') });
