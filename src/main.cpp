@@ -147,9 +147,12 @@ static void followAmp() {
     touchState();
   }
 
-  // Between stations the WiiM plays the radio's static and names the file as the track: that's
-  // not a song, so the screens show "Between stations" instead of "static.wav".
+  // Between stations the WiiM plays the radio's static and names the file as the track; a station
+  // that sends no song names makes it name the stream's address instead. Neither is a song, so the
+  // screens show the station (or nothing between stations) instead of "static.wav" or a URL.
   if (s.title.indexOf("static.wav") >= 0) { s.title = ""; s.artist = ""; s.album = ""; s.art = ""; }
+  if (s.title.startsWith("http://") || s.title.startsWith("https://")) s.title = "";
+  if (s.artist.startsWith("http://") || s.artist.startsWith("https://")) s.artist = "";
   String np = s.title;
   if (!s.artist.isEmpty()) np = s.artist + " — " + s.title;
   // Over the air the WiiM only hears its line input; the song comes from RDS then (radio.cpp).
