@@ -3,7 +3,7 @@
 // this copy when the radio can't be reached (a page gets a note instead); the API, sign-in and live connection always go to the radio.
 // Scene videos are kept separately by scapes.js (Cache Storage "shantyman-scapes-v1").
 const SHELL = 'shantyman-shell-v1';
-const PRECACHE = ['display.html', 'press.js', 'vis.js', 'vis-plugins.js', 'scapes.js', 'login.js', 'qrcode.js', 'icon.svg', 'display-manifest.json'];
+const PRECACHE = ['display.html', 'press.js', 'vis.js', 'vis-plugins.js', 'scapes.js', 'login.js', 'qrcode.js', 'icon.svg', 'icon-maskable.svg', 'display-manifest.json'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => Promise.all(PRECACHE.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
 });
