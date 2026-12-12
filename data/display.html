@@ -1005,9 +1005,40 @@ function fmtFreq(s) {
   if (s.band === 'SW') return [(s.khz / 1000).toFixed(2), 'MHz Shortwave'];
   return [String(s.khz), 'kHz AM'];
 }
+
+// ---------- Opened by its number: offer the radio's .local name, which keeps working when the router
+// gives the radio a new address (an app installed from the name keeps working too). Only when this
+// phone can reach the name; "Not now" holds until the tab closes.
+let localOffered = false;
+async function offerLocal() {
+  if (localOffered || !S || !S.host || location.protocol !== 'https:' || !/^\d{1,3}(\.\d{1,3}){3}$/.test(location.hostname)) return;
+  localOffered = true;
+  try { if (sessionStorage.getItem('shantymanNoLocal')) return; } catch (e) {}
+  const host = String(S.host).toLowerCase();
+  if (!/^[a-z0-9-]+\.local$/.test(host)) return;
+  try { await fetch(`https://${host}/icon.svg`, { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(4000) : undefined }); }
+  catch (e) { return; }  // this phone can't open .local names (or doesn't trust the radio there yet): stay on the number
+  const bar = document.createElement('div');
+  bar.setAttribute('role', 'status');
+  bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2a1a10;color:#f3e6d0;border:1px solid #f2a541;border-radius:12px;padding:12px 14px;font:15px/1.4 system-ui,sans-serif;box-shadow:0 6px 24px #0008;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center';
+  const txt = document.createElement('div');
+  txt.style.cssText = 'flex:1 1 220px';
+  txt.textContent = `Open the radio as ${host}: that name keeps working when the router gives the radio a new address. You'll sign in once more there; install the app from there too.`;
+  const go = document.createElement('a');
+  go.href = `https://${host}${location.pathname}${location.hash}`;
+  go.textContent = `Open ${host}`;
+  go.style.cssText = 'background:#f2a541;color:#1a1206;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:600';
+  const no = document.createElement('button');
+  no.textContent = 'Not now';
+  no.style.cssText = 'background:none;border:0;color:#f3e6d0;font:inherit;padding:8px;cursor:pointer';
+  no.onclick = () => { bar.remove(); try { sessionStorage.setItem('shantymanNoLocal', '1'); } catch (e) {} };
+  bar.append(txt, go, no);
+  document.body.append(bar);
+}
 let shownArt = '';
 function render() {
   if (!S) return;
+  if (!DEMO && !GUEST) offerLocal();
   document.body.classList.toggle('guestoff', !!(S.guest && S.guest.on === false));  // guest access off: no QR anywhere
   try { prefetchAll(); renderPlace(); if (!render.ticked && S.wx && S.wx.sys) { render.ticked = true; tick(); } } catch (e) {}
   try { renderAlertChip(); } catch (e) {}
