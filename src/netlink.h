@@ -5,6 +5,7 @@
 // ask Wi-Fi "connected?" or "what's my address?" asks here instead.
 #pragma once
 #include <Arduino.h>
+#include <ArduinoJson.h>
 #include <IPAddress.h>
 
 namespace netlink {
@@ -21,6 +22,11 @@ void prepareWifi();
 bool wifi6();
 void setWifi6(bool on);
 const char* linkMode();  // what the current Wi-Fi link agreed to: "Wi-Fi 4", "Wi-Fi 6"…, or "" when not on Wi-Fi
+// Preferred access point ("AA:BB:CC:DD:EE:FF", or "" for none: the strongest). Joined first whenever
+// it's heard; the others only while it's gone, and the radio goes back to it when it returns.
+bool setPreferredAp(const char* id);
+// The network's access points the radio knows: id, channel, last signal, in use, preferred.
+void apsJson(JsonArray out);
 bool portOn();      // the Ethernet port is running (GPIO 35 is Ethernet's, not BOOT's)
 bool up();          // on the home network, either way
 bool wired();       // on it through Ethernet

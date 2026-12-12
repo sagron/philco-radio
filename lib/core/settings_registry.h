@@ -182,6 +182,7 @@ inline constexpr Key KEYS[] = {
     {"net", "apC", Keep::Drop, "that access point's channel"},
     {"net", "aps", Keep::Drop, "the network's access points and their channels, to aim at when a search misses them; heard again"},
     {"net", "ax", Keep::Backup, "Wi-Fi 6 on (off by default)"},
+    {"net", "apPref", Keep::Carry, "the preferred access point: this home's, like the network name"},
     {"log", "level", Keep::Backup, ""},
     {"log", "sd", Keep::Backup, ""},
     {"log", "sdMB", Keep::Backup, ""},

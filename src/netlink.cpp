@@ -173,6 +173,43 @@ void setWifi6(bool on) {
 }
 const char* linkMode() { return !wired() && WiFi.status() == WL_CONNECTED ? mode : ""; }
 
+// Preferred access point, chosen in the app. For a radio where two access points' coverage overlaps
+// (both heard at about the same strength), so it stays on one instead of moving between them. Unlike
+// UniFi's "lock to access point" (after which the other access points refused the radio outright),
+// the others still take it while the preferred one is gone.
+static uint8_t pref[6];
+static int8_t prefOn = -1;     // not read yet
+static bool prefLook = false;  // the preference changed: look for it now
+static bool hasPref() {
+  if (prefOn < 0) {
+    Preferences p;
+    prefOn = p.begin("net", true) && p.getBytes("apPref", pref, 6) == 6;
+    p.end();
+  }
+  return prefOn;
+}
+static bool isPref(const uint8_t* b) { return b && hasPref() && !memcmp(b, pref, 6); }
+static String apId(const uint8_t* b) {
+  char s[18];
+  snprintf(s, sizeof s, "%02X:%02X:%02X:%02X:%02X:%02X", b[0], b[1], b[2], b[3], b[4], b[5]);
+  return s;
+}
+bool setPreferredAp(const char* id) {
+  uint8_t b[6];
+  bool none = !id || !*id;
+  if (!none && sscanf(id, "%hhx:%hhx:%hhx:%hhx:%hhx:%hhx", &b[0], &b[1], &b[2], &b[3], &b[4], &b[5]) != 6) return false;
+  Preferences p;
+  if (!p.begin("net", false)) return false;
+  if (none) p.remove("apPref");
+  else p.putBytes("apPref", b, 6);
+  p.end();
+  prefOn = !none;
+  if (!none) memcpy(pref, b, 6);
+  log_event("wifi: preferred access point %s", none ? "none (the strongest)" : id);
+  prefLook = !none;
+  return true;
+}
+
 void prepareWifi() {
   uint8_t protocols = WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N | (wifi6() ? WIFI_PROTOCOL_11AX : 0);
   if (esp_err_t e = esp_wifi_set_protocol(WIFI_IF_STA, protocols); e != ESP_OK)
@@ -242,8 +279,10 @@ static void keepTrying() {
       seen++;
       noteAp(WiFi.BSSID(i), WiFi.channel(i), WiFi.RSSI(i));
       // Strongest, but not the one that just dropped us if there's another.
+      // The preferred access point, if one is set, before a stronger one.
       bool iBad = recentlyDropped(WiFi.BSSID(i)), bestBad = best >= 0 && recentlyDropped(WiFi.BSSID(best));
-      if (best < 0 || (bestBad && !iBad) || (iBad == bestBad && WiFi.RSSI(i) > WiFi.RSSI(best))) best = i;
+      bool iPref = isPref(WiFi.BSSID(i)), bestPref = best >= 0 && isPref(WiFi.BSSID(best));
+      if (best < 0 || (bestBad && !iBad) || (iBad == bestBad && (iPref != bestPref ? iPref : WiFi.RSSI(i) > WiFi.RSSI(best)))) best = i;
     }
   }
   if (best >= 0) {
@@ -268,7 +307,8 @@ static void keepTrying() {
     int order[MAX_APS];
     for (int i = 0; i < apsN; i++) order[i] = i;
     for (int i = 1; i < apsN; i++)
-      for (int j = i; j > 0 && aps[order[j]].rssi > aps[order[j - 1]].rssi; j--) std::swap(order[j], order[j - 1]);
+      for (int j = i; j > 0 && (isPref(aps[order[j]].b) || (!isPref(aps[order[j - 1]].b) && aps[order[j]].rssi > aps[order[j - 1]].rssi)); j--)
+        std::swap(order[j], order[j - 1]);
     const KnownAp& a = aps[order[fallback++ % apsN]];
     log_w("wifi: not connected; '%s' not heard (%d other networks were): trying %02X:%02X:%02X:%02X:%02X:%02X on channel %d (%d dBm when last heard)",
           want.c_str(), n < 0 ? 0 : n, a.b[0], a.b[1], a.b[2], a.b[3], a.b[4], a.b[5], a.ch, a.rssi);
@@ -404,8 +444,9 @@ static void linkLog() {
 // back in between, and the access point holds our packets meanwhile, so it costs short pauses, not
 // the connection. That's why it only runs when the signal is already poor.
 static void roam() {
-  constexpr int WEAK_DBM = -70, BETTER_BY_DB = 8;
+  constexpr int WEAK_DBM = -70, BETTER_BY_DB = 8, PREF_USABLE_DBM = -80;
   constexpr uint32_t WEAK_FOR_MS = 60000, EVERY_MS = 120000;
+  constexpr uint32_t BACK_EVERY_MS = 300000;  // away from the preferred access point: look for it this often
   constexpr uint32_t LISTEN_MS = 60;  // per channel (the default is 120)
   static uint32_t weakSince = 0, lastLook = 0;
   static bool looking = false;
@@ -424,7 +465,7 @@ static void roam() {
     looking = false;
     String want = netcfg::ssid();
     const uint8_t* cur = WiFi.BSSID();
-    int curRssi = sampledRssi, best = -1;
+    int curRssi = sampledRssi, best = -1, prefAt = -1;
     for (int i = 0; i < n; i++) {
       const uint8_t* b = WiFi.BSSID(i);
       if (WiFi.SSID(i) != want && !(WiFi.SSID(i).isEmpty() && isKnownAp(b))) continue;
@@ -433,8 +474,23 @@ static void roam() {
         curRssi = WiFi.RSSI(i);  // the same search's reading of where we are: a fair comparison
         continue;
       }
+      if (isPref(b)) prefAt = i;
       if (recentlyDropped(b)) continue;
       if (best < 0 || WiFi.RSSI(i) > WiFi.RSSI(best)) best = i;
+    }
+    // Back to the preferred access point when it's heard and usable.
+    if (prefAt >= 0 && WiFi.RSSI(prefAt) >= PREF_USABLE_DBM) {
+      uint8_t bssid[6];
+      memcpy(bssid, WiFi.BSSID(prefAt), 6);
+      int ch = WiFi.channel(prefAt), rssi = WiFi.RSSI(prefAt);
+      log_event("wifi: the preferred access point %s is heard (channel %d at %d dBm): moving to it", WiFi.BSSIDstr(prefAt).c_str(), ch, rssi);
+      WiFi.scanDelete();
+      WiFi.begin(want.c_str(), netcfg::password().c_str(), ch, bssid);
+      return;
+    }
+    if (isPref(cur) || curRssi > WEAK_DBM) {  // on the preferred one, or only looking for it: stay
+      if (n >= 0) WiFi.scanDelete();
+      return;
     }
     if (best >= 0 && WiFi.RSSI(best) >= curRssi + BETTER_BY_DB) {
       uint8_t bssid[6];
@@ -447,6 +503,19 @@ static void roam() {
     }
     if (n >= 0) WiFi.scanDelete();
     log_i("wifi: signal weak (%d dBm), but no access point of '%s' is clearly stronger", curRssi, want.c_str());
+    return;
+  }
+  bool away = hasPref() && !isPref(WiFi.BSSID());
+  if (away && (prefLook || !lastLook || now - lastLook >= BACK_EVERY_MS)) {
+    prefLook = false;
+    lastLook = now ? now : 1;
+    if (WiFi.scanNetworks(true, true, false, LISTEN_MS) == WIFI_SCAN_RUNNING) looking = true;
+    return;
+  }
+  prefLook = false;
+  // On the preferred access point the radio stays, weak or not (it's left only if it goes).
+  if (!away && hasPref()) {
+    weakSince = 0;
     return;
   }
   if (!sampledRssi || sampledRssi > WEAK_DBM) {
@@ -520,6 +589,30 @@ void loop() {
     log_w("ethernet: down; back to Wi-Fi");
     WiFi.setAutoReconnect(true);
     if (netcfg::hasWifi() && !WiFi.isConnected()) WiFi.begin(netcfg::ssid().c_str(), netcfg::password().c_str());
+  }
+}
+
+void apsJson(JsonArray out) {
+  loadAps();
+  bool on = !wired() && WiFi.status() == WL_CONNECTED;
+  const uint8_t* cur = on ? WiFi.BSSID() : nullptr;
+  for (int i = 0; i < apsN; i++) {
+    JsonObject o = out.add<JsonObject>();
+    o["id"] = apId(aps[i].b);
+    o["ch"] = aps[i].ch;
+    o["rssi"] = aps[i].rssi;
+    if (cur && !memcmp(cur, aps[i].b, 6)) o["now"] = true;
+    if (isPref(aps[i].b)) o["pref"] = true;
+  }
+  // A preferred one not heard since the list was cleared still shows, so it can be unset.
+  if (hasPref()) {
+    bool listed = false;
+    for (int i = 0; i < apsN; i++) listed |= !memcmp(aps[i].b, pref, 6);
+    if (!listed) {
+      JsonObject o = out.add<JsonObject>();
+      o["id"] = apId(pref);
+      o["pref"] = true;
+    }
   }
 }
 

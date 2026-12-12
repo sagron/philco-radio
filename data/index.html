@@ -901,6 +901,7 @@
     <div class="row"><input id="hostName" type="text" autocapitalize="off" spellcheck="false" placeholder="same as the radio's name" style="flex:1"><span class="np" style="flex:0 0 auto;align-self:center">.local</span><button id="saveHost" style="flex:0 0 auto">Save</button></div>
     <div class="np" id="hostMsg">Leave it empty to follow the radio's name (a radio called "Den" is shantyman-den.local). Letters, numbers and dashes. If another device already uses the name, the radio adds -2. The QR codes use the address, which works everywhere.</div>
     <div class="list" style="margin-top:8px"><div class="item"><div>Wi-Fi 6<small id="wifi6Msg">Off</small></div><button id="wifi6">Off</button></div></div>
+    <div class="list" style="margin-top:8px"><div class="item"><div>Preferred access point<small id="apPrefMsg">None: the radio joins the strongest it hears.</small></div><select id="apPref" style="flex:0 0 auto;max-width:55%"></select></div></div>
     <div class="row" style="margin-top:10px"><button id="wifiReset">Change WiFi network…</button></div>
   </section>
 
@@ -1136,7 +1137,7 @@ function startDemo() {
       receiver: 0, rxNow: 'USB SDR', rxChip: true, rxSdrBuilt: true, rxSdr: 'RTL-SDR Blog V4', rxDb: -31 },
     mains: { out: false, pct: 100, left: 790, w: 3.1, meter: true, lamp: true },
     mainsCfg: { fitted: true, wh: 40, light: 2, level: 20, locator: true, amp: false, meter: true, mcp: true, speaker: true, wx: true, radio: true, dial: true, glow: true } };
-  S = { ...wxDemo, type: 'state', power: true, source: 'RADIO', band: 'FM', khz: 97300, volume: 30, muted: false, volStep: 1, ip: '192.168.1.50', host: 'shantyman.local', hostAuto: true, guest: { on: true, open: false, maxVol: 70, count: 0, hours: 24 }, treble: -2, bass: 2, sub: true,
+  S = { ...wxDemo, type: 'state', power: true, source: 'RADIO', band: 'FM', khz: 97300, volume: 30, muted: false, volStep: 1, ip: '192.168.1.50', host: 'shantyman.local', hostAuto: true, wifi6: false, wifiMode: 'Wi-Fi 4, 20 MHz', aps: [{ id: '9E:2A:6F:2C:CF:FA', ch: 6, rssi: -62, now: true }, { id: '9A:2A:6F:26:D4:4B', ch: 11, rssi: -69 }], guest: { on: true, open: false, maxVol: 70, count: 0, hours: 24 }, treble: -2, bass: 2, sub: true,
         profile: 0, profileModified: false, profiles: profiles.map(p => p[0]), brightness: 180, onStation: false, station: '', nowPlaying: '',
         streamError: false, netOk: true, pairing: false, dialHomed: true, sleepMin: 0, sleepSet: 0, dialPos: 6000, wiimHost: '', ampHost: '192.168.1.50', ampName: 'WiiM Amp Pro', ampHow: 'found automatically (mDNS)', ampBusy: false, wiimSubnets: '', amps: [], internetIdx: 0, favorites: [], stRev: 0,
         sked: { auto: true, season: 'b26', checked: Math.round(Date.now() / 1000) - 3 * 3600, status: 'Schedule b26: 1 broadcaster updated, 1 no longer listed', running: false },
@@ -1261,6 +1262,7 @@ function startDemo() {
     else if (c === 'calClear') cal[S.band] = [[R[S.band][0], 600], [R[S.band][1], 11400]];
     else if (c === 'setWiim') { S.wiimHost = m.host; if (m.host) { S.ampHost = m.host; S.ampHow = 'set by you'; } }
     else if (c === 'setSubnets') S.wiimSubnets = m.list;
+    else if (c === 'apPref') (S.aps || []).forEach(a => { a.pref = a.id === m.id; });
     else if (c === 'wifi6') { S.wifi6 = !!m.on; S.wifiMode = m.on ? 'Wi-Fi 6, 20 MHz' : 'Wi-Fi 4, 20 MHz'; }
     else if (c === 'setHostName') { S.hostAuto = !m.name; S.host = (m.name || 'shantyman').toLowerCase().replace(/\.local$/, '') + '.local'; }
     else if (c === 'ampFind') { S.ampBusy = true; setTimeout(() => { S.ampBusy = false; S.amps = [{ ip: '192.168.1.50', name: 'WiiM Amp Pro', mine: true },
@@ -1580,6 +1582,7 @@ function render() {
   if (document.activeElement !== $('#wiimNets')) $('#wiimNets').value = S.wiimSubnets || '';
   if (document.activeElement !== $('#hostName')) $('#hostName').value = S.hostAuto ? '' : (S.host || '').replace(/\.local$/, '');
   $('#hostNow').textContent = S.host || 'shantyman.local';
+  drawApPref();
   $('#wifi6').textContent = S.wifi6 ? 'On' : 'Off'; $('#wifi6').classList.toggle('on', !!S.wifi6);
   $('#wifi6Msg').textContent = (S.wifi6 ? 'On. Turn it off if the radio keeps dropping off Wi-Fi.' : 'Off: the radio joins as Wi-Fi 4, which has been steadier.') +
     (S.link === 'ethernet' ? '' : S.wifiMode ? ` Now: ${S.wifiMode}.` : '');
@@ -3055,6 +3058,21 @@ async function setLog(body) {
   catch (e) { uiNote(e.message); loadDiag(); }
 }
 $('#logLevel').onchange = () => setLog({ level: $('#logLevel').value });
+// Preferred access point: the network's access points the radio has heard, by address and channel.
+function drawApPref() {
+  const el = $('#apPref'), aps = S.aps || [], p = aps.find(a => a.pref);
+  if (document.activeElement !== el) {
+    const sig = a => a.rssi ? ` · ${a.rssi} dBm` : '';
+    el.innerHTML = '<option value="">None (strongest)</option>' + aps.map(a =>
+      `<option value="${esc(a.id)}">…${esc(a.id.slice(9))} · ch ${a.ch || '?'}${sig(a)}${a.now ? ' · in use' : ''}</option>`).join('');
+    el.value = p ? p.id : '';
+  }
+  const now = aps.find(a => a.now);
+  $('#apPrefMsg').textContent = !p ? 'None: the radio joins the strongest it hears.' :
+    (p.now ? 'On it now. ' : now ? 'Not on it now: the radio goes back when it hears it. ' : '') +
+    'The radio stays on it, and uses another only while it can\'t be reached.';
+}
+$('#apPref').onchange = () => send({ cmd: 'apPref', id: $('#apPref').value });
 $('#wifi6').onclick = () => send({ cmd: 'wifi6', on: !S.wifi6 });
 $('#logSd').onclick = () => setLog({ sd: !$('#logSd').classList.contains('on') });
 $('#logSdSet').onclick = () => {
