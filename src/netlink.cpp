@@ -308,6 +308,10 @@ static void noPowerSave() {
   if (set) return;
   set = true;
   if (!WiFi.setSleep(false)) log_w("wifi: couldn't turn power saving off");
+  // The access point's beacons (about 10 a second) going missing for 6 s drops the link (the
+  // driver's default), and getting back on takes 10-15 s of refusals. On the bench it dropped every
+  // few minutes like that at a good -64 dBm; a gap of up to 20 s is now ridden out instead.
+  if (esp_err_t e = esp_wifi_set_inactive_time(WIFI_IF_STA, 20); e != ESP_OK) log_w("wifi: couldn't lengthen the beacon timeout (%d)", e);
   // Which Wi-Fi standard the access point agreed to, and how loud the radio may transmit.
   wifi_phy_mode_t phy = WIFI_PHY_MODE_LR;
   int8_t txq = 0;
