@@ -1,9 +1,10 @@
 // Find my radio: a phone on the home Wi-Fi opens /find and is shown the radios on the same
 // internet connection, so nobody needs ".local" names to work (Philips Hue finds bridges the same way).
 //
-// A radio reports its local address (POST /announce {ip, id}) only for the first hour after setup,
-// or until its first account is made. Only private addresses are kept (no way to point people at
-// some other site), for an hour, grouped by the public address the report came from, with the
+// A radio reports its local address (POST /announce {ip, id}) when it starts, when the address
+// changes and then hourly, unless its owner switched this off, so the page lists the radios on the
+// network. Only private addresses are kept (no way to point people at some other site), for 2 hours
+// after the last report (a radio switched off drops off the list), grouped by the public address it came from, with the
 // radio's name on the home network ("shantyman", shown as shantyman.local: it stays when the
 // router gives the radio a new address) and no other names.
 // Several homes can share one public address (carrier-grade NAT), so the page shows just numbers.
@@ -14,17 +15,18 @@ import { page, esc } from './oauth.mjs';
 import { privateIp } from './netutil.mjs';
 
 const now = () => Math.floor(Date.now() / 1000);
-const KEEP = 3600, MAX = 8;
+const KEEP = 7200, MAX = 8;  // one missed hourly report; up to 8 radios per connection
 const keyFor = ip => 'here#' + crypto.createHash('sha256').update(String(ip)).digest('hex').slice(0, 32);
 
 export { privateIp };
 
-// {ip, id} = here I am; {id, forget: true} = take me off (the first account was made, or the owner
-// turned it off), so the radio doesn't linger on the page for the rest of the hour.
+// {ip, id} = here I am; {id, forget: true} = take me off (the owner turned it off), so the radio
+// doesn't linger on the page for the next 2 hours.
 export async function announce(body, ip) {
   const addr = String(body?.ip || ''), id = String(body?.id || '').replace(/[^0-9a-f]/gi, '').toLowerCase().slice(0, 32), forget = body?.forget === true;
   if (id.length < 8 || (!forget && !privateIp(addr))) return { status: 400, body: { error: 'bad_request' } };
-  if (!(await rate(`here#${ip}#${Math.floor(now() / 3600)}`, 30, 3600))) return { status: 429, body: { error: 'slow_down' } };
+  // Up to 8 radios on one connection, each reporting hourly, restarting or retrying now and then.
+  if (!(await rate(`here#${ip}#${Math.floor(now() / 3600)}`, 60, 3600))) return { status: 429, body: { error: 'slow_down' } };
   const k = keyFor(ip), cur = (await store().get(k)) || { radios: {} };
   const radios = Object.fromEntries(Object.entries(cur.radios || {}).filter(([, r]) => r.t > now() - KEEP));
   if (forget) delete radios[id];
@@ -79,6 +81,6 @@ export async function findPage(ip, q = {}) {
     ? `<h1>${brand}</h1><p>${list.length === 1 ? 'Your radio is here:' : 'Radios on this network:'}</p>${list.map(a =>
         `<p><a href="https://${esc(a.name || a.ip)}/" style="display:block;text-align:center;background:#f2a541;color:#1a1206;padding:12px;border-radius:10px;font:600 20px ui-monospace,monospace;text-decoration:none">${esc(a.ip)}</a></p>` +
         (a.local ? `<p style="text-align:center;margin-top:-4px">or <a style="color:#f7c67a" href="https://${esc(a.local)}.local/">${esc(a.local)}.local</a>: that name stays when the router gives the radio a new address.</p>` : '')).join('')}${list.every(a => a.name) ? '' : warn}<p>Bookmark it, or tap <i>Share → Add to Home Screen</i> once it opens.</p>`
-    : `<h1>${brand}</h1><p class="err">No radio found yet.</p><p>Check that this phone is on your home Wi-Fi (not mobile data), wait a minute after setup and reload. A radio shows here for an hour after it's set up.</p><p>Or open <b>https://<i>radio name</i>.local</b> (for a new radio, <a style="color:#f7c67a" href="https://shantyman.local/">https://shantyman.local</a>), or look for the radio in your router's list of devices.</p>`;
+    : `<h1>${brand}</h1><p class="err">No radio found yet.</p><p>Check that this phone is on your home Wi-Fi (not mobile data), wait a minute after setup and reload. Radios show here while they're switched on (unless their owner turned this off in the app).</p><p>Or open <b>https://<i>radio name</i>.local</b> (for a new radio, <a style="color:#f7c67a" href="https://shantyman.local/">https://shantyman.local</a>), or look for the radio in your router's list of devices.</p>`;
   return { html: page(`Find Your ${brand}`, `<div class="box">${body}</div>`, { site: true }) };
 }

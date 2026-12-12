@@ -197,7 +197,7 @@ inline constexpr Key KEYS[] = {
     {"net", "subnets", Keep::Backup, ""},
     {"net", "host", Keep::Backup, ""},
     {"net", "findMe", Keep::Backup, ""},
-    {"net", "fresh", Keep::Drop, "\"find my radio\" for an hour after the setup page"},
+    {"net", "fresh", Keep::Drop, "set by the setup page; no longer used (Find my radio is on while findMe is)"},
     {"net", "ip", Keep::Drop, "the address the radio last had"},
     {"net", "ipOld", Keep::Drop, "the address before a change, until the admin dismisses the notice"},
     {"rb", "*", Keep::Drop, "update safety: counts the starts of a new version and remembers one that failed"},

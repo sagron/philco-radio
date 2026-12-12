@@ -900,6 +900,7 @@
     <label>Name on the network <span class="np">(open it as <b id="hostNow">shantyman.local</b>)</span></label>
     <div class="row"><input id="hostName" type="text" autocapitalize="off" spellcheck="false" placeholder="same as the radio's name" style="flex:1"><span class="np" style="flex:0 0 auto;align-self:center">.local</span><button id="saveHost" style="flex:0 0 auto">Save</button></div>
     <div class="np" id="hostMsg">Leave it empty to follow the radio's name (a radio called "Den" is shantyman-den.local). Letters, numbers and dashes. If another device already uses the name, the radio adds -2. The QR codes use the address, which works everywhere.</div>
+    <div class="list" style="margin-top:8px"><div class="item"><div>Find my radio<small>Lists the radio on find.shantyman.app while it's on, for phones on this home network only: its address and name here, nothing else.</small></div><button id="findMe">On</button></div></div>
     <div class="list" style="margin-top:8px"><div class="item"><div>Wi-Fi 6<small id="wifi6Msg">Off</small></div><button id="wifi6">Off</button></div></div>
     <div class="list" style="margin-top:8px"><div class="item"><div>Preferred access point<small id="apPrefMsg">None: the radio joins the strongest it hears.</small></div><select id="apPref" style="flex:0 0 auto;max-width:55%"></select></div></div>
     <div class="list" style="margin-top:8px"><div class="item"><div>Wi-Fi network<small id="wifiNow">—</small></div><button id="wifiChange">Change…</button></div></div>
@@ -1274,6 +1275,7 @@ function startDemo() {
     else if (c === 'setWiim') { S.wiimHost = m.host; if (m.host) { S.ampHost = m.host; S.ampHow = 'set by you'; } }
     else if (c === 'setSubnets') S.wiimSubnets = m.list;
     else if (c === 'apPref') (S.aps || []).forEach(a => { a.pref = a.id === m.id; });
+    else if (c === 'findMe') S.findMe = !!m.on;
     else if (c === 'wifiScan') { S.wifiJoin = null; S.wifiNets = { scanning: false, list: [{ ssid: 'Home', rssi: -58 }, { ssid: 'Home-Guest', rssi: -61 }, { ssid: 'Neighbours', rssi: -80 }, { ssid: 'Cafe', rssi: -86, open: true }] }; }
     else if (c === 'wifiJoin') { S.wifiJoin = m.pass && m.pass.length >= 8 ? { state: 'joined', ssid: m.ssid, ip: '192.168.1.50' } : { state: 'failed', ssid: m.ssid, error: 'The network turned the password down: check it and try again.' }; if (S.wifiJoin.state === 'joined') S.wifiSsid = m.ssid; }
     else if (c === 'wifi6') { S.wifi6 = !!m.on; S.wifiMode = m.on ? 'Wi-Fi 6, 20 MHz' : 'Wi-Fi 4, 20 MHz'; }
@@ -1597,6 +1599,7 @@ function render() {
   $('#hostNow').textContent = S.host || 'shantyman.local';
   drawApPref();
   drawWifi();
+  $('#findMe').textContent = S.findMe === false ? 'Off' : 'On'; $('#findMe').classList.toggle('on', S.findMe !== false);
   $('#wifi6').textContent = S.wifi6 ? 'On' : 'Off'; $('#wifi6').classList.toggle('on', !!S.wifi6);
   $('#wifi6Msg').textContent = (S.wifi6 ? 'On. Turn it off if the radio keeps dropping off Wi-Fi.' : 'Off: the radio joins as Wi-Fi 4, which has been steadier.') +
     (S.link === 'ethernet' ? '' : S.wifiMode ? ` Now: ${S.wifiMode}.` : '');
@@ -3127,6 +3130,7 @@ $('#wifiJoin').onclick = async () => {
   $('#wifiBox').hidden = true;
 };
 $('#apPref').onchange = () => send({ cmd: 'apPref', id: $('#apPref').value });
+$('#findMe').onclick = () => send({ cmd: 'findMe', on: S.findMe === false });
 $('#wifi6').onclick = () => send({ cmd: 'wifi6', on: !S.wifi6 });
 $('#logSd').onclick = () => setLog({ sd: !$('#logSd').classList.contains('on') });
 $('#logSdSet').onclick = () => {

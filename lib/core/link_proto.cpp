@@ -74,7 +74,7 @@ bool commandAllowed(Role r, const char* cmd) {
   static const char* const playOk[] = {"power", "volume", "mute", "source", "tune", "step", "next", "track", "playPause",
                                        "playInternet", "seek", "musicWanted", "profile", "sleep", "lightScene", "mood", "endMood",
                                        "weatherRadio", "wxSilence", "outageLight", nullptr};  // anyone can silence a weather alert, or light the room in a power cut
-  static const char* const adminOnly[] = {"wifiReset", "wifiScan", "wifiJoin", "wifi6", "apPref", "setWiim", "ampFind", "setHostName", "setSubnets", "guest",
+  static const char* const adminOnly[] = {"wifiReset", "wifiScan", "wifiJoin", "findMe", "wifi6", "apPref", "setWiim", "ampFind", "setHostName", "setSubnets", "guest",
                                           "guestNewKey", "fwCheck", "fwInstall", "fwAuto", "fwChannel", "controlsReset", "knobZero", "test", "irLearn",
                                           "setTz", "setZip", "setLocation", "locationAuto", "moodsReset", "lightScenesReset", "wxConfig", "wxTest", "mainsConfig",
                                           "haConfig", "haLinks", "haDevices", "haTest", "alertDismiss", "castConfig", "wiimName",

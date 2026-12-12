@@ -452,36 +452,38 @@ static void work(uint32_t now) {
   }
 }
 
-// "Find my radio": while the radio is new (no accounts yet) or for an hour after a Wi-Fi setup, it
-// tells the voice service its address on the home network every 5 minutes, so the phone that set
-// it up can open <service>/find instead of relying on ".local" names. Only the address, its name on
-// the home network (shantyman.local, which stays when the address changes) and a random id go; the
-// service keeps them an hour and shows them to that same internet connection.
-static uint32_t findMeUntil = 0;
+// "Find my radio": while it's on (and the owner hasn't turned it off in the app or on the setup page),
+// the radio tells the voice service its address on the home network when it starts, when the
+// address changes and then once an hour (2 minutes later if a report fails), so any phone
+// at home can open <service>/find instead of relying on ".local" names. Only the address, its name
+// on the home network (shantyman.local, which stays when the address changes) and a random id go;
+// the service keeps them 2 hours after the last report (one may go missing) and shows them to that
+// same internet connection, so the page lists the radios that are on.
 String secureName();
 static String findId;
 static void findMe(uint32_t now) {
   static uint32_t last = 0;
   static bool listed = false;  // reported, and not taken off yet
   if (!netlink::up() || (uint32_t)netlink::ip() == 0) return;
-  if (netcfg::takeIpChanged()) {  // a new address: findable again for an hour, from now
-    findMeUntil = now + 3600000UL;
-    last = 0;
-  }
-  bool fresh = netcfg::findMeAllowed() && (accounts::needsSetup() || (findMeUntil && (int32_t)(findMeUntil - now) > 0));
-  if (!fresh) {
-    if (listed) {  // the first account was made (or it was turned off): off the page now, not in an hour
-      JsonDocument b, r;
-      b["id"] = findId;
-      b["forget"] = true;
-      int code = post("/announce", b, r);
-      if (code == 200 || code == 400) listed = false;
-      else last = now;  // try again in a while
-      log_i("find-my-radio: taken off (%d)", code);
+  static uint32_t wait = 0;
+  if (netcfg::takeIpChanged()) last = 0;  // a new address: reported now, not in up to an hour
+  if (!netcfg::findMeAllowed()) {
+    if (!listed) {
+      last = 0;  // turned on again: reported straight away
+      return;
     }
+    if (last && now - last < 120000) return;  // a failed take-off: again in 2 minutes
+    // Turned off: off the page now, not in 2 hours.
+    JsonDocument b, r;
+    b["id"] = findId;
+    b["forget"] = true;
+    int code = post("/announce", b, r);
+    if (code == 200 || code == 400) listed = false;
+    last = listed ? now : 0;
+    log_i("find-my-radio: taken off (%d)", code);
     return;
   }
-  if (last && now - last < 300000) return;
+  if (last && now - last < wait) return;
   last = now;
   JsonDocument b, r;
   b["ip"] = netlink::ip().toString();
@@ -493,6 +495,7 @@ static void findMe(uint32_t now) {
   }
   int code = post("/announce", b, r);
   if (code == 200) listed = true;
+  wait = code == 200 ? 3600000UL : 120000UL;
   log_i("find-my-radio: announced %s (%d)", netlink::ip().toString().c_str(), code);
 }
 
@@ -715,7 +718,7 @@ void begin() {
     }
     p.end();
   }
-  if (netcfg::takeFreshSetup()) findMeUntil = millis() + 3600000UL;  // just set up on the setup page
+  netcfg::takeFreshSetup();  // (earlier firmware listed the radio only for an hour after setup)
   mqtt.setBufferSize(8192);
   mqtt.setKeepAlive(60);
   mqtt.setCallback(onMessage);

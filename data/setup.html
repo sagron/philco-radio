@@ -96,8 +96,8 @@ button, [role="button"], summary { transition: scale .08s ease-out, filter .08s 
         <label>WiiM IP address (optional: the radio finds it by itself)</label>
         <input name="wiim" inputmode="decimal" placeholder="192.168.1.50">
       </details>
-      <label class="check"><input type="checkbox" name="findMe" value="1" checked> Let my phone find the radio online for an hour</label>
-      <p class="small">If this phone loses the setup page, open <b>Find my radio</b> on your home Wi-Fi to get the radio's address. The radio sends only its address on your home network, and stops once you create your account.</p>
+      <label class="check"><input type="checkbox" name="findMe" value="1" checked> List the radio on Find my radio</label>
+      <p class="small">If this phone loses the setup page, open <b>Find my radio</b> on your home Wi-Fi to get the radio's address. The radio sends only its address and name on your home network, when it starts and then once an hour; it's shown only to phones on the same internet connection. You can turn it off in the app (Setup, Network).</p>
       <p class="err" id="err" hidden></p>
       <button id="go">Connect</button>
     </form>

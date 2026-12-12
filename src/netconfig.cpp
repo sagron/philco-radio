@@ -141,7 +141,7 @@ bool save(const String& ssid, const String& pass, const String& wiim, const Stri
   p.putString("pass", pass);
   if (!wiim.isEmpty()) p.putString("wiim", wiim);
   if (!uiPass.isEmpty()) p.putString("ui", uiPass);
-  p.putBool("fresh", true);  // "find my radio" for an hour after the restart
+  p.putBool("fresh", true);  // (read once at start; earlier firmware listed the radio for an hour after setup)
   p.end();
   load();
   return true;

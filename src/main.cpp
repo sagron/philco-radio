@@ -319,7 +319,7 @@ void loop() {
       touchState(false);
     }
     // A new DHCP address (at a restart or while running): new self-signed certificate for it,
-    // "find my radio" for an hour, and a notice for the admin (bookmarks, printed guest cards).
+    // "find my radio" reports it at once, and a notice for the admin (bookmarks, printed guest cards).
     static uint32_t ipCheck = 0;
     if (now - ipCheck > 5000) {
       ipCheck = now;

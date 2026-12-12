@@ -38,6 +38,17 @@ test('the page shows the radio\'s .local name too, and only a plain name', async
   assert.doesNotMatch(page, /evil|<script>/);
 });
 
+test('a radio drops off 2 hours after its last report', async () => {
+  const real = Date.now;
+  try {
+    await find.announce({ ip: '192.168.1.42', id: 'a1b2c3d4e5f6' }, '1.2.3.4');
+    Date.now = () => real() + 119 * 60e3;
+    assert.deepEqual(await find.found('1.2.3.4'), ['192.168.1.42']);
+    Date.now = () => real() + 121 * 60e3;
+    assert.deepEqual(await find.found('1.2.3.4'), []);
+  } finally { Date.now = real; }
+});
+
 test('a radio can take itself off at once', async () => {
   await find.announce({ ip: '192.168.1.42', id: 'a1b2c3d4e5f6' }, '1.2.3.4');
   assert.equal((await find.announce({ id: 'a1b2c3d4e5f6', forget: true }, '1.2.3.4')).status, 200);
