@@ -254,7 +254,9 @@ There are two channels (Setup → **Firmware** → *Update channel*):
 - **Stable:** open the repo on GitHub → **Actions** → **build** → **Run workflow** and enter a version
   like `v0.2.0` (or push a tag of that name).
 
-Either way CI publishes `firmware.bin` and `littlefs.bin`. The radio checks its channel a minute after
+Either way CI publishes `firmware.bin` and `littlefs.bin`. The radio downloads each whole into
+memory and checks it before writing anything; if the connection breaks part way, it picks up where
+it stopped (up to 4 tries). The radio checks its channel a minute after
 starting and then every 6 hours (Setup → **Firmware** shows it). Only a newer build of the channel
 it's already running installs by itself; moving to the other channel is offered but waits for a tap,
 so a radio never goes back to an older version on its own. The download is
