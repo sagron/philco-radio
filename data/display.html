@@ -277,8 +277,9 @@
   #volTrack { position: relative; width: 6vmin; min-width: 30px; height: 34vmin; min-height: 150px; border-radius: 99px; background: #ffffff14; cursor: pointer;
     touch-action: none; outline: none; }
   #volFill { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 99px; background: var(--amber); }
-  #volKnob { position: absolute; left: 50%; width: 5vmin; min-width: 24px; height: 5vmin; min-height: 24px; margin: 0 0 0 calc(-2.5vmin); border-radius: 50%;
-    background: var(--glow); box-shadow: 0 0 1.5vmin rgba(var(--amber-rgb),.6); transform: translateY(50%); pointer-events: none; }
+  /* Centred on its spot by its own size (a margin in vmin missed once the knob hit its 24px minimum). */
+  #volKnob { position: absolute; left: 50%; width: 5vmin; min-width: 24px; height: 5vmin; min-height: 24px; border-radius: 50%;
+    background: var(--glow); box-shadow: 0 0 1.5vmin rgba(var(--amber-rgb),.6); transform: translate(-50%, 50%); pointer-events: none; }
   #volNum { font-variant-numeric: tabular-nums; color: var(--cream); font-size: 2.4vmin; min-height: 1.2em; }
   body.muted #volFill { background: var(--dim); }
   /* With room (landscape), the slider lies flat: − [slider] + mute. */
@@ -287,7 +288,7 @@
     #volPop #bVolDn { order: 1; } #volPop #volTrack { order: 2; } #volPop #bVolUp { order: 3; } #volPop #volNum { order: 4; min-width: 3.5em; text-align: center; } #volPop #bMute { order: 5; }
     #volTrack { width: 40vmin; min-width: 180px; height: 6vmin; min-height: 30px; }
     #volFill { top: 0; right: auto; bottom: 0; left: 0; height: auto !important; }
-    #volKnob { left: auto; top: 50%; margin: calc(-2.5vmin) 0 0 calc(-2.5vmin); transform: none; bottom: auto !important; }
+    #volKnob { top: 50%; transform: translate(-50%, -50%); bottom: auto !important; }
   }
   /* Playback (previous / play-pause / next) sits under the track progress. */
   #trans { display: flex; visibility: hidden; gap: 1.5vmin; margin-top: 2.5vmin; max-width: 70vmin; justify-content: center; min-height: max(6.5vmin, 34px); }
@@ -1157,13 +1158,22 @@ $('#bMute').onclick = e => { e.stopPropagation(); send({ cmd: 'mute', on: !S.mut
 // + / − step by the radio's volume step, and mute. It closes on a tap elsewhere or after 6 s idle.
 var volDragging = false, volPopT = 0, volSendT = 0, volPending = null;
 const volFlat = () => getComputedStyle($('#volPop')).flexDirection === 'row';
+// The knob's centre runs between the track's rounded ends (half its thickness in from each), so at
+// 0 and 100 it sits inside the bar rather than half off it; dragging maps over the same stretch.
+function volSpan() {
+  const r = $('#volTrack').getBoundingClientRect(), flat = volFlat();
+  const len = flat ? r.width : r.height, end = (flat ? r.height : r.width) / 2;
+  return { r, flat, end, run: Math.max(1, len - 2 * end) };
+}
 function drawVol(v) {
   v = Math.max(0, Math.min(100, Math.round(v)));
-  const flat = volFlat();
-  $('#volFill').style.height = flat ? '' : v + '%';
-  $('#volFill').style.width = flat ? v + '%' : '';
-  $('#volKnob').style.bottom = flat ? '' : v + '%';
-  $('#volKnob').style.left = flat ? v + '%' : '';
+  if ($('#volPop').classList.contains('open')) {  // closed, it has no size: drawn again on opening
+    const { flat, end, run } = volSpan(), at = end + run * v / 100 + 'px', fill = v ? at : '0px';
+    $('#volFill').style.height = flat ? '' : fill;
+    $('#volFill').style.width = flat ? fill : '';
+    $('#volKnob').style.bottom = flat ? '' : at;
+    $('#volKnob').style.left = flat ? at : '';
+  }
   $('#volNum').textContent = S && S.muted ? 'Muted' : String(v);
   $('#volTrack').setAttribute('aria-valuenow', v);
 }
@@ -1270,7 +1280,7 @@ $('#volPop').onpointerdown = e => e.stopPropagation();
 document.addEventListener('pointerdown', e => { if (!$('#volCtl').contains(e.target)) openVol(false); }, true);
 {
   const tr = $('#volTrack');
-  const at = e => { const r = tr.getBoundingClientRect(); return volFlat() ? (e.clientX - r.left) / r.width * 100 : (r.bottom - e.clientY) / r.height * 100; };
+  const at = e => { const { r, flat, end, run } = volSpan(); return ((flat ? e.clientX - r.left : r.bottom - e.clientY) - end) / run * 100; };
   tr.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); volDragging = true; tr.setPointerCapture(e.pointerId); volSet(at(e)); };
   tr.onpointermove = e => { if (volDragging) volSet(at(e)); };
   tr.onpointerup = tr.onpointercancel = () => { volDragging = false; };
@@ -1687,7 +1697,7 @@ function fitPop(el) {
   new MutationObserver(() => { clearTimeout(t); t = setTimeout(clockFit, 60); })
     .observe(document.querySelector('header'), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class', 'style', 'data-initial'] });
 }
-function onTurn() { relayout(); setTimeout(relayout, 150); setTimeout(relayout, 500); ['#srcMenu', '#volPop', '#moodPop', '#whoMenu'].forEach(q => { const e = $(q); if (e && e.classList.contains('open')) fitPop(e); }); }
+function onTurn() { if (S) setTimeout(() => drawVol(S.volume), 200); relayout(); setTimeout(relayout, 150); setTimeout(relayout, 500); ['#srcMenu', '#volPop', '#moodPop', '#whoMenu'].forEach(q => { const e = $(q); if (e && e.classList.contains('open')) fitPop(e); }); }
 addEventListener('resize', onTurn);
 setTimeout(onTurn, 300);  // once everything has its first size
 addEventListener('orientationchange', onTurn);

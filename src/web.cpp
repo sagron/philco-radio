@@ -120,7 +120,7 @@ static const char* announceUploadError = "";  // why the last recording upload w
 String guestStateJson(const String& full) {
   JsonDocument d;
   if (deserializeJson(d, full)) return "{}";
-  for (const char* k : {"ha", "haLinks", "cloud", "alerts", "fw", "ip", "host", "local", "zip", "wiimHost", "wiimSubnets", "amps",
+  for (const char* k : {"ha", "haLinks", "cloud", "alerts", "fw", "ip", "host", "local", "zip", "wiimHost", "wiimSubnets", "amps", "wifi6", "wifiMode",
                         "ampHost", "ampHow", "test", "alarm", "announce", "rooms", "sked", "streams", "wxCfg", "mainsCfg", "dl"})
     d.remove(k);
   if (d["guest"].is<JsonObject>()) d["guest"].remove("key");
@@ -258,6 +258,8 @@ static String stateJson() {
   }  // pages use it to follow the radio to a new address (Find my radio)
   d["host"] = netcfg::liveHostName() + ".local";
   d["hostAuto"] = netcfg::hostFollowsName();
+  d["wifi6"] = netlink::wifi6();
+  d["wifiMode"] = netlink::linkMode();
   JsonObject g = d["guest"].to<JsonObject>();
   g["on"] = state.guestOn;
   g["open"] = state.guestOpen;
@@ -838,6 +840,7 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   else if (!strcmp(c, "localNow")) local::updateNow();
   else if (!strcmp(c, "localAuto")) local::setAuto(d["on"] | true);
   else if (!strcmp(c, "wifiReset")) pendingWifiReset = true;
+  else if (!strcmp(c, "wifi6")) netlink::setWifi6(d["on"] | false);
   else if (!strcmp(c, "tunerScan")) {  // {band}: look for stations the receiver picks up
     shantyman::Band b;
     if (tuner::fitted() && shantyman::bandFromName(d["band"] | "", b)) radio::scan(b);

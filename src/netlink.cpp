@@ -100,7 +100,36 @@ void begin(bool now) {
 
 bool portOn() { return started; }
 
+// Wi-Fi 6: read once, then kept here. Off unless turned on in the app: the radio's drops so far came
+// on a link that had agreed Wi-Fi 6, and two hours as Wi-Fi 4 were clean.
+static int8_t ax = -1;
+static bool rejoin = false;  // the setting changed: join again in loop() (not from the web task)
+static const char* mode = "";
+bool wifi6() {
+  if (ax < 0) {
+    Preferences p;
+    ax = p.begin("net", true) && p.getBool("ax", false);
+    p.end();
+  }
+  return ax;
+}
+void setWifi6(bool on) {
+  if (on == wifi6()) return;
+  Preferences p;
+  if (p.begin("net", false)) {
+    p.putBool("ax", on);
+    p.end();
+  }
+  ax = on;
+  log_event("wifi: Wi-Fi 6 %s; joining again", on ? "on" : "off");
+  rejoin = true;
+}
+const char* linkMode() { return !wired() && WiFi.status() == WL_CONNECTED ? mode : ""; }
+
 void prepareWifi() {
+  uint8_t protocols = WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N | (wifi6() ? WIFI_PROTOCOL_11AX : 0);
+  if (esp_err_t e = esp_wifi_set_protocol(WIFI_IF_STA, protocols); e != ESP_OK)
+    log_w("wifi: couldn't set Wi-Fi 6 %s (%d)", wifi6() ? "on" : "off", e);
   // The framework's default is a fast search that joins the first access point of the network it
   // hears, however weak; this network has several (channels 1, 6 and 11), so the radio's own
   // reconnecting often landed on a distant one. Every channel is heard, then the strongest joined.
@@ -392,13 +421,13 @@ static void noPowerSave() {
   int8_t txq = 0;
   bool known = esp_wifi_sta_get_negotiated_phymode(&phy) == ESP_OK;
   esp_wifi_get_max_tx_power(&txq);
-  const char* mode = !known                     ? "unknown"
-                     : phy == WIFI_PHY_MODE_11B  ? "802.11b"
-                     : phy == WIFI_PHY_MODE_11G  ? "802.11g"
-                     : phy == WIFI_PHY_MODE_HT20 ? "Wi-Fi 4, 20 MHz"
-                     : phy == WIFI_PHY_MODE_HT40 ? "Wi-Fi 4, 40 MHz"
-                     : phy == WIFI_PHY_MODE_HE20 ? "Wi-Fi 6, 20 MHz"
-                                                 : "other";
+  mode = !known                     ? "unknown"
+         : phy == WIFI_PHY_MODE_11B  ? "802.11b"
+         : phy == WIFI_PHY_MODE_11G  ? "802.11g"
+         : phy == WIFI_PHY_MODE_HT20 ? "Wi-Fi 4, 20 MHz"
+         : phy == WIFI_PHY_MODE_HT40 ? "Wi-Fi 4, 40 MHz"
+         : phy == WIFI_PHY_MODE_HE20 ? "Wi-Fi 6, 20 MHz"
+                                     : "other";
   log_event("wifi: link is %s; transmit power up to %.1f dBm", mode, txq / 4.0);
 }
 
@@ -409,6 +438,14 @@ void loop() {
     Network.onEvent(onWifiEvent);
   }
   noPowerSave();
+  if (rejoin) {
+    rejoin = false;
+    prepareWifi();
+    if (!wired() && netcfg::hasWifi() && !netcfg::portalHeld()) {
+      WiFi.disconnect(false);
+      WiFi.begin(netcfg::ssid().c_str(), netcfg::password().c_str());
+    }
+  }
   if (deferred && millis() > BOOT_WINDOW_MS) {
     deferred = false;
     startPort();

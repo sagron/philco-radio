@@ -17,6 +17,10 @@ void loop();        // starts a deferred port; hands over between Ethernet and W
 // How the radio joins: by the strongest access point of the network, on 20 MHz channels. Call after
 // each WiFi.mode() and before WiFi.begin().
 void prepareWifi();
+// Wi-Fi 6 (802.11ax): off by default, so the radio joins as Wi-Fi 4. Changing it rejoins.
+bool wifi6();
+void setWifi6(bool on);
+const char* linkMode();  // what the current Wi-Fi link agreed to: "Wi-Fi 4", "Wi-Fi 6"…, or "" when not on Wi-Fi
 bool portOn();      // the Ethernet port is running (GPIO 35 is Ethernet's, not BOOT's)
 bool up();          // on the home network, either way
 bool wired();       // on it through Ethernet

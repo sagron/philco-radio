@@ -900,6 +900,7 @@
     <label>Name on the network <span class="np">(open it as <b id="hostNow">shantyman.local</b>)</span></label>
     <div class="row"><input id="hostName" type="text" autocapitalize="off" spellcheck="false" placeholder="same as the radio's name" style="flex:1"><span class="np" style="flex:0 0 auto;align-self:center">.local</span><button id="saveHost" style="flex:0 0 auto">Save</button></div>
     <div class="np" id="hostMsg">Leave it empty to follow the radio's name (a radio called "Den" is shantyman-den.local). Letters, numbers and dashes. If another device already uses the name, the radio adds -2. The QR codes use the address, which works everywhere.</div>
+    <div class="list" style="margin-top:8px"><div class="item"><div>Wi-Fi 6<small id="wifi6Msg">Off</small></div><button id="wifi6">Off</button></div></div>
     <div class="row" style="margin-top:10px"><button id="wifiReset">Change WiFi network…</button></div>
   </section>
 
@@ -1260,6 +1261,7 @@ function startDemo() {
     else if (c === 'calClear') cal[S.band] = [[R[S.band][0], 600], [R[S.band][1], 11400]];
     else if (c === 'setWiim') { S.wiimHost = m.host; if (m.host) { S.ampHost = m.host; S.ampHow = 'set by you'; } }
     else if (c === 'setSubnets') S.wiimSubnets = m.list;
+    else if (c === 'wifi6') { S.wifi6 = !!m.on; S.wifiMode = m.on ? 'Wi-Fi 6, 20 MHz' : 'Wi-Fi 4, 20 MHz'; }
     else if (c === 'setHostName') { S.hostAuto = !m.name; S.host = (m.name || 'shantyman').toLowerCase().replace(/\.local$/, '') + '.local'; }
     else if (c === 'ampFind') { S.ampBusy = true; setTimeout(() => { S.ampBusy = false; S.amps = [{ ip: '192.168.1.50', name: 'WiiM Amp Pro', mine: true },
       { ip: '192.168.20.31', name: 'Kitchen WiiM Mini (demo)', mine: false }]; sync(); }, 1500); }
@@ -1578,6 +1580,9 @@ function render() {
   if (document.activeElement !== $('#wiimNets')) $('#wiimNets').value = S.wiimSubnets || '';
   if (document.activeElement !== $('#hostName')) $('#hostName').value = S.hostAuto ? '' : (S.host || '').replace(/\.local$/, '');
   $('#hostNow').textContent = S.host || 'shantyman.local';
+  $('#wifi6').textContent = S.wifi6 ? 'On' : 'Off'; $('#wifi6').classList.toggle('on', !!S.wifi6);
+  $('#wifi6Msg').textContent = (S.wifi6 ? 'On. Turn it off if the radio keeps dropping off Wi-Fi.' : 'Off: the radio joins as Wi-Fi 4, which has been steadier.') +
+    (S.link === 'ethernet' ? '' : S.wifiMode ? ` Now: ${S.wifiMode}.` : '');
   renderAmp();
   renderLocal();
 }
@@ -3050,6 +3055,7 @@ async function setLog(body) {
   catch (e) { uiNote(e.message); loadDiag(); }
 }
 $('#logLevel').onchange = () => setLog({ level: $('#logLevel').value });
+$('#wifi6').onclick = () => send({ cmd: 'wifi6', on: !S.wifi6 });
 $('#logSd').onclick = () => setLog({ sd: !$('#logSd').classList.contains('on') });
 $('#logSdSet').onclick = () => {
   const v = Math.round(+$('#logSdMB').value);

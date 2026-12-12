@@ -180,6 +180,7 @@ inline constexpr Key KEYS[] = {
     {"net", "ui", Keep::Carry, "the password between the radio's front end and its own API: set up once"},
     {"net", "apB", Keep::Drop, "the access point the radio last joined, to aim at first; it finds one again"},
     {"net", "apC", Keep::Drop, "that access point's channel"},
+    {"net", "ax", Keep::Backup, "Wi-Fi 6 on (off by default)"},
     {"log", "level", Keep::Backup, ""},
     {"log", "sd", Keep::Backup, ""},
     {"log", "sdMB", Keep::Backup, ""},
