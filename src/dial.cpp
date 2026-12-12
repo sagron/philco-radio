@@ -21,11 +21,28 @@ static volatile bool homing = false;
 static volatile bool isHomed = false;
 static volatile long target = 0;
 static volatile bool targetChanged = false;
+static volatile bool held = false;  // a power cut (suspend)
+static bool pinsLow = false;
 
 // The home switch lives on the MCP23017 (I2C), which the main loop also uses. Reading it
 // from this task is safe because the Arduino Wire library on ESP32 locks the bus.
 static void task(void*) {
   for (;;) {
+    if (held) {
+      if (!pinsLow) {  // here, in the task that steps: no pulse is ever cut in half
+        digitalWrite(PIN_STEP, LOW);
+        digitalWrite(PIN_DIR, LOW);
+        digitalWrite(PIN_STEPPER_EN, LOW);
+        pinsLow = true;
+      }
+      vTaskDelay(pdMS_TO_TICKS(20));
+      continue;
+    }
+    if (pinsLow) {
+      pinsLow = false;
+      stepper.enableOutputs();
+      homing = true;  // the pointer may have slipped as the supply went
+    }
     if (homing && !inputs::ok()) {
       // No front panel fitted yet (Stage 1): there's no home switch to seek, so don't
       // spend 10+ seconds stepping a motor that isn't there.
@@ -45,9 +62,11 @@ static void task(void*) {
           break;
         }
         if (start - stepper.currentPosition() > DIAL_TRAVEL_STEPS * 12 / 10) break;
+        if (held) break;  // the power went while homing: it homes again when it's back
         stepper.runSpeed();
         taskYIELD();  // the I2C switch read (~0.1 ms) already paces this loop
       }
+      if (held) continue;  // homing stays asked for
       stepper.setCurrentPosition(0);
       stepper.setMaxSpeed(DIAL_MAX_SPEED);
       isHomed = found;
@@ -81,6 +100,7 @@ void begin() {
 }
 
 void home() { homing = true; }
+void suspend(bool on) { held = on; }
 bool homed() { return isHomed; }
 bool moving() { return homing || stepper.distanceToGo() != 0; }
 DialMap& map() { return calibration; }

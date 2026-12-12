@@ -1,5 +1,8 @@
 #include "web.h"
 #include "announce.h"
+
+#include "board_audio.h"
+#include "outage.h"
 #include "wx_alerts.h"
 
 #include <LittleFS.h>
@@ -339,6 +342,9 @@ bool frequency(int band, uint32_t khz, bool resume) {
 }
 
 void alert(const char* clipId, int volume) {
+  // A power cut: the WiiM is off. The board's own speaker sounds the alert tone; the broadcast that
+  // follows says what the alert is (clips aren't decoded on the board).
+  if (outage::active()) return boardaudio::alert(volume);
   if (!netlink::up()) return;
   fx::setStaticGain(1.0f);
   if (!power::audioReady()) net::post(net::JobType::AwaitAudio, "", 8000);  // switched on for it: the amp settles first

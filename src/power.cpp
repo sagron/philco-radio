@@ -39,6 +39,12 @@ bool inaPresent() { return inaOk; }
 static float lastMa = 0;
 float currentMa() { return lastMa; }
 
+static volatile bool outageNow = false;
+void setOutage(bool on) {
+  outageNow = on;
+  if (!on) firstApply = true;
+}
+
 static bool testing = false;
 static bool testOutlet = false, testSub = false;
 void testRelays(bool outlet, bool sub) {
@@ -56,6 +62,11 @@ void update(uint32_t now) {
     lastIna = now;
     lastMa = ina.getCurrent_mA();
     spinning = lastMa > TURNTABLE_RUNNING_MA;
+  }
+  if (outageNow) {
+    writeSubRelay(false);
+    digitalWrite(PIN_IOT_RELAY, LOW);
+    return;
   }
   if (testing) {
     writeSubRelay(testSub);

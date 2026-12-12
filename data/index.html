@@ -71,6 +71,9 @@
   /* Phones: the title a size down, and "connected" only when it isn't (offline still shows). */
   @media (max-width: 430px) { header > h1 { font-size: 18px; letter-spacing: .18em; } #conn.ok { display: none; } }
   #alertBar { margin: 8px 12px 0; }
+  /* A power cut (the cabinet battery): everyone sees it. */
+  #pwrBar { margin: 8px 12px 0; display: flex; gap: 10px; align-items: center; border-radius: 10px; padding: 10px 12px; background: #2c2417; border: 1px solid var(--amber); color: var(--cream); font: 14px/1.4 system-ui, sans-serif; }
+  #pwrBar span { flex: 1; } #pwrBar small { display: block; color: var(--muted); } #pwrBar button { flex: 0 0 auto; }
   /* Weather alerts: everyone sees them, whoever is signed in. */
   #wxBar { margin: 8px 12px 0; display: grid; gap: 6px; }
   #wxBar details { border-radius: 10px; padding: 8px 12px; background: #3a2a1c; color: #fff; border: 1px solid #ffffff30; }
@@ -154,6 +157,7 @@
   </div>
 </header>
 <main>
+  <div id="pwrBar" hidden></div>
   <div id="wxBar" hidden></div>
   <div id="alertBar" hidden></div>
   <div class="tab" data-tab="radio" hidden>
@@ -687,6 +691,27 @@
     <div class="row" style="margin-top:10px"><button id="wxTest">Send a test alert</button></div>
   </section>
 
+  <section id="pwrSec" class="adminOnly">
+    <h2>Power cut</h2>
+    <p class="np" style="margin-top:0" id="pwrIntro"></p>
+    <div class="list"><div class="item"><div>Backup battery fitted<small id="pwrStatus"></small></div><button id="pwrFitted">Off</button></div></div>
+    <div id="pwrBox" hidden>
+      <label>Battery size <span class="np">(usable watt-hours: about 80% of the label)</span></label>
+      <div class="row"><input id="pwrWh" type="number" min="5" max="2000" inputmode="numeric" style="flex:1"><button id="pwrWhSave" style="flex:0 0 auto">Save</button></div>
+      <div id="pwrLightBox">
+        <label style="margin-top:12px" for="pwrLight">Emergency light</label>
+        <select id="pwrLight"><option value="2">On whenever the power's out</option><option value="1">On after dark (sunset at the radio's location)</option><option value="0">Off (turned on from the radio or this app)</option></select>
+        <label>Its brightness <span class="np" id="pwrLevelN"></span></label>
+        <input id="pwrLevel" type="range" min="5" max="60">
+        <p class="np" style="margin-top:2px" id="pwrLightNote"></p>
+      </div>
+      <div class="list">
+        <div class="item" id="pwrLocatorRow"><div>Locator blink<small>With the light off, a faint blink on the dial every 10 seconds, so the radio can be found in the dark</small></div><button id="pwrLocator">On</button></div>
+        <div class="item" id="pwrAmpRow"><div>Radio speaker for power cuts<small>If a small speaker is fitted for the radio, AM and FM keep playing on it while the power's out</small></div><button id="pwrAmp">Off</button></div>
+      </div>
+    </div>
+  </section>
+
   <section id="voiceSec">
     <h2>Alexa &amp; Google</h2>
     <p class="np">Control the radio by voice from Echo and Nest speakers. Each person links their own Alexa or Google with a code for one of their profiles, so voice uses that profile's favorites. The radio connects out to the Shantyman voice service; nothing connects in.</p>
@@ -1106,7 +1131,9 @@ function startDemo() {
     wxCfg: { on: true, byKind: { warning: 11, watch: 1, advisory: 1, statement: 1, other: 1, test: 0 }, byEvent: WX_LIFE.map(event => ({ event, acts: 31 })),
       quietOn: true, quietStart: 1320, quietEnd: 420, quietDays: 127, quietWhenOn: false, volume: 50, wakeMinutes: 15, stream: 'https://example.com/noaa-weather-radio.mp3', status: 'ok',
       band: true, watcher: true, onAir: 31, wbChannel: 0, wbPicked: 162475, sameArea: 0, sameCodes: '', sameOwn: '040109',
-      receiver: 0, rxNow: 'USB SDR', rxChip: true, rxSdrBuilt: true, rxSdr: 'RTL-SDR Blog V4', rxDb: -31 } };
+      receiver: 0, rxNow: 'USB SDR', rxChip: true, rxSdrBuilt: true, rxSdr: 'RTL-SDR Blog V4', rxDb: -31 },
+    mains: { out: false, pct: 100, left: 790, w: 3.1, meter: true, lamp: true },
+    mainsCfg: { fitted: true, wh: 40, light: 2, level: 20, locator: true, amp: false, meter: true, mcp: true, speaker: true, wx: true, radio: true, dial: true, glow: true } };
   S = { ...wxDemo, type: 'state', power: true, source: 'RADIO', band: 'FM', khz: 97300, volume: 30, muted: false, volStep: 1, ip: '192.168.1.50', host: 'shantyman.local', hostAuto: true, guest: { on: true, open: false, maxVol: 70, count: 0, hours: 24 }, treble: -2, bass: 2, sub: true,
         profile: 0, profileModified: false, profiles: profiles.map(p => p[0]), brightness: 180, onStation: false, station: '', nowPlaying: '',
         streamError: false, netOk: true, pairing: false, dialHomed: true, sleepMin: 0, sleepSet: 0, dialPos: 6000, wiimHost: '', ampHost: '192.168.1.50', ampName: 'WiiM Amp Pro', ampHow: 'found automatically (mDNS)', ampBusy: false, wiimSubnets: '', amps: [], internetIdx: 0, favorites: [], stRev: 0,
@@ -1164,6 +1191,8 @@ function startDemo() {
       S.power = m.on; if (!m.on) { sleepAt = 0; S.pairing = false; } }
     else if (c === 'wxConfig') { const n = m.cfg || {}; Object.assign(S.wxCfg, n, n.byKind ? { byKind: { ...S.wxCfg.byKind, ...n.byKind } } : {}); }
     else if (c === 'wxSilence') S.wxSounding = false;
+    else if (c === 'mainsConfig') Object.assign(S.mainsCfg, m.cfg || {});
+    else if (c === 'outageLight') S.mains.light = m.on;
     else if (c === 'weatherRadio') { S.power = true; S.wxPlaying = true; }
     else if (c === 'wxTest') { S.wxAlerts = [{ id: 'test', test: true, event: 'Tornado Warning', kind: 'warning', severity: 'Extreme', area: 'Test', expires: Math.floor(Date.now() / 1000) + 300,
       headline: 'TEST: this is a test of the radio\'s weather alerts. No action needed.' }, ...S.wxAlerts.filter(x => !x.test)]; S.wxSounding = true; setTimeout(() => { S.wxSounding = false; sync(); }, 8000); }
@@ -1418,6 +1447,7 @@ async function connect() {
 function render() {
   if (DEMO && window.SHANTYMAN_HOST) SHANTYMAN_HOST.demoState(S);  // keep the now-playing page's demo in step
   try { renderWx(); renderWxCfg(); } catch (e) {}
+  try { renderPower(); renderPwrCfg(); } catch (e) {}
   try { renderAlerts(); renderHa(); renderHaLinks(); renderVoice(); renderScenes(); renderMoods(); } catch (e) {}
   try { renderGuests(); } catch (e) {}
   // A key was stored from the panel (or another phone saved): refresh the editor if it's untouched.
@@ -2869,6 +2899,67 @@ $('#wxAdd').onclick = () => {
   wxSend({ byEvent: [...S.wxCfg.byEvent, { event: n, acts: S.wxCfg.byKind[kind] ?? (kind === 'test' ? 0 : 1) }] }); $('#wxAddEv').value = '';
 };
 $('#wxTest').onclick = () => { send({ cmd: 'wxTest' }); uiNote('Test alert sent'); };
+
+// A power cut: on the cabinet battery (src/outage.cpp). Everyone sees the banner; admins set it up.
+const hmLeft = m => m < 0 ? '' : m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`;
+function renderPower() {
+  const m = S.mains;
+  $('#pwrBar').hidden = !(m && m.out);
+  if (!m || !m.out) return;
+  const left = m.left >= 0 ? `About ${hmLeft(m.left)} left (${m.pct}%)` : `${m.pct}% left`;
+  const step = m.lamp ? { half: ' · light dimmed to save the battery', night: ' · light at its lowest to save the battery', off: ' · light off: the battery is nearly empty' }[m.step] || '' : '';
+  $('#pwrBar').innerHTML = `<span>Power's out: the radio is on its battery.<small>${esc(left)}${m.mins ? ` · out for ${esc(hmLeft(m.mins))}` : ''}${esc(step)}</small></span>`
+    + (m.lamp ? `<button id="pwrLightBtn">${m.light ? 'Light off' : 'Light on'}</button>` : '');
+  if (m.lamp) $('#pwrLightBtn').onclick = () => send({ cmd: 'outageLight', on: !m.light });
+}
+let pwrCfgKey = '';
+const pwrSend = cfg => send({ cmd: 'mainsConfig', cfg });
+function renderPwrCfg() {
+  const c = S.mainsCfg; if (!c || !amAdmin()) return;
+  const key = JSON.stringify([c, S.mains]); if (key === pwrCfgKey) return; pwrCfgKey = key;
+  const m = S.mains || {};
+  const lamp = c.dial || c.glow;
+  // Say only what this radio will do: its speaker, its weather receiver, its lights, its keys.
+  let intro = 'With a backup battery in the cabinet, the radio keeps going when the power fails: it keeps watching for weather alerts';
+  if (c.speaker) intro += c.wx ? ' and plays them, then the live weather broadcast, on its own speaker' : ' and sounds them on its own speaker';
+  intro += c.glow ? ', and lights the room softly' : c.dial ? ', and keeps the dial softly lit' : '';
+  $('#pwrIntro').textContent = intro + '. Everything else stays off until the power\'s back.';
+  $('#pwrLightBox').hidden = !lamp;
+  $('#pwrLocatorRow').hidden = !c.dial;
+  $('#pwrAmpRow').hidden = !c.radio;
+  $('#pwrLightNote').textContent = (c.glow
+    ? 'Steady warm white: the glow lights the room and the dial glows faintly. It steps down as the battery runs low: half below 50%, the dial alone below 25%, off below 10%.'
+    : 'Steady warm white on the dial. It dims below 50% and 25%, and goes off below 10%.')
+    + ' Alerts carry on to the end.' + (c.mcp ? ' Any key on the radio turns the light on or off, or silences an alert that\'s sounding.' : '');
+  $('#pwrFitted').textContent = c.fitted ? 'On' : 'Off'; $('#pwrFitted').classList.toggle('on', c.fitted);
+  $('#pwrBox').hidden = !c.fitted;
+  const lines = [];
+  if (c.fitted) {
+    lines.push(m.out ? 'On the battery now' : 'On mains power');
+    if (m.w != null) lines.push(`drawing ${m.w} W${c.meter ? '' : ' (estimated)'}`);
+    if (m.pct != null) lines.push(`battery about ${m.pct}%`);
+    if (!c.meter) lines.push('no battery meter found, so the time left is an estimate');
+    if (!c.mcp) lines.push('the front-panel chip isn\'t connected, so the radio can\'t tell when the power fails');
+    if (!c.speaker) lines.push('no speaker found on the controller, so alerts are silent in a power cut');
+  }
+  $('#pwrStatus').textContent = c.fitted ? lines.join(' · ') : 'Off';
+  if (document.activeElement !== $('#pwrWh')) $('#pwrWh').value = c.wh;
+  $('#pwrLight').value = String(c.light);
+  $('#pwrLevel').value = c.level; $('#pwrLevelN').textContent = c.level + '%';
+  $('#pwrLocator').textContent = c.locator ? 'On' : 'Off'; $('#pwrLocator').classList.toggle('on', c.locator);
+  $('#pwrAmp').textContent = c.amp ? 'On' : 'Off'; $('#pwrAmp').classList.toggle('on', c.amp);
+}
+$('#pwrFitted').onclick = () => pwrSend({ fitted: !S.mainsCfg.fitted });
+$('#pwrWhSave').onclick = () => {
+  const v = Math.round(+$('#pwrWh').value);
+  if (!(v >= 5 && v <= 2000)) { uiNote('The usable size is 5 to 2000 Wh'); return; }
+  pwrSend({ wh: v }); uiNote('Saved');
+};
+$('#pwrLight').onchange = () => pwrSend({ light: +$('#pwrLight').value });
+$('#pwrLevel').oninput = () => { $('#pwrLevelN').textContent = $('#pwrLevel').value + '%'; };
+$('#pwrLevel').onchange = () => pwrSend({ level: +$('#pwrLevel').value });
+$('#pwrLocator').onclick = () => pwrSend({ locator: !S.mainsCfg.locator });
+$('#pwrAmp').onclick = () => pwrSend({ amp: !S.mainsCfg.amp });
 
 function renderAlerts() {
   const list = (authMe && authMe.role === 'admin' && S.alerts) || [];

@@ -31,6 +31,7 @@
 #include "subnets.h"
 #include "tap_hold.h"
 #include "url_util.h"
+#include "outage_logic.h"
 
 using namespace shantyman;
 
@@ -176,6 +177,78 @@ static void testTapHold() {
   w.update(true, near);
   w.update(true, near + 30);
   CHECK(w.update(true, near + 30 + 1500) == ButtonEvent::Hold);
+}
+
+// Power-outage mode (lib/core/outage_logic.h).
+static void testOutage() {
+  // Mains: out after 2 s low, back after 10 s high; a short dip or a short return doesn't count.
+  MainsWatch m;
+  m.reset(true);
+  CHECK(!m.out());
+  CHECK(!m.update(false, 1000) && !m.update(false, 2500));  // low for 1.5 s
+  CHECK(!m.update(true, 2600) && !m.out());                 // back before 2 s: still in
+  CHECK(!m.update(false, 5000) && !m.update(false, 6999) && m.update(false, 7000) && m.out());
+  CHECK(!m.update(true, 8000) && !m.update(true, 17999) && !m.update(false, 18000));  // high 10 s less a ms, then a dip
+  CHECK(m.out());
+  CHECK(!m.update(true, 20000) && m.update(true, 30000) && !m.out());
+  m.reset(false);
+  CHECK(m.out());  // started on battery: out at once
+
+  // The meter: 6 W for an hour on battery uses 6 Wh of 40; the minutes left follow the average.
+  BatteryMeter b;
+  b.setUsableWh(40);
+  CHECK(b.minutesLeft() == -1 && std::fabs(b.fractionLeft() - 1) < 1e-6);
+  for (int i = 0; i < 3600; i++) b.add(6.0f, 1000, true);
+  CHECK(std::fabs(b.usedWh() - 6.0f) < 0.05f);
+  CHECK(std::fabs(b.averageW() - 6.0f) < 0.01f);
+  CHECK(std::abs(b.minutesLeft() - 340) <= 2);  // 34 Wh at 6 W
+  CHECK(std::fabs(b.fractionLeft() - 0.85f) < 0.01f);
+  b.add(NAN, 1000, true);
+  b.add(-1, 1000, true);
+  b.add(5000, 1000, true);
+  CHECK(std::fabs(b.usedWh() - 6.0f) < 0.05f);  // nonsense readings count for nothing
+  b.add(6.0f, 3600000, true);                     // a stalled loop counts a minute at most
+  CHECK(std::fabs(b.usedWh() - 6.1f) < 0.05f);
+  for (int i = 0; i < 60; i++) b.add(3.0f, 60000, false);  // an hour on mains: refills 8 Wh (to empty)
+  CHECK(b.usedWh() == 0 && b.fractionLeft() == 1);
+  b.setUsedWh(100);
+  CHECK(b.usedWh() == 40 && b.fractionLeft() == 0 && b.minutesLeft() == 0);
+  for (int i = 0; i < 100; i++) b.add(6.0f, 60000, true);
+  CHECK(b.usedWh() == 40);  // never past empty
+
+  // Step-down by what's left.
+  CHECK(lightStep(1.0f) == LightStep::Full && lightStep(0.51f) == LightStep::Full);
+  CHECK(lightStep(0.5f) == LightStep::Half && lightStep(0.26f) == LightStep::Half);
+  CHECK(lightStep(0.25f) == LightStep::Night && lightStep(0.11f) == LightStep::Night);
+  CHECK(lightStep(0.1f) == LightStep::Off && lightStep(0) == LightStep::Off);
+
+  OutageScene sc = outageScene(0.2f, true, LightStep::Full);
+  CHECK(std::fabs(sc.back - 0.2f) < 1e-6 && std::fabs(sc.dial - 0.05f) < 1e-6);
+  sc = outageScene(0.2f, true, LightStep::Half);
+  CHECK(std::fabs(sc.back - 0.1f) < 1e-6 && std::fabs(sc.dial - 0.05f) < 1e-6);
+  sc = outageScene(0.2f, true, LightStep::Night);
+  CHECK(sc.back == 0 && std::fabs(sc.dial - 0.025f) < 1e-6);
+  sc = outageScene(0.2f, true, LightStep::Off);
+  CHECK(sc.back == 0 && sc.dial == 0);
+  sc = outageScene(0.2f, false, LightStep::Full);
+  CHECK(sc.back == 0 && sc.dial == 0);
+  sc = outageScene(0.04f, true, LightStep::Night);
+  CHECK(std::fabs(sc.dial - 0.02f) < 1e-6);  // never below a glimmer
+
+  // The sun over Chicago: midday at the solstices, after sunset in December, late night in June.
+  CHECK(std::fabs(sunElevation(41.88, -87.63, 1797876000) - 24.7) < 1.0);  // 2026-12-21 12:00 CST
+  CHECK(std::fabs(sunElevation(41.88, -87.63, 1782064800) - 71.6) < 1.0);  // 2026-06-21 13:00 CDT
+  CHECK(afterDark(41.88, -87.63, 1797894000));                              // 17:00 CST, sunset 16:23
+  CHECK(afterDark(41.88, -87.63, 1782100800));                              // 23:00 CDT
+  CHECK(!afterDark(41.88, -87.63, 1797876000));
+  // The south and east: Sydney at its midsummer solar noon (2026-12-21 13:00 AEDT): 90 - 33.9 + 23.4.
+  CHECK(std::fabs(sunElevation(-33.87, 151.21, 1797818400) - 79.6) < 1.0);
+  CHECK(!afterDark(-33.87, 151.21, 1797811200 + 8 * 3600) && afterDark(-33.87, 151.21, 1797811200 + 10 * 3600));  // sunset 20:05 AEDT
+
+  // Cues.
+  CHECK(lowBatteryBreath(0) == 0 && lowBatteryBreath(1500) > 0.99f && lowBatteryBreath(3000) == 0);
+  CHECK(lowBatteryBreath(61500) > 0.99f && lowBatteryBreath(30000) == 0);
+  CHECK(locatorBlink(0) && locatorBlink(10100) && !locatorBlink(10200) && !locatorBlink(5000));
 }
 
 static void testPower() {
@@ -895,6 +968,9 @@ static void testLinkProto() {
   CHECK(!commandAllowed(Role::Guest, "prefetchPlace") && commandAllowed(Role::Member, "prefetchPlace"));
   // Limited profiles: play and pick, no fine-tuning, nothing saved.
   CHECK(commandAllowed(Role::Limited, "volume") && commandAllowed(Role::Limited, "mood") && commandAllowed(Role::Limited, "lightScene"));
+  // A power cut: anyone can turn the emergency light on or off; only admins set up the battery.
+  CHECK(commandAllowed(Role::Guest, "outageLight") && commandAllowed(Role::Limited, "outageLight"));
+  CHECK(!commandAllowed(Role::Guest, "mainsConfig") && !commandAllowed(Role::Member, "mainsConfig") && commandAllowed(Role::Admin, "mainsConfig"));
   CHECK(commandAllowed(Role::Limited, "moodSave") && commandAllowed(Role::Limited, "lightSceneDefault") && commandAllowed(Role::Limited, "ovrReset") &&
         !commandAllowed(Role::Limited, "moodShare") && !commandAllowed(Role::Limited, "lightSceneSave") && !commandAllowed(Role::Guest, "moodSave"));
   CHECK(!commandAllowed(Role::Limited, "treble") && !commandAllowed(Role::Limited, "lightColor") &&
@@ -1959,6 +2035,7 @@ int main() {
   testDialMap();
   testTapHold();
   testPower();
+  testOutage();
   testUrl();
   testGuestCodes();
   if (failures) {

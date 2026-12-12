@@ -1,5 +1,8 @@
 #include "wxalerts.h"
 
+#include "board_audio.h"
+#include "outage.h"
+
 #include <HTTPClient.h>
 #include <LittleFS.h>
 #include <WiFiClientSecure.h>
@@ -347,6 +350,7 @@ void userActed() { powerOffAt = 0; }  // someone's using it now: it stays on
 void silence() {
   silenced = true;
   net::silenceAlert();
+  boardaudio::stop();
   flashUntil = 0;
   if (powerOffAt) {  // it powered up for the alert: back off
     powerOffAt = 0;
@@ -492,6 +496,15 @@ void test() {
 }
 
 bool playStream() {
+  if (outage::active()) {  // a power cut: the WiiM is off; the live broadcast on the board's own speaker
+    if (!watching() || wxwatch::active() != wxwatch::Source::Chip) return false;  // only the chip's audio reaches it
+    if (wxwatch::khz() != wbChannel()) wxwatch::tune(wbChannel());
+    streaming = true;
+    boardaudio::live(true, rules.volume);
+    state.nowPlaying = "NOAA Weather Radio";
+    touchState(false);
+    return true;
+  }
   if (!streamUrl.length() && !liveBand()) return false;
   if (!state.power) {
     announce::Quiet q;
@@ -518,6 +531,7 @@ bool playStream() {
 void streamStopped() {
   if (!streaming) return;
   streaming = false;
+  boardaudio::live(false, 0);
   if (watching()) {
     wxwatch::route(false);  // the main receiver to the line input again
     tuner::route(false);    // what's picked next sets it as it needs
@@ -528,6 +542,18 @@ void streamStopped() {
   touchState(false);
 }
 bool streamPlaying() { return streaming; }
+
+void outageChanged(bool out) {
+  if (!streaming) return;
+  streaming = false;  // played again by the route that works now
+  if (out) {
+    log_i("wx: power cut, the broadcast moves to the board's speaker");
+  } else {
+    boardaudio::live(false, 0);
+    log_i("wx: power back, the broadcast moves back to the WiiM");
+  }
+  playStream();
+}
 
 bool flashing(uint32_t now, bool& warning) {
   if (!flashUntil || (int32_t)(now - flashUntil) >= 0) return false;

@@ -27,7 +27,26 @@
 constexpr int PIN_I2C_SDA = 7;
 constexpr int PIN_I2C_SCL = 8;
 constexpr uint8_t MCP23017_ADDR = 0x20;
-constexpr uint8_t INA219_ADDR = 0x40;
+constexpr uint8_t INA219_ADDR = 0x40;  // the turntable's (src/power.cpp)
+// Stage 2.5, the cabinet battery (src/outage.cpp, docs/WIRING.md): a second INA219 on the mini UPS's
+// 12 V output (its A0 jumper bridged) as the battery meter, and two I/O expander pins: GPB6 (14)
+// reads the main 5 V through a 10k/20k divider (high = mains present), GPB7 (15) switches the
+// optional AM/FM speaker amp (a PAM8302's SD pin). The MCP23017's GPA7 and GPB7 (7 and 15) are
+// output-only (Microchip's datasheet, rev D, 2022): inputs.cpp never reads them.
+constexpr uint8_t INA219_BATTERY_ADDR = 0x41;
+constexpr uint8_t MCP_MAINS_SENSE = 14;
+constexpr uint8_t MCP_OUTAGE_AMP = 15;
+// On battery the strip may draw this much (a steady glow needs far less; alert flashes are held to it).
+constexpr uint32_t OUTAGE_LED_BUDGET_MA = 800;
+// The P4 board's own audio (src/board_audio.cpp), used in a power cut when the WiiM is off: an
+// ES8311 codec (I2C 0x18 on the shared bus) and an NS4150B amp into the 8 Ω speaker connector
+// (MX1.25). VERIFY on the POE-ETH board: Waveshare's ESP32-P4 boards all wire it this way.
+constexpr uint8_t CODEC_ADDR = 0x18;
+constexpr int PIN_CODEC_MCLK = 13;
+constexpr int PIN_CODEC_BCLK = 12;
+constexpr int PIN_CODEC_WS = 10;
+constexpr int PIN_CODEC_DOUT = 9;
+constexpr int PIN_SPEAKER_AMP = 53;  // high = the amp on
 
 // EC11 fallback encoders: not wired on the P4 build (the haptic knobs report over I2C); -1 = none.
 constexpr int PIN_ENC_VOL_A = -1, PIN_ENC_VOL_B = -1;

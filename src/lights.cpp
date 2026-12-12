@@ -11,6 +11,8 @@
 #include "led_layout.h"
 #include "led_power.h"
 #include "music_in.h"
+#include "outage.h"
+#include "outage_logic.h"
 #include "selftest.h"
 
 using shantyman::Band;
@@ -106,6 +108,8 @@ static float pulse(uint32_t now, uint32_t periodMs) {
 // Send the frame out on every data line, dimmed evenly if all of them together would draw more
 // than the LEDs' share of the supply. A 3-color strip shows warm white as a mix of its colors.
 static uint8_t sat(int v) { return v > 255 ? 255 : (uint8_t)v; }
+static uint32_t lastMa = 0;
+uint32_t stripMa() { return lastMa; }
 static void showLimited() {
   for (int c = 0; c < chainCount; c++) chains[c].clear();
   uint16_t n = totalN() < LED_MAX ? totalN() : LED_MAX;
@@ -124,7 +128,10 @@ static void showLimited() {
     ma += shantyman::ledCurrentMa(chains[c].getPixels(), chains[c].numPixels(), chainRgb[c] ? 3 : 4);
     idle += chains[c].numPixels();  // ~1 mA each, lit or not
   }
-  float k = ma <= LED_BUDGET_MA || ma <= idle ? 1.0f : LED_BUDGET_MA <= idle ? 0.0f : float(LED_BUDGET_MA - idle) / float(ma - idle);
+  // On the cabinet battery the strip gets far less (a steady glow needs little; flashes are held to it).
+  const uint32_t budget = outage::active() ? OUTAGE_LED_BUDGET_MA : LED_BUDGET_MA;
+  float k = ma <= budget || ma <= idle ? 1.0f : budget <= idle ? 0.0f : float(budget - idle) / float(ma - idle);
+  lastMa = k < 1.0f ? (budget > idle ? budget : idle) : ma;
   int last = -1;
   for (int c = 0; c < chainCount; c++) {
     if (!chains[c].numPixels()) continue;
@@ -281,6 +288,46 @@ static void drawAmbient(int a, uint32_t now) {
   }
 }
 
+// A power cut (src/outage.cpp): steady warm white, the back-wall glow lighting the room off the wall
+// and the dial very dim so the radio reads as alive, stepped down as the battery runs low. Only
+// the strip zones on the main data line are on the battery (lamps and lines on their own pins
+// aren't). With the light off: a faint blink at the dial's ends every 10 s, if set, so the radio
+// can be found in the dark; with the battery low, one slow amber breath on the dial a minute.
+static bool glowZone(int a) {
+  const AmbientLight& L = state.amb[a];
+  int z = shantyman::ZoneFirstLight + a;
+  return L.fitted() && !(L.used && L.out == AmbOut::Lamp) && layout.chain[z] == 0 && layout.n[z];
+}
+
+void emergencyLights(bool& dial, bool& glow) {
+  dial = swN + amN > 0;
+  glow = false;
+  for (int a = 0; a < AMB_COUNT; a++) glow = glow || glowZone(a);
+}
+
+static void drawOutage(uint32_t now) {
+  shantyman::OutageScene sc = outage::scene();
+  if (sc.dial > 0) fill(0, (uint16_t)(swN + amN), scale(WARM, sc.dial));
+  if (sc.back > 0)
+    for (int a = 0; a < AMB_COUNT; a++) {
+      if (!glowZone(a)) continue;
+      int z = shantyman::ZoneFirstLight + a;
+      fill(layout.start(z), layout.n[z], scale(WARM, sc.back));
+    }
+  if (outage::lowBattery()) {
+    float b = shantyman::lowBatteryBreath(now);
+    if (b > 0) fill(0, (uint16_t)(swN + amN), scale(RgbwColor(255, 90, 0, 0), 0.12f * b));
+  }
+  if (sc.dial <= 0 && sc.back <= 0 && outage::locator() && shantyman::locatorBlink(now)) {
+    const uint16_t first[2] = {0, swN}, count[2] = {swN, amN};
+    for (int z = 0; z < 2; z++)
+      if (count[z]) {
+        fill(first[z], 1, scale(WARM, 0.06f));
+        fill(first[z] + count[z] - 1, 1, scale(WARM, 0.06f));
+      }
+  }
+}
+
 // Warnings blink just the two ends of each scale, over whatever the dial is showing:
 // blue while Bluetooth is pairing, red while the network (Wi-Fi or the WiiM) can't be reached.
 static void drawWarnings(uint32_t now) {
@@ -331,10 +378,18 @@ void render(uint32_t now) {
   {  // A weather alert set to flash: every light blinks red (warnings) or amber, radio on or off.
     bool warning = true;
     if (wxalerts::flashing(now, warning)) {
-      if ((now / 450) % 2) fill(0, totalN(), warning ? RgbwColor(255, 0, 0, 0) : RgbwColor(255, 110, 0, 0));
+      // Slower on the battery: it draws only while lit, and the light between flashes still shows the way.
+      if ((now / (outage::active() ? 900 : 450)) % 2) fill(0, totalN(), warning ? RgbwColor(255, 0, 0, 0) : RgbwColor(255, 110, 0, 0));
+      else if (outage::active()) drawOutage(now);
       showLimited();
       return;
     }
+  }
+
+  if (outage::active()) {  // the emergency light, whatever the radio's look was
+    drawOutage(now);
+    showLimited();
+    return;
   }
 
   if (!state.power) {

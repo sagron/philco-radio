@@ -20,5 +20,8 @@ int16_t position(int knob);       // the knob's current click (absolute; band kn
 void loop(uint32_t now);          // feel + arrow sync (main loop)
 void zero(int knob);              // calibrate: the arrow is at its lowest mark now
 void addStatus(JsonArray a);      // for the app: which knobs are haptic, position, sensor
+// A power cut: the knob controllers are dark, so leave them alone; when it's over, look for them
+// again and send each its feel (src/outage.cpp).
+void suspend(bool on);
 
 }  // namespace knobs

@@ -1,5 +1,7 @@
 #include "wxwatch.h"
 
+#include "board_audio.h"
+
 #include <Arduino.h>
 #include <esp_adc/adc_continuous.h>
 #include <freertos/FreeRTOS.h>
@@ -67,6 +69,7 @@ static void task(void*) {
       pcm[n++] = (int16_t)((v - 2048) * 16);
     }
     feedAudio(Source::Chip, pcm, n);
+    boardaudio::feed(pcm, n);  // the live broadcast to the board's own speaker, in a power cut
   }
 }
 
