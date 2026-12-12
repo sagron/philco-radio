@@ -218,43 +218,68 @@ struct Blob {
   ~Blob() { free(data); }
 };
 
+// A dropped connection (the Wi-Fi blinks, or the file host closes it) picks up where it stopped
+// with a Range request instead of starting over, up to 4 tries. What has already arrived in the
+// connection's buffer is read even after the other end has closed it.
 static bool fetch(const String& url, Blob& b, size_t maxLen, int p0, int span, String& err) {
-  WiFiClientSecure tls;
-  secure(tls);
-  HTTPClient http;
-  http.setUserAgent("ShantymanRadio/" FW_VERSION);
-  http.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);  // GitHub redirects to its file host
-  http.setTimeout(20000);
-  if (!http.begin(tls, url)) return err = "Couldn't reach GitHub", false;
-  int code = http.GET();
-  int size = http.getSize();
-  if (code != 200 || size <= 0 || (size_t)size > maxLen) {
-    http.end();
-    return err = code != 200 ? "Download failed (" + String(code) + ")" : String("The file is the wrong size"), false;
-  }
-  b.data = (uint8_t*)ps_malloc(size);
-  if (!b.data) {
-    http.end();
-    return err = "Not enough memory for the download", false;
-  }
-  WiFiClient* in = http.getStreamPtr();
-  size_t got = 0;
-  uint32_t idle = millis();
-  while (got < (size_t)size && http.connected()) {
-    size_t n = in->available();
-    if (!n) {
-      if (millis() - idle > 20000) break;
-      delay(2);
+  size_t size = 0, got = 0;
+  for (int attempt = 0; attempt < 4; attempt++) {
+    WiFiClientSecure tls;
+    secure(tls);
+    HTTPClient http;
+    http.setUserAgent("ShantymanRadio/" FW_VERSION);
+    http.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);  // GitHub redirects to its file host
+    http.setTimeout(20000);
+    if (!http.begin(tls, url)) {
+      err = "Couldn't reach GitHub";
       continue;
     }
-    got += in->readBytes(b.data + got, std::min(n, (size_t)size - got));
-    idle = millis();
-    if (span) progress = p0 + (int)((uint64_t)got * span / size);
+    if (got) http.addHeader("Range", "bytes=" + String((unsigned)got) + "-");
+    int code = http.GET();
+    if (!got) {  // the first try: the whole file
+      int n = http.getSize();
+      if (code != 200 || n <= 0 || (size_t)n > maxLen) {
+        http.end();
+        err = code != 200 ? "Download failed (" + String(code) + ")" : String("The file is the wrong size");
+        if (code > 0 && code != 200) return false;  // GitHub answered: trying again won't change it
+        continue;
+      }
+      size = n;
+      if (!b.data) b.data = (uint8_t*)ps_malloc(size);
+      if (!b.data) {
+        http.end();
+        return err = "Not enough memory for the download", false;
+      }
+    } else if (code == 200) {
+      got = 0;  // the host sent the whole file again instead of the rest: take it from the start
+    } else if (code != 206) {
+      http.end();
+      err = "Download failed (" + String(code) + ")";
+      continue;
+    }
+    WiFiClient* in = http.getStreamPtr();
+    uint32_t idle = millis();
+    while (got < size && (http.connected() || in->available())) {
+      size_t n = in->available();
+      if (!n) {
+        if (millis() - idle > 20000) break;
+        delay(2);
+        continue;
+      }
+      got += in->readBytes(b.data + got, std::min(n, size - got));
+      idle = millis();
+      if (span) progress = p0 + (int)((uint64_t)got * span / size);
+    }
+    http.end();
+    if (got == size) {
+      b.len = got;
+      return true;
+    }
+    log_w("fwupdate: the download stopped at %u of %u bytes; picking up from there", (unsigned)got, (unsigned)size);
+    err = "The download stopped part way";
   }
-  http.end();
   b.len = got;
-  if (got != (size_t)size) return err = "The download stopped part way", false;
-  return true;
+  return false;
 }
 
 // Checks the release's signature when this firmware has a release key; true when it has none.
