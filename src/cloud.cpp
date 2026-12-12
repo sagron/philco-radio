@@ -454,8 +454,9 @@ static void work(uint32_t now) {
 
 // "Find my radio": while the radio is new (no accounts yet) or for an hour after a Wi-Fi setup, it
 // tells the voice service its address on the home network every 5 minutes, so the phone that set
-// it up can open <service>/find instead of relying on ".local" names. Only the address and a
-// random id go; the service keeps them an hour and shows them to that same internet connection.
+// it up can open <service>/find instead of relying on ".local" names. Only the address, its name on
+// the home network (shantyman.local, which stays when the address changes) and a random id go; the
+// service keeps them an hour and shows them to that same internet connection.
 static uint32_t findMeUntil = 0;
 String secureName();
 static String findId;
@@ -485,6 +486,7 @@ static void findMe(uint32_t now) {
   JsonDocument b, r;
   b["ip"] = netlink::ip().toString();
   b["id"] = findId;
+  b["local"] = netcfg::liveHostName();  // "shantyman": the page shows shantyman.local too
   {
     String n = secureName();  // links then use its own name (no certificate warning)
     if (n.length()) b["name"] = n;

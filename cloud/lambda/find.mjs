@@ -3,7 +3,9 @@
 //
 // A radio reports its local address (POST /announce {ip, id}) only for the first hour after setup,
 // or until its first account is made. Only private addresses are kept (no way to point people at
-// some other site), for an hour, grouped by the public address the report came from, with no names.
+// some other site), for an hour, grouped by the public address the report came from, with the
+// radio's name on the home network ("shantyman", shown as shantyman.local: it stays when the
+// router gives the radio a new address) and no other names.
 // Several homes can share one public address (carrier-grade NAT), so the page shows just numbers.
 import crypto from 'node:crypto';
 import { store } from './store.mjs';
@@ -26,7 +28,7 @@ export async function announce(body, ip) {
   const k = keyFor(ip), cur = (await store().get(k)) || { radios: {} };
   const radios = Object.fromEntries(Object.entries(cur.radios || {}).filter(([, r]) => r.t > now() - KEEP));
   if (forget) delete radios[id];
-  else radios[id] = { ip: addr, t: now(), ...(okName(body.name) ? { name: String(body.name) } : {}) };
+  else radios[id] = { ip: addr, t: now(), ...(okName(body.name) ? { name: String(body.name) } : {}), ...(okLocal(body.local) ? { local: String(body.local).toLowerCase() } : {}) };
   const kept = Object.entries(radios).sort((a, b) => b[1].t - a[1].t).slice(0, MAX);
   await store().put(k, { radios: Object.fromEntries(kept), exp: now() + KEEP });
   return { status: 200, body: { ok: true } };
@@ -38,8 +40,10 @@ export async function found(ip) {
 async function foundRadios(ip) {
   const cur = await store().get(keyFor(ip));
   return Object.values(cur?.radios || {}).filter(r => r.t > now() - KEEP && privateIp(r.ip)).sort((a, b) => b.t - a.t)
-    .map(r => ({ ip: r.ip, ...(okName(r.name) ? { name: r.name } : {}) }));
+    .map(r => ({ ip: r.ip, ...(okName(r.name) ? { name: r.name } : {}), ...(okLocal(r.local) ? { local: r.local } : {}) }));
 }
+// A radio's name on the home network, without ".local": one DNS label.
+const okLocal = n => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(String(n || ''));
 
 // One radio by its id, still only among those on the asker's own connection: the app and setup
 // page use it to follow their radio to a new address. The id narrows the list; it opens nothing.
@@ -73,7 +77,8 @@ export async function findPage(ip, q = {}) {
   const warn = '<p>Your browser will warn that the connection isn\'t private: the radio makes its own certificate. Choose to continue (on iPhone: <i>Show Details → visit this website</i>).</p>';
   const body = list.length
     ? `<h1>${brand}</h1><p>${list.length === 1 ? 'Your radio is here:' : 'Radios on this network:'}</p>${list.map(a =>
-        `<p><a href="https://${esc(a.name || a.ip)}/" style="display:block;text-align:center;background:#f2a541;color:#1a1206;padding:12px;border-radius:10px;font:600 20px ui-monospace,monospace;text-decoration:none">${esc(a.ip)}</a></p>`).join('')}${list.every(a => a.name) ? '' : warn}<p>Bookmark it, or tap <i>Share → Add to Home Screen</i> once it opens.</p>`
+        `<p><a href="https://${esc(a.name || a.ip)}/" style="display:block;text-align:center;background:#f2a541;color:#1a1206;padding:12px;border-radius:10px;font:600 20px ui-monospace,monospace;text-decoration:none">${esc(a.ip)}</a></p>` +
+        (a.local ? `<p style="text-align:center;margin-top:-4px">or <a style="color:#f7c67a" href="https://${esc(a.local)}.local/">${esc(a.local)}.local</a>: that name stays when the router gives the radio a new address.</p>` : '')).join('')}${list.every(a => a.name) ? '' : warn}<p>Bookmark it, or tap <i>Share → Add to Home Screen</i> once it opens.</p>`
     : `<h1>${brand}</h1><p class="err">No radio found yet.</p><p>Check that this phone is on your home Wi-Fi (not mobile data), wait a minute after setup and reload. A radio shows here for an hour after it's set up.</p><p>Or open <b>https://<i>radio name</i>.local</b> (for a new radio, <a style="color:#f7c67a" href="https://shantyman.local/">https://shantyman.local</a>), or look for the radio in your router's list of devices.</p>`;
   return { html: page(`Find Your ${brand}`, `<div class="box">${body}</div>`, { site: true }) };
 }

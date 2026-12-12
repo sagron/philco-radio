@@ -30,6 +30,14 @@ test('the same radio moving address shows once, at its newest address', async ()
   assert.deepEqual((await find.found('1.2.3.4')).sort(), ['10.0.0.9', '192.168.1.77']);
 });
 
+test('the page shows the radio\'s .local name too, and only a plain name', async () => {
+  await find.announce({ ip: '192.168.1.42', id: 'a1b2c3d4e5f6', local: 'shantyman-den' }, '1.2.3.4');
+  await find.announce({ ip: '192.168.1.43', id: 'bbbbcccc0000', local: 'evil.com/"><script>' }, '1.2.3.4');
+  const page = (await call('/find', '1.2.3.4')).body;
+  assert.match(page, /https:\/\/shantyman-den\.local\//);
+  assert.doesNotMatch(page, /evil|<script>/);
+});
+
 test('a radio can take itself off at once', async () => {
   await find.announce({ ip: '192.168.1.42', id: 'a1b2c3d4e5f6' }, '1.2.3.4');
   assert.equal((await find.announce({ id: 'a1b2c3d4e5f6', forget: true }, '1.2.3.4')).status, 200);
