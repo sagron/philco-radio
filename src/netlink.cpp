@@ -8,6 +8,7 @@
 #include <ping/ping_sock.h>
 
 #include <atomic>
+#include <utility>
 
 #include "logbuf.h"
 #include "net_task.h"
@@ -25,17 +26,62 @@ volatile bool changed = false;  // something happened on Ethernet: sort out Wi-F
 bool started = false, deferred = false;
 constexpr uint32_t BOOT_WINDOW_MS = 131000;  // just past main.cpp's recovery window (130 s)
 
-// Access points the radio has joined since it started. A network that hides its name sends beacons
-// with a blank one, so a search can't tell it's ours by name; by one of these addresses it can.
-uint8_t knownAp[4][6];
-int knownApN = 0;
-void rememberAp(const uint8_t* b) {
-  if (!b) return;
-  for (int i = 0; i < knownApN; i++)
-    if (!memcmp(knownAp[i], b, 6)) return;
-  memmove(knownAp[1], knownAp[0], 6 * 3);  // newest first; the oldest of four goes
-  memcpy(knownAp[0], b, 6);
-  if (knownApN < 4) knownApN++;
+// The home network's access points: each one's address, channel and last signal, kept across restarts.
+// When a search misses the network (seen hearing only one or two networks of the dozen around, and
+// none of ours), the radio aims at the strongest of these by address and channel instead of only the
+// last one it used, and tries the next one if that fails. A network that hides its name sends
+// beacons with a blank one, so a search also recognises it by these addresses.
+struct KnownAp {
+  uint8_t b[6];
+  uint8_t ch;
+  int8_t rssi;
+};
+constexpr int MAX_APS = 6;
+KnownAp aps[MAX_APS];
+int apsN = -1;  // not read yet
+void loadAps() {
+  if (apsN >= 0) return;
+  apsN = 0;
+  Preferences p;
+  if (!p.begin("net", true)) return;
+  size_t n = p.getBytesLength("aps");
+  if (n && n % sizeof(KnownAp) == 0 && n <= sizeof aps) {
+    p.getBytes("aps", aps, n);
+    apsN = n / sizeof(KnownAp);
+  } else if (p.getBytes("apB", aps[0].b, 6) == 6 && (aps[0].ch = p.getUChar("apC", 0))) {
+    aps[0].rssi = -90;  // the one access point earlier firmware kept
+    apsN = 1;
+  }
+  p.end();
+}
+// Notes one of our access points as heard or joined. Saved when it's new or has changed channel (not
+// for every new signal reading: flash wears).
+void noteAp(const uint8_t* b, int ch, int rssi) {
+  loadAps();
+  if (!b || ch <= 0 || ch > 14) return;
+  int i = 0;
+  while (i < apsN && memcmp(aps[i].b, b, 6)) i++;
+  bool save = true;
+  if (i < apsN) {
+    if (aps[i].ch == ch) save = false;
+    else
+      log_event("wifi: access point %02X:%02X:%02X:%02X:%02X:%02X moved from channel %d to %d", b[0], b[1], b[2], b[3], b[4], b[5], aps[i].ch, ch);
+  } else if (apsN < MAX_APS) {
+    i = apsN++;
+  } else {  // full: the weakest goes
+    i = 0;
+    for (int j = 1; j < apsN; j++)
+      if (aps[j].rssi < aps[i].rssi) i = j;
+  }
+  memcpy(aps[i].b, b, 6);
+  aps[i].ch = ch;
+  aps[i].rssi = rssi < -127 ? -127 : rssi > 0 ? 0 : rssi;
+  if (!save) return;
+  Preferences p;
+  if (p.begin("net", false)) {
+    p.putBytes("aps", aps, apsN * sizeof(KnownAp));
+    p.end();
+  }
 }
 // The access point that last dropped or refused the radio, and when: for 15 minutes another one
 // that's heard is joined in its place (one access point's 2.4 GHz radio was seen going off the air for minutes
@@ -56,8 +102,9 @@ void onWifiEvent(arduino_event_id_t e, arduino_event_info_t info) {
   droppedAt = millis() ? millis() : 1;
 }
 bool isKnownAp(const uint8_t* b) {
-  for (int i = 0; i < knownApN; i++)
-    if (b && !memcmp(knownAp[i], b, 6)) return true;
+  loadAps();
+  for (int i = 0; i < apsN; i++)
+    if (b && !memcmp(aps[i].b, b, 6)) return true;
   return false;
 }
 // The signal while joined, read every 5 s (each reading asks the Wi-Fi chip over its link).
@@ -148,39 +195,56 @@ void prepareWifi() {
 static void keepTrying() {
   static uint32_t since = 0;
   static bool dropped = false;  // was on Wi-Fi: a drop, not a start that's still joining
+  static bool everUp = false;
+  static int fallback = 0;      // which remembered access point to aim at next, strongest first
   if (wired() || WiFi.status() == WL_CONNECTED || !netcfg::hasWifi() || netcfg::portalHeld()) {
     dropped = WiFi.status() == WL_CONNECTED;
+    if (dropped) {
+      everUp = true;
+      fallback = 0;
+    }
     since = 0;
     return;
   }
   // After a drop the first try comes at 3 s: the Wi-Fi chip's own reconnecting kept saying "no
   // access point" for half a minute while our own search found one at once (two access points of
-  // about the same strength, the radio moving between them). Then every 30 s.
+  // about the same strength, the radio moving between them). At start-up, 8 s (it was 30: the
+  // chip's own join can miss for that long). Then every 30 s.
   static bool tried = false;
   uint32_t now = millis();
   if (!since) {
     since = now ? now : 1;
     tried = false;
   }
-  if (now - since < (tried || !dropped ? 30000u : 3000u)) return;
+  uint32_t wait = tried ? 30000u : dropped ? 3000u : everUp ? 30000u : 8000u;
+  if (now - since < wait) return;
   since = now ? now : 1;
   tried = true;
   // The Wi-Fi chip's own reconnecting stays out of the way while we search: its attempts cut the
   // search short (one or two networks heard where a quiet search hears a dozen).
   WiFi.setAutoReconnect(false);
   WiFi.disconnect(false);  // the setup network, if open, stays
-  // Look for it ourselves (about 1.5 s; only while off Wi-Fi): the log then says whether the
-  // network was heard at all, where and how strong, and we go straight to the strongest access
-  // point on its channel rather than leaving the search to the Wi-Fi chip again.
+  delay(200);              // a join in progress lets go of the radio first
   String want = netcfg::ssid();
-  int n = WiFi.scanNetworks(false, true, false, 120);  // hidden ones too
-  int best = -1, seen = 0;
-  for (int i = 0; i < n; i++) {
-    if (WiFi.SSID(i) != want && !(WiFi.SSID(i).isEmpty() && isKnownAp(WiFi.BSSID(i)))) continue;
-    seen++;
-    // Strongest, but not the one that just dropped us if there's another.
-    bool iBad = recentlyDropped(WiFi.BSSID(i)), bestBad = best >= 0 && recentlyDropped(WiFi.BSSID(best));
-    if (best < 0 || (bestBad && !iBad) || (iBad == bestBad && WiFi.RSSI(i) > WiFi.RSSI(best))) best = i;
+  // Look for it ourselves (about 1.5 s; only while off Wi-Fi), and once more if the first search
+  // misses it: the log then says whether the network was heard at all, where and how strong, and we
+  // go straight to the strongest access point on its channel.
+  int n = -1, best = -1, seen = 0;
+  for (int pass = 0; pass < 2 && best < 0; pass++) {
+    if (pass) {
+      WiFi.scanDelete();
+      delay(100);
+    }
+    n = WiFi.scanNetworks(false, true, false, 120);  // hidden ones too
+    seen = 0;
+    for (int i = 0; i < n; i++) {
+      if (WiFi.SSID(i) != want && !(WiFi.SSID(i).isEmpty() && isKnownAp(WiFi.BSSID(i)))) continue;
+      seen++;
+      noteAp(WiFi.BSSID(i), WiFi.channel(i), WiFi.RSSI(i));
+      // Strongest, but not the one that just dropped us if there's another.
+      bool iBad = recentlyDropped(WiFi.BSSID(i)), bestBad = best >= 0 && recentlyDropped(WiFi.BSSID(best));
+      if (best < 0 || (bestBad && !iBad) || (iBad == bestBad && WiFi.RSSI(i) > WiFi.RSSI(best))) best = i;
+    }
   }
   if (best >= 0) {
     uint8_t bssid[6];
@@ -191,39 +255,30 @@ static void keepTrying() {
     WiFi.scanDelete();
     WiFi.begin(want.c_str(), netcfg::password().c_str(), ch, bssid);
     WiFi.setAutoReconnect(true);
-  } else {
-    // The access point it last stayed on, by address and channel: a search catches only some of the
-    // networks around (seen missing one access point's networks while hearing its others), and a
-    // join aimed at one access point doesn't need the search to have heard it.
-    uint8_t last[6];
-    int lastCh = 0;
-    {
-      Preferences p;
-      if (p.begin("net", true)) {
-        if (p.getBytes("apB", last, 6) == 6) lastCh = p.getUChar("apC", 0);
-        p.end();
-      }
-    }
-    // Even if it's the one that just dropped us: nothing else was heard to try instead.
-    if (lastCh) {
-      char b[18];
-      snprintf(b, sizeof b, "%02X:%02X:%02X:%02X:%02X:%02X", last[0], last[1], last[2], last[3], last[4], last[5]);
-      log_w("wifi: not connected; '%s' not heard (%d other networks were): trying %s on channel %d, where it last stayed",
-            want.c_str(), n < 0 ? 0 : n, b, lastCh);
-      for (int i = 0; i < n && i < 8; i++)
-        log_w("wifi:   heard '%s' (%s) on channel %d at %d dBm", WiFi.SSID(i).c_str(), WiFi.BSSIDstr(i).c_str(), WiFi.channel(i), WiFi.RSSI(i));
-      WiFi.scanDelete();
-      WiFi.begin(want.c_str(), netcfg::password().c_str(), lastCh, last);
-      WiFi.setAutoReconnect(true);
-      return;
-    }
-    log_w("wifi: not connected; '%s' not heard (%d other networks were): trying again", want.c_str(), n < 0 ? 0 : n);
-    for (int i = 0; i < n && i < 8; i++)
-      log_w("wifi:   heard '%s' (%s) on channel %d at %d dBm", WiFi.SSID(i).c_str(), WiFi.BSSIDstr(i).c_str(), WiFi.channel(i), WiFi.RSSI(i));
-    WiFi.scanDelete();
-    WiFi.begin(want.c_str(), netcfg::password().c_str());
-    WiFi.setAutoReconnect(true);
+    return;
   }
+  for (int i = 0; i < n && i < 8; i++)
+    log_w("wifi:   heard '%s' (%s) on channel %d at %d dBm", WiFi.SSID(i).c_str(), WiFi.BSSIDstr(i).c_str(), WiFi.channel(i), WiFi.RSSI(i));
+  WiFi.scanDelete();
+  // Not heard: aim at the remembered access points by address and channel, strongest (as last heard)
+  // first, the next one on the next try. A join aimed at one access point doesn't need the search to
+  // have heard it.
+  loadAps();
+  if (apsN > 0) {
+    int order[MAX_APS];
+    for (int i = 0; i < apsN; i++) order[i] = i;
+    for (int i = 1; i < apsN; i++)
+      for (int j = i; j > 0 && aps[order[j]].rssi > aps[order[j - 1]].rssi; j--) std::swap(order[j], order[j - 1]);
+    const KnownAp& a = aps[order[fallback++ % apsN]];
+    log_w("wifi: not connected; '%s' not heard (%d other networks were): trying %02X:%02X:%02X:%02X:%02X:%02X on channel %d (%d dBm when last heard)",
+          want.c_str(), n < 0 ? 0 : n, a.b[0], a.b[1], a.b[2], a.b[3], a.b[4], a.b[5], a.ch, a.rssi);
+    WiFi.begin(want.c_str(), netcfg::password().c_str(), a.ch, a.b);
+    WiFi.setAutoReconnect(true);
+    return;
+  }
+  log_w("wifi: not connected; '%s' not heard (%d other networks were): trying again", want.c_str(), n < 0 ? 0 : n);
+  WiFi.begin(want.c_str(), netcfg::password().c_str());
+  WiFi.setAutoReconnect(true);
 }
 
 // Joined, but nothing gets through: the radio and the access point disagree about the connection
@@ -304,7 +359,7 @@ static void linkLog() {
     lastRssi = sampledRssi = WiFi.RSSI();
     lastCh = WiFi.channel();
     since = lastSample = lastLog = now;
-    rememberAp(WiFi.BSSID());
+    noteAp(WiFi.BSSID(), lastCh, lastRssi);
     if (const uint8_t* b = WiFi.BSSID()) memcpy(ap, b, 6);
     log_event("wifi: joined '%s' via %s on channel %d at %d dBm", WiFi.SSID().c_str(), WiFi.BSSIDstr().c_str(), lastCh, lastRssi);
   } else if (on) {
@@ -373,6 +428,7 @@ static void roam() {
     for (int i = 0; i < n; i++) {
       const uint8_t* b = WiFi.BSSID(i);
       if (WiFi.SSID(i) != want && !(WiFi.SSID(i).isEmpty() && isKnownAp(b))) continue;
+      noteAp(b, WiFi.channel(i), WiFi.RSSI(i));
       if (cur && !memcmp(b, cur, 6)) {
         curRssi = WiFi.RSSI(i);  // the same search's reading of where we are: a fair comparison
         continue;
