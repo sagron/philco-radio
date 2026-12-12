@@ -245,18 +245,27 @@ changing how a setting is saved: [docs/SETTINGS.md](docs/SETTINGS.md).
 
 ## Firmware updates
 
-To publish a release, open the repo on GitHub → **Actions** → **build** → **Run workflow** and
-enter a version like `v0.2.0` (or push a tag of that name). CI builds it and publishes a GitHub
-release with `firmware.bin` and `littlefs.bin`. The radio checks for a newer release a minute after starting and then daily
-(Setup → **Firmware** shows it); nothing installs until you tap **Update**. The download is
+There are two channels (Setup → **Firmware** → *Update channel*):
+
+- **Development:** every push to `main` builds and publishes a GitHub pre-release named `dev.<commit
+  count>` (`dev.57`); the newest 10 are kept. A radio running a development build follows this
+  channel unless it's set otherwise. A build made on a laptop is `dev.<count>+<commit>`, so the radio
+  offers only builds of later commits.
+- **Stable:** open the repo on GitHub → **Actions** → **build** → **Run workflow** and enter a version
+  like `v0.2.0` (or push a tag of that name).
+
+Either way CI publishes `firmware.bin` and `littlefs.bin`. The radio checks its channel a minute after
+starting and then every 6 hours (Setup → **Firmware** shows it). Only a newer build of the channel
+it's already running installs by itself; moving to the other channel is offered but waits for a tap,
+so a radio never goes back to an older version on its own. The download is
 HTTPS with the certificate checked against Mozilla's root list (`include/ca_bundle.h`, built by
 `tools/gen_ca_bundle.py`). Installing writes the web files, puts your settings files back
 (see [docs/SETTINGS.md](docs/SETTINGS.md)), writes the firmware and restarts. The version shown is the
-tag for releases and `dev-<commit>` for other builds (`tools/version.py`).
+tag for stable releases, `dev.<count>` for development builds and `dev.<count>+<commit>` for laptop builds (`tools/version.py`).
 
 The first install has to be over USB (a new board has no firmware); after that the radio keeps
-itself up to date. It checks this repo's releases every 6 hours and, with *Update automatically*
-on (the default; Setup → Firmware), installs a new one by itself between 3 and 5 am local time
+itself up to date. It checks its channel every 6 hours and, with *Update automatically*
+on (the default; Setup → Firmware), installs a newer build of that channel by itself between 3 and 5 am local time
 while the radio is off — your settings, stations, accounts and certificates stay. Turn it off to
 update only when you tap *Update*. A release that fails to install isn't retried automatically.
 The radio installs the release's `firmware.bin` and `littlefs.bin` (the web files).

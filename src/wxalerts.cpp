@@ -237,7 +237,7 @@ static void taskWork() {
   HTTPClient http;
   http.setTimeout(12000);
   // The NWS asks every app to say who it is.
-  http.setUserAgent("ShantymanRadio/" FW_VERSION " (github.com/sagron/philco-radio)");
+  http.setUserAgent("ShantymanRadio/" FW_VERSION " (github.com/sagron/shantyman-radio)");
   if (http.begin(tls, url)) {
     http.addHeader("Accept", "application/geo+json");
     g.code = http.GET();

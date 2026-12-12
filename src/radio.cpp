@@ -168,12 +168,12 @@ String stationsJson() {
 
 void begin() { loadStations(); }
 
-static void playStatic();
+static void play(const Station* s);
 
-static void markTuned() {
+static void markTuned(bool dip = true) {
   tuner::stopScan();  // turning the knob ends a scan
   if (onAir) tuner::tune(state.band, state.currentKhz());  // real radio answers the knob at once
-  if (playing) fx::dip();                    // drifting off the station
+  if (playing && dip) fx::dip();             // drifting off the station
   else if (staticPlaying) updateStaticLevel();  // static follows the pointer
   lastTuneAt = millis();
   settled = false;
@@ -187,9 +187,23 @@ static void markTuned() {
 // Seeking (next/previous station) sweeps the pointer there instead of jumping, as a radio's dial
 // would: one step every 25 ms, more per tick on a long way so it takes at most 1.5 s. The screens
 // glide the number the same way. Any other tuning stops it.
+// No static on the way (static plays only when the dial rests where there's no station): the
+// station is asked for as the sweep starts, since the amp takes about a second to start anything,
+// held quiet like a signal-seeking car radio, and faded in as the pointer arrives.
 constexpr uint32_t SEEK_TICK_MS = 25, SEEK_MAX_TICKS = 60;
 static uint32_t seekTarget = 0, seekAt = 0, seekStride = 1;
 static int seekDir = 0;
+static bool seekFadePending = false;  // the station started during the sweep: fade it in on arrival
+
+static void seekFadeIn() {
+  if (!seekFadePending) return;
+  seekFadePending = false;
+  fx::fadeIn(1500);
+}
+static void stopSeek() {  // other tuning took over
+  seekTarget = 0;
+  seekFadeIn();  // whatever plays isn't held quiet
+}
 
 // How far k is from cur going dir, round the band's ends (the whole band if they're the same).
 static uint32_t aheadKhz(uint32_t cur, uint32_t k, int dir) {
@@ -207,20 +221,22 @@ static void seekTick(uint32_t now) {
   const auto& b = shantyman::bandInfo(state.band);
   uint32_t cur = state.currentKhz(), move = seekStride * b.stepKhz;
   if (aheadKhz(cur, seekTarget, seekDir) <= move) {  // there: lock on at once
-    uint32_t t = seekTarget;
-    tuneTo(t);
+    state.khz[static_cast<int>(state.band)] = seekTarget;
+    seekTarget = 0;
+    markTuned(false);
     lastTuneAt = now - TUNE_SETTLE_MS;
+    seekFadeIn();  // if the amp is already playing it; else when it starts (handlePlayResult)
     return;
   }
   long k = (long)cur + seekDir * (long)move;
   if (k > (long)b.maxKhz) k = b.minKhz + (k - b.maxKhz - b.stepKhz);  // round the end of the dial
   if (k < (long)b.minKhz) k = b.maxKhz - (b.minKhz - k - b.stepKhz);
   state.khz[static_cast<int>(state.band)] = (uint32_t)k;
-  markTuned();
+  markTuned(false);  // the station ahead is held quiet already
 }
 
 void selectBand(Band band) {
-  seekTarget = 0;
+  stopSeek();
   if (state.source != Source::Radio || state.band != band) announce::mode(announce::idForBand(static_cast<int>(band)));
   state.source = Source::Radio;
   state.band = band;
@@ -229,7 +245,7 @@ void selectBand(Band band) {
 }
 
 void tuneBy(int detents) {
-  seekTarget = 0;
+  stopSeek();
   // Spin faster = bigger steps.
   uint32_t now = millis();
   int mult = (now - lastDetentAt < 60) ? 5 : 1;
@@ -240,7 +256,7 @@ void tuneBy(int detents) {
 }
 
 void tuneTo(uint32_t khz) {
-  seekTarget = 0;
+  stopSeek();
   state.khz[static_cast<int>(state.band)] = shantyman::clampToBand(state.band, khz);
   markTuned();
 }
@@ -275,8 +291,10 @@ void nextStation(int dir) {
     lastTuneAt = millis() - TUNE_SETTLE_MS;  // straight there, no settle wait
     return;
   }
-  seekTarget = target;  // sweep there (seekTick), in static as the dial leaves the station
-  if (!onAir) playStatic();  // over the air the receiver makes its own static
+  seekTarget = target;  // sweep there (seekTick)
+  // Ask for the station now, held quiet until the pointer arrives. Over the air the receiver
+  // makes its own static as it sweeps; offline, static plays when it settles.
+  if (!onAir && !state.noInternet && s && s->khz == target && s != playing) play(s);
   seekDir = dir > 0 ? 1 : -1;
   seekStride = (steps + SEEK_MAX_TICKS - 1) / SEEK_MAX_TICKS;
   seekAt = millis() - SEEK_TICK_MS;
@@ -608,7 +626,8 @@ static void handlePlayResult() {
   if (r.seq != lastPlaySeq) {
     lastPlaySeq = r.seq;
     if (playing && r.ok) {
-      fx::fadeIn(1500);
+      if (seekTarget) seekFadePending = true;  // still sweeping: fade in when the pointer arrives
+      else fx::fadeIn(1500);
       if (playing == &genre && r.name[0]) {  // "Dance · <the station that played>"
         state.stationName = String(genre.name.c_str()) + " · " + r.name;
         touchState();

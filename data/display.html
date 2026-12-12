@@ -1061,12 +1061,13 @@ function render() {
   $('#ph').innerHTML = radio ? (() => { const [f, u] = fmtFreq(S); return `<div class="freq">${f}</div><div class="unit">${u}</div>`; })()
     : `<div class="icon">${ICON[S.source] || '♫'}</div><div class="unit">${SRC[S.source] || ''}</div>`;
 
-  // Radio and records can't pause (mute is on the volume line); a record has no tracks to skip.
+  // Radio, records and TV are live: pause silences them (the radio's playPause mutes, so the station
+  // stays connected and comes back at once) and play brings the sound back. A record has no tracks to skip.
   const live = radio || S.source === 'INTERNET' || S.source === 'PHONO' || S.source === 'TV';
-  $('#bPlay').hidden = live;
   // Drawn icons, not emoji (⏸ shows as a square tile on some tablets); the button is a filled circle.
-  const pi = S.np && S.np.dur && !S.np.playing ? 'play' : S.np && S.np.dur ? 'pause' : 'pp';
+  const pi = live ? (S.muted ? 'play' : 'pause') : S.np && S.np.dur && !S.np.playing ? 'play' : S.np && S.np.dur ? 'pause' : 'pp';
   if ($('#bPlay').dataset.icon !== pi) { $('#bPlay').dataset.icon = pi; $('#bPlay').innerHTML = ICONS[pi]; }
+  $('#bPlay').title = pi === 'play' ? 'Play' : pi === 'pause' ? 'Pause' : 'Play / pause';
   $('#bPrev').hidden = $('#bNext').hidden = !['BT', 'USB', 'NET'].includes(S.source);  // stations step from the artwork tile
   const mi = Date.now() < volShowUntil ? 'n' + S.volume : S.muted ? 'muted' : 'spk';
   if ($('#bVol').dataset.icon !== mi) { $('#bVol').dataset.icon = mi; $('#bVol').innerHTML = mi[0] === 'n' ? String(S.volume) : ICONS[mi]; }

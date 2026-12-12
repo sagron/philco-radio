@@ -46,6 +46,10 @@ static std::atomic<bool> done{false};
 static bool requestedCheck = false, requestedInstall = false;
 // Automatic updates: install a new release by itself at night while the radio is off.
 static bool autoInstall = true;
+static bool automatic = false;  // the build offered may install by itself (a newer one of the channel running)
+// Development builds follow the development channel unless it's been set otherwise.
+static shantyman::UpdateChannel channel =
+    strncmp(FW_VERSION, "dev", 3) == 0 ? shantyman::UpdateChannel::Dev : shantyman::UpdateChannel::Stable;
 static String failedTag;  // a release that failed to install isn't retried automatically
 static String installErr;  // why the last install failed, for the admin's alerts
 static const char* FW_ASSET = "firmware.bin";
@@ -64,44 +68,63 @@ static void secure(WiFiClientSecure& c) {
   c.setTimeout(15);
 }
 
+// The release's files and their checksums, read from one release in GitHub's list.
+struct Release {
+  String tag, body, fw, fs, fwSig, fsSig, fwDig, fsDig, fwSha, fsSha;
+};
+static Release readRelease(JsonObjectConst r) {
+  Release x;
+  x.tag = (const char*)(r["tag_name"] | "");
+  x.body = (const char*)(r["body"] | "");
+  if (x.body.length() > 400) x.body = x.body.substring(0, 400) + "…";
+  for (JsonObjectConst a : r["assets"].as<JsonArrayConst>()) {
+    String n = a["name"] | "";
+    String url = (const char*)(a["browser_download_url"] | ""), dig = (const char*)(a["digest"] | "");
+    if (n == FW_ASSET) x.fw = url, x.fwDig = dig;
+    if (n == FS_ASSET) x.fs = url, x.fsDig = dig;
+    if (n == String(FW_ASSET) + ".sha256") x.fwSha = url;
+    if (n == String(FS_ASSET) + ".sha256") x.fsSha = url;
+    if (n == String(FW_ASSET) + ".sig") x.fwSig = url;
+    if (n == String(FS_ASSET) + ".sig") x.fsSig = url;
+  }
+  return x;
+}
+
 static void checkTaskWork() {
   WiFiClientSecure tls;
   secure(tls);
   HTTPClient http;
   http.setUserAgent("ShantymanRadio/" FW_VERSION);
   http.setTimeout(15000);
-  String msg, tag, body, fw, fs, fwSig, fsSig, fwDig, fsDig, fwSha, fsSha;
-  if (http.begin(tls, FW_RELEASES_API)) {
+  bool dev = channel == shantyman::UpdateChannel::Dev;
+  // Stable: GitHub's latest release (it never names a pre-release). Development: the newest of the
+  // recent pre-releases, the build of every change to main ("dev.57").
+  String api = String(FW_RELEASES_API) + (dev ? "?per_page=8" : "/latest");
+  String msg;
+  Release best;
+  if (http.begin(tls, api)) {
     http.addHeader("Accept", "application/vnd.github+json");
     int code = http.GET();
     if (code == 200) {
       JsonDocument filter;
-      filter["tag_name"] = true;
-      filter["body"] = true;
-      filter["assets"][0]["name"] = true;
-      filter["assets"][0]["browser_download_url"] = true;
-      filter["assets"][0]["digest"] = true;
+      JsonObject f = dev ? filter[0].to<JsonObject>() : filter.to<JsonObject>();
+      f["tag_name"] = true;
+      f["body"] = true;
+      f["assets"][0]["name"] = true;
+      f["assets"][0]["browser_download_url"] = true;
+      f["assets"][0]["digest"] = true;
       JsonDocument doc;
       if (!deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter))) {
-        tag = (const char*)(doc["tag_name"] | "");
-        body = (const char*)(doc["body"] | "");
-        if (body.length() > 400) body = body.substring(0, 400) + "…";
-        for (JsonObject a : doc["assets"].as<JsonArray>()) {
-          String n = a["name"] | "";
-          if (n == FW_ASSET) {
-            fw = (const char*)(a["browser_download_url"] | "");
-            fwDig = (const char*)(a["digest"] | "");
+        if (!dev) {
+          best = readRelease(doc.as<JsonObjectConst>());
+        } else {
+          for (JsonObjectConst r : doc.as<JsonArrayConst>()) {
+            const char* t = r["tag_name"] | "";
+            if (shantyman::devBuild(t) > shantyman::devBuild(best.tag.c_str())) best = readRelease(r);
           }
-          if (n == FS_ASSET) {
-            fs = (const char*)(a["browser_download_url"] | "");
-            fsDig = (const char*)(a["digest"] | "");
-          }
-          if (n == String(FW_ASSET) + ".sha256") fwSha = (const char*)(a["browser_download_url"] | "");
-          if (n == String(FS_ASSET) + ".sha256") fsSha = (const char*)(a["browser_download_url"] | "");
-          if (n == String(FW_ASSET) + ".sig") fwSig = (const char*)(a["browser_download_url"] | "");
-          if (n == String(FS_ASSET) + ".sig") fsSig = (const char*)(a["browser_download_url"] | "");
         }
-        if (tag.isEmpty() || fw.isEmpty()) msg = "Latest release has no firmware file";
+        if (best.tag.isEmpty()) msg = dev ? "No development builds published yet" : "No releases published yet";
+        else if (best.fw.isEmpty()) msg = "The newest build has no firmware file";
       } else {
         msg = "Couldn't read the release info";
       }
@@ -114,6 +137,8 @@ static void checkTaskWork() {
   } else {
     msg = "Couldn't reach GitHub";
   }
+  String tag = best.tag, body = best.body, fw = best.fw, fs = best.fs, fwSig = best.fwSig, fsSig = best.fsSig,
+         fwDig = best.fwDig, fsDig = best.fsDig, fwSha = best.fwSha, fsSha = best.fsSha;
   {
     Guard g;
     if (msg.isEmpty()) {
@@ -127,8 +152,10 @@ static void checkTaskWork() {
       fsDigest = fsDig;
       fwShaUrl = fwSha;
       fsShaUrl = fsSha;
-      available = shantyman::versionNewer(tag.c_str(), FW_VERSION);
-      message = available ? "Version " + tag + " is available" : "Up to date";
+      shantyman::UpdateOffer o = shantyman::updateOffer(tag.c_str(), FW_VERSION, channel);
+      available = o.offered;
+      automatic = o.automatic;
+      message = !available ? "Up to date" : o.automatic ? "Version " + tag + " is available" : "Version " + tag + " is available on this channel: tap Update to move to it";
     } else {
       message = msg;
     }
@@ -408,6 +435,7 @@ void begin() {
   Preferences p;
   p.begin("fw", true);
   autoInstall = p.getBool("auto", true);
+  if (p.isKey("chan")) channel = p.getUChar("chan", 0) ? shantyman::UpdateChannel::Dev : shantyman::UpdateChannel::Stable;
   failedTag = p.getString("bad", "");
   p.end();
   if (rollback::badVersion().length()) failedTag = rollback::badVersion();
@@ -421,6 +449,21 @@ void setAuto(bool on) {
   touchState(false);
 }
 bool autoOn() { return autoInstall; }
+void setChannel(bool dev) {
+  {
+    Guard g;
+    channel = dev ? shantyman::UpdateChannel::Dev : shantyman::UpdateChannel::Stable;
+    available = automatic = false;  // what was offered belongs to the other channel
+    latest = "";
+    message = "";
+  }
+  Preferences p;
+  p.begin("fw", false);
+  p.putUChar("chan", dev ? 1 : 0);
+  p.end();
+  requestedCheck = true;
+  touchState(false);
+}
 String lastError() {
   Guard g;
   return installErr;
@@ -462,7 +505,7 @@ void loop(uint32_t now) {
     bool ready;
     {
       Guard g;
-      ready = available && !fwUrl.isEmpty() && latest != failedTag;
+      ready = available && automatic && !fwUrl.isEmpty() && latest != failedTag;
     }
     if (ready && quietTime()) {
       log_event("fw: installing %s automatically", latest.c_str());
@@ -510,6 +553,7 @@ void addStatus(JsonObject o) {
   o["phase"] = phase == Phase::Installing ? "installing" : phase == Phase::Checking ? "checking" : "idle";
   o["progress"] = progress.load();
   o["auto"] = autoInstall;
+  o["channel"] = channel == shantyman::UpdateChannel::Dev ? "dev" : "stable";
 }
 
 }  // namespace fwupdate

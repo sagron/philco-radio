@@ -75,7 +75,7 @@ bool commandAllowed(Role r, const char* cmd) {
                                        "playInternet", "seek", "musicWanted", "profile", "sleep", "lightScene", "mood", "endMood",
                                        "weatherRadio", "wxSilence", "outageLight", nullptr};  // anyone can silence a weather alert, or light the room in a power cut
   static const char* const adminOnly[] = {"wifiReset", "setWiim", "ampFind", "setHostName", "setSubnets", "guest",
-                                          "guestNewKey", "fwCheck", "fwInstall", "fwAuto", "controlsReset", "knobZero", "test", "irLearn",
+                                          "guestNewKey", "fwCheck", "fwInstall", "fwAuto", "fwChannel", "controlsReset", "knobZero", "test", "irLearn",
                                           "setTz", "setZip", "setLocation", "locationAuto", "moodsReset", "lightScenesReset", "wxConfig", "wxTest", "mainsConfig",
                                           "haConfig", "haLinks", "haDevices", "haTest", "alertDismiss", "castConfig", "wiimName",
                                           // what's wired in: light pins, turntable, sub, TV input

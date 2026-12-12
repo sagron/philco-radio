@@ -785,6 +785,7 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   else if (!strcmp(c, "fwCheck")) fwupdate::checkNow();
   else if (!strcmp(c, "fwInstall")) fwupdate::install();
   else if (!strcmp(c, "fwAuto")) fwupdate::setAuto(d["on"] | true);
+  else if (!strcmp(c, "fwChannel")) fwupdate::setChannel(!strcmp(d["channel"] | "", "dev"));
   // Downloads (extra voices) and the SD card
   else if (!strcmp(c, "dlRefresh")) downloads::refresh();
   else if (!strcmp(c, "dlInstall")) downloads::install(d["id"] | "");

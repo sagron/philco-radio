@@ -79,7 +79,7 @@ Internet tab. Settings, accounts, the network, firmware and guests can't be chan
 the script you need.
 
 ```
-git clone https://github.com/sagron/philco-radio.git ~/shantyman     # once
+git clone https://github.com/sagron/shantyman-radio.git ~/shantyman     # once
 cd ~/shantyman && git pull
 bash cloud/publish.sh          # both of the next two, in one go
 bash cloud/update-voice.sh     # new voice-service code only (keeps every setting, secret and link)
