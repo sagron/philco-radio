@@ -32,6 +32,35 @@ bool versionNewer(const std::string& latest, const std::string& running) {
   return false;
 }
 
+long devBuild(const std::string& v) {
+  if (v.compare(0, 4, "dev.") != 0) return -1;
+  size_t i = 4;
+  long n = 0;
+  int digits = 0;
+  for (; i < v.size() && isdigit((unsigned char)v[i]); i++, digits++) {
+    if (digits == 9) return -1;
+    n = n * 10 + (v[i] - '0');
+  }
+  if (!digits || (i < v.size() && v[i] != '+')) return -1;
+  return n;
+}
+
+UpdateOffer updateOffer(const std::string& latest, const std::string& running, UpdateChannel channel) {
+  long r[3];
+  if (channel == UpdateChannel::Stable) {
+    if (devBuild(latest) >= 0 || !parseVersion(latest, r)) return {false, false};
+    if (devBuild(running) < 0 && parseVersion(running, r)) {  // on a release: a newer one
+      bool newer = versionNewer(latest, running);
+      return {newer, newer};
+    }
+    return {true, false};  // a development build: moving to the release needs a tap
+  }
+  long l = devBuild(latest), n = devBuild(running);
+  if (l < 0) return {false, false};
+  if (n >= 0) return {l > n, l > n};
+  return {true, false};  // a release (or an older kind of build): moving to development needs a tap
+}
+
 bool isStreamContentType(const std::string& ct) {
   std::string t;
   for (char c : ct) {

@@ -18,6 +18,7 @@ void checkNow();
 void install();
 void setAuto(bool on);  // install new releases by themselves (3–5 am, radio off); default on
 bool autoOn();
+void setChannel(bool dev);  // follow development builds (every change to main) or stable releases
 String lastError();  // why the last install failed ("" if it didn't), until dismissed
 void clearError();
 void addStatus(JsonObject o);

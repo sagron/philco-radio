@@ -140,6 +140,7 @@ inline constexpr Key KEYS[] = {
     {"cloud", "findId", Keep::Backup, ""},
     {"downloads", "lib", Keep::Backup, ""},
     {"fw", "auto", Keep::Backup, ""},
+    {"fw", "chan", Keep::Backup, ""},
     {"fw", "bad", Keep::Drop, "the release that failed to install, so it isn't tried again by itself"},
     {"ha", "on", Keep::Backup, ""},
     {"ha", "tls", Keep::Backup, ""},

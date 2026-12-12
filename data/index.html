@@ -616,7 +616,8 @@
     <div id="fwNotes" class="np" style="white-space:pre-wrap;margin-top:6px"></div>
     <div class="bar" id="fwBar" hidden style="margin:8px 0"><i></i></div>
     <div class="row" style="margin-top:8px"><button id="fwInstall" class="on" hidden>Update</button></div>
-    <div class="list" style="margin-top:8px"><div class="item"><div>Update automatically<small>New releases install by themselves between 3 and 5 am while the radio is off; your settings, stations and accounts stay</small></div><button id="fwAuto">On</button></div></div>
+    <div class="list" style="margin-top:8px"><div class="item"><div>Update channel<small id="fwChanMsg"></small></div><select id="fwChannel" style="flex:0 0 auto"><option value="dev">Development</option><option value="stable">Stable</option></select></div></div>
+    <div class="list" style="margin-top:8px"><div class="item"><div>Update automatically<small>New builds of this channel install by themselves between 3 and 5 am while the radio is off; your settings, stations and accounts stay. Moving to the other channel always waits for you to tap Update.</small></div><button id="fwAuto">On</button></div></div>
     <details id="upBox" style="margin-top:8px" hidden><summary class="np">Laptop uploads (for development)</summary>
       <p class="np">The radio opens no port but 443, so a laptop uploads over HTTPS with a token: <code>export SHANTYMAN_UPDATE_TOKEN=…</code> then <code>pio run -e shantyman-ota -t upload</code> (or <code>uploadfs</code> for the web files; your stations, accounts and certificates stay). Making a new token stops the old one.</p>
       <div class="row"><button id="upTok">Make upload token</button></div>
@@ -1123,7 +1124,7 @@ function startDemo() {
           library: 'https://scapes.shantyman.app/audio/', libraryDefault: 'https://scapes.shantyman.app/audio/', checked: true, checking: false, message: '',
           packs: [{ id: 'af_sky', kind: 'voice', name: 'Sky (American)', about: 'Bright and clear', bytes: 312000, supported: true },
                   { id: 'bm_lewis', kind: 'voice', name: 'Lewis (British)', about: 'Warm and low', bytes: 298000, supported: true, where: 'card', update: false }] },
-        fw: { auto: true, version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
+        fw: { auto: true, channel: 'stable', version: 'v0.1.0', latest: 'v0.2.0', available: true, notes: 'Demo release notes: hardware test screen, stream fallback, wake to radio.', message: 'Version v0.2.0 is available', phase: 'idle', progress: 0 },
         alarm: { on: false, minute: 420, days: 0x3E, band: 'FM', khz: 0, volume: 20, ramp: 60, tz: 'UTC0', tzName: 'UTC' },
         announce: { on: false, onPower: false, events: false, volume: 35, custom: [], voice: 'el_hostess40s', voices: [['el_hostess40s', 'Radio hostess (1940s) · elevenlabs.io'], ['el_british40s', 'British announcer (1940s) · elevenlabs.io']].map(([id, name]) => ({ id, name })) }, wiimPresets: [], presetsBusy: false, drawerLight: true, drawerBright: 160, tuner: { fitted: true, bands: 7, air: true, rssi: 44, snr: 26, bars: 3, stereo: true }, zones: [{ id: 'back', name: 'Back-wall glow', leds: 78, out: 'strip', look: { on: false, bright: 120, color: 0x2A0A00FF, fx: 'steady', amt: 60, spd: 50 } },
           { id: 'z2', name: 'Top lamp', leds: 0, out: 'lamp', pin: 45, look: { on: true, bright: 150, color: 0x000000FF, fx: 'steady', amt: 60, spd: 50 } },
@@ -1295,6 +1296,7 @@ function startDemo() {
         const now = Math.round(Date.now() / 1000); keys.forEach(k => health[k] = { s: k === 'demo-dead' ? 2 : 1, t: now });
         Object.assign(S.streams, { running: false, band: undefined }); renderStations(); } sync(); }, 250); }
     else if (c === 'fwAuto') S.fw.auto = m.on;
+    else if (c === 'fwChannel') S.fw.channel = m.channel;
     else if (c === 'mood') {
       const md = mdAll().find(x => x.id === m.id || (m.name !== undefined && nameKey(x.name) === nameKey(m.name)));
       if (md) {
@@ -2090,6 +2092,8 @@ function renderExtras() {
     $('#fwBar').hidden = f.phase !== 'installing'; $('#fwBar i').style.width = f.progress + '%';
     $('#fwCheck').disabled = f.phase !== 'idle';
     $('#fwAuto').textContent = f.auto ? 'On' : 'Off'; $('#fwAuto').classList.toggle('on', !!f.auto);
+    if (f.channel) $('#fwChannel').value = f.channel;
+    $('#fwChanMsg').textContent = f.channel === 'stable' ? 'Tested releases only' : 'A build of every change, as it\'s made: newest features, less tested';
   }
   renderStreamStatus();
 }
@@ -3384,6 +3388,7 @@ $('#scDel').onclick = async () => {
 $('#scReset').onclick = () => { if (confirmInline($('#scReset'), 'Put back the built-in scenes? Tap again')) send({ cmd: 'lightScenesReset' }); };
 
 $('#fwAuto').onclick = () => send({ cmd: 'fwAuto', on: !(S.fw && S.fw.auto) });
+$('#fwChannel').onchange = () => send({ cmd: 'fwChannel', channel: $('#fwChannel').value });
 $('#upTok').onclick = async () => {
   try {
     const t = DEMO ? { token: 'demo-0123456789abcdef0123456789abcdef0123456789ab' } : await ShantymanAuth.api('/api/tls', { action: 'update-token' });

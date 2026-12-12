@@ -144,7 +144,8 @@ constexpr const char* RADIO_BROWSER_HOST = "de1.api.radio-browser.info";
 // Shortwave schedule files (sked-b26.csv etc.), checked daily by sked_update.
 constexpr const char* EIBI_BASE_URL = "http://www.eibispace.de/dx/";
 // Firmware updates: latest GitHub release of this repo (assets firmware.bin, littlefs.bin).
-constexpr const char* FW_RELEASES_API = "https://api.github.com/repos/sagron/shantyman-radio/releases/latest";
+// Releases: "/latest" for the stable channel, the list for the development channel (src/fw_update.cpp).
+constexpr const char* FW_RELEASES_API = "https://api.github.com/repos/sagron/shantyman-radio/releases";
 // Local AM/FM stations (US): ZIP -> coordinates, then the FCC's radius queries (text output).
 // VERIFY on the bench: the query parameters and that list=4 gives the pipe-delimited text.
 constexpr const char* ZIP_GEOCODE_URL = "https://api.zippopotam.us/us/";

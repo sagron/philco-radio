@@ -12,6 +12,21 @@ namespace shantyman {
 // Development builds ("dev", "dev-1a2b3c4") always count as older than any release.
 bool versionNewer(const std::string& latest, const std::string& running);
 
+// Release channels. Stable: tagged releases ("v0.3.0"). Development: a build of every change to
+// main, numbered by its commit count ("dev.57"; a build made on a laptop is "dev.57+1a2b3c4").
+enum class UpdateChannel : uint8_t { Stable, Dev };
+// A development build's number; -1 if `v` isn't one.
+long devBuild(const std::string& v);
+// What the radio does with `latest`, the newest build on its channel, while running `running`:
+// offered: shown with an Update button; automatic: may install by itself at night.
+// Only a newer build of the channel the radio is already running installs by itself, so a radio
+// never goes back in time on its own; moving to the other channel is offered but needs a tap.
+struct UpdateOffer {
+  bool offered;
+  bool automatic;
+};
+UpdateOffer updateOffer(const std::string& latest, const std::string& running, UpdateChannel channel);
+
 // ---- stream checks
 // Does an HTTP Content-Type look like a playable stream (audio, or a playlist / HLS index
 // that the WiiM follows)? Parameters like "; charset=" are ignored.

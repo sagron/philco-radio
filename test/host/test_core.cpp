@@ -441,6 +441,19 @@ static void testFeatures() {
   CHECK(versionNewer("v0.1.0", "dev") && versionNewer("v0.1.0", "dev-1a2b3c4") && !versionNewer("dev", "v0.1.0"));
   CHECK(!versionNewer("nightly", "v0.1.0") && versionNewer("v0.3.0", "v0.2.0-rc1"));
   CHECK(!versionNewer("v88888888888888888888.0.0", "v0.1.0") && versionNewer("v999999999.0.0", "v0.1.0"));
+  CHECK(devBuild("dev.57") == 57 && devBuild("dev.57+1a2b3c4") == 57 && devBuild("dev-1a2b3c4") == -1);
+  CHECK(devBuild("v0.2.0") == -1 && devBuild("dev.") == -1 && devBuild("dev.5x") == -1 && devBuild("dev.1234567890") == -1);
+  {
+    auto o = [](const char* l, const char* r, UpdateChannel c) { UpdateOffer x = updateOffer(l, r, c); return (x.offered ? 1 : 0) + (x.automatic ? 2 : 0); };
+    const auto D = UpdateChannel::Dev, S = UpdateChannel::Stable;
+    CHECK(o("dev.58", "dev.57", D) == 3 && o("dev.58", "dev.57+abc", D) == 3);  // newer development build: offered, automatic
+    CHECK(o("dev.57", "dev.57+abc", D) == 0 && o("dev.56", "dev.57", D) == 0);  // same or older: nothing
+    CHECK(o("dev.58", "v0.1.0", D) == 1 && o("dev.58", "dev-1a2b3c4", D) == 1);  // switching channel: a tap
+    CHECK(o("v0.1.0", "dev.57", D) == 0);  // the development channel offers only development builds
+    CHECK(o("v0.2.0", "v0.1.0", S) == 3 && o("v0.1.0", "v0.1.0", S) == 0 && o("v0.1.0", "v0.2.0", S) == 0);
+    CHECK(o("v0.1.0", "dev.57", S) == 1 && o("v0.1.0", "dev-1a2b3c4", S) == 1);  // back to stable: a tap, never by itself
+    CHECK(o("dev.58", "v0.1.0", S) == 0 && o("nightly", "v0.1.0", S) == 0);
+  }
 
   CHECK(isStreamContentType("audio/mpeg") && isStreamContentType("audio/aacp") && isStreamContentType("Audio/MPEG; charset=x"));
   CHECK(isStreamContentType("application/vnd.apple.mpegurl") && isStreamContentType("application/ogg") && isStreamContentType("audio/x-scpls"));
