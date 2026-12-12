@@ -1,5 +1,6 @@
 #include "netconfig.h"
 #include "logbuf.h"
+#include "netlink.h"
 
 #include "config.h"
 
@@ -377,6 +378,7 @@ void startSetupPortal() {
   // network around (usually the home router), and most of the time nothing has to move.
   WiFi.setHostname(deviceName().c_str());  // before mode(): see startNetwork() in main.cpp
   WiFi.mode(WIFI_STA);
+  netlink::prepareWifi();
   int n = WiFi.scanNetworks(false, false);
   int ch = 1, best = -1000;
   for (int i = 0; i < n; i++)
@@ -390,6 +392,7 @@ void startSetupPortal() {
   // AP+STA: keep trying the saved network in the background, and allow a WiFi scan.
   WiFi.setHostname(deviceName().c_str());  // before mode(): see startNetwork() in main.cpp
   WiFi.mode(WIFI_AP_STA);
+  netlink::prepareWifi();
   WiFi.softAP(AP_NAME, nullptr, ch);
   // Phones show the setup page by themselves only if the network points them at the radio: its
   // DHCP names the radio as the DNS server, which answers every name with the radio (below), so a
@@ -423,6 +426,7 @@ void stopSetupPortal() {
   WiFi.softAPdisconnect(true);
   WiFi.setHostname(deviceName().c_str());  // before mode(): see startNetwork() in main.cpp
   WiFi.mode(WIFI_STA);
+  netlink::prepareWifi();
   log_event("Home network back; setup network closed");
 }
 

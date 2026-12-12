@@ -1326,8 +1326,9 @@ static bool start() {
   t.key = (const uint8_t*)keyPem.c_str();
   t.keyLen = keyPem.length() + 1;
   // Handshakes run beside the server (tls_server.cpp), so a connection that says nothing (browsers
-  // open spare ones ahead of time) holds up no one; it's dropped after this long.
-  t.handshakeMs = 5000;
+  // open spare ones ahead of time) holds up no one; it's dropped after this long. 10 s: on a Wi-Fi
+  // link that loses packets in bursts, a real handshake was seen taking over 3 s and some ran past 5.
+  t.handshakeMs = 10000;
   c.server_port = 443;
   c.max_uri_handlers = 40;
   c.max_open_sockets = 8;

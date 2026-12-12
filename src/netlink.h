@@ -14,6 +14,9 @@ namespace netlink {
 // at once, and recovery uses the Volume + Tuning knobs instead of BOOT.
 void begin(bool now);
 void loop();        // starts a deferred port; hands over between Ethernet and Wi-Fi
+// How the radio joins: by the strongest access point of the network, on 20 MHz channels. Call after
+// each WiFi.mode() and before WiFi.begin().
+void prepareWifi();
 bool portOn();      // the Ethernet port is running (GPIO 35 is Ethernet's, not BOOT's)
 bool up();          // on the home network, either way
 bool wired();       // on it through Ethernet

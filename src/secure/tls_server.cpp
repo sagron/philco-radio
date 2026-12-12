@@ -14,6 +14,9 @@
 #include <esp_tls.h>
 #include <fcntl.h>
 #include <lwip/sockets.h>
+#include <mbedtls/ctr_drbg.h>
+#include <mbedtls/entropy.h>
+#include <mbedtls/ssl_ticket.h>
 
 #include <cstring>
 #include <mutex>
@@ -64,10 +67,21 @@ struct Conn {
   bool listed;  // in pending[] (the helper task's)
 };
 
+// Session tickets: a browser coming back (a new connection after a page change, or after Wi-Fi lost
+// a few packets) shows the ticket from its last visit and skips the key exchange, the slow part of
+// a handshake here (a round trip less, and no ECDHE on the radio). The framework's HTTPS layer was
+// built without them, so they're set on each connection's TLS settings here.
+struct Tickets {
+  mbedtls_entropy_context entropy;
+  mbedtls_ctr_drbg_context drbg;
+  mbedtls_ssl_ticket_context ctx;
+};
+
 struct Server {
   esp_tls_cfg_server_t cfg;
   uint32_t handshakeMs;
   int maxSessions;
+  Tickets* tickets;  // null if they couldn't be set up: full handshakes, as before
 };
 
 constexpr int MAX_PENDING = 16;
@@ -303,6 +317,11 @@ esp_err_t sslOpen(httpd_handle_t hd, int fd) {
     esp_tls_server_session_delete(tls);
     return ESP_FAIL;
   }
+  // This connection's TLS settings are its own (esp-tls makes one per connection).
+  if (s->tickets)
+    if (auto* ssl = static_cast<mbedtls_ssl_context*>(esp_tls_get_ssl_context(tls)))
+      mbedtls_ssl_conf_session_tickets_cb(const_cast<mbedtls_ssl_config*>(mbedtls_ssl_context_get_config(ssl)),
+                                          mbedtls_ssl_ticket_write, mbedtls_ssl_ticket_parse, &s->tickets->ctx);
   Conn* c = static_cast<Conn*>(calloc(1, sizeof(Conn)));
   if (!c) {
     esp_tls_server_session_delete(tls);
@@ -347,8 +366,33 @@ esp_err_t sslOpen(httpd_handle_t hd, int fd) {
   return ESP_OK;
 }
 
+void freeTickets(Tickets* t) {
+  if (!t) return;
+  mbedtls_ssl_ticket_free(&t->ctx);
+  mbedtls_ctr_drbg_free(&t->drbg);
+  mbedtls_entropy_free(&t->entropy);
+  free(t);
+}
+
+Tickets* makeTickets() {
+  auto* t = static_cast<Tickets*>(calloc(1, sizeof(Tickets)));
+  if (!t) return nullptr;
+  mbedtls_entropy_init(&t->entropy);
+  mbedtls_ctr_drbg_init(&t->drbg);
+  mbedtls_ssl_ticket_init(&t->ctx);
+  // A ticket is good for 4 hours; its key is made fresh each time the server starts.
+  if (mbedtls_ctr_drbg_seed(&t->drbg, mbedtls_entropy_func, &t->entropy, nullptr, 0) != 0 ||
+      mbedtls_ssl_ticket_setup(&t->ctx, mbedtls_ctr_drbg_random, &t->drbg, MBEDTLS_CIPHER_AES_256_GCM, 4 * 3600) != 0) {
+    log_w("tls: session tickets couldn't be set up; every connection does a full handshake");
+    freeTickets(t);
+    return nullptr;
+  }
+  return t;
+}
+
 void freeServer(void* ctx) {
   Server* s = static_cast<Server*>(ctx);
+  freeTickets(s->tickets);
   free((void*)s->cfg.servercert_buf);
   if (s->cfg.serverkey_buf) {
     memset((void*)s->cfg.serverkey_buf, 0, s->cfg.serverkey_bytes);
@@ -376,6 +420,7 @@ esp_err_t start(httpd_handle_t* out, httpd_config_t& hc, const Config& tc) {
   s->cfg.serverkey_buf = copyOf(tc.key, tc.keyLen);
   s->cfg.serverkey_bytes = tc.keyLen;
   s->cfg.tls_handshake_timeout_ms = tc.handshakeMs;
+  s->tickets = makeTickets();
   if (!s->cfg.servercert_buf || !s->cfg.serverkey_buf) {
     freeServer(s);
     return ESP_ERR_NO_MEM;

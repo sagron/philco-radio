@@ -188,6 +188,7 @@ static void startNetwork() {
   // Wi-Fi link when that starts, and a name set later isn't sent (the router saw "esp32p4-xxxxxx").
   WiFi.setHostname(netcfg::deviceName().c_str());
   WiFi.mode(WIFI_STA);
+  netlink::prepareWifi();
   WiFi.setAutoReconnect(true);
   if (netcfg::hasWifi()) WiFi.begin(netcfg::ssid().c_str(), netcfg::password().c_str());
   // The Ethernet port, used instead of Wi-Fi whenever a cable is in. It shares GPIO 35 with BOOT, so

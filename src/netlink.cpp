@@ -60,6 +60,8 @@ bool isKnownAp(const uint8_t* b) {
     if (b && !memcmp(knownAp[i], b, 6)) return true;
   return false;
 }
+// The signal while joined, read every 5 s (each reading asks the Wi-Fi chip over its link).
+int sampledRssi = 0;
 
 void onEvent(arduino_event_id_t e) {
   switch (e) {
@@ -97,6 +99,18 @@ void begin(bool now) {
 }
 
 bool portOn() { return started; }
+
+void prepareWifi() {
+  // The framework's default is a fast search that joins the first access point of the network it
+  // hears, however weak; this network has several (channels 1, 6 and 11), so the radio's own
+  // reconnecting often landed on a distant one. Every channel is heard, then the strongest joined.
+  WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
+  WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
+  // 20 MHz channels: 40 MHz on 2.4 GHz overlaps its neighbours and loses more to interference, and the
+  // radio never needs the extra speed (a few hundred kbit/s at most).
+  if (esp_err_t e = esp_wifi_set_bandwidth(WIFI_IF_STA, WIFI_BW_HT20); e != ESP_OK)
+    log_w("wifi: couldn't keep to 20 MHz channels (%d)", e);
+}
 
 // The framework's own reconnecting gives up after some failures (a timeout, an access point it
 // couldn't find): with a network of several access points that happens now and then, and the
@@ -258,7 +272,7 @@ static void linkLog() {
   bool on = !wired() && WiFi.status() == WL_CONNECTED;
   uint32_t now = millis();
   if (on && !was) {
-    lastRssi = WiFi.RSSI();
+    lastRssi = sampledRssi = WiFi.RSSI();
     lastCh = WiFi.channel();
     since = lastSample = lastLog = now;
     rememberAp(WiFi.BSSID());
@@ -268,7 +282,7 @@ static void linkLog() {
     if (now - lastSample >= 5000) {
       lastSample = now;
       int r = WiFi.RSSI();
-      if (r) lastRssi = r;
+      if (r) lastRssi = sampledRssi = r;
       lastCh = WiFi.channel();
     }
     // Stayed a minute: this is the access point to try first when a search doesn't hear the network.
@@ -297,6 +311,67 @@ static void linkLog() {
     log_event("wifi: dropped after %u s; last reading channel %d at %d dBm", (unsigned)((now - since) / 1000), lastCh, lastRssi);
   }
   was = on;
+}
+
+// Joined but weak: once the signal has stayed under -70 dBm for a minute, look (in the background,
+// at most every 2 minutes) for a stronger access point of the same network, and move to it when it's
+// at least 8 dB better. Until now the radio only picked the strongest one after it had dropped.
+// The search shares the one Wi-Fi radio: it steps off our channel for a moment per channel and comes
+// back in between, and the access point holds our packets meanwhile, so it costs short pauses, not
+// the connection. That's why it only runs when the signal is already poor.
+static void roam() {
+  constexpr int WEAK_DBM = -70, BETTER_BY_DB = 8;
+  constexpr uint32_t WEAK_FOR_MS = 60000, EVERY_MS = 120000;
+  constexpr uint32_t LISTEN_MS = 60;  // per channel (the default is 120)
+  static uint32_t weakSince = 0, lastLook = 0;
+  static bool looking = false;
+  uint32_t now = millis();
+  if (wired() || WiFi.status() != WL_CONNECTED || netcfg::portalHeld()) {
+    weakSince = 0;
+    if (looking && WiFi.scanComplete() != WIFI_SCAN_RUNNING) {
+      WiFi.scanDelete();
+      looking = false;
+    }
+    return;
+  }
+  if (looking) {
+    int n = WiFi.scanComplete();
+    if (n == WIFI_SCAN_RUNNING) return;
+    looking = false;
+    String want = netcfg::ssid();
+    const uint8_t* cur = WiFi.BSSID();
+    int curRssi = sampledRssi, best = -1;
+    for (int i = 0; i < n; i++) {
+      const uint8_t* b = WiFi.BSSID(i);
+      if (WiFi.SSID(i) != want && !(WiFi.SSID(i).isEmpty() && isKnownAp(b))) continue;
+      if (cur && !memcmp(b, cur, 6)) {
+        curRssi = WiFi.RSSI(i);  // the same search's reading of where we are: a fair comparison
+        continue;
+      }
+      if (recentlyDropped(b)) continue;
+      if (best < 0 || WiFi.RSSI(i) > WiFi.RSSI(best)) best = i;
+    }
+    if (best >= 0 && WiFi.RSSI(best) >= curRssi + BETTER_BY_DB) {
+      uint8_t bssid[6];
+      memcpy(bssid, WiFi.BSSID(best), 6);
+      int ch = WiFi.channel(best), rssi = WiFi.RSSI(best);
+      log_event("wifi: signal weak (%d dBm): moving to %s on channel %d at %d dBm", curRssi, WiFi.BSSIDstr(best).c_str(), ch, rssi);
+      WiFi.scanDelete();
+      WiFi.begin(want.c_str(), netcfg::password().c_str(), ch, bssid);
+      return;
+    }
+    if (n >= 0) WiFi.scanDelete();
+    log_i("wifi: signal weak (%d dBm), but no access point of '%s' is clearly stronger", curRssi, want.c_str());
+    return;
+  }
+  if (!sampledRssi || sampledRssi > WEAK_DBM) {
+    weakSince = 0;
+    return;
+  }
+  if (!weakSince) weakSince = now ? now : 1;
+  if (now - weakSince < WEAK_FOR_MS || (lastLook && now - lastLook < EVERY_MS)) return;
+  lastLook = now ? now : 1;
+  if (WiFi.scanNetworks(true, true, false, LISTEN_MS) == WIFI_SCAN_RUNNING) looking = true;
 }
 
 static void noPowerSave() {
@@ -341,6 +416,7 @@ void loop() {
   keepTrying();
   checkRouter();
   linkLog();
+  roam();
   if (!changed) return;
   changed = false;
   if (ethIp) {
