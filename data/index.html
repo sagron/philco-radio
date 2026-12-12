@@ -1572,7 +1572,7 @@ function render() {
   $$('[data-sleep]').forEach(b => b.classList.toggle('on', +b.dataset.sleep === (S.sleepSet || 0)));
   $('#sleepMsg').textContent = S.sleepMin ? `Turning off in ${S.sleepMin} min` : '';
   $$('[data-cb]').forEach(b => b.classList.toggle('on', b.dataset.cb === S.band));
-  $('#calPos').textContent = S.frontPanel === false ? 'Front panel not fitted yet — dial calibration comes with Stage 1.5.' : `Pointer at step ${S.dialPos}${S.dialHomed ? '' : ' (not homed)'}`;
+  $('#calPos').textContent = S.frontPanel === false ? 'Front panel not fitted yet — dial calibration needs the pointer motor.' : `Pointer at step ${S.dialPos}${S.dialHomed ? '' : ' (not homed)'}`;
   $('#calList').innerHTML = (S.cal || []).map(([k, st]) => `<div class="item"><div>${fmtF(S.band, k).replace(/<[^>]+>/g, '')}<small>step ${st}</small></div></div>`).join('');
   if (document.activeElement !== $('#wiimHost')) $('#wiimHost').value = S.wiimHost || '';
   if (document.activeElement !== $('#wiimNets')) $('#wiimNets').value = S.wiimSubnets || '';
@@ -2122,7 +2122,7 @@ function renderExtras() {
   if (on) {
     $('#testEvent').textContent = t.event || '';
     const chip = (label, val, cls = '') => `<div class="chip ${cls}"><b>${label}</b>${val}</div>`;
-    $('#testDiag').innerHTML = [chip('Firmware', esc(t.fw)), chip('Front panel chip', t.mcp ? 'found' : 'not fitted (Stage 1.5)', t.mcp ? 'good' : ''),
+    $('#testDiag').innerHTML = [chip('Firmware', esc(t.fw)), chip('Front panel chip', t.mcp ? 'found' : 'not fitted', t.mcp ? 'good' : ''),
       chip('Turntable sensor', t.ina ? `${t.mA} mA${t.spinning ? ' · spinning' : ''}` : 'not found', t.ina ? 'good' : 'warn'),
       chip('Amp (WiiM)', t.amp ? 'answering' : 'no answer', t.amp ? 'good' : 'warn'), chip('Internet', t.internet ? 'ok' : 'down', t.internet ? 'good' : 'warn'),
       t.link === 'ethernet' ? chip('Network', 'Ethernet', 'good') : chip('WiFi', `${t.rssi} dBm`, t.rssi > -70 ? 'good' : 'warn'), chip('IP', esc(t.ip)), chip('Memory free', `${t.heap} kB · ${Math.round(t.psram / 1024)} MB`),
