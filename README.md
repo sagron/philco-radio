@@ -57,7 +57,7 @@ knob controllers on the I2C bus (see *Haptic knobs*).
 
 | Function | GPIO |
 |---|---|
-| I2C SDA / SCL (MCP23017 0x20, INA219 0x40, knob controllers) | 7 / 8 |
+| I2C SDA / SCL (MCP23017 0x20, INA219 0x40 and the battery's 0x41, knob controllers 0x30–0x33, the board's codec 0x18) | 7 / 8 |
 | MCP23017 INT | 46 |
 | Stepper STEP / DIR / EN (TMC2209) | 20 / 21 / 22 |
 | LED data (via 74AHCT125) | 27 |
@@ -73,7 +73,9 @@ before wiring. The board's own parts take 0–1, 9–19, 28–31, 34–45 and 49
 codec, SD card and its power switch, USB serial, RTC crystal); `docs/WIRING.md` has the full list.
 
 MCP23017: A0 Power, A1 AM, A2 SW, A3 FM, A4 Phono, B0–B3 encoder pushes (Vol, Treble, Bass,
-Tune), B4 drawer switch, B5 home switch. All wired switch-to-ground (internal pull-ups).
+Tune), B4 drawer switch, B5 home switch. All wired switch-to-ground (internal pull-ups). B6 is the
+mains sense and B7 the outage speaker amp's enable (Stage 2.5, below). A7 and B7 are output-only on
+the MCP23017 (Microchip's datasheet, rev D, 2022), so no button may be wired to them.
 
 ## First-time setup
 
@@ -1123,7 +1125,10 @@ The radio checks the **National Weather Service** every two minutes for alerts a
 - **Weather receiver (the custom board)**: the main receiver stays the Si4732 (an active part:
   AM, FM, shortwave, longwave, RDS) and a second chip, an Si4743, stays on the weather channel all
   the time (I2C 0x11, SEN low; the Si4732 at 0x63, SEN high; reset on `PIN_WX_RESET`, held low by
-  a pull-down until the main one is found). Its audio goes to an ADC pin (`PIN_WX_AUDIO`, through a
+  a pull-down until the main one is found). It has no crystal oscillator, so the P4 clocks it: 2 MHz
+  on `PIN_WX_CLOCK` (GPIO 36), started before it leaves reset, divided by 64 in the chip
+  (REFCLK_PRESCALE) to a 31 250 Hz reference (REFCLK_FREQ). Not 32 kHz: that clock's harmonics put a
+  spur exactly on 162.400 MHz and birdies every 64 kHz across the AM band. Its audio goes to an ADC pin (`PIN_WX_AUDIO`, through a
   coupling capacitor and a mid-supply bias) and the radio decodes the station's SAME data itself
   (`lib/core/same_decoder`: 520.83 baud AFSK, three copies voted on) — the Si4707, the only chip
   that did this, is obsolete. An analog switch (`PIN_WX_ROUTE`) puts the weather receiver's audio on
@@ -1151,13 +1156,46 @@ The radio checks the **National Weather Service** every two minutes for alerts a
   that into 16 kHz audio (channel filter, FM discriminator), and the same SAME decoder and a 1050 Hz
   tone detector run on it. For the live broadcast its audio goes out of a PCM5102A I2S DAC
   (`PIN_WX_DAC_*`) into the audio switch; without the DAC, alerts still decode and *Weather radio*
-  uses the stream address. Setup → Weather alerts → *Weather receiver*: Automatic (the SDR when
-  it's streaming, else the chip), USB SDR, or Si4743 chip, with what each is doing. **Licence:** the
+  uses the stream address. This build has no Si4743: the DAC takes GPIO 36, the chip's clock pin,
+  so it's for a radio without one. Setup → Weather alerts → *Weather receiver*: Automatic (the SDR
+  when it's streaming, else the chip), USB SDR, or Si4743 chip, with what each is doing. **Licence:** the
   driver is AGPL-3.0-only (commercial licences from its author), so it's only in the
   `shantyman-sdr` build; a firmware built with it that's shared carries the AGPL's terms. Bench
   checks: a multi-day soak (the driver hasn't had one yet), CPU load with everything else running,
   the dongle's heat inside the cabinet, and the channel-level threshold for picking the clearest
   channel (`wxsdr.cpp`).
+
+## Power cuts (Stage 2.5: the cabinet battery)
+
+With a small LiFePO4 UPS running the radio's core (the controller, both receivers, the I/O expander
+and, through a relay, the LED strip), the radio keeps going when the power fails. Set up in **Setup →
+Power cut** (admins); wiring in `docs/WIRING.md`; design in the project's `claude/outage-mode.md`.
+
+- **Noticing it:** the main 5 V through a divider into the MCP23017's GPB6. Low for 2 s: out; high for
+  10 s: back. Started during a power cut, the radio is on battery from the start.
+- **What stops:** the WiiM, the sub, the knobs and the dial motor are dark. The firmware stops polling
+  and sending to the WiiM (`net::setAmpAway`), leaves the knob controllers alone, holds the stepper,
+  IoT relay, sub relay and input relay pins low, and caps the strip at 800 mA.
+- **Alerts:** the board's own speaker (the 8 Ω speaker that came with the P4 board, on its ES8311 codec,
+  `src/board_audio.cpp`) plays an alert tone made in the firmware, then the live weather broadcast from
+  the Si4743 (the samples already taken at 16 kHz for SAME). The broadcast says what the alert is; the
+  spoken clips aren't decoded on the board. An optional PAM8302 on GPB7 plays AM/FM on the battery.
+- **Emergency light:** steady warm white, the back-wall glow at the set level (20% by default) and the
+  dial at a quarter of that; always, after dark (sunset at the radio's location) or off. It steps down
+  as the battery runs low: half below 50%, the dial alone below 25%, off below 10%. Any key on the
+  radio turns it on or off (or silences an alert that's sounding); so does the banner in the app.
+  With it off, an optional faint blink every 10 s shows where the radio is; below 25%, the dial gives
+  one slow amber breath a minute.
+- **The battery:** an INA219 at 0x41 on the UPS's 12 V output counts watt-hours against the usable size
+  set in Setup (40 Wh by default); without one the draw is estimated. The app shows the time left at
+  the recent draw. The battery's taken as full at the first outage and refills at about a fifth of its
+  size an hour on mains.
+- **Back on the mains:** the knobs are found again and sent their feel, the dial homes, the relays go
+  back to what the radio wants, a broadcast that's playing moves back to the WiiM, and a radio that
+  was on plays its source again once the WiiM answers.
+- **Bench checks (VERIFY):** the codec's pins on the POE-ETH board (GPIO 9, 10, 12, 13; amp enable 53),
+  its volume and the speaker's level; the mains sense's 2 s; the I2C bus with the knobs unpowered (the
+  TCA4307); a full discharge against the time-left estimate; the dial homing after the power's back.
 
 ## Guests (no app, no password)
 

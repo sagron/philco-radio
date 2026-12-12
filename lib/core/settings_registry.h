@@ -235,6 +235,7 @@ inline constexpr Path FILES[] = {
     {"/lightscenes.json", Keep::Backup, ""},
     {"/moods.json", Keep::Backup, ""},
     {"/wxalerts.json", Keep::Backup, ""},
+    {"/outage.json", Keep::Backup, ""},  // the cabinet battery (src/outage.cpp)
     {"/guestlinks.json", Keep::Backup, ""},
     {"/vis-custom.js", Keep::Backup, "your own display effects"},
     {"/tls/", Keep::Backup, "the radio's certificate and key, and the Let's Encrypt account key"},

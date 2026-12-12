@@ -1,5 +1,7 @@
 #include "panel.h"
 
+#include "outage.h"
+
 #include "ir_decode.h"
 
 #include <LittleFS.h>
@@ -285,6 +287,16 @@ static uint32_t restartAt = 0;
 
 void handle(const InputEvents& ev) {
   if (restartAt && (int32_t)(millis() - restartAt) > 0) ESP.restart();  // new wiring takes effect
+  // A power cut: whatever its job, any key silences an alert that's sounding, else turns the
+  // emergency light on or off (the knobs are dark; nothing else they do works on the battery).
+  if (outage::active()) {
+    for (int i = 0; i < BTN_COUNT; i++)
+      if (ev.btn[i] == ButtonEvent::Tap) {
+        outage::keyTap();
+        break;
+      }
+    return;
+  }
   std::string mood = moods::currentId().c_str();
   for (int k = 0; k < cm.keyCount && k < KEY_COUNT; k++) {
     ButtonEvent e = ev.btn[keyBtn(k)];

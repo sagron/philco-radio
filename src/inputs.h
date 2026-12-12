@@ -36,5 +36,11 @@ bool drawerOpen();
 // A pin the app may not give to a light: the board's own pins, or one a control is wired to.
 bool pinBusy(int p);
 bool pinReserved(int p);  // just the board's own pins (I2C, LED data, audio, relays…)
+// The I/O expander beyond the controls (src/outage.cpp). Pins 7 and 15 (GPA7, GPB7) are outputs:
+// the MCP23017 can't read them reliably.
+void reserveExpander(int p);           // a pin no button may be read from (the mains sense)
+bool expanderBits(uint16_t& bits);     // the 16 pins as poll() last read them; false: no expander
+bool readExpanderNow(uint16_t& bits);  // read them now (at start-up, before the first poll)
+void expanderWrite(int p, bool high);  // drive a pin (made an output)
 
 }  // namespace inputs

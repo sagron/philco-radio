@@ -99,6 +99,9 @@ bool clipsPending();         // an announcement clip is queued or playing
 void setHost(const char* host);
 void setPolling(bool on);    // poll WiiM status about every second while powered
 void setIdleWatch(bool on);  // while not polling: check every 3 s anyway (to wake for a cast)
+// A power cut: the WiiM is off. No polling, no search for it, and jobs for it are dropped until
+// it's back (src/outage.cpp). The internet check carries on.
+void setAmpAway(bool away);
 
 WiimStatus lastStatus();     // copy of the most recent poll
 PlayResult lastPlay();

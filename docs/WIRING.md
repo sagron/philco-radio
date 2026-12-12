@@ -104,13 +104,14 @@ GND straight from the converter's output, with the 1000 µF capacitor across the
 | 2 | Weather receiver (Si4743) RESET | With a 10 kΩ pull-down: it stays off the bus until the Si4732 is found |
 | 23 | Weather receiver audio in (ADC) | Si4743 LOUT → 1 µF → GPIO 23, with 100 kΩ to 3.3 V and 100 kΩ to GND (mid-supply bias) |
 | 26 | Audio switch select | Low: the Si4732 to the input relay; high: the weather receiver (the live broadcast) |
-| 24 / 25 / 36 | Optional SDR build only: PCM5102A BCK / LRCK / DIN | Header pins 28 / 27 / 23. 36 is a boot strap pin with a pull-up on the board; the DAC's input doesn't pull it, so it's fine. Leave free otherwise |
+| 36 | Weather receiver (Si4743) clock | Header pin 23 → 33 Ω → Si4743 RCLK (pin 11). The chip has no crystal oscillator and won't start without it: the P4 sends 2 MHz from its own crystal (the chip divides it by 64; a 32 kHz clock would put a spur right on 162.400 MHz and birdies across the AM band). Keep the wire short, run it with a ground wire, away from the AM loop. 36 is a boot strap pin with a pull-up on the board; the RCLK input doesn't pull it low, so it's fine |
+| 24 / 25 / 36 | Optional SDR build only: PCM5102A BCK / LRCK / DIN | Header pins 28 / 27 / 23. That build has no Si4743 (36 is the DAC's there, not the clock's). The DAC's input doesn't pull 36 low either. Leave 24 and 25 free otherwise |
 | 35 | BOOT button (on the board) | Admin password recovery; shares the pin with Ethernet TXD1 (see the README's *Ethernet*) |
 | IR receiver | Any free GPIO | Pick it in the app: **Setup → Controls → Remote control** |
 
 **Don't use:** 0–1 (RTC crystal), 9–13 and 53 (the onboard codec and speaker amp), 14–19 and 54 (the
-onboard Wi-Fi chip), 28–31, 34, 35 and 49–52 (the Ethernet port), 36 (a boot strap pin: the SDR
-build's DAC only), 37–38 (USB serial), 39–44 (the SD card) and 45 (the SD card's power switch). The
+onboard Wi-Fi chip), 28–31, 34, 35 and 49–52 (the Ethernet port), 36 (a boot strap pin: the Si4743's
+clock, or the SDR build's DAC), 37–38 (USB serial), 39–44 (the SD card) and 45 (the SD card's power switch). The
 app's controls and lights editors won't offer these. Still free for
 add-ons: 33 (once the spare is reassigned) and anything above not listed. GPIO 6 shares a spare 0 Ω
 link with the Wi-Fi chip's IO2: fine as the turntable ADC's data input; remove the link if it misbehaves.
@@ -140,6 +141,12 @@ switch-to-ground.
 | 11 | GPB3 | Tuning knob push |
 | 12 | GPB4 | Drawer microswitch (closed = drawer shut) |
 | 13 | GPB5 | Dial home microswitch (closed = pointer at left end) |
+| 14 | GPB6 | Stage 2.5: mains sense (the main 5 V through a 10k/20k divider; see Power cut below) |
+| 15 | GPB7 | Stage 2.5: the optional AM/FM speaker amp's enable (an **output**) |
+
+**GPA7 and GPB7 (pins 7 and 15) can't be inputs.** Microchip's MCP23017 datasheet (revision D, 2022)
+made them output-only: read as inputs they can upset the I2C bus. The firmware drives both low unless
+something uses them as outputs, and ignores a button wired to either. Buttons 1–7 fit on GPA0–GPA6.
 
 Set the address switches/jumpers to **0x20** (A0 = A1 = A2 = 0). Internal pull-ups are enabled
 in firmware; every switch simply connects its pin to GND when pressed.
@@ -256,7 +263,39 @@ Leave a 5-pin JST-XH header near the electronics board, wired now:
 `3V3, GND, SDA (GPIO 7), SCL (GPIO 8), RST (GPIO 47)`. Also run a spare shielded RCA cable from the
 board area to the WiiM, and leave GPIO 48 free for the radio/turntable input relay. The weather
 receiver (Si4743, SEN low → I2C 0x11; the Si4732's SEN high → 0x63) shares the I2C header and needs
-GPIO 2 (reset), 23 (audio) and 26 (the audio switch); see the pin table.
+GPIO 2 (reset), 23 (audio), 26 (the audio switch) and 36 (its 2 MHz clock); see the pin table.
+
+## Power cut: the cabinet battery (Stage 2.5)
+
+The design is `claude/outage-mode.md` in the project; the firmware is `src/outage.cpp`. Tick **Setup →
+Power cut → Backup battery fitted** once this is wired; until then the firmware ignores it.
+
+```
+LiFePO4 mini UPS 12 V ─► INA219 (0x41) VIN+ ─shunt─ VIN− ─► DDR-15G-5 ─► core 5 V ─┬─► P4 board 5 V header pin (not its USB-C)
+                                                                                     └─► transfer relay NC
+main 5 V (RSD-60G-5) ─┬─► transfer relay coil (input tied on) and NO
+                      └─► 10 kΩ ─┬─► MCP23017 GPB6 (pin 14)
+                                 └─ 20 kΩ ─► GND
+transfer relay COM ─► LED strip 5 V and the 74AHCT125
+```
+
+- **DDR-15G-5:** its output is isolated: tie its 0 V to the common DC ground at one point.
+- **INA219 for the battery:** bridge its A0 jumper (address 0x41; the turntable's stays 0x40). Power it
+  from 3.3 V like the other.
+- **Mains sense:** 10 kΩ from the main 5 V to GPB6, 20 kΩ from GPB6 to ground (3.3 V with the mains in,
+  0 V without).
+- **The knob controllers** go behind an Adafruit TCA4307 hot-swap buffer (main bus on its input side,
+  powered from 3.3 V): unpowered in a power cut, they'd otherwise hold the bus low and cut off both
+  receivers and the MCP23017.
+- **The alert speaker:** the 8 Ω 2 W speaker that came with the P4 board, in its speaker connector
+  (MX1.25, 2-pin), behind the grille cloth. It plays the alert tone and the live weather broadcast in a
+  power cut. The board's ES8311 codec and amp use GPIO 9–13 and 53 (all on the board).
+- **AM/FM in a power cut (optional):** a PAM8302 on the audio switch's output with its own small
+  speaker; its SD pin to GPB7. Tick **Radio speaker for power cuts** in Setup → Power cut.
+
+In a power cut the firmware holds the stepper's STEP/DIR/EN, the IoT relay trigger, the sub relay and
+the input relay low (they feed parts that are dark), stops talking to the WiiM and the knobs, caps the
+strip at 800 mA, and any key turns the emergency light on or off (or silences an alert that's sounding).
 
 ## Bench bring-up order
 

@@ -1,10 +1,10 @@
 #pragma once
 // The weather receiver, parked on the NOAA weather band all the time, so on-air alerts are heard
-// whatever the main receiver is doing. Two kinds, either or both fitted, picked by a setting
-// (automatic: the SDR when it's streaming, else the chip):
+// whatever the main receiver is doing. Two kinds, picked by a setting (automatic: the SDR when it's
+// streaming, else the chip); the SDR build has no pin for the chip's clock, so in practice one:
 // - a USB software-defined radio (src/wxsdr: an RTL-SDR dongle on the P4's USB host), its audio
 //   made here from raw samples and played out of a small DAC;
-// - an Si4743 chip, as below.
+// - an Si4743 chip, as below, clocked by the P4 (config.h, PIN_WX_CLOCK).
 // Whichever is in use, its audio goes through the SAME decoder.
 //
 // The Si4743: Its audio is sampled (an ADC pin, 16 kHz) and the

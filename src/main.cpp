@@ -52,6 +52,8 @@
 #include "tuner.h"
 #include "netlink.h"
 #include "mem.h"
+#include "board_audio.h"
+#include "outage.h"
 
 // The main task runs every module's start-up, makes the HTTPS certificate on the first connection
 // and carries out the app's commands: 16 KB, not the framework's 8 KB.
@@ -240,6 +242,7 @@ void setup() {
   rollback::begin();  // a new version that keeps failing to start goes back to the previous one
   if (PIN_RECOVERY_BTN >= 0) pinMode(PIN_RECOVERY_BTN, INPUT_PULLUP);
   power::begin();  // relays to a safe state first
+  boardaudio::begin();  // the board's own speaker amp held off
   if (!LittleFS.begin(true)) log_e("LittleFS mount failed");
   storage::begin();    // the SD card, or the radio's extras space: downloaded voices
   settings::begin();   // before anything reads its settings: puts files back after a USB flash, runs format steps
@@ -252,6 +255,7 @@ void setup() {
   inputs::begin();
   tuner::begin();  // Stage 2 receiver, if fitted (sets the input relay to the turntable either way)
   wxwatch::begin();  // the second, weather-watching receiver, if fitted
+  outage::begin();   // the cabinet battery: started during a power cut, it's on battery from here
   knobs::begin();
   panel::begin();
   inputs::configure(panel::map());  // where each control is wired (from the app)
@@ -346,6 +350,7 @@ void loop() {
 
   InputEvents ev;
   inputs::poll(now, ev);
+  outage::loop(now);  // the mains sense was just read with the keys
   if (selftest::active()) {  // bench test: report, don't act
     selftest::loop(now, ev);
     ir::poll(now, false);

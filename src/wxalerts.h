@@ -27,6 +27,9 @@ bool playStream();             // the weather radio stream (false: none set)
 void streamStopped();          // something else was picked
 bool streamPlaying();
 bool flashing(uint32_t now, bool& warning);  // the lights flash for an alert (warning: red, else amber)
+// A power cut began (true) or ended: a broadcast that's playing moves to the board's own speaker,
+// or back to the WiiM (src/outage.cpp).
+void outageChanged(bool out);
 void importJson(JsonObjectConst o);  // a backup file from before format 2
 
 }  // namespace wxalerts

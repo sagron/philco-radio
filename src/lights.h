@@ -14,5 +14,11 @@ void render(uint32_t now);  // call every loop; redraws at ~50 fps
 int colorMode();
 // The data lines as laid out now, for the hardware test: [{pin, leds, rgb}].
 void linesJson(JsonArray a);
+// What the strip drew in the last frame, in mA (an estimate from its channel levels; src/outage.cpp
+// uses it when there's no battery meter).
+uint32_t stripMa();
+// What the emergency light can use (src/outage.cpp, for the app): dial LEDs, and strip zones on the
+// main data line (the back-wall and floor glow).
+void emergencyLights(bool& dial, bool& glow);
 
 }  // namespace lights

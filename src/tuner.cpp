@@ -1,5 +1,7 @@
 #include "tuner.h"
 
+#include "outage.h"
+
 #include <SI4735.h>
 #include <Wire.h>
 
@@ -107,8 +109,13 @@ void mute(bool on) {
   if (ok) rx.setAudioMute(on);
 }
 
+static bool routeWanted = false;
 void route(bool receiver) {
-  if (PIN_INPUT_RELAY >= 0) digitalWrite(PIN_INPUT_RELAY, receiver ? HIGH : LOW);
+  routeWanted = receiver;
+  applyRoute();
+}
+void applyRoute() {
+  if (PIN_INPUT_RELAY >= 0) digitalWrite(PIN_INPUT_RELAY, routeWanted && !outage::active() ? HIGH : LOW);
 }
 
 static void scanStep(uint32_t now) {

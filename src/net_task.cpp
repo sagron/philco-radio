@@ -48,6 +48,7 @@ static int alertVol = -1, listenVol = -1;
 static std::atomic<bool> alertSilenced{false};
 static volatile bool polling = false;
 static volatile bool idleWatch = false;  // radio off: still look every few seconds, to wake for a cast
+static volatile bool ampAway = false;    // a power cut: the WiiM is off (setAmpAway)
 static std::atomic<bool> inetOk{true};    // assume up until a check says otherwise
 static std::atomic<bool> inetCheckSoon{true};
 static std::vector<Room> roomList;
@@ -328,6 +329,7 @@ static void scanPresets() {
 }
 
 static void applyVolume() {
+  if (ampAway) return;  // kept until it's back
   int v = pendingVolume;
   if (v >= 0) {
     pendingVolume = -1;
@@ -677,6 +679,11 @@ static void task(void*) {
       checkInternet();
     }
 
+    if (ampAway) {  // a power cut: nothing to poll or look for, and nothing should play
+      ampBadSince = 0;
+      playPending = false;
+      continue;
+    }
     if ((polling || idleWatch) && millis() - lastPoll >= (polling ? WIIM_POLL_MS : 3000)) {
       lastPoll = millis();
       WiimStatus s;
@@ -724,6 +731,7 @@ void begin(const char* host) {
 }
 
 bool post(JobType type, const char* s, int32_t n) {
+  if (ampAway) return false;  // every job is for the WiiM, and it's off
   Job j{};
   j.type = type;
   j.n = n;
@@ -748,6 +756,7 @@ bool post(JobType type, const char* s, int32_t n) {
 bool clipsPending() { return clipJobs > 0; }
 
 bool play(const PlayRequest& r) {
+  if (ampAway) return false;
   Guard g;
   pendingPlay = r;
   playPending = true;
@@ -760,6 +769,13 @@ void setVolume(int v) { pendingVolume = constrain(v, 0, 100); }
 void silenceAlert() { alertSilenced = true; }
 void setPolling(bool on) { polling = on; }
 void setIdleWatch(bool on) { idleWatch = on; }
+void setAmpAway(bool away) {
+  ampAway = away;
+  if (away) {  // what it last said is stale now: nothing may act on it until it answers again
+    Guard g;
+    status.valid = false;
+  }
+}
 bool internetOk() { return inetOk; }
 uint32_t roomsSeq() { return roomSeq; }
 bool roomsBusy() { return roomBusy; }

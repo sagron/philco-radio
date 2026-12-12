@@ -33,6 +33,7 @@
 #include "moods.h"
 #include "overrides.h"
 #include "wxalerts.h"
+#include "outage.h"
 #include "lights.h"
 #include "rollback.h"
 #include "panel.h"
@@ -120,7 +121,7 @@ String guestStateJson(const String& full) {
   JsonDocument d;
   if (deserializeJson(d, full)) return "{}";
   for (const char* k : {"ha", "haLinks", "cloud", "alerts", "fw", "ip", "host", "local", "zip", "wiimHost", "wiimSubnets", "amps",
-                        "ampHost", "ampHow", "test", "alarm", "announce", "rooms", "sked", "streams", "wxCfg", "dl"})
+                        "ampHost", "ampHow", "test", "alarm", "announce", "rooms", "sked", "streams", "wxCfg", "mainsCfg", "dl"})
     d.remove(k);
   if (d["guest"].is<JsonObject>()) d["guest"].remove("key");
   for (JsonObject m : d["moods"]["list"].as<JsonArray>()) m.remove("links");  // which devices in the house a mood switches
@@ -394,6 +395,8 @@ static String stateJson() {
   weather::addState(d["wx"].to<JsonObject>());
   wxalerts::addState(d.as<JsonObject>());          // weather alerts: everyone
   wxalerts::addConfig(d["wxCfg"].to<JsonObject>());  // their settings (not for guests)
+  outage::addState(d.as<JsonObject>());               // a power cut: everyone
+  outage::addConfig(d["mainsCfg"].to<JsonObject>());  // the cabinet battery's settings (not for guests)
   d["internetIdx"] = state.internetIdx;
   d["ctlRev"] = panel::revision();
   if (LittleFS.exists("/vis-custom.js")) d["visCustom"] = (int)LittleFS.open("/vis-custom.js").size();  // your own display effects
@@ -920,6 +923,11 @@ static void handleCommand(const char* text, shantyman::Role role = shantyman::Ro
   else if (!strcmp(c, "wxConfig")) {                         // admins: {cfg: {…}}
     String err;
     report("wx", wxalerts::setConfig(d["cfg"], err), err, "");
+  } else if (!strcmp(c, "outageLight")) {                    // anyone, in a power cut: {on?} (none: the other way)
+    outage::setLight(d["on"].is<bool>() ? (d["on"].as<bool>() ? 1 : 0) : -1);
+  } else if (!strcmp(c, "mainsConfig")) {                    // admins: {cfg: {…}}
+    String err;
+    report("mains", outage::setConfig(d["cfg"], err), err, "");
   } else if (!strcmp(c, "ovrReset")) {  // members: {kind: mood|scene|sound|default, id, field?}, their own version back to the radio's
     if (!mine.empty() && ovr::reset(mine[0].c_str(), d["kind"] | "", d["id"] | "", d["field"] | "")) touchState(false);
   } else if (!strcmp(c, "mood")) {  // {id}: anyone who can see it, guests too (their volume stays within the guest limit)

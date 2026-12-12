@@ -21,6 +21,8 @@ static uint8_t sentConfig[KNOB_COUNT][KNOB_CONFIG_LEN];
 static bool haveTarget[KNOB_COUNT];
 static int16_t lastTarget[KNOB_COUNT];
 static uint32_t lastRead = 0, lastSync = 0;
+static bool held = false;          // a power cut: the controllers are unpowered
+static bool configSent[KNOB_COUNT];
 
 static uint8_t addr(int i) { return KNOB_ADDR_BASE + i; }
 
@@ -54,6 +56,10 @@ bool present(int i) { return i >= 0 && i < KNOB_COUNT && found[i]; }
 int16_t position(int i) { return present(i) ? st[i].position : 0; }
 
 void poll(uint32_t now, int delta[KNOB_COUNT], bool pressed[KNOB_COUNT]) {
+  if (held) {
+    for (int i = 0; i < KNOB_COUNT; i++) delta[i] = 0, pressed[i] = false;
+    return;
+  }
   if (now - lastRead >= 10) {
     lastRead = now;
     for (int i = 0; i < KNOB_COUNT; i++) {
@@ -84,7 +90,7 @@ void poll(uint32_t now, int delta[KNOB_COUNT], bool pressed[KNOB_COUNT]) {
 }
 
 void loop(uint32_t now) {
-  if (now - lastSync < 30) return;
+  if (held || now - lastSync < 30) return;
   lastSync = now;
   const ControlMap& cm = panel::map();
   KnobValues v;
@@ -101,8 +107,9 @@ void loop(uint32_t now) {
     // Feel: resend when the knob's job (or the band, for tuning) changes.
     uint8_t cfg[KNOB_CONFIG_LEN];
     encodeConfig(hapticFor(kc.turn, kc.offAtMin, kc.feel, state.band), cfg);
-    if (memcmp(cfg, sentConfig[i], sizeof cfg) != 0 && send(i, cfg, sizeof cfg)) {
+    if ((!configSent[i] || memcmp(cfg, sentConfig[i], sizeof cfg) != 0) && send(i, cfg, sizeof cfg)) {
       memcpy(sentConfig[i], cfg, sizeof cfg);
+      configSent[i] = true;
       haveTarget[i] = false;  // re-point the arrow under the new layout
     }
     // Arrow: follow the value, but never fight a hand that's turning the knob.
@@ -127,6 +134,25 @@ void zero(int i) {
   uint8_t b = KNOB_ZERO;
   send(i, &b, 1);
   haveTarget[i] = false;  // then point it at the current value
+}
+
+void suspend(bool on) {
+  if (on == held) return;
+  held = on;
+  if (on) return;
+  // The power's back and the controllers have restarted: find them again, take where each knob is
+  // now as the starting point (no phantom turns or presses), and send each its feel again.
+  for (int i = 0; i < KNOB_COUNT; i++) {
+    KnobStatus s;
+    found[i] = read(i, s);
+    if (found[i]) {
+      st[i] = s;
+      lastPos[i] = s.position;
+      lastPushes[i] = s.pushes;
+    }
+    configSent[i] = false;
+    haveTarget[i] = false;
+  }
 }
 
 void addStatus(JsonArray a) {

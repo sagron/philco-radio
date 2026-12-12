@@ -27,7 +27,26 @@
 constexpr int PIN_I2C_SDA = 7;
 constexpr int PIN_I2C_SCL = 8;
 constexpr uint8_t MCP23017_ADDR = 0x20;
-constexpr uint8_t INA219_ADDR = 0x40;
+constexpr uint8_t INA219_ADDR = 0x40;  // the turntable's (src/power.cpp)
+// Stage 2.5, the cabinet battery (src/outage.cpp, docs/WIRING.md): a second INA219 on the mini UPS's
+// 12 V output (its A0 jumper bridged) as the battery meter, and two I/O expander pins: GPB6 (14)
+// reads the main 5 V through a 10k/20k divider (high = mains present), GPB7 (15) switches the
+// optional AM/FM speaker amp (a PAM8302's SD pin). The MCP23017's GPA7 and GPB7 (7 and 15) are
+// output-only (Microchip's datasheet, rev D, 2022): inputs.cpp never reads them.
+constexpr uint8_t INA219_BATTERY_ADDR = 0x41;
+constexpr uint8_t MCP_MAINS_SENSE = 14;
+constexpr uint8_t MCP_OUTAGE_AMP = 15;
+// On battery the strip may draw this much (a steady glow needs far less; alert flashes are held to it).
+constexpr uint32_t OUTAGE_LED_BUDGET_MA = 800;
+// The P4 board's own audio (src/board_audio.cpp), used in a power cut when the WiiM is off: an
+// ES8311 codec (I2C 0x18 on the shared bus) and an NS4150B amp into the 8 Ω speaker connector
+// (MX1.25). VERIFY on the POE-ETH board: Waveshare's ESP32-P4 boards all wire it this way.
+constexpr uint8_t CODEC_ADDR = 0x18;
+constexpr int PIN_CODEC_MCLK = 13;
+constexpr int PIN_CODEC_BCLK = 12;
+constexpr int PIN_CODEC_WS = 10;
+constexpr int PIN_CODEC_DOUT = 9;
+constexpr int PIN_SPEAKER_AMP = 53;  // high = the amp on
 
 // EC11 fallback encoders: not wired on the P4 build (the haptic knobs report over I2C); -1 = none.
 constexpr int PIN_ENC_VOL_A = -1, PIN_ENC_VOL_B = -1;
@@ -76,6 +95,30 @@ constexpr uint8_t TUNER_VOLUME = 58;
 constexpr int PIN_WX_RESET = 2;
 constexpr int PIN_WX_AUDIO = 23;
 constexpr int PIN_WX_ROUTE = 26;
+// The Si4743 has no crystal oscillator: it runs from a clock on its RCLK pin, or not at all. The
+// P4 makes it: a 2 MHz square wave (its 40 MHz crystal ÷ 20, a whole number, so no jitter) on
+// PIN_WX_CLOCK, through 33 Ω to RCLK, started before the chip leaves reset. The chip divides it
+// down (REFCLK_PRESCALE, ÷64) to its 31.130-34.406 kHz reference, 31 250 Hz, and is told that
+// figure (REFCLK_FREQ). Why not a 32 kHz clock: a square wave's odd harmonics are spurs. At
+// 32.000 kHz the 5075th lands exactly on 162.400 MHz (weather channel 1), others fall within a few
+// kHz of 162.475 and 162.525, and they repeat every 64 kHz across the AM band beside the Si4732's
+// loop. At 2 MHz the nearest is 400 kHz from any weather channel, none falls in the longwave or AM
+// bands, and the FM ones (90, 94 ... 106 MHz) fall between US channels. GPIO 36 is a boot strap
+// pin with a pull-up on the board: fine for this, as the RCLK input never pulls it low (header
+// pin 23).
+// The SDR build's DAC already has 36 (and 24-25, the only other free pins), so that build has no
+// clock and no Si4743: it's the fallback for a radio without one.
+#if defined(SHANTYMAN_SDR) && SHANTYMAN_SDR
+constexpr int PIN_WX_CLOCK = -1;
+#else
+constexpr int PIN_WX_CLOCK = 36;
+#endif
+constexpr uint32_t WX_CLOCK_HZ = 2000000;
+constexpr uint16_t WX_CLOCK_PRESCALE = 64;
+static_assert(20000000 % WX_CLOCK_HZ == 0, "the clock must divide the 40 MHz crystal by a whole number (at 1-bit duty)");
+static_assert(WX_CLOCK_HZ % WX_CLOCK_PRESCALE == 0 && WX_CLOCK_HZ / WX_CLOCK_PRESCALE >= 31130 &&
+                  WX_CLOCK_HZ / WX_CLOCK_PRESCALE <= 34406 && WX_CLOCK_PRESCALE <= 4095,
+              "the Si4743 needs a whole-number 31 130-34 406 Hz reference after its prescaler");
 // The USB SDR weather receiver (env shantyman-sdr): the dongle on the P4's high-speed USB host
 // port, its audio out of a PCM5102A I2S DAC (its line out to the audio switch's weather input).
 // VERIFY these three on the header; -1 = no DAC (alerts still decode; the live broadcast falls

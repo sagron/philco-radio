@@ -16,6 +16,7 @@ bool fitted();
 void tune(shantyman::Band b, uint32_t khz);  // switches band first if needed
 void mute(bool on);
 void route(bool receiver);  // the input relay: the receiver or the turntable to the WiiM's line in
+void applyRoute();          // set the relay again (held low in a power cut: its coil supply is dark)
 
 struct Signal {
   uint8_t rssi = 0, snr = 0;  // dBµV, dB
